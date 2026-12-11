@@ -13,14 +13,14 @@ onMounted(()=>{refreshToday();timer=window.setInterval(refreshToday,30000)})
 onUnmounted(()=>clearInterval(timer))
 </script>
 <template>
-  <main :class="{'habits-main':$route.name==='habits'}">
+  <main :class="{'habits-main':$route.name==='habits' || $route.meta.habitEditor}">
     <RouterLink v-if="$route.name==='discipline'" class="back" to="/activity">‹ Активность</RouterLink>
-    <RouterView/>
-    <footer><button @click="showData=true">Данные и копии</button><p v-if="local && Date.now()-lastExport>604800000">Пора сохранить копию</p><InstallStatus/>{{local ? (status || "Локальные данные") : "Демо · Изменения до перезагрузки"}}</footer>
+    <RouterView :key="$route.meta.habitEditor ? $route.path : undefined"/>
+    <footer v-if="!$route.meta.habitEditor"><button @click="showData=true">Данные и копии</button><p v-if="local && Date.now()-lastExport>604800000">Пора сохранить копию</p><InstallStatus/>{{local ? (status || "Локальные данные") : "Демо · Изменения до перезагрузки"}}</footer>
     <BackupPanel v-if="showData"/>
     <p v-if="failed" role="alert">{{status}}</p>
   </main>
-  <nav aria-label="Разделы" :class="{'habits-nav':$route.name==='habits'}">
+  <nav v-if="!$route.meta.habitEditor" aria-label="Разделы" :class="{'habits-nav':$route.name==='habits'}">
     <RouterLink v-for="[key,title] in tabs" :key="key" :to="{name:key}" custom v-slot="{href,navigate,isExactActive}">
       <a :href="href" :class="key" @click="navigate"
         :aria-current="isExactActive || (key==='activity' && ($route.name==='habits' || $route.name==='habit-discipline')) ? 'page' : undefined">

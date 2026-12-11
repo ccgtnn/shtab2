@@ -27,7 +27,9 @@ function assertNewHabit(data: HabitData, habit: Habit): void {
 }
 
 export function habitRepository<T extends Snapshot>(
-  store: Pick<ReturnType<typeof localStore<T>>, 'read' | 'update'>, empty: () => T,
+  store: Pick<ReturnType<typeof localStore<T>>, 'update'> & {
+    read(): Promise<{ version: number; data: T } | undefined>
+  }, empty: () => T,
 ) {
   async function read() {
     const current = await store.read()
@@ -56,8 +58,11 @@ export function habitRepository<T extends Snapshot>(
         return { ...data, habits: [...data.habits, habit] }
       }, write)
     },
-    edit(id: HabitId, patch: Metadata, write: Write) {
-      return editHabit(id, habit => ({ ...habit, ...habitMetadataPatch.parse(patch) }), write)
+    edit(id: HabitId, patch: Metadata, write: Write, schedule?: { version: HabitScheduleVersion; today: LocalDate }) {
+      return editHabit(id, habit => {
+        const next = { ...habit, ...habitMetadataPatch.parse(patch) }
+        return schedule ? setHabitSchedule(next, schedule.version, schedule.today) : next
+      }, write)
     },
     schedule(id: HabitId, version: HabitScheduleVersion, today: LocalDate, write: Write) {
       return editHabit(id, habit => setHabitSchedule(habit, version, today), write)

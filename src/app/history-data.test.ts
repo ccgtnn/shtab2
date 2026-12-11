@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, expect, it, vi } from 'vitest'
-import { parseHabitId, type Habit } from '../modules/habits'
+import { getHabitDisciplineInput, getHabitsForDate, parseHabitId, type Habit } from '../modules/habits'
 import { pack, unpack } from '../shared/storage/backup'
 import { localStore } from '../shared/storage/local'
 import { openHistory, parseBackup, projectDays, setLegacyHabitValue, snapshotBackup } from './history-data'
@@ -346,4 +346,61 @@ it('сохраняет расписание и историю при редак�
   expect(after.habits[0]?.scheduleVersions).toEqual([...example.scheduleVersions, pause])
   await habits.archive(replacement.id, '2024-03-02', today, write(6, 'archive'))
   expect((await habits.read()).habits[2]?.archivedOn).toBe('2024-03-02')
+})
+
+it('меняет имя и расписание одной ревизией, при ошибке не сохраняет ни одно поле', async () => {
+  const { habits } = open(name())
+  await habits.create(example, write(0, 'create'))
+  const before = await habits.read()
+  await expect(habits.edit(example.id, { name: 'Отменённое имя' }, write(1, 'invalid'), {
+    version: { effectiveFrom: earlier, schedule: { kind: 'daily' } }, today,
+  })).rejects.toThrow()
+  expect(await habits.read()).toEqual(before)
+
+  const version = { effectiveFrom: today, schedule: { kind: 'interval', every: 3 } } as const
+  await habits.edit(example.id, { name: 'Новое имя' }, write(1, 'configure'), { version, today })
+  expect(await habits.read()).toMatchObject({
+    version: 2, habits: [{ name: 'Новое имя', scheduleVersions: [...example.scheduleVersions, version] }],
+  })
+})
+
+it.each(['замена', 'архивирование'] as const)('сохраняет назначенную границу при более ранней замене (%s)', async (plannedEnd) => {
+  const id = name()
+  const { habits, storage } = open(id)
+  const date = '2026-12-11'
+  const earlierReplacement = '2026-12-12'
+  const originalEnd = '2026-12-15'
+  const makeHabit = (key: number, habitName: string, startsOn: string): Habit => ({
+    ...example, id: parseHabitId(`f0fc4d93-dde2-4a04-a931-1bcc3e98c20${key}`), name: habitName, startsOn,
+    scheduleVersions: [{ effectiveFrom: startsOn, schedule: { kind: 'daily' } }],
+  })
+  const a = makeHabit(1, 'A', date)
+  const b = makeHabit(2, 'B', originalEnd)
+  const c = makeHabit(3, 'C', earlierReplacement)
+  await habits.create(a, write(0, 'create-a'))
+  await habits.setMark(a.id, date, true, date, write(1, 'mark-a'))
+  if (plannedEnd === 'замена') {
+    await habits.replace(a.id, b, date, write(2, 'replace-a-with-b'))
+  } else {
+    await habits.archive(a.id, originalEnd, date, write(2, 'archive-a'))
+  }
+  await habits.replace(a.id, c, date, write(3, 'replace-a-with-c'))
+  storage.close()
+
+  const saved = await open(id).habits.read()
+  const dates = saved.habits.map(({ id, startsOn, archivedOn }) => ({ id, startsOn, archivedOn }))
+  const expected: typeof dates = [
+    { id: a.id, startsOn: date, archivedOn: earlierReplacement },
+    { id: c.id, startsOn: earlierReplacement, archivedOn: originalEnd },
+  ]
+  if (plannedEnd === 'замена') expected.splice(1, 0, { id: b.id, startsOn: originalEnd, archivedOn: null })
+  expect(dates).toEqual(expected)
+  expect(saved.marks).toEqual([{ habitId: a.id, date, value: true }])
+
+  for (const day of [earlierReplacement, '2026-12-14', originalEnd]) {
+    const scheduled = getHabitsForDate(saved.habits, saved.marks, day, date)
+    const expectedIds = day < originalEnd ? [c.id] : plannedEnd === 'замена' ? [b.id] : []
+    expect(scheduled.map(item => item.habit.id)).toEqual(expectedIds)
+    expect(getHabitDisciplineInput(scheduled).planned).toBe(expectedIds.length)
+  }
 })
