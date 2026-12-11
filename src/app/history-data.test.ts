@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { parseHabitId, type Habit } from '../modules/habits'
 import { pack, unpack } from '../shared/storage/backup'
 import { localStore } from '../shared/storage/local'
-import { openHistory, parseBackup } from './history-data'
+import { openHistory, parseBackup, projectDays, setLegacyHabitValue, snapshotBackup } from './history-data'
 
 const today = '2024-03-01'
 const earlier = '2024-02-29'
@@ -48,6 +48,7 @@ const open = (id: string) => {
 const write = (version: number, mutation: string) => ({ version, mutation })
 
 afterEach(async () => {
+  vi.unstubAllGlobals()
   for (const connection of connections.splice(0)) connection.close()
   for (const id of names) await Dexie.delete(id)
   names.clear()
@@ -62,7 +63,8 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 2, days: legacy.days } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 2 } })
+  expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
     ['Чтение', '2024-02-28', 'check'],
@@ -88,8 +90,120 @@ it('восстанавливает старые и новые резервные
   const fresh = open(name())
   await fresh.storage.replace(restored, 0, 'restore-current')
   expect((await fresh.storage.read())?.data).toEqual(current)
-  expect(restored.days).toEqual(legacy.days)
+  expect(projectDays(restored)).toEqual(legacy.days)
   expect(restored.habitData.marks).toHaveLength(4)
+})
+
+it('сохраняет создание, изменение и снятие отметок старого интерфейса после миграции, запуска и восстановления', async () => {
+  const id = name()
+  const old = localStore(id)
+  connections.push(old)
+  await old.replace(legacy, 0, 'legacy-write')
+  old.close()
+
+  const first = open(id)
+  const migrated = (await first.storage.read())!
+  const reading = '2024-02-28'
+  const days = structuredClone(legacy.days)
+  days[reading].values[4] = null
+  days[today].values[4] = 1
+  days[today].values[6] = 7
+
+  const connection = vi.spyOn(await import('./history-data'), 'openHistory').mockReturnValue(first)
+  vi.stubGlobal('window', new EventTarget())
+  const ui = await import('./history').finally(() => connection.mockRestore())
+  const demo = await import('./demo')
+  await ui.start()
+  expect(demo.days).toEqual(legacy.days)
+  demo.today.value = today
+  demo.selected.value = reading
+  ui.setMetric(4, null)
+  demo.selected.value = today
+  ui.setMetric(4, 1)
+  ui.setMetric(6, 7)
+  await vi.waitFor(async () => {
+    expect((await first.storage.read())?.version).toBe(migrated.version + 1)
+  })
+  expect(demo.days).toEqual(days)
+  const changed = ui.snapshot()
+  expect(changed.days[today]?.values).toEqual([7, 1, 3, 0, null, null, null])
+  expect(projectDays(changed)).toEqual(days)
+  first.storage.close()
+
+  const reopened = open(id)
+  const reloaded = (await reopened.storage.read())!.data
+  expect(reloaded).toEqual(changed)
+  const exported = snapshotBackup(projectDays(reloaded), reloaded.habitData)
+  const restored = parseBackup(await unpack(await pack(exported, ''), ''))
+  const fresh = open(name())
+  await fresh.storage.replace(restored, 0, 'restore-edited')
+  const recovered = (await fresh.storage.read())!.data
+  expect(recovered).toEqual(changed)
+  expect(projectDays(recovered)).toEqual(days)
+})
+
+it('создаёт отсутствующий трекер и принимает более раннюю отметку старого календаря', () => {
+  const first = setLegacyHabitValue({ habits: [], marks: [] }, 5, today, 1, today)
+  const edited = setLegacyHabitValue(first, 5, earlier, 1, today)
+  expect(edited.habits).toMatchObject([{
+    id: first.habits[0]?.id, startsOn: earlier,
+    scheduleVersions: [{ effectiveFrom: earlier, schedule: { kind: 'daily' } }],
+  }])
+  expect(edited.marks.map(mark => mark.date)).toEqual([today, earlier])
+  expect(snapshotBackup({}, edited).habitData).toEqual(edited)
+})
+
+it('в копии новой схемы проецирует только habitData, включая дни без прочих записей', () => {
+  const datedMark = { habitId: example.id, date: earlier, value: true }
+  const legacyHabit = parseBackup(legacy).habitData.habits[0]!
+  const parsed = parseBackup({
+    app: 'shtab2', schemaVersion: 2, days: legacy.days,
+    habitData: {
+      habits: [legacyHabit, example],
+      marks: [{ ...datedMark, date: '2024-03-02', habitId: legacyHabit.id },
+        { ...datedMark, habitId: legacyHabit.id }],
+    },
+  })
+  expect(projectDays(parsed)['2024-02-28']?.values[4]).toBeNull()
+  expect(projectDays(parsed)[today]?.values).toEqual([7, 1, 3, 0, null, null, null])
+  expect(projectDays(parsed)['2024-03-02']?.values).toEqual([null, null, null, null, 1, null, null])
+})
+
+it('отклоняет повреждённые копии без замены текущих данных', async () => {
+  const { storage } = open(name())
+  await storage.replace(parseBackup(legacy), 0, 'restore-legacy')
+  const before = await storage.read()
+  const mark = { habitId: example.id, date: earlier, value: true }
+  const corrupt = [
+    { habits: [{ ...example, scheduleVersions: [] }], marks: [] },
+    { habits: [example], marks: [{ ...mark, date: '2024-02-28' }] },
+    { habits: [{ ...example, archivedOn: earlier }], marks: [mark] },
+    { habits: [{ ...example, archivedOn: earlier }], marks: [{ ...mark, date: today }] },
+  ]
+  for (const habitData of corrupt) {
+    const candidate = { app: 'shtab2', schemaVersion: 2 as const, days: {}, habitData } as const
+    const contents = await unpack(await pack(candidate, ''), '')
+    expect(() => parseBackup(contents)).toThrow()
+    await expect(storage.replace(candidate, 1, 'restore-corrupt')).rejects.toThrow()
+    expect(await storage.read()).toEqual(before)
+  }
+
+  const harmful = {
+    app: 'shtab2', schemaVersion: 2, days: {},
+    habitData: {
+      habits: [{
+        ...example, archivedOn: '2024-03-02', direction: 'harmful',
+        scheduleVersions: [{
+          effectiveFrom: earlier, schedule: { kind: 'weekly', weekdays: [1] },
+          pauses: [{ from: earlier, until: today }],
+        }],
+      }],
+      marks: [mark, { ...mark, date: today }],
+    },
+  }
+  const restored = parseBackup(harmful)
+  await storage.replace(restored, 1, 'restore-harmful')
+  expect((await storage.read())?.data).toEqual(restored)
 })
 
 it('откатывает обновление базы, если миграция повреждённого снимка завершается ошибкой', async () => {

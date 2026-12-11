@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isHabitActiveOn } from '../domain/habit'
 import { isValidHabitMarkValue } from '../domain/marks'
 import { parseHabitId, type Habit, type HabitId, type HabitMark, type HabitRating } from '../domain/model'
 import { setHabitSchedule } from '../domain/schedule'
@@ -40,7 +41,7 @@ const habit = z.strictObject({
   direction: z.enum(['helpful', 'harmful']),
   startsOn: date,
   archivedOn: date.nullable(),
-  scheduleVersions: z.array(version),
+  scheduleVersions: z.array(version).min(1),
 }).refine(item => {
   if (item.archivedOn !== null && item.archivedOn < item.startsOn) return false
   let validated: Habit = { ...item, archivedOn: null, scheduleVersions: [] }
@@ -67,7 +68,7 @@ export const habitDataSchema = z.strictObject({ habits: z.array(habit), marks: z
   const datesByHabit = new Map<HabitId, Set<string>>()
   for (const mark of data.marks) {
     const owner = habits.get(mark.habitId)
-    if (!owner || !isValidHabitMarkValue(owner.markType, mark.value)) return false
+    if (!owner || !isHabitActiveOn(owner, mark.date) || !isValidHabitMarkValue(owner.markType, mark.value)) return false
     const dates = datesByHabit.get(mark.habitId) ?? new Set<string>()
     if (dates.has(mark.date)) return false
     dates.add(mark.date)

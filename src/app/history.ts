@@ -1,6 +1,6 @@
 import {ref,watch} from 'vue'
-import {days} from './demo'
-import {emptyBackup,openHistory,parseBackup,type Backup} from './history-data'
+import {current,days,selected,today} from './demo'
+import {emptyBackup,openHistory,parseBackup,projectDays,setLegacyHabitValue,snapshotBackup,type Backup} from './history-data'
 
 export {parseBackup,type Backup} from './history-data'
 const {storage}=openHistory()
@@ -9,16 +9,27 @@ export const local=ref(false),status=ref(''),failed=ref(false),busy=ref(false)
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  const filled=Object.entries(days).filter(([,d])=>d.sleep||d.tasks.length||d.expenses.length||d.values.some(v=>v!==null))
-  return parseBackup({app:'shtab2',schemaVersion:2,days:Object.fromEntries(filled),habitData})
+  return snapshotBackup(days,habitData)
+}
+export function setMetric(index:number,value:number|null){
+  if(local.value && index>=4 && index<=6){
+    if(current.value.values[index]===value)return
+    try{
+      habitData=setLegacyHabitValue(habitData,index,selected.value,value,today.value)
+    }catch(e){
+      status.value=e instanceof Error?e.message:'Ошибка отметки'
+      return
+    }
+  }
+  current.value.values[index]=value
 }
 function display(data:ReturnType<typeof parseBackup>,revision:number){
   loading=true
   for(const k of Object.keys(days))delete days[k]
-  Object.assign(days,data.days)
+  Object.assign(days,projectDays(data))
   version=revision
   habitData=data.habitData
-  saved=JSON.stringify(data.days)
+  saved=JSON.stringify(data)
   local.value=true
   loading=false
 }
@@ -51,9 +62,9 @@ export async function start(){
     queue=queue.then(async()=>{
       if(failed.value)return
       const data=snapshot()
-      const serialized=JSON.stringify(data.days)
+      const serialized=JSON.stringify(data)
       if(serialized!==saved){
-        version=await storage.update(current=>({...data,habitData:current?.habitData??habitData}),version,crypto.randomUUID())
+        version=await storage.replace(data,version,crypto.randomUUID())
         saved=serialized
       }
       status.value='Сохранено на телефоне'

@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import {ref,onMounted} from 'vue'
+import {computed,ref,onMounted} from 'vue'
 import {pack,unpack} from '../shared/storage/backup'
 import {lastExport,busy,failed,local,parseBackup,restore,showData,snapshot,status,type Backup} from './history'
 const dialog=ref<HTMLDialogElement>()
 const password=ref(''),message=ref(''),working=ref(false)
-const candidate=ref<Backup>()
+const candidate=ref<ReturnType<typeof parseBackup>>()
+const dayCount=computed(()=>candidate.value?new Set([
+  ...Object.keys(candidate.value.days),
+  ...candidate.value.habitData.marks.map(mark=>mark.date),
+]).size:0)
 const last=lastExport
 const canShare=!!navigator.canShare?.({files:[new File(['{}'],'backup.json',{type:'application/json'})]})
 onMounted(()=>dialog.value?.showModal())
@@ -68,7 +72,7 @@ async function read(event:Event){
       <label>Восстановить из файла<input type="file" accept=".json,application/json" :disabled="working||busy||failed" @change="read"></label>
       <p role="status">{{message}}</p>
       <template v-if="candidate">
-        <p>В копии дней с записями — {{Object.keys(candidate.days).length}}. Текущие данные будут полностью заменены. Сначала сохраните их копию.</p>
+        <p>В копии дней с записями — {{dayCount}}. Текущие данные будут полностью заменены. Сначала сохраните их копию.</p>
         <button type="button" :disabled="working||busy||failed" @click="apply(candidate)">Заменить данные</button>
       </template>
     </form>

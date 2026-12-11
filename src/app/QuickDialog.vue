@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {local} from './history'
+import {local,setMetric} from './history'
 import {ref,computed} from 'vue'
 import {current,selected,metrics,totals,week,money,duration,title} from './demo'
 const popup=ref<HTMLDialogElement>()
@@ -23,7 +23,7 @@ function save(){
     const [h,m]=value.value.split(':')
     current.value.sleep=Number(h)*60+Number(m)
   } else if(kind.value==='Трата') current.value.expenses.push({title:name.value.trim(),amount:Math.round(n*100)})
-  else if(metric.value>=0) current.value.values[metric.value]=n
+  else if(metric.value>=0) setMetric(metric.value,n)
   popup.value?.close()
 }
 defineExpose({open})
@@ -43,7 +43,7 @@ defineExpose({open})
         <label v-if="kind==='Трата'">Сумма, ₽<input v-model="value" required inputmode="decimal" pattern="[0-9]{1,8}([.,][0-9]{1,2})?"></label>
         <label v-if="selectedMetric">Значение{{ selectedMetric.unit }}<input v-model="value" type="text" required inputmode="numeric" pattern="[0-9]{1,4}"></label>
         <button class="primary" :disabled="(kind==='Трата' && !(Number(value.replace(',','.'))>0)) || (kind==='Сон' && /^0{1,2}:00$/.test(value)) || (!!selectedMetric && (Number(value)>selectedMetric.max || Number(value)<(metric===3?0:1)))">Сохранить</button>
-        <button v-if="metric>=0 && current.values[metric]!=null" type="button" @click="current.values[metric]=null;popup?.close()">Снять отметку</button>
+        <button v-if="metric>=0 && current.values[metric]!=null" type="button" @click="setMetric(metric,null);popup?.close()">Снять отметку</button>
       </template>
     </form>
   </dialog>
