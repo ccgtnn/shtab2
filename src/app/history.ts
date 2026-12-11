@@ -1,16 +1,21 @@
 import {ref,watch} from 'vue'
-import {current,days,selected,today} from './demo'
-import {emptyBackup,openHistory,parseBackup,projectDays,setLegacyHabitValue,snapshotBackup,type Backup} from './history-data'
+import {current,dateKey,days,selected,today} from './demo'
+import {
+  emptyBackup,openHistory,parseBackup as parseHistoryBackup,projectDays,setLegacyHabitValue,snapshotBackup,type Backup,
+} from './history-data'
 
-export {parseBackup,type Backup} from './history-data'
-const {storage}=openHistory()
+export type {Backup} from './history-data'
+const localDate=()=>dateKey(new Date())
+const {storage}=openHistory('shtab2-local',localDate)
 let habitData=emptyBackup().habitData
+let trackingFrom=emptyBackup().trackingFrom
 export const local=ref(false),status=ref(''),failed=ref(false),busy=ref(false)
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData)
+  return snapshotBackup(days,habitData,trackingFrom)
 }
+export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
 export function setMetric(index:number,value:number|null){
   if(local.value && index>=4 && index<=6){
     if(current.value.values[index]===value)return
@@ -29,6 +34,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   Object.assign(days,projectDays(data))
   version=revision
   habitData=data.habitData
+  trackingFrom=data.trackingFrom
   saved=JSON.stringify(data)
   local.value=true
   loading=false

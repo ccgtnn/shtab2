@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { calculateDiscipline } from '../modules/discipline'
 import {
   assertHabitIdentity, clearHabitMark, habitDataSchema, habitRepository, parseHabitId, setHabitMark,
-  type Habit, type HabitData, type HabitMark,
+  type Habit, type HabitData, type HabitMark, type LocalDate,
 } from '../modules/habits'
 import { localStore } from '../shared/storage/local'
 
@@ -20,12 +21,17 @@ const day = z.strictObject({
 })
 const fields = { app: z.literal('shtab2'), days: z.record(z.iso.date(), day) }
 const legacySchema = z.strictObject({ ...fields, schemaVersion: z.literal(1) })
-const currentSchema = z.strictObject({ ...fields, schemaVersion: z.literal(2), habitData: habitDataSchema })
-const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, currentSchema])
+const previousSchema = z.strictObject({ ...fields, schemaVersion: z.literal(2), habitData: habitDataSchema })
+const trackingDate = z.iso.date().refine(date => !date.startsWith('0000'))
+const currentSchema = z.strictObject({
+  ...fields, schemaVersion: z.literal(3), habitData: habitDataSchema, trackingFrom: trackingDate.nullable(),
+})
+const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, previousSchema, currentSchema])
 
 type LegacyBackup = z.infer<typeof legacySchema>
+type PreviousBackup = Omit<z.infer<typeof previousSchema>, 'habitData'> & { habitData: HabitData }
 type CurrentBackup = Omit<z.infer<typeof currentSchema>, 'habitData'> & { habitData: HabitData }
-export type Backup = LegacyBackup | CurrentBackup
+export type Backup = LegacyBackup | PreviousBackup | CurrentBackup
 
 const legacyHabits = [
   { index: 4, id: parseHabitId('da5f02e9-9027-45a8-a86b-70f6d3087901'), name: 'Чтение', markType: 'check' },
@@ -41,7 +47,7 @@ function newLegacyHabit({ id, name, markType }: typeof legacyHabits[number], dat
   }
 }
 
-function migrateV2(backup: LegacyBackup): CurrentBackup {
+function migrateV2(backup: LegacyBackup): PreviousBackup {
   const habits: Habit[] = []
   const marks: HabitMark[] = []
   const dates = Object.keys(backup.days).sort()
@@ -70,13 +76,16 @@ function canonicalBackup(backup: CurrentBackup): CurrentBackup {
   return { ...backup, days }
 }
 
-export function parseBackup(data: unknown): CurrentBackup {
+export function parseBackup(data: unknown, today: LocalDate): CurrentBackup {
   const parsed = backupSchema.parse(data)
-  return canonicalBackup(parsed.schemaVersion === 1 ? migrateV2(parsed) : parsed)
+  if (parsed.schemaVersion === 3) return canonicalBackup(parsed)
+  const migrated = parsed.schemaVersion === 1 ? migrateV2(parsed) : parsed
+  const trackingFrom = trackingDate.parse(today)
+  return canonicalBackup({ ...migrated, schemaVersion: 3, trackingFrom })
 }
 
-export function snapshotBackup(days: unknown, habitData: HabitData): CurrentBackup {
-  return parseBackup({ app: 'shtab2', schemaVersion: 2, days, habitData })
+export function snapshotBackup(days: unknown, habitData: HabitData, trackingFrom: LocalDate | null): CurrentBackup {
+  return canonicalBackup(currentSchema.parse({ app: 'shtab2', schemaVersion: 3, days, habitData, trackingFrom }))
 }
 
 export function projectDays(backup: CurrentBackup): CurrentBackup['days'] {
@@ -118,17 +127,25 @@ export function setLegacyHabitValue(
 }
 
 export function emptyBackup(): CurrentBackup {
-  return { app: 'shtab2', schemaVersion: 2, days: {}, habitData: { habits: [], marks: [] } }
+  return { app: 'shtab2', schemaVersion: 3, days: {}, habitData: { habits: [], marks: [] }, trackingFrom: null }
 }
 
-export function openHistory(name = 'shtab2-local') {
+export function openHistory(name: string, currentDate: () => LocalDate) {
   const storage = localStore<CurrentBackup>(name, {
-    migrate: parseBackup,
+    migrationVersion: 3,
+    migrate: data => parseBackup(data, currentDate()),
     validate(data, previous) {
       const parsed = canonicalBackup(currentSchema.parse(data))
       if (previous) assertHabitIdentity(parsed.habitData, previous.habitData)
       return parsed
     },
   })
-  return { storage, habits: habitRepository(storage, emptyBackup) }
+  return {
+    storage,
+    habits: habitRepository(storage, emptyBackup),
+    async readDiscipline(today: LocalDate) {
+      const backup = (await storage.read())?.data ?? emptyBackup()
+      return calculateDiscipline(backup.habitData, { today, trackingFrom: backup.trackingFrom })
+    },
+  }
 }

@@ -41,7 +41,7 @@ const name = () => {
   return id
 }
 const open = (id: string) => {
-  const db = openHistory(id)
+  const db = openHistory(id, () => today)
   connections.push(db.storage)
   return db
 }
@@ -54,6 +54,54 @@ afterEach(async () => {
   names.clear()
 })
 
+it('фиксирует начало дисциплины при миграции и сохраняет его при переносе копии', async () => {
+  const id = name()
+  const old = localStore(id)
+  connections.push(old)
+  await old.replace(legacy, 0, 'v2')
+  old.close()
+
+  const migrated = openHistory(id, () => '2024-03-03')
+  connections.push(migrated.storage)
+  const before = await migrated.readDiscipline('2024-03-02')
+  expect(before.currentIndex).toBeNull()
+  const now = await migrated.readDiscipline('2024-03-03')
+  expect(now.currentIndex).toBe(50)
+  expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
+  expect((await migrated.habits.read()).marks).toHaveLength(3)
+  const record = (await migrated.storage.read())!
+  expect(record.data).toMatchObject({ schemaVersion: 3, trackingFrom: '2024-03-03' })
+  migrated.storage.close()
+
+  const restarted = openHistory(id, () => '2024-03-04')
+  connections.push(restarted.storage)
+  expect(await restarted.storage.read()).toEqual(record)
+  const next = await restarted.readDiscipline('2024-03-04')
+  expect(next.currentIndex).toBe(45)
+  const restored = parseBackup(await unpack(await pack(record.data, ''), ''), '2024-03-20')
+  const fresh = open(name())
+  await fresh.storage.replace(restored, 0, 'restore')
+  expect((await fresh.readDiscipline('2024-03-04')).history(today, '2024-03-04'))
+    .toEqual(next.history(today, '2024-03-04'))
+})
+
+it('обновляет базу с привычками и принимает старые копии без границы дисциплины', async () => {
+  const id = name()
+  const old = localStore(id, { migrate: data => data })
+  connections.push(old)
+  const { days, habitData } = parseBackup(legacy, earlier)
+  const backup = { app: 'shtab2', schemaVersion: 2, days, habitData }
+  await old.replace(backup, 0, 'v3-2')
+  old.close()
+
+  const upgraded = open(id)
+  const record = (await upgraded.storage.read())!
+  expect(record.version).toBe(2)
+  expect(record.data).toEqual({ ...backup, schemaVersion: 3, trackingFrom: today })
+  expect(parseBackup(backup, '2024-03-02').trackingFrom).toBe('2024-03-02')
+  expect(parseBackup({ ...legacy, days: {} }, today).trackingFrom).toBe(today)
+})
+
 it('мигрирует V2 один раз и переносит только сохранённые отметки', async () => {
   const id = name()
   const old = localStore(id)
@@ -63,7 +111,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 2 } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 3, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -80,13 +128,13 @@ it('мигрирует V2 один раз и переносит только с�
 
 it('восстанавливает старые и новые резервные копии, в том числе защищённые паролем', async () => {
   const { storage, habits } = open(name())
-  const fromLegacy = parseBackup(await unpack(await pack(legacy, ''), ''))
+  const fromLegacy = parseBackup(await unpack(await pack(legacy, ''), ''), today)
   expect(await storage.replace(fromLegacy, 0, 'restore-legacy')).toBe(1)
   await habits.create(example, write(1, 'create'))
   await habits.setMark(example.id, today, true, today, write(2, 'mark'))
 
   const current = (await storage.read())?.data
-  const restored = parseBackup(await unpack(await pack(current, 'example'), 'example'))
+  const restored = parseBackup(await unpack(await pack(current, 'example'), 'example'), today)
   const fresh = open(name())
   await fresh.storage.replace(restored, 0, 'restore-current')
   expect((await fresh.storage.read())?.data).toEqual(current)
@@ -133,8 +181,8 @@ it('сохраняет создание, изменение и снятие от
   const reopened = open(id)
   const reloaded = (await reopened.storage.read())!.data
   expect(reloaded).toEqual(changed)
-  const exported = snapshotBackup(projectDays(reloaded), reloaded.habitData)
-  const restored = parseBackup(await unpack(await pack(exported, ''), ''))
+  const exported = snapshotBackup(projectDays(reloaded), reloaded.habitData, reloaded.trackingFrom)
+  const restored = parseBackup(await unpack(await pack(exported, ''), ''), today)
   const fresh = open(name())
   await fresh.storage.replace(restored, 0, 'restore-edited')
   const recovered = (await fresh.storage.read())!.data
@@ -150,12 +198,12 @@ it('создаёт отсутствующий трекер и принимает
     scheduleVersions: [{ effectiveFrom: earlier, schedule: { kind: 'daily' } }],
   }])
   expect(edited.marks.map(mark => mark.date)).toEqual([today, earlier])
-  expect(snapshotBackup({}, edited).habitData).toEqual(edited)
+  expect(snapshotBackup({}, edited, null).habitData).toEqual(edited)
 })
 
 it('в копии новой схемы проецирует только habitData, включая дни без прочих записей', () => {
   const datedMark = { habitId: example.id, date: earlier, value: true }
-  const legacyHabit = parseBackup(legacy).habitData.habits[0]!
+  const legacyHabit = parseBackup(legacy, today).habitData.habits[0]!
   const parsed = parseBackup({
     app: 'shtab2', schemaVersion: 2, days: legacy.days,
     habitData: {
@@ -163,7 +211,7 @@ it('в копии новой схемы проецирует только habitD
       marks: [{ ...datedMark, date: '2024-03-02', habitId: legacyHabit.id },
         { ...datedMark, habitId: legacyHabit.id }],
     },
-  })
+  }, today)
   expect(projectDays(parsed)['2024-02-28']?.values[4]).toBeNull()
   expect(projectDays(parsed)[today]?.values).toEqual([7, 1, 3, 0, null, null, null])
   expect(projectDays(parsed)['2024-03-02']?.values).toEqual([null, null, null, null, 1, null, null])
@@ -171,7 +219,7 @@ it('в копии новой схемы проецирует только habitD
 
 it('отклоняет повреждённые копии без замены текущих данных', async () => {
   const { storage } = open(name())
-  await storage.replace(parseBackup(legacy), 0, 'restore-legacy')
+  await storage.replace(parseBackup(legacy, today), 0, 'restore-legacy')
   const before = await storage.read()
   const mark = { habitId: example.id, date: earlier, value: true }
   const corrupt = [
@@ -181,9 +229,9 @@ it('отклоняет повреждённые копии без замены �
     { habits: [{ ...example, archivedOn: earlier }], marks: [{ ...mark, date: today }] },
   ]
   for (const habitData of corrupt) {
-    const candidate = { app: 'shtab2', schemaVersion: 2 as const, days: {}, habitData } as const
+    const candidate = { app: 'shtab2', schemaVersion: 3, days: {}, habitData, trackingFrom: null } as const
     const contents = await unpack(await pack(candidate, ''), '')
-    expect(() => parseBackup(contents)).toThrow()
+    expect(() => parseBackup(contents, today)).toThrow()
     await expect(storage.replace(candidate, 1, 'restore-corrupt')).rejects.toThrow()
     expect(await storage.read()).toEqual(before)
   }
@@ -201,7 +249,7 @@ it('отклоняет повреждённые копии без замены �
       marks: [mark, { ...mark, date: today }],
     },
   }
-  const restored = parseBackup(harmful)
+  const restored = parseBackup(harmful, today)
   await storage.replace(restored, 1, 'restore-harmful')
   expect((await storage.read())?.data).toEqual(restored)
 })
@@ -223,7 +271,7 @@ it('откатывает обновление базы, если миграци�
   expect(await reopened.read()).toMatchObject({ version: 1, data: invalid })
   await reopened.replace(legacy, 1, 'repair')
   reopened.close()
-  expect((await open(id).storage.read())?.data).toEqual(parseBackup(legacy))
+  expect((await open(id).storage.read())?.data).toEqual(parseBackup(legacy, today))
 })
 
 it('разрешает одну запись при конфликте вкладок и безопасно повторяет ту же мутацию', async () => {
@@ -242,7 +290,7 @@ it('разрешает одну запись при конфликте вкла�
   const retry = winningValue ? 'check' : 'uncheck'
   expect(await b.habits.setMark(example.id, today, !winningValue, today, write(1, retry))).toBe(2)
   expect(await b.habits.read()).toMatchObject({ version: 2, marks: [{ date: today, value: winningValue }] })
-  await expect(b.storage.replace(parseBackup(legacy), 1, 'stale-restore')).rejects.toThrow('conflict')
+  await expect(b.storage.replace(parseBackup(legacy, today), 1, 'stale-restore')).rejects.toThrow('conflict')
   await a.habits.setMark(example.id, today, !winningValue, today, write(2, 'edit-mark'))
   expect((await b.habits.read()).marks).toHaveLength(1)
   await b.habits.clearMark(example.id, today, today, write(3, 'clear'))
