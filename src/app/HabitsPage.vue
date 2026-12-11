@@ -4,7 +4,7 @@ import {getHabitDay, type HabitDay} from '../modules/habits'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import HabitDisciplineCard from './HabitDisciplineCard.vue'
-import {today} from './demo'
+import {refreshToday, today} from './demo'
 import {habitsForDisplay, markHabitToday, showData, failed, status} from './history'
 import {dateRange, dateWindow, scheduleLabel, shortDate} from './habits-display'
 
@@ -26,19 +26,26 @@ const cards = computed(() => {
       return {habit, days, current, canMark: current.scheduled || habit.direction === 'harmful'}
     })
 })
+const editing = ref(false)
 const rating = ref<HTMLDialogElement>()
 const ratingDay = ref<HabitDay>()
 const ratingValue = ref(1)
 const markError = ref('')
 
-function applyMark(day: HabitDay, value: number | boolean | null) {
-  markError.value = ''
-  const saved = markHabitToday(day.habit, value)
-  if (!saved) markError.value = status.value
-  return saved
+const retryMark = 'Наступил новый день. Повторите действие для новой даты.'
+const retryRating = 'Наступил новый день. Откройте оценку заново.'
+
+function applyMark(day: HabitDay, value: number | boolean | null, retryMessage = retryMark) {
+  const result = markHabitToday(day, value)
+  markError.value = result === 'date-changed' ? retryMessage : result === 'failed' ? status.value : ''
+  return result
 }
 
 function openRating(day: HabitDay) {
+  if (day.date !== refreshToday()) {
+    markError.value = retryRating
+    return
+  }
   markError.value = ''
   ratingDay.value = day
   ratingValue.value = typeof day.mark?.value === 'number' ? day.mark.value : 1
@@ -46,9 +53,9 @@ function openRating(day: HabitDay) {
 }
 
 function saveRating(value: number | null) {
-  const day = ratingDay.value
-  if (day?.date === today.value && applyMark(day, value)) rating.value?.close()
-  else if (day?.date !== today.value) markError.value = 'День изменился. Откройте оценку заново.'
+  if (ratingDay.value && applyMark(ratingDay.value, value, retryRating) !== 'failed') {
+    rating.value?.close()
+  }
 }
 
 function chipLabel(day: HabitDay) {
@@ -61,10 +68,11 @@ function chipLabel(day: HabitDay) {
   <div class="habits-screen">
     <header class="habits-header">
       <div class="habits-top">
-        <strong><span class="habits-weekday">{{ dateTitle }}, </span>{{ longDate }}</strong>
+        <time :datetime="today"><span class="habits-weekday">{{ dateTitle }}, </span>{{ longDate }}</time>
         <div class="habits-tools">
-          <button class="add-habit" aria-label="Добавить привычку" disabled><UiIcon name="plus"/></button>
-          <button class="edit-habits" disabled>Правка <span aria-hidden="true"/></button>
+          <button type="button" class="edit-habits" role="switch" :aria-checked="editing" @click="editing=!editing">
+            Правка <span aria-hidden="true"/>
+          </button>
           <button class="habit-settings" aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
         </div>
       </div>
@@ -77,7 +85,7 @@ function chipLabel(day: HabitDay) {
       <h2>Нет активных привычек</h2>
       <p>Привычки из сохранённых данных появятся здесь после восстановления копии.</p>
     </section>
-    <p v-if="markError" role="alert">{{ markError }}</p>
+    <p v-if="markError" class="mark-error" role="alert">{{ markError }}</p>
 
     <section v-for="{habit, days, current, canMark} in cards" :key="habit.id"
       class="habit-card" :aria-labelledby="'habit-'+habit.id">
@@ -86,7 +94,6 @@ function chipLabel(day: HabitDay) {
           <h2 :id="'habit-'+habit.id">{{ habit.name }}</h2>
           <p>{{ scheduleLabel(habit, today) }}</p>
         </div>
-        <button class="habit-icon" :aria-label="'Статистика · '+habit.name" disabled><UiIcon name="activity"/></button>
       </div>
       <div class="habit-row habit-today">
         <div class="habit-week">
@@ -129,21 +136,22 @@ function chipLabel(day: HabitDay) {
 .habits-screen{--habits-accent-panel:#29233e;display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
 .habits-header{position:sticky;top:0;z-index:2;display:grid;gap:10px;padding:calc(16px + env(safe-area-inset-top,0px)) 0 0;background:#101219;margin-bottom:-1px}
 .habits-top,.habits-tools,.habit-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.habits-top strong{font-size:15px;color:var(--purple);white-space:nowrap}
+.habits-top time{font-size:15px;font-weight:700;color:var(--purple);white-space:nowrap}
 .habits-tools{flex-shrink:0}
-.habits-tools button,.habit-icon{display:grid;place-items:center;width:44px;padding:0;border-radius:11px}
-.habits-tools .add-habit{background:var(--purple);color:var(--bg)}
+.habits-tools button{display:grid;place-items:center;width:44px;padding:0;border-radius:11px}
 .habits-tools .habit-settings,.habits-tools .edit-habits{background:var(--panel)}
 .habits-tools .edit-habits{display:flex;justify-content:center;gap:7px;width:105px;color:inherit;font-size:12px}
 .edit-habits span{width:32px;height:18px;padding:3px;border-radius:9px;background:#373c4b}
 .edit-habits span::before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:#aeb6c9}
-.habits-tools :disabled,.habit-icon:disabled{opacity:1;cursor:default}
+.edit-habits[aria-checked=true] span{background:#c5b7ff}
+.edit-habits[aria-checked=true] span::before{transform:translateX(14px);background:#29233e}
+.mark-error{color:inherit;border-inline-start:2px solid var(--purple);padding-inline-start:8px}
 .habits-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .habit-card{display:grid;gap:12px}
+.habit-card>.habit-row:first-child{min-height:44px}
 .habit-card h2{margin:0;font-size:16px;line-height:21px;font-weight:600}
 .habit-card p{margin:3px 0 0;font-size:12px;color:var(--soft);line-height:16px}
-.habit-icon,.mark-habit{background:var(--habits-accent-panel);flex-shrink:0}
-.habit-icon svg{width:20px;height:20px}
+.mark-habit{background:var(--habits-accent-panel);flex-shrink:0}
 .habit-week{flex:1;max-width:185px;min-width:0}
 .habit-week p{margin:0 0 5px;font-size:11px;line-height:15px}
 .habit-week ul{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;list-style:none;margin:0;padding:0}
@@ -154,8 +162,8 @@ function chipLabel(day: HabitDay) {
 .habit-card .habit-unscheduled{margin:0}
 @media(max-width:360px){
   .habits-tools .edit-habits{width:auto;padding:0 8px}
-  .habits-top strong{font-size:14px}
+  .habits-top time{font-size:14px}
   .habit-week ul{gap:3px}
 }
-@media(max-width:340px){.habits-weekday{display:none}}
+
 </style>

@@ -1,7 +1,7 @@
 import {computed,ref,shallowRef,watch} from 'vue'
 import {calculateDiscipline} from '../modules/discipline'
-import {clearHabitMark,setHabitMark,type Habit,type HabitData} from '../modules/habits'
-import {current,dateKey,dayAt,days,selected,shift,today} from './demo'
+import {clearHabitMark,setHabitMark,type HabitData,type HabitDay} from '../modules/habits'
+import {current,dateKey,dayAt,days,refreshToday,selected,shift,today} from './demo'
 import {
   emptyBackup,legacyHabitData,legacyHabitIndex,openHistory,parseBackup as parseHistoryBackup,projectDays,setLegacyHabitValue,snapshotBackup,type Backup,
 } from './history-data'
@@ -35,23 +35,24 @@ export function setMetric(index:number,value:number|null){
   }
   current.value.values[index]=value
 }
-export function markHabitToday(habit:Habit,value:boolean|number|null){
-  if(failed.value)return false
-  const date=today.value
+export function markHabitToday(day:HabitDay,value:boolean|number|null){
+  const date=refreshToday()
+  if(day.date!==date)return 'date-changed'
+  if(failed.value)return 'failed'
   try{
     const data=habitsForDisplay.value
-    const currentHabit=data.habits.find(item=>item.id===habit.id)
-    if(!currentHabit)throw Error('Привычка недоступна')
+    const habit=data.habits.find(item=>item.id===day.habit.id)
+    if(!habit)throw Error('Привычка недоступна')
     const marks=value===null
-      ?clearHabitMark(currentHabit,data.marks,date,date)
-      :setHabitMark(currentHabit,data.marks,date,value,date)
+      ?clearHabitMark(habit,data.marks,date,date)
+      :setHabitMark(habit,data.marks,date,value,date)
     if(local.value)habitData.value={...data,marks}
     const index=legacyHabitIndex(habit.id)
     if(index!==undefined)dayAt(date).values[index]=value===true?1:value===false?null:value
-    return true
+    return 'saved'
   }catch(e){
     status.value=e instanceof Error?e.message:'Ошибка отметки'
-    return false
+    return 'failed'
   }
 }
 function display(data:ReturnType<typeof parseBackup>,revision:number){
