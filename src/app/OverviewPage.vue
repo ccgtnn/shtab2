@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {local,showData} from './history'
+import {local,setMetric,showData} from './history'
 import {computed,ref,onMounted,onUnmounted} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
@@ -31,7 +31,7 @@ onMounted(()=>{refresh(); timer=window.setInterval(refresh,30000)})
 onUnmounted(()=>clearInterval(timer))
 function mark(i:number){
   const m=metrics[i]!
-  if(m.max===1) day.value.values[i]=day.value.values[i]?null:1
+  if(m.max===1) setMetric(i,day.value.values[i]?null:1)
   else popup.value?.open(m.label,i)
 }
 </script>
