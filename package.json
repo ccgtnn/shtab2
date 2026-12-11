@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && node scripts/pwa.mjs",
     "preview": "vite preview",
     "ctx": "node scripts/context.mjs",
     "lint": "eslint src scripts && node scripts/context.mjs --validate",
@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^24.19.5",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/compiler-sfc": "^3.5.47",
