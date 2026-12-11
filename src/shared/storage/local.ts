@@ -10,14 +10,15 @@ interface RecordSet<T> {
 
 interface Options<T> {
   migrate?: (data: unknown) => T
+  migrationVersion?: number
   validate?: (data: T, previous: T | undefined) => T
 }
 
-export function localStore<T>(name: string, { migrate, validate }: Options<T> = {}) {
+export function localStore<T>(name: string, { migrate, migrationVersion = 2, validate }: Options<T> = {}) {
   const db = new Dexie(name)
   db.version(1).stores({ records: 'id' })
   if (migrate) {
-    db.version(2).stores({ records: 'id' }).upgrade(transaction =>
+    db.version(migrationVersion).stores({ records: 'id' }).upgrade(transaction =>
       transaction.table<RecordSet<unknown>, string>('records').toCollection().modify(record => {
         record.data = migrate(record.data)
         record.version++

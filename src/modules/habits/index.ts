@@ -10,3 +10,4 @@ export { getHabitDay, getHabitDisciplineInput, getHabitsForDate } from './domain
 export { getHabitsForPeriod } from './domain/period'
 export { habitRepository } from './storage/repository'
 export { assertHabitIdentity, habitDataSchema, type HabitData } from './storage/schema'
+export { toCalendarDay } from './domain/date'
