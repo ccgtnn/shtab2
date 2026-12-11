@@ -39,6 +39,10 @@ const legacyHabits = [
   { index: 6, id: parseHabitId('da5f02e9-9027-45a8-a86b-70f6d3087903'), name: 'Концентрация', markType: 'rating' },
 ] as const
 
+export function legacyHabitIndex(id: Habit['id']): number | undefined {
+  return legacyHabits.find(item => item.id === id)?.index
+}
+
 function newLegacyHabit({ id, name, markType }: typeof legacyHabits[number], date: string): Habit {
   return {
     id, name, markType, direction: 'helpful', startsOn: date, archivedOn: null,
@@ -47,14 +51,18 @@ function newLegacyHabit({ id, name, markType }: typeof legacyHabits[number], dat
   }
 }
 
-function migrateV2(backup: LegacyBackup): PreviousBackup {
+export function legacyHabitData(
+  days: Readonly<Record<string, {values: readonly (number | null)[]}>>, demoStart?: LocalDate,
+): HabitData {
   const habits: Habit[] = []
   const marks: HabitMark[] = []
-  const dates = Object.keys(backup.days).sort()
+  const dates = Object.keys(days).sort()
   for (const metric of legacyHabits) {
-    let habit: Habit | undefined
+    let habit = demoStart ? newLegacyHabit(metric, demoStart) : undefined
+    if (habit) habits.push(habit)
     for (const date of dates) {
-      const value = backup.days[date]?.values[metric.index]
+      if (demoStart && date < demoStart) continue
+      const value = days[date]?.values[metric.index]
       if (value == null) continue
       if (!habit) {
         habit = newLegacyHabit(metric, date)
@@ -63,7 +71,11 @@ function migrateV2(backup: LegacyBackup): PreviousBackup {
       marks.push(...setHabitMark(habit, [], date, metric.markType === 'check' ? true : value, date))
     }
   }
-  return { ...backup, schemaVersion: 2, habitData: { habits, marks } }
+  return { habits, marks }
+}
+
+function migrateV2(backup: LegacyBackup): PreviousBackup {
+  return { ...backup, schemaVersion: 2, habitData: legacyHabitData(backup.days) }
 }
 
 function canonicalBackup(backup: CurrentBackup): CurrentBackup {
@@ -91,12 +103,12 @@ export function snapshotBackup(days: unknown, habitData: HabitData, trackingFrom
 export function projectDays(backup: CurrentBackup): CurrentBackup['days'] {
   const days = structuredClone(backup.days)
   for (const mark of backup.habitData.marks) {
-    const metric = legacyHabits.find(item => item.id === mark.habitId)
-    if (!metric || mark.value === false) continue
+    const index = legacyHabitIndex(mark.habitId)
+    if (index === undefined || mark.value === false) continue
     const entry = days[mark.date] ??= {
       sleep: 0, values: [null, null, null, null, null, null, null], tasks: [], expenses: [],
     }
-    entry.values[metric.index] = mark.value === true ? 1 : mark.value
+    entry.values[index] = mark.value === true ? 1 : mark.value
   }
   return days
 }

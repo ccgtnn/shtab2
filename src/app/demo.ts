@@ -11,6 +11,12 @@ export function shift(key:string, delta:number) {
 const start=dateKey(new Date())
 export const selected=ref(start)
 export const today=ref(start)
+export function refreshToday() {
+  const date = dateKey(new Date())
+  if (selected.value === today.value && !document.querySelector('dialog[open]')) selected.value = date
+  today.value = date
+  return date
+}
 export const title=computed(()=>{
   const s=new Date(selected.value+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})
   return s.charAt(0).toUpperCase()+s.slice(1)
@@ -39,7 +45,8 @@ function sample(i:number) {
 }
 export const days=reactive<Record<string,ReturnType<typeof sample>>>({})
 for(let i=0;i<7;i++) days[shift(start,i-6)]=sample(i)
-export const current=computed(()=>days[selected.value] ??= sample(-1))
+export const dayAt=(date:string)=>days[date] ??= sample(-1)
+export const current=computed(()=>dayAt(selected.value))
 export const week=computed(()=>Array.from({length:7},(_,i)=>{
   const key=shift(selected.value,i-6)
   return {key,day:days[key]}
