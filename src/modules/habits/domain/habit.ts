@@ -15,5 +15,8 @@ export function replaceHabit(
   if (replacement.id === previous.id || replacement.archivedOn !== null) {
     throw new RangeError('Для замены нужна активная привычка с новым UUID')
   }
-  return { archived: { ...previous, archivedOn: replacement.startsOn }, replacement }
+  return {
+    archived: { ...previous, archivedOn: replacement.startsOn },
+    replacement: { ...replacement, archivedOn: previous.archivedOn },
+  }
 }

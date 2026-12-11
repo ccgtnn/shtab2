@@ -162,3 +162,38 @@ test('Создание и отметка в демо не переходят в 
   await expect(page.getByRole('heading', {name:'Нет активных привычек'})).toBeVisible()
   await expect(habit).toHaveCount(0)
 })
+
+for (const width of [320,360,390,480]) {
+  test(`Повторная замена показывает последний день привычки · ${width} px`, async ({page}) => {
+    await page.setViewportSize({width,height:844})
+    await openEmptyHabits(page)
+    await setDate(page,nextDay)
+    await page.reload()
+    await createHabit(page,'A')
+
+    await openEditor(page,'A')
+    await page.getByLabel('Название', {exact:true}).fill('B')
+    await page.getByRole('button', {name:'Шкала 1–10'}).click()
+    await page.getByLabel('Замена с').fill('2026-12-15')
+    await expect(page.getByText(/Новая привычка действует по/)).toHaveCount(0)
+    await page.getByRole('button', {name:'Заменить привычку'}).click()
+    const b = page.getByRole('region', {name:'B',exact:true})
+    await expect(b).toBeVisible()
+
+    await openEditor(page,'A')
+    await page.getByLabel('Название', {exact:true}).fill('C')
+    await page.getByRole('button', {name:'Шкала 1–10'}).click()
+    await page.getByLabel('Замена с').fill('2026-12-12')
+    const notice = page.getByText(/Новая привычка действует по/)
+    await expect(notice).toContainText('14 дек.')
+    await expect(notice.locator('time')).toHaveAttribute('datetime','2026-12-14')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await page.getByRole('button', {name:'Заменить привычку'}).click()
+    const c = page.getByRole('region', {name:'C',exact:true})
+    await expect(c.getByText(/Архив с 15 дек/)).toBeVisible()
+    await setDate(page,'2026-12-15')
+    await page.reload()
+    await expect(c).toHaveCount(0)
+    await expect(b.getByRole('button', {name:'Оценить'})).toBeVisible()
+  })
+}

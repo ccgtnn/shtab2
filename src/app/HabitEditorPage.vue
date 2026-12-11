@@ -31,6 +31,9 @@ const pauses = ref<HabitPause[]>([])
 const isReplacement = computed(() => original.value && (
   original.value.markType !== markType.value || original.value.direction !== direction.value
 ))
+const replacementLastDay = computed(() => isReplacement.value && original.value?.archivedOn
+  ? shift(original.value.archivedOn,-1)
+  : null)
 const dateLabel = computed(() => isReplacement.value ? 'Замена с' : original.value ? 'Расписание с' : 'Дата начала')
 const days = [
   [1,'Пн'],[2,'Вт'],[3,'Ср'],[4,'Чт'],[5,'Пт'],[6,'Сб'],[7,'Вс'],
@@ -219,6 +222,9 @@ function updatePause(index:number, key:keyof HabitPause, value:string) {
           <input id="habit-effective" v-model="effectiveFrom" type="date" :min="dateMin"
             :max="original?.archivedOn ? shift(original.archivedOn,-1) : undefined" required>
           <p v-if="isReplacement">Будет создана новая привычка. Прежние отметки останутся в истории.</p>
+          <p v-if="replacementLastDay">
+            Новая привычка действует по <time :datetime="replacementLastDay">{{ shortDate(replacementLastDay) }}</time> включительно.
+          </p>
         </section>
 
         <details class="editor-options">
