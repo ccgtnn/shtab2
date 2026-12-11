@@ -35,7 +35,7 @@ export function canEditHabitStatDay(day:HabitDay,today:LocalDate) {
 
 export function habitDayLabel(day:HabitDay, summary=false) {
   if (day.relation==='future') return 'Будущий день'
-  if (typeof day.mark?.value==='number') return `Оценка ${day.mark.value} / 10`
+  if (typeof day.mark?.value==='number') return `${day.habit.direction==='harmful' ? 'Вредная отметка ·' : 'Оценка'} ${day.mark.value} / 10`
   if (day.mark?.value===true) return day.habit.direction==='harmful' ? 'Вредная отметка' : 'Выполнено'
   if (day.mark?.value===false || (!summary && day.status==='missed')) return 'Пропуск'
   if (!summary && day.status==='unplanned') return 'Вне плана'

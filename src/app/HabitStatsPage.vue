@@ -3,7 +3,7 @@ import {computed, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {getNextHabitDate, type HabitDay, type LocalDate} from '../modules/habits'
 import {refreshToday, today} from './demo'
-import {failed, habitsForDisplay, markHabitStatDay, status} from './history'
+import {failed, habitMarkBaseline, habitsForDisplay, markHabitStatDay, status} from './history'
 import {scheduleLabel, shortDate} from './habits-display'
 import {canEditHabitStatDay, getHabitStats, habitDayLabel} from './habit-stats'
 
@@ -40,6 +40,7 @@ const selectedDate = ref<LocalDate>()
 const selected = computed(() => stats.value?.days.find(day=>day.date===selectedDate.value))
 const editable = computed(() => selected.value && canEditHabitStatDay(selected.value,today.value))
 const editing = ref(false)
+let baseline = habitMarkBaseline()
 const rating = ref<number|string>(1)
 const error = ref('')
 const saving = ref(false)
@@ -58,6 +59,7 @@ function startEditing() {
   if (!editable.value) return
   const value = selected.value?.mark?.value
   rating.value = typeof value==='number' ? value : 1
+  baseline = habitMarkBaseline()
   editing.value = true
 }
 
@@ -67,10 +69,12 @@ async function save(value:boolean|number|null) {
   saving.value = true
   error.value = ''
   try {
-    const result = await markHabitStatDay(day,value)
+    const result = await markHabitStatDay(day,value,baseline)
     if (selectedDate.value!==day.date) return
     if (result==='saved') editing.value = false
     else error.value = status.value
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Не удалось сохранить отметку.'
   } finally {
     saving.value = false
   }
@@ -87,7 +91,10 @@ function dateLabel(date:LocalDate) {
 function cellClass(day:HabitDay) {
   if (day.relation==='future') return 'future'
   const value = day.mark?.value
-  if (typeof value==='number') return value>=8?'high':value>=6?'mid':'low'
+  if (typeof value==='number') {
+    const level = value>=8?'high':value>=6?'mid':'low'
+    return day.habit.direction==='harmful' ? 'harmful-'+level : level
+  }
   if (value===true) return day.habit.direction==='harmful'?'harmful':'done'
   if (value===false) return 'explicit-skip'
   return day.status
@@ -130,7 +137,7 @@ function cellClass(day:HabitDay) {
           </div>
         </div>
         <div v-if="habit.markType==='rating'" class="legend">
-          <span><i class="high"/>Выше оценка</span><span><i class="low"/>Ниже оценка</span><span><i/>Без оценки</span>
+          <span><i :class="habit.direction==='harmful' ? 'harmful-high' : 'high'"/>{{ habit.direction==='harmful' ? 'Вредная · выше' : 'Выше оценка' }}</span><span><i :class="habit.direction==='harmful' ? 'harmful-low' : 'low'"/>Ниже оценка</span><span><i/>Без оценки</span>
         </div>
         <div v-else class="legend">
           <span><i :class="habit.direction==='harmful'?'harmful':'done'"/>{{ habit.direction==='harmful'?'Отмечено':'Выполнено' }}</span>
@@ -139,7 +146,7 @@ function cellClass(day:HabitDay) {
         <p>Нажмите на день. Доступные отметки текущей недели можно изменить.</p>
       </section>
 
-      <dialog ref="dialog" class="day-dialog" aria-labelledby="habit-day-title">
+      <dialog data-revision-guard ref="dialog" class="day-dialog" aria-labelledby="habit-day-title">
         <template v-if="selected">
           <h2 id="habit-day-title">{{ habit.name }}</h2>
           <p><time :datetime="selected.date">{{ dateLabel(selected.date) }}</time></p>
@@ -196,6 +203,9 @@ h2{margin:0;font-size:18px;line-height:22px}
 .heatmap-cell.done,.legend .done{background:#7364b7}
 .heatmap-cell.harmful,.legend .harmful{background:#a34964}
 .heatmap-cell.high,.legend .high{background:#8871d6}
+.heatmap-cell.harmful-high,.legend .harmful-high{background:#ac4966}
+.heatmap-cell.harmful-mid{background:#873c52}
+.heatmap-cell.harmful-low,.legend .harmful-low{background:#603043}
 .heatmap-cell.mid{background:#61519b}
 .heatmap-cell.low,.legend .low{background:#554572}
 .legend{display:flex;justify-content:space-between;gap:5px;margin-top:10px;color:var(--soft);font-size:11px}

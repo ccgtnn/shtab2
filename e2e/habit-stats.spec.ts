@@ -23,12 +23,12 @@ const snapshot = {
   },
 }
 
-async function restoreHabits(page:Page) {
+async function restoreHabits(page:Page, data: unknown = snapshot) {
   await page.clock.setFixedTime(new Date(date+'T12:00:00'))
   await page.goto('./#/activity/habits')
   await page.getByRole('button',{name:'Настройки'}).click()
   await page.locator('input[type=file]').setInputFiles({
-    name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(snapshot)),
+    name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
   })
   await page.getByRole('button',{name:'Заменить данные'}).click()
   await expect(page.getByRole('region',{name:habitNames[0],exact:true})).toBeVisible()
@@ -117,4 +117,62 @@ test('Правка текущей недели сохраняет явный п�
   await expect(counts(page)).toHaveText(['3','4','Нет отметки'])
   await back(page)
   await expect(score).toHaveText(initialScore!)
+})
+
+test('Просмотр дня принимает правки другой вкладки, открытая правка защищает черновик', async ({page,context}) => {
+  await restoreHabits(page)
+  await openStats(page,1)
+  await dayCell(page,'2026-12-04').click()
+  const other = await context.newPage()
+  await other.clock.setFixedTime(new Date(date+'T12:00:00'))
+  await other.goto('./#/activity/habits')
+  const reading = other.getByRole('region',{name:habitNames[0],exact:true})
+  await reading.getByRole('button',{name:'Отметить',exact:true}).click()
+  await expect(other.getByText('Сохранено на телефоне')).toBeVisible()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button',{name:'Закрыть'}).click()
+  await dayCell(page,date).click()
+  await dialog.getByRole('button',{name:'Изменить'}).click()
+  await dialog.getByRole('spinbutton').fill('7')
+  await dialog.getByRole('button',{name:'Сохранить'}).click()
+  await expect(counts(page).last()).toHaveText('Оценка 7 / 10')
+  await other.reload()
+  await expect(reading.getByRole('button',{name:'Отмечено',exact:true})).toBeVisible()
+  await expect(other.getByRole('button',{name:'7 / 10'})).toBeVisible()
+
+  await dialog.getByRole('button',{name:'Изменить'}).click()
+  await dialog.getByRole('spinbutton').fill('9')
+  await reading.getByRole('button',{name:'Отмечено',exact:true}).click()
+  await expect(other.getByText('Сохранено на телефоне')).toBeVisible()
+  await dialog.getByRole('button',{name:'Сохранить'}).click()
+  await expect(dialog.getByRole('alert')).toContainText('другой вкладке')
+  await expect(dialog.getByRole('spinbutton')).toHaveValue('9')
+  await page.reload()
+  await expect(counts(page).last()).toHaveText('Оценка 7 / 10')
+})
+
+test('Вредная оценка вне расписания', async ({page}) => {
+  const harmful = structuredClone(snapshot)
+  harmful.habitData.habits[1].direction = 'harmful'
+  const fixture = {...harmful,habitData:{marks:[],habits:harmful.habitData.habits.map((h,i)=>i===1
+    ? {...h,name:'Поздний перекус',scheduleVersions:[{effectiveFrom:h.startsOn,schedule:{kind:'weekly',weekdays:[1]}}]}
+    : h)}}
+  await page.setViewportSize({width:390,height:844})
+  await restoreHabits(page,fixture)
+  const score = page.getByRole('region',{name:'Дисциплина',exact:true}).locator('output')
+  const before = Number((await score.innerText()).split('/')[0])
+  await page.getByRole('link',{name:'Статистика · Поздний перекус'}).click()
+  await dayCell(page,date).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button',{name:'Изменить'}).click()
+  await dialog.getByRole('spinbutton').fill('9')
+  await dialog.getByRole('button',{name:'Сохранить'}).click()
+  await expect(counts(page)).toHaveText(['1','1','Вредная отметка · 9 / 10'])
+  await expect(dialog).toContainText('Вредная отметка · 9 / 10')
+  await dialog.getByRole('button',{name:'Закрыть'}).click()
+  await expect(dayCell(page,date)).toHaveAccessibleName(/Вредная отметка · 9 \/ 10/)
+  await expect(dayCell(page,date)).toHaveClass(/harmful/)
+  if (process.env.REVIEW_SCREENSHOT) await page.screenshot({path:process.env.REVIEW_SCREENSHOT})
+  await back(page)
+  await expect(score).toHaveText((before-3)+' / 100')
 })

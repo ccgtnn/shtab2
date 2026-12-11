@@ -1,4 +1,4 @@
-import {computed,nextTick,ref,shallowRef,watch} from 'vue'
+import {computed,ref,shallowRef,watch} from 'vue'
 import {calculateDiscipline} from '../modules/discipline'
 import {
   clearHabitMark,getHabitDay,habitDataSchema,habitRepository,setHabitMark,
@@ -71,26 +71,30 @@ export function markHabitToday(day:HabitDay,value:boolean|number|null){
   return writeHabitMark(day,now,value)
 }
 
-export async function markHabitStatDay(day:HabitDay,value:boolean|number|null){
-  const result=writeHabitMark(day,refreshToday(),value,true)
-  if(result==='saved' && local.value){
-    await nextTick()
-    await queue
-    if(failed.value)return 'failed'
-  }
-  return result
+export function habitMarkBaseline(){
+  return {isLocal:local.value,version}
 }
 
-function writeHabitMark(day:HabitDay,now:LocalDate,value:boolean|number|null,fromStats=false){
+export async function markHabitStatDay(day:HabitDay,value:boolean|number|null,baseline:ReturnType<typeof habitMarkBaseline>){
+  const now=refreshToday()
+  const habit=habitsForDisplay.value.habits.find(item=>item.id===day.habit.id)
+  if(!habit || !canEditHabitStatDay(getHabitDay(habit,habitsForDisplay.value.marks,day.date,now),now)){
+    throw Error('Эту дату можно только просматривать.')
+  }
+  if(baseline.isLocal || local.value){
+    await commitHabitEditor({kind:'mark',id:habit.id,date:day.date,value},baseline,now)
+    return 'saved'
+  }
+  return writeHabitMark(day,now,value)
+}
+
+function writeHabitMark(day:HabitDay,now:LocalDate,value:boolean|number|null){
   if(failed.value)return 'failed'
   const date=day.date
   try{
     const data=habitsForDisplay.value
     const habit=data.habits.find(item=>item.id===day.habit.id)
     if(!habit)throw Error('Привычка недоступна')
-    if(fromStats && !canEditHabitStatDay(getHabitDay(habit,data.marks,date,now),now)){
-      throw Error('Эту дату можно только просматривать.')
-    }
     const marks=value===null
       ?clearHabitMark(habit,data.marks,date,now)
       :setHabitMark(habit,data.marks,date,value,now)
@@ -126,6 +130,7 @@ export async function readHabitEditor(){
 }
 
 type HabitEdit =
+  | {kind:'mark'; id:HabitId; date:LocalDate; value:boolean|number|null}
   | {kind:'create'; habit:Habit}
   | {kind:'replace'; id:HabitId; habit:Habit}
   | {kind:'archive'; id:HabitId; date:LocalDate}
@@ -142,6 +147,10 @@ export async function commitHabitEditor(
   busy.value=true
   try{
     switch(edit.kind){
+      case 'mark':
+        if(edit.value===null)await repository.clearMark(edit.id,edit.date,date,write)
+        else await repository.setMark(edit.id,edit.date,edit.value,date,write)
+        break
       case 'create': await repository.create(edit.habit,write); break
       case 'replace': await repository.replace(edit.id,edit.habit,date,write); break
       case 'archive': await repository.archive(edit.id,edit.date,date,write); break
@@ -200,7 +209,7 @@ export async function start(){
     try{
       const old=await storage.read()
       if(old && old.version>version && !busy.value && !failed.value){
-        if(document.querySelector('dialog[open]')){error(Error('conflict'));return}
+        if(document.querySelector('dialog[open]:not([data-revision-guard])')){error(Error('conflict'));return}
         display(parseBackup(old.data),old.version)
         status.value='Обновлено из другой вкладки'
       }
