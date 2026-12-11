@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {local,setMetric,showData} from './history'
-import {computed,ref,onMounted,onUnmounted} from 'vue'
+import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
+import ActivityTabs from './ActivityTabs.vue'
 import QuickDialog from './QuickDialog.vue'
-import {current as day,selected,today,title,shift,dateKey,metrics,week,duration,money} from './demo'
+import {current as day,selected,today,title,shift,metrics,week,duration,money} from './demo'
 const route=useRoute()
 const home=computed(()=>route.name==='today')
 const future=computed(()=>selected.value>today.value)
@@ -21,14 +22,6 @@ const rings=computed(()=>{
     ['таблетки',pills+'/1',pills,'#67dbae','body']
   ] as const
 })
-function refresh(){
-  const now=dateKey(new Date())
-  if(selected.value===today.value && !document.querySelector('dialog[open]')) selected.value=now
-  today.value=now
-}
-let timer:number
-onMounted(()=>{refresh(); timer=window.setInterval(refresh,30000)})
-onUnmounted(()=>clearInterval(timer))
 function mark(i:number){
   const m=metrics[i]!
   if(m.max===1) setMetric(i,day.value.values[i]?null:1)
@@ -63,6 +56,7 @@ function mark(i:number){
     <p v-if="future">Будущий день · Доступно планирование дел</p>
   </template>
   <template v-if="route.name==='activity'">
+    <ActivityTabs/>
     <section><div class="line"><h2>План дня · {{ complete }}/{{ day.tasks.length }}</h2><button @click="popup?.open('Дело')">+ Дело</button></div>
       <p v-if="!day.tasks.length">На эту дату дел пока нет</p>
       <div v-for="(task,i) in day.tasks" :key="i" class="line"><div><small v-if="task.main">★ Главное дело дня</small>{{ task.name }}</div>

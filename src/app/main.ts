@@ -3,6 +3,8 @@ import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
 import OverviewPage from './OverviewPage.vue'
+import HabitsPage from './HabitsPage.vue'
+import HabitDisciplinePage from './HabitDisciplinePage.vue'
 import DisciplineDemo from './DisciplineDemo.vue'
 import './theme.css'
 
@@ -11,6 +13,8 @@ const router = createRouter({
   routes: [
     {path:'/',name:'today',component:OverviewPage},
     {path:'/activity',name:'activity',component:OverviewPage},
+    {path:'/activity/habits',name:'habits',component:HabitsPage},
+    {path:'/activity/habits/discipline',name:'habit-discipline',component:HabitDisciplinePage},
     {path:'/body',name:'body',component:OverviewPage},
     {path:'/finance',name:'finance',component:OverviewPage},
     {path:'/discipline',name:'discipline',component:DisciplineDemo},
