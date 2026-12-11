@@ -3,13 +3,13 @@ import { isHabitActiveOn } from './habit'
 import type { Habit, HabitMark, HabitMarkType, HabitMarkValue, LocalDate } from './model'
 import { isHabitScheduled } from './schedule'
 
-function isValidValue(type: HabitMarkType, value: boolean | number): value is HabitMarkValue {
+export function isValidHabitMarkValue(type: HabitMarkType, value: unknown): value is HabitMarkValue {
   if (type === 'check') return typeof value === 'boolean'
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10
 }
 
 export function isPositiveMark(habit: Habit, mark: HabitMark | null): boolean {
-  return mark !== null && mark.value !== false && isValidValue(habit.markType, mark.value)
+  return mark !== null && mark.value !== false && isValidHabitMarkValue(habit.markType, mark.value)
 }
 
 function assertEditableDate(date: LocalDate, today: LocalDate): void {
@@ -38,7 +38,7 @@ export function setHabitMark(
   } else if (!isHabitScheduled(habit, date)) {
     throw new RangeError('Привычка не запланирована на эту дату')
   }
-  if (!isValidValue(habit.markType, value)) throw new RangeError('Недопустимое значение отметки')
+  if (!isValidHabitMarkValue(habit.markType, value)) throw new RangeError('Недопустимое значение отметки')
   const remaining = withoutMark(habit, marks, date)
   return [...remaining, { habitId: habit.id, date, value }]
 }

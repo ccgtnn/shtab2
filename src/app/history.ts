@@ -1,34 +1,24 @@
 import {ref,watch} from 'vue'
-import {z} from 'zod'
-import {localStore} from '../shared/storage/local'
 import {days} from './demo'
+import {emptyBackup,openHistory,parseBackup,type Backup} from './history-data'
 
-const number=(min:number,max:number)=>z.int().min(min).max(max)
-const flag=number(1,1).nullable()
-const label=z.string().trim().min(1).max(60)
-const day=z.strictObject({
-  sleep:number(0,1439),
-  values:z.tuple([number(1,10).nullable(),flag,number(1,1440).nullable(),number(0,100).nullable(),flag,flag,number(1,10).nullable()]),
-  tasks:z.array(z.strictObject({name:label,done:z.boolean(),main:z.boolean()})).refine(list=>list.every((t,i)=>!t.main||i===0)),
-  expenses:z.array(z.strictObject({title:label,amount:number(1,9999999999)}))
-})
-const schema=z.strictObject({app:z.literal('shtab2'),schemaVersion:z.literal(1),days:z.record(z.iso.date(),day)})
-export type Backup=z.infer<typeof schema>
-export const parseBackup=(data:unknown)=>schema.parse(data)
-const storage=localStore<Backup>('shtab2-local')
+export {parseBackup,type Backup} from './history-data'
+const {storage}=openHistory()
+let habitData=emptyBackup().habitData
 export const local=ref(false),status=ref(''),failed=ref(false),busy=ref(false)
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
   const filled=Object.entries(days).filter(([,d])=>d.sleep||d.tasks.length||d.expenses.length||d.values.some(v=>v!==null))
-  return parseBackup({app:'shtab2',schemaVersion:1,days:Object.fromEntries(filled)})
+  return parseBackup({app:'shtab2',schemaVersion:2,days:Object.fromEntries(filled),habitData})
 }
-function display(data:Backup,revision:number){
+function display(data:ReturnType<typeof parseBackup>,revision:number){
   loading=true
   for(const k of Object.keys(days))delete days[k]
   Object.assign(days,data.days)
   version=revision
-  saved=JSON.stringify(data)
+  habitData=data.habitData
+  saved=JSON.stringify(data.days)
   local.value=true
   loading=false
 }
@@ -61,9 +51,9 @@ export async function start(){
     queue=queue.then(async()=>{
       if(failed.value)return
       const data=snapshot()
-      const serialized=JSON.stringify(data)
+      const serialized=JSON.stringify(data.days)
       if(serialized!==saved){
-        version=await storage.replace(data,version,crypto.randomUUID())
+        version=await storage.update(current=>({...data,habitData:current?.habitData??habitData}),version,crypto.randomUUID())
         saved=serialized
       }
       status.value='Сохранено на телефоне'
