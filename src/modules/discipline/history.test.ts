@@ -19,6 +19,57 @@ const harmful: Habit = {
   scheduleVersions: [{ effectiveFrom: start, schedule: { kind: 'weekly', weekdays: [1] } }],
 }
 
+it('начинает ряд с пятничного плана для привычки, действующей со среды', () => {
+  const friday: Habit = {
+    ...daily, scheduleVersions: [{ effectiveFrom: start, schedule: { kind: 'weekly', weekdays: [5] } }],
+  }
+  const source = { habits: [friday], marks: [] }
+  const before = calculateDiscipline(source, { today: leapDay })
+  expect([before.currentIndex, before.dayChange, before.change7, before.change30]).toEqual([null, null, null, null])
+  expect(before.day(start)).toBeNull()
+  expect(before.history(start, leapDay)).toEqual([])
+  expect(before.heatmap(start, leapDay)).toEqual([])
+
+  const onFriday = calculateDiscipline(source, { today: march })
+  expect(onFriday.day(march)).toMatchObject({ previous: 50, index: 50, planned: 1 })
+  const weekend = calculateDiscipline(source, { today: tomorrow })
+  expect(weekend.history(start, tomorrow).map(({ date }) => date)).toEqual([march, tomorrow])
+  expect(weekend.day(tomorrow)).toMatchObject({ planned: 0, harmful: 0, change: 0 })
+})
+
+it('начинает ряд с первой вредной отметки даже вне её расписания', () => {
+  const marks = setHabitMark(harmful, [], march, true, march)
+  const source = { habits: [harmful], marks }
+  const before = calculateDiscipline(source, { today: leapDay })
+  expect(before.currentIndex).toBeNull()
+  expect(before.history(start, march)).toEqual([])
+
+  const withMark = calculateDiscipline(source, { today: march })
+  expect(withMark.currentIndex).toBe(47)
+  expect(withMark.dayChange).toBe(-3)
+  expect(withMark.day(march)).toMatchObject({ previous: 50, planned: 0, harmful: 1 })
+  expect(withMark.heatmap(start, march).map(({ date }) => date)).toEqual([march])
+})
+
+it('пропускает пустую границу после прежнего плана до следующего плана или вредной отметки', () => {
+  const wednesday: Habit = {
+    ...daily, scheduleVersions: [{ effectiveFrom: start, schedule: { kind: 'weekly', weekdays: [3] } }],
+  }
+  const nextPlan = '2024-03-06'
+  const options = { today: nextPlan, trackingFrom: leapDay }
+  const scheduled = calculateDiscipline({ habits: [wednesday], marks: [] }, options)
+  expect(scheduled.day(start)).toBeNull()
+  expect(scheduled.day(leapDay)).toBeNull()
+  expect(scheduled.history(leapDay, nextPlan).map(({ date }) => date)).toEqual([nextPlan])
+  expect(scheduled.day(nextPlan)).toMatchObject({ previous: 50, planned: 1 })
+
+  const marks = setHabitMark(harmful, [], march, true, nextPlan)
+  const withMark = calculateDiscipline({ habits: [wednesday, harmful], marks }, options)
+  expect(withMark.day(leapDay)).toBeNull()
+  expect(withMark.heatmap(start, nextPlan)[0]).toMatchObject({ date: march, index: 47, harmful: 1 })
+  expect(withMark.day(nextPlan)).toMatchObject({ previous: 47, planned: 1 })
+})
+
 it('возвращает историю и детализацию по реальным отметкам, закрывая день после полуночи', () => {
   const marks = setHabitMark(harmful, setHabitMark(daily, [], start, true, leapDay), leapDay, true, leapDay)
   const input = { habits: [daily, harmful], marks }

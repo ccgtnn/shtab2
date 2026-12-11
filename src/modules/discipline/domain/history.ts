@@ -38,7 +38,7 @@ export interface DisciplineHistory {
   heatmap(from: LocalDate, through: LocalDate): readonly DisciplineHeatmapDay[]
 }
 
-function firstTrackedDay(habits: readonly Habit[], boundary: LocalDate | null): LocalDate | null {
+function firstCandidateDay(habits: readonly Habit[], boundary: LocalDate | null): LocalDate | null {
   let first: LocalDate | null = null
   for (const habit of habits) {
     const start = boundary && boundary > habit.startsOn ? boundary : habit.startsOn
@@ -53,13 +53,14 @@ export function calculateDiscipline(
 ): DisciplineHistory {
   toCalendarDay(today)
   if (trackingFrom !== null) toCalendarDay(trackingFrom)
-  const start = firstTrackedDay(habits, trackingFrom)
+  const from = firstCandidateDay(habits, trackingFrom)
   const days: DisciplineDayDetails[] = []
   let previous = initialIndex
-  if (start !== null && start <= today) {
-    for (const day of getHabitsForPeriod(habits, marks, start, today, today)) {
-      const closed = day.date < today
+  if (from !== null && from <= today) {
+    for (const day of getHabitsForPeriod(habits, marks, from, today, today)) {
       const { planned, done, harmful } = day.discipline
+      if (days.length === 0 && planned === 0 && harmful === 0) continue
+      const closed = day.date < today
       const input: Day = { previous, planned, done, harmful, closed }
       const index = disciplineDay(input)
       const withoutHarmful = harmful ? disciplineDay({ ...input, harmful: 0 }) : index
