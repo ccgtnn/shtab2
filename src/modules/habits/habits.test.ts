@@ -7,6 +7,7 @@ import {
   getHabitsForPeriod,
   isHabitScheduled,
   parseHabitId,
+  replaceHabit,
   setHabitMark,
   setHabitSchedule,
   type Habit,
@@ -24,6 +25,26 @@ const habit: Habit = {
   scheduleVersions: [{ effectiveFrom: '2023-12-30', schedule: { kind: 'daily' } }],
 }
 const today = '2024-03-01'
+
+it('заменяет привычку новым UUID, сохраняя тип, направление и отметки в архиве', () => {
+  const yesterday = '2024-02-29'
+  const marks = setHabitMark(habit, [], yesterday, true, today)
+  const next: Habit = {
+    ...habit,
+    id: parseHabitId('e241b8bc-1ef1-4a64-884d-303e52b80005'),
+    markType: 'rating',
+    direction: 'harmful',
+    startsOn: today,
+    scheduleVersions: [{ effectiveFrom: today, schedule: { kind: 'daily' } }],
+  }
+  const { archived, replacement } = replaceHabit(habit, next, today)
+  expect(archived).toEqual({ ...habit, archivedOn: today })
+  expect(replacement).toEqual(next)
+  expect(getHabitDay(archived, marks, yesterday, today).status).toBe('done')
+  expect(getHabitDay(replacement, marks, yesterday, today).mark).toBeNull()
+  expect(() => replaceHabit(habit, { ...next, id: habit.id }, today)).toThrow(RangeError)
+  expect(() => replaceHabit(habit, { ...next, startsOn: yesterday }, today)).toThrow(RangeError)
+})
 
 it('проверяет UUID и нормализует регистр', () => {
   expect(parseHabitId(habit.id.toUpperCase())).toBe(habit.id)
@@ -193,5 +214,50 @@ describe('дневные отметки и дисциплина', () => {
     const unchecked = setHabitMark(checkbox, checked, today, false, today)
     expect(getHabitDisciplineInput(getHabitsForDate([checkbox], unchecked, today, today)))
       .toEqual({ planned: 0, done: 0, harmful: 0 })
+  })
+
+  it('учитывает вредную привычку вне расписания и на паузе по одному разу за день', () => {
+    const offSchedule = '2024-02-28'
+    const paused = '2024-02-29'
+    const weekly = setHabitSchedule(harmful, {
+      effectiveFrom: offSchedule,
+      schedule: { kind: 'weekly', weekdays: [4] },
+      pauses: [{ from: paused, until: today }],
+    }, offSchedule)
+
+    const first = setHabitMark(weekly, [], offSchedule, 1, today)
+    const repeated = setHabitMark(weekly, first, offSchedule, 10, today)
+    const marks = setHabitMark(weekly, repeated, paused, 1, today)
+    expect(repeated).toHaveLength(1)
+    expect(getHabitDay(weekly, marks, offSchedule, today))
+      .toMatchObject({ scheduled: false, status: 'harmful', mark: { value: 10 } })
+    expect(getHabitDay(weekly, marks, paused, today))
+      .toMatchObject({ scheduled: false, status: 'harmful' })
+    const period = getHabitsForPeriod([weekly], [...first, ...marks], offSchedule, paused, today)
+    expect(period.map(day => day.discipline)).toEqual([
+      { planned: 0, done: 0, harmful: 1 },
+      { planned: 0, done: 0, harmful: 1 },
+    ])
+    const cleared = clearHabitMark(weekly, marks, paused, today)
+    expect(getHabitDisciplineInput(getHabitsForDate([weekly], cleared, paused, today)))
+      .toEqual({ planned: 0, done: 0, harmful: 0 })
+  })
+
+  it('разрешает вредную отметку в день начала и до архива, исключая будущие даты', () => {
+    const beforeStart = '2024-02-27'
+    const startsOn = '2024-02-28'
+    const beforeArchive = '2024-02-29'
+    const afterArchive = '2024-03-02'
+    const archived = { ...harmful, startsOn, archivedOn: today, scheduleVersions: [] }
+    const start = setHabitMark(archived, [], startsOn, 1, today)
+    expect(setHabitMark(archived, start, beforeArchive, 1, today)).toHaveLength(2)
+    for (const date of [beforeStart, today, afterArchive]) {
+      expect(() => setHabitMark(archived, [], date, 1, afterArchive)).toThrow(RangeError)
+    }
+    expect(() => setHabitMark(harmful, [], afterArchive, 1, today)).toThrow(RangeError)
+    for (const [item, date] of [[archived, beforeStart], [archived, today], [harmful, afterArchive]] as const) {
+      const day = getHabitDay(item, [{ habitId: item.id, date, value: 1 }], date, today)
+      expect(getHabitDisciplineInput([day])).toEqual({ planned: 0, done: 0, harmful: 0 })
+    }
   })
 })

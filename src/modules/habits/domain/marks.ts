@@ -1,4 +1,5 @@
 import { toCalendarDay } from './date'
+import { isHabitActiveOn } from './habit'
 import type { Habit, HabitMark, HabitMarkType, HabitMarkValue, LocalDate } from './model'
 import { isHabitScheduled } from './schedule'
 
@@ -32,7 +33,11 @@ export function setHabitMark(
   habit: Habit, marks: readonly HabitMark[], date: LocalDate, value: boolean | number, today: LocalDate,
 ): readonly HabitMark[] {
   assertEditableDate(date, today)
-  if (!isHabitScheduled(habit, date)) throw new RangeError('Привычка не запланирована на эту дату')
+  if (habit.direction === 'harmful') {
+    if (!isHabitActiveOn(habit, date)) throw new RangeError('Дата вне срока действия привычки')
+  } else if (!isHabitScheduled(habit, date)) {
+    throw new RangeError('Привычка не запланирована на эту дату')
+  }
   if (!isValidValue(habit.markType, value)) throw new RangeError('Недопустимое значение отметки')
   const remaining = withoutMark(habit, marks, date)
   return [...remaining, { habitId: habit.id, date, value }]

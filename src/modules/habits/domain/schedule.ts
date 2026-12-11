@@ -1,4 +1,5 @@
 import { getWeekday, toCalendarDay } from './date'
+import { isHabitActiveOn } from './habit'
 import type { Habit, HabitScheduleVersion, LocalDate } from './model'
 
 function validateInterval(every: number): void {
@@ -16,7 +17,7 @@ function getScheduleVersion(habit: Habit, date: LocalDate): HabitScheduleVersion
 
 export function isHabitScheduled(habit: Habit, date: LocalDate): boolean {
   const day = toCalendarDay(date)
-  if (date < habit.startsOn || (habit.archivedOn !== null && date >= habit.archivedOn)) return false
+  if (!isHabitActiveOn(habit, date)) return false
 
   const version = getScheduleVersion(habit, date)
   if (!version || version.pauses?.some(pause => pause.from <= date && date < pause.until)) return false

@@ -32,7 +32,9 @@ export type HabitMarkType = 'check' | 'rating'
 export interface Habit {
   readonly id: HabitId
   readonly name: string
+  /** Фиксируется при создании привычки с этим UUID. */
   readonly markType: HabitMarkType
+  /** Фиксируется при создании привычки с этим UUID. */
   readonly direction: 'helpful' | 'harmful'
   readonly startsOn: LocalDate
   readonly archivedOn: LocalDate | null
