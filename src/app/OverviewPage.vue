@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {local,showData} from './history'
 import {computed,ref,onMounted,onUnmounted} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
@@ -37,7 +38,7 @@ function mark(i:number){
 <template>
   <header class="datebar">
     <button aria-label="Предыдущий день" @click="selected=shift(selected,-1)"><UiIcon name="left"/></button>
-    <b>{{ title }}</b><span class="badge">Демо</span>
+    <b>{{ title }}</b><button class="badge" aria-label="Данные" @click="showData=true">{{ local ? "Данные" : "Демо" }}</button>
     <button aria-label="Следующий день" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
     <button class="now" @click="selected=today">Сегодня</button>
   </header>

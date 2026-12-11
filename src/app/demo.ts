@@ -37,7 +37,7 @@ function sample(i:number) {
     expenses:i===6?[{title:'Продукты',amount:86000}]:[] as {title:string,amount:number}[]
   }
 }
-const days=reactive<Record<string,ReturnType<typeof sample>>>({})
+export const days=reactive<Record<string,ReturnType<typeof sample>>>({})
 for(let i=0;i<7;i++) days[shift(start,i-6)]=sample(i)
 export const current=computed(()=>days[selected.value] ??= sample(-1))
 export const week=computed(()=>Array.from({length:7},(_,i)=>{

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {local,busy,failed as saveFailed} from './history'
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
 
 interface InstallEvent extends Event {
@@ -78,8 +79,8 @@ onUnmounted(()=>{
 <template>
   <aside v-if="update" class="card">
     <b>Новая версия готова</b>
-    <p>При обновлении демоданные сбросятся. Можно продолжить и обновить позже.</p>
-    <button :disabled="refreshing" @click="apply">Обновить сейчас</button>
+    <p v-if="!local">При обновлении демоданные сбросятся. Можно продолжить и обновить позже.</p>
+    <button :disabled="refreshing || busy || saveFailed" @click="apply">Обновить сейчас</button>
   </aside>
   <aside v-if="!standalone && installer && ready">
     <button @click="install">Установить «Штаб 2»</button>

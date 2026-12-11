@@ -55,3 +55,5 @@ form{display:grid;gap:14px}form input{display:block;background:var(--bg);color:i
 .heart svg,.lotus svg{stroke:#fff;fill:var(--tone);stroke-width:1.45}
 .pill svg{stroke:var(--tone);fill:#419381}
 .line+.line{margin-top:6px}
+.datebar .badge{min-width:44px;background:var(--panel);font-size:11px;color:var(--purple)}
+footer button{margin-bottom:10px}

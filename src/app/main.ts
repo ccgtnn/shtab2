@@ -1,3 +1,4 @@
+import {start} from "./history"
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
@@ -17,4 +18,4 @@ const router = createRouter({
   ],
   scrollBehavior: (_to,_from,saved) => saved ?? {top:0}
 })
-createApp(App).use(router).mount('#app')
+void start().then(()=>createApp(App).use(router).mount('#app'))

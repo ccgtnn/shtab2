@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {local} from './history'
 import {ref,computed} from 'vue'
 import {current,selected,metrics,totals,week,money,duration,title} from './demo'
 const popup=ref<HTMLDialogElement>()
@@ -31,7 +32,7 @@ defineExpose({open})
   <dialog ref="popup" aria-labelledby="dialog-label">
     <form @submit.prevent="save">
       <div class="line"><h2 id="dialog-label">{{ kind }}</h2><button type="button" aria-label="Закрыть" @click="popup?.close()">✕</button></div>
-      <p>{{ title }} · Демо без сохранения</p>
+      <p>{{ title }} · {{ local ? 'На телефоне' : 'Демо без сохранения' }}</p>
       <template v-if="kind==='Итоги за 7 дней'">
         <p>{{ week[0]?.key.split('-').reverse().join('.') }} — {{ selected.split('-').reverse().join('.') }}</p>
         <div v-for="(v,k) in {'Средний сон':duration(totals.sleep),'Выполнено дел':totals.tasks,'Медитация':totals.meditation+' мин','Траты':money(totals.cost)}" :key="k" class="line">{{ k }}<b>{{ v }}</b></div>

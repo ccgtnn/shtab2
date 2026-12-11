@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import {ref,onMounted} from 'vue'
+import {pack,unpack} from '../shared/storage/backup'
+import {lastExport,busy,failed,local,parseBackup,restore,showData,snapshot,status,type Backup} from './history'
+const dialog=ref<HTMLDialogElement>()
+const password=ref(''),message=ref(''),working=ref(false)
+const candidate=ref<Backup>()
+const last=lastExport
+const canShare=!!navigator.canShare?.({files:[new File(['{}'],'backup.json',{type:'application/json'})]})
+onMounted(()=>dialog.value?.showModal())
+function close(){if(!working.value)showData.value=false}
+async function apply(data:Backup){
+  if(await restore(data)){
+    navigator.storage?.persist?.().catch(()=>{})
+    last.value=0;localStorage.removeItem('shtab2-export')
+    close()
+  }
+}
+async function exportFile(share:boolean){
+  working.value=true
+  try{
+    const bytes=await pack(snapshot(),password.value)
+    const file=new File([bytes],'shtab2-'+Date.now()+'.json',{type:'application/json'})
+    if(share) await navigator.share({files:[file]})
+    else{
+      const link=document.createElement('a')
+      link.href=URL.createObjectURL(file)
+      link.download=file.name
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+    }
+    last.value=Date.now();localStorage.setItem('shtab2-export',String(Date.now()))
+    message.value='Проверьте, что файл сохранён вне приложения.'
+  }catch{message.value='Экспорт отменён или недоступен.'}
+  finally{working.value=false}
+}
+async function read(event:Event){
+  const input=event.target as HTMLInputElement
+  const file=input.files?.[0]
+  if(!file)return
+  input.value=''
+  working.value=true
+  candidate.value=undefined
+  message.value=''
+  try{
+    candidate.value=parseBackup(await unpack(await file.text(),password.value))
+  }catch{message.value='Файл не принят. Проверьте формат и пароль.'}
+  finally{working.value=false}
+}
+</script>
+<template>
+  <dialog ref="dialog" aria-label="Данные и копии" @cancel.prevent="close">
+    <div class="line"><h2>Данные и копии</h2><button aria-label="Закрыть данные" @click="close">✕</button></div>
+    <p v-if="failed">{{status}}</p>
+    <p>Данные хранятся в браузере. Другие проекты на этом же домене могут иметь к ним доступ. До выделения отдельного домена используйте тестовые записи.</p>
+    <template v-if="!local">
+      <p>В локальном режиме примеры исчезнут. Изменения в демо не переносятся.</p>
+      <button class="primary" :disabled="busy||failed||working" @click="apply({app:'shtab2',schemaVersion:1,days:{}})">Начать с чистого листа</button>
+    </template>
+    <p v-else>Очистка браузера удалит историю. {{last?'Последний экспорт · '+new Date(last).toLocaleDateString('ru-RU'):'Создайте первую копию.'}}</p>
+    <form @submit.prevent>
+      <label>Пароль копии<input v-model="password" type="password" autocomplete="off" placeholder="Без пароля — открытый JSON"></label>
+      <p>Пароль защищает только файл. Восстановить забытый пароль нельзя.</p>
+      <template v-if="local">
+        <button type="button" :disabled="busy||working" @click="exportFile(false)">Скачать копию</button>
+        <button v-if="canShare" type="button" :disabled="busy||working" @click="exportFile(true)">Поделиться</button>
+      </template>
+      <label>Восстановить из файла<input type="file" accept=".json,application/json" :disabled="working||busy||failed" @change="read"></label>
+      <p role="status">{{message}}</p>
+      <template v-if="candidate">
+        <p>В копии дней с записями — {{Object.keys(candidate.days).length}}. Текущие данные будут полностью заменены. Сначала сохраните их копию.</p>
+        <button type="button" :disabled="working||busy||failed" @click="apply(candidate)">Заменить данные</button>
+      </template>
+    </form>
+  </dialog>
+</template>
+<style scoped>
+dialog{max-height:85dvh}p,button{margin-bottom:12px}button.primary{width:100%}form{margin-top:14px}
+</style>

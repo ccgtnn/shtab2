@@ -16,8 +16,10 @@
   "type": "module",
   "private": true,
   "dependencies": {
+    "dexie": "^4.4.7",
     "vue": "^3.5.47",
-    "vue-router": "^4.6.5"
+    "vue-router": "^4.6.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
