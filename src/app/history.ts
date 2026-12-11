@@ -1,13 +1,15 @@
-import {computed,ref,shallowRef,watch} from 'vue'
+import {computed,nextTick,ref,shallowRef,watch} from 'vue'
 import {calculateDiscipline} from '../modules/discipline'
 import {
-  clearHabitMark,habitDataSchema,habitRepository,setHabitMark,
+  clearHabitMark,getHabitDay,habitDataSchema,habitRepository,setHabitMark,
   type Habit,type HabitData,type HabitDay,type HabitId,type HabitMark,type HabitScheduleVersion,type LocalDate,
 } from '../modules/habits'
 import {current,dateKey,dayAt,days,refreshToday,selected,shift,today} from './demo'
 import {
   emptyBackup,legacyHabitData,legacyHabitIndex,openHistory,parseBackup as parseHistoryBackup,projectDays,setLegacyHabitValue,snapshotBackup,type Backup,
 } from './history-data'
+
+import {canEditHabitStatDay} from './habit-stats'
 
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
@@ -58,23 +60,44 @@ export function setMetric(index:number,value:number|null){
       return
     }
   }
+  if(!local.value && index>=4 && index<=6){
+    demoMarks.value=demoMarks.value.filter(mark=>legacyHabitIndex(mark.habitId)!==index || mark.date!==selected.value)
+  }
   current.value.values[index]=value
 }
 export function markHabitToday(day:HabitDay,value:boolean|number|null){
-  const date=refreshToday()
-  if(day.date!==date)return 'date-changed'
+  const now=refreshToday()
+  if(day.date!==now)return 'date-changed'
+  return writeHabitMark(day,now,value)
+}
+
+export async function markHabitStatDay(day:HabitDay,value:boolean|number|null){
+  const result=writeHabitMark(day,refreshToday(),value,true)
+  if(result==='saved' && local.value){
+    await nextTick()
+    await queue
+    if(failed.value)return 'failed'
+  }
+  return result
+}
+
+function writeHabitMark(day:HabitDay,now:LocalDate,value:boolean|number|null,fromStats=false){
   if(failed.value)return 'failed'
+  const date=day.date
   try{
     const data=habitsForDisplay.value
     const habit=data.habits.find(item=>item.id===day.habit.id)
     if(!habit)throw Error('Привычка недоступна')
+    if(fromStats && !canEditHabitStatDay(getHabitDay(habit,data.marks,date,now),now)){
+      throw Error('Эту дату можно только просматривать.')
+    }
     const marks=value===null
-      ?clearHabitMark(habit,data.marks,date,date)
-      :setHabitMark(habit,data.marks,date,value,date)
+      ?clearHabitMark(habit,data.marks,date,now)
+      :setHabitMark(habit,data.marks,date,value,now)
     if(local.value)habitData.value={...data,marks}
     const index=legacyHabitIndex(habit.id)
     if(index!==undefined)dayAt(date).values[index]=value===true?1:value===false?null:value
-    else if(!local.value)demoMarks.value=marks.filter(mark=>legacyHabitIndex(mark.habitId)===undefined)
+    if(!local.value)demoMarks.value=marks.filter(mark=>mark.value===false || legacyHabitIndex(mark.habitId)===undefined)
     return 'saved'
   }catch(e){
     status.value=e instanceof Error?e.message:'Ошибка отметки'

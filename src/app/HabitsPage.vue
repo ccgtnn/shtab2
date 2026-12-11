@@ -100,8 +100,12 @@ function chipLabel(day: HabitDay) {
           <p v-else>{{ scheduleLabel(habit, today) }}</p>
           <p v-if="habit.archivedOn">Архив с {{ shortDate(habit.archivedOn) }}</p>
         </div>
-        <RouterLink v-if="editing" class="habit-pencil" :to="{name:'habit-edit',params:{id:habit.id}}"
-          :aria-label="`Редактировать привычку «${habit.name}»`"><UiIcon name="pencil"/></RouterLink>
+        <div class="habit-card-actions">
+          <RouterLink v-if="editing" class="habit-pencil" :to="{name:'habit-edit',params:{id:habit.id}}"
+            :aria-label="`Редактировать привычку «${habit.name}»`"><UiIcon name="pencil"/></RouterLink>
+          <RouterLink class="habit-chart" :to="{name:'habit-stats',params:{id:habit.id},query:editing?{edit:'1'}:{}}"
+            :aria-label="`Статистика · ${habit.name}`"><UiIcon name="activity"/></RouterLink>
+        </div>
       </div>
       <div class="habit-row habit-today">
         <div class="habit-week">
@@ -146,11 +150,14 @@ function chipLabel(day: HabitDay) {
 .habits-top,.habits-tools,.habit-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .habits-top time{font-size:15px;font-weight:700;color:var(--purple);white-space:nowrap}
 .habits-tools{flex-shrink:0}
-.habits-tools button,.add-habit,.habit-pencil{display:grid;place-items:center;flex-shrink:0;width:44px;min-height:44px;padding:0;border-radius:11px}
+.habits-tools button,.add-habit,.habit-pencil,.habit-chart{display:grid;place-items:center;flex-shrink:0;width:44px;min-height:44px;padding:0;border-radius:11px}
 .add-habit{background:var(--purple);color:var(--bg)}
 .add-habit svg{width:24px;height:24px}
 .habit-pencil{background:#202532;color:var(--purple)}
 .habit-pencil svg{width:18px;height:18px}
+.habit-card-actions{display:flex;gap:4px}
+.habit-chart{background:var(--habits-accent-panel);color:var(--purple)}
+.habit-chart svg{width:20px;height:20px}
 .habits-tools .habit-settings,.habits-tools .edit-habits{background:var(--panel)}
 .habits-tools .edit-habits{display:flex;justify-content:center;gap:7px;width:105px;color:inherit;font-size:12px}
 .edit-habits span{width:32px;height:18px;padding:3px;border-radius:9px;background:#373c4b}

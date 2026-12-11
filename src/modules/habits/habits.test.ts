@@ -7,6 +7,7 @@ import {
   getHabitsForPeriod,
   isHabitScheduled,
   parseHabitId,
+  getNextHabitDate,
   replaceHabit,
   setHabitMark,
   setHabitSchedule,
@@ -260,4 +261,18 @@ describe('дневные отметки и дисциплина', () => {
       expect(getHabitDisciplineInput([day])).toEqual({ planned: 0, done: 0, harmful: 0 })
     }
   })
+})
+
+it('ищет следующую дату с учётом интервала, паузы, смены версии и окончания привычки', () => {
+  const transitioning:Habit = {
+    ...habit, startsOn:'2026-12-01', archivedOn:'2026-12-16',
+    scheduleVersions:[
+      {effectiveFrom:'2026-12-01',schedule:{kind:'interval',every:3},
+        pauses:[{from:'2026-12-07',until:'2026-12-11'}]},
+      {effectiveFrom:'2026-12-12',schedule:{kind:'weekly',weekdays:[1,3]}},
+    ],
+  }
+  expect(getNextHabitDate(transitioning,'2026-12-01')).toBe('2026-12-04')
+  expect(getNextHabitDate(transitioning,'2026-12-04')).toBe('2026-12-14')
+  expect(getNextHabitDate(transitioning,'2026-12-14')).toBeNull()
 })
