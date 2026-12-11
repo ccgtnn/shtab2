@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {useRoute} from 'vue-router'
 import {getHabitDay, type HabitDay} from '../modules/habits'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import ActivityTabs from './ActivityTabs.vue'
@@ -19,14 +20,14 @@ const longDate = computed(() => new Date(today.value + 'T12:00:00')
   .toLocaleDateString('ru-RU', {day:'numeric', month:'long'}))
 const cards = computed(() => {
   const {habits, marks} = habitsForDisplay.value
-  return habits.filter(habit => habit.startsOn <= today.value && (!habit.archivedOn || today.value < habit.archivedOn))
+  return habits.filter(habit => !habit.archivedOn || today.value < habit.archivedOn)
     .map(habit => {
       const days = week.value.map(date => getHabitDay(habit, marks, date, today.value))
       const current = days[6]!
-      return {habit, days, current, canMark: current.scheduled || habit.direction === 'harmful'}
+      return {habit, days, current, canMark: current.scheduled || (habit.direction === 'harmful' && habit.startsOn <= today.value)}
     })
 })
-const editing = ref(false)
+const editing = ref(useRoute().query.edit==='1')
 const rating = ref<HTMLDialogElement>()
 const ratingDay = ref<HabitDay>()
 const ratingValue = ref(1)
@@ -70,6 +71,9 @@ function chipLabel(day: HabitDay) {
       <div class="habits-top">
         <time :datetime="today"><span class="habits-weekday">{{ dateTitle }}, </span>{{ longDate }}</time>
         <div class="habits-tools">
+          <RouterLink class="add-habit" :to="{name:'habit-new',query:editing ? {edit:'1'} : {}}" aria-label="Добавить привычку">
+            <UiIcon name="plus"/>
+          </RouterLink>
           <button type="button" class="edit-habits" role="switch" :aria-checked="editing" @click="editing=!editing">
             Правка <span aria-hidden="true"/>
           </button>
@@ -83,7 +87,7 @@ function chipLabel(day: HabitDay) {
     <HabitDisciplineCard />
     <section v-if="!cards.length">
       <h2>Нет активных привычек</h2>
-      <p>Привычки из сохранённых данных появятся здесь после восстановления копии.</p>
+      <p>Нажмите «+», чтобы добавить привычку.</p>
     </section>
     <p v-if="markError" class="mark-error" role="alert">{{ markError }}</p>
 
@@ -92,8 +96,12 @@ function chipLabel(day: HabitDay) {
       <div class="habit-row">
         <div>
           <h2 :id="'habit-'+habit.id">{{ habit.name }}</h2>
-          <p>{{ scheduleLabel(habit, today) }}</p>
+          <p v-if="habit.startsOn>today">Начнётся {{ shortDate(habit.startsOn) }}</p>
+          <p v-else>{{ scheduleLabel(habit, today) }}</p>
+          <p v-if="habit.archivedOn">Архив с {{ shortDate(habit.archivedOn) }}</p>
         </div>
+        <RouterLink v-if="editing" class="habit-pencil" :to="{name:'habit-edit',params:{id:habit.id}}"
+          :aria-label="`Редактировать привычку «${habit.name}»`"><UiIcon name="pencil"/></RouterLink>
       </div>
       <div class="habit-row habit-today">
         <div class="habit-week">
@@ -138,7 +146,11 @@ function chipLabel(day: HabitDay) {
 .habits-top,.habits-tools,.habit-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .habits-top time{font-size:15px;font-weight:700;color:var(--purple);white-space:nowrap}
 .habits-tools{flex-shrink:0}
-.habits-tools button{display:grid;place-items:center;width:44px;padding:0;border-radius:11px}
+.habits-tools button,.add-habit,.habit-pencil{display:grid;place-items:center;flex-shrink:0;width:44px;min-height:44px;padding:0;border-radius:11px}
+.add-habit{background:var(--purple);color:var(--bg)}
+.add-habit svg{width:24px;height:24px}
+.habit-pencil{background:#202532;color:var(--purple)}
+.habit-pencil svg{width:18px;height:18px}
 .habits-tools .habit-settings,.habits-tools .edit-habits{background:var(--panel)}
 .habits-tools .edit-habits{display:flex;justify-content:center;gap:7px;width:105px;color:inherit;font-size:12px}
 .edit-habits span{width:32px;height:18px;padding:3px;border-radius:9px;background:#373c4b}
@@ -166,4 +178,5 @@ function chipLabel(day: HabitDay) {
   .habit-week ul{gap:3px}
 }
 
+@media(max-width:340px){.habits-weekday{display:none}.habits-tools{gap:5px}}
 </style>

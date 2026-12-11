@@ -1,6 +1,9 @@
 import {computed,ref,shallowRef,watch} from 'vue'
 import {calculateDiscipline} from '../modules/discipline'
-import {clearHabitMark,setHabitMark,type HabitData,type HabitDay} from '../modules/habits'
+import {
+  clearHabitMark,habitDataSchema,habitRepository,setHabitMark,
+  type Habit,type HabitData,type HabitDay,type HabitId,type HabitMark,type HabitScheduleVersion,type LocalDate,
+} from '../modules/habits'
 import {current,dateKey,dayAt,days,refreshToday,selected,shift,today} from './demo'
 import {
   emptyBackup,legacyHabitData,legacyHabitIndex,openHistory,parseBackup as parseHistoryBackup,projectDays,setLegacyHabitValue,snapshotBackup,type Backup,
@@ -8,12 +11,34 @@ import {
 
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
-const {storage}=openHistory('shtab2-local',localDate)
+const {storage,habits}=openHistory('shtab2-local',localDate)
 const habitData=shallowRef(emptyBackup().habitData)
 const trackingFrom=ref(emptyBackup().trackingFrom)
 const demoStart=shift(today.value,-6)
 export const local=ref(false),status=ref(''),failed=ref(false),busy=ref(false)
-export const habitsForDisplay=computed<HabitData>(()=>local.value ? habitData.value : legacyHabitData(days,demoStart))
+const demoHabits=shallowRef<readonly Habit[]>()
+const demoMarks=shallowRef<readonly HabitMark[]>([])
+let demoVersion=0
+const demoData=computed<HabitData>(()=>{
+  const legacy=legacyHabitData(days,demoStart)
+  const habits=demoHabits.value ?? legacy.habits
+  const owners=new Map(habits.map(habit=>[habit.id,habit]))
+  const legacyMarks=legacy.marks.filter(mark=>{
+    const habit=owners.get(mark.habitId)
+    return habit && mark.date>=habit.startsOn && (!habit.archivedOn || mark.date<habit.archivedOn)
+  })
+  return {habits,marks:[...legacyMarks,...demoMarks.value]}
+})
+const demoRepository=habitRepository({
+  async read(){return {version:demoVersion,data:{habitData:demoData.value}}},
+  async update(transform,expectedVersion){
+    if(demoVersion!==expectedVersion)throw Error('conflict')
+    const {habitData:data}=transform({habitData:demoData.value})
+    demoHabits.value=habitDataSchema.parse(data).habits
+    return ++demoVersion
+  },
+},emptyBackup)
+export const habitsForDisplay=computed<HabitData>(()=>local.value ? habitData.value : demoData.value)
 export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisplay.value, {
   today:today.value, trackingFrom:local.value ? trackingFrom.value : demoStart,
 }))
@@ -49,6 +74,7 @@ export function markHabitToday(day:HabitDay,value:boolean|number|null){
     if(local.value)habitData.value={...data,marks}
     const index=legacyHabitIndex(habit.id)
     if(index!==undefined)dayAt(date).values[index]=value===true?1:value===false?null:value
+    else if(!local.value)demoMarks.value=marks.filter(mark=>legacyHabitIndex(mark.habitId)===undefined)
     return 'saved'
   }catch(e){
     status.value=e instanceof Error?e.message:'Ошибка отметки'
@@ -70,6 +96,50 @@ function error(e:unknown){
   failed.value=true
   status.value=e instanceof Error && e.message==='conflict'?'Конфликт вкладок. Скачайте копию и перезагрузите страницу.':'Ошибка хранилища. Изменения могут быть потеряны.'
 }
+export async function readHabitEditor(){
+  if(local.value)await queue
+  const isLocal=local.value
+  return {...await (isLocal?habits:demoRepository).read(),isLocal}
+}
+
+type HabitEdit =
+  | {kind:'create'; habit:Habit}
+  | {kind:'replace'; id:HabitId; habit:Habit}
+  | {kind:'archive'; id:HabitId; date:LocalDate}
+  | {kind:'edit'; id:HabitId; patch:Pick<Habit,'name'|'color'|'iconId'>; schedule?:HabitScheduleVersion}
+
+export async function commitHabitEditor(
+  edit:HabitEdit, baseline:Pick<Awaited<ReturnType<typeof readHabitEditor>>,'version'|'isLocal'>, date:LocalDate,
+){
+  if(baseline.isLocal!==local.value)throw Error('Данные изменились в другой вкладке. Откройте форму заново.')
+  if(failed.value)throw Error(status.value)
+  if(busy.value)throw Error('Дождитесь сохранения и повторите действие.')
+  const repository=baseline.isLocal?habits:demoRepository
+  const write={version:baseline.version,mutation:crypto.randomUUID()}
+  busy.value=true
+  try{
+    switch(edit.kind){
+      case 'create': await repository.create(edit.habit,write); break
+      case 'replace': await repository.replace(edit.id,edit.habit,date,write); break
+      case 'archive': await repository.archive(edit.id,edit.date,date,write); break
+      case 'edit':
+        await repository.edit(edit.id,edit.patch,write,edit.schedule && {version:edit.schedule,today:date})
+        break
+    }
+    if(baseline.isLocal){
+      const committed=await storage.read()
+      if(!committed)throw Error('Снимок не найден. Откройте форму заново.')
+      display(committed.data,committed.version)
+      status.value='Сохранено на телефоне'
+    }
+  }catch(e){
+    if(e instanceof Error && e.message==='conflict'){
+      throw Error('Данные изменились в другой вкладке. Закройте форму и откройте её снова.')
+    }
+    throw e
+  }finally{busy.value=false}
+}
+
 export async function restore(data:Backup){
   if(busy.value||failed.value)return false
   busy.value=true

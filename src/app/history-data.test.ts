@@ -347,3 +347,19 @@ it('сохраняет расписание и историю при редак�
   await habits.archive(replacement.id, '2024-03-02', today, write(6, 'archive'))
   expect((await habits.read()).habits[2]?.archivedOn).toBe('2024-03-02')
 })
+
+it('меняет имя и расписание одной ревизией, при ошибке не сохраняет ни одно поле', async () => {
+  const { habits } = open(name())
+  await habits.create(example, write(0, 'create'))
+  const before = await habits.read()
+  await expect(habits.edit(example.id, { name: 'Отменённое имя' }, write(1, 'invalid'), {
+    version: { effectiveFrom: earlier, schedule: { kind: 'daily' } }, today,
+  })).rejects.toThrow()
+  expect(await habits.read()).toEqual(before)
+
+  const version = { effectiveFrom: today, schedule: { kind: 'interval', every: 3 } } as const
+  await habits.edit(example.id, { name: 'Новое имя' }, write(1, 'configure'), { version, today })
+  expect(await habits.read()).toMatchObject({
+    version: 2, habits: [{ name: 'Новое имя', scheduleVersions: [...example.scheduleVersions, version] }],
+  })
+})

@@ -78,19 +78,22 @@ test('Отметки сохранённых привычек пересчиты�
   await expect(score).toHaveText('55 / 100')
 })
 
-test('Правка переключается, действия будущих версий скрыты', async ({page}) => {
+test('Правка показывает карандаш, статистика скрыта', async ({page}) => {
   await page.goto('./#/activity/habits')
   const edit = page.getByRole('switch', {name:'Правка'})
   const reading = page.getByRole('region', {name:'Чтение',exact:true})
   const checkAvailableActions = async () => {
-    await expect(page.getByRole('button', {name:/Добавить привычку|Редактировать привычку|Статистика|История/})).toHaveCount(0)
+    await expect(page.getByRole('button', {name:/Статистика|История/})).toHaveCount(0)
     await expect(page.getByRole('button', {name:'График дисциплины'})).toBeVisible()
     await expect(reading.getByRole('button', {name:'Отметить',exact:true})).toBeVisible()
   }
+  const pencil = reading.getByRole('link', {name:'Редактировать привычку «Чтение»'})
   await expect(edit).not.toBeChecked()
+  await expect(pencil).toHaveCount(0)
   await checkAvailableActions()
   await edit.click()
   await expect(edit).toBeChecked()
+  await expect(pencil).toBeVisible()
   await checkAvailableActions()
   await edit.press('Space')
   await expect(edit).not.toBeChecked()
