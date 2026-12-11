@@ -8,16 +8,19 @@
     "ctx": "node scripts/context.mjs",
     "lint": "eslint src scripts && node scripts/context.mjs --validate",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run src scripts",
     "check": "node scripts/check.mjs",
-    "check:affected": "node scripts/check.mjs --affected"
+    "check:affected": "node scripts/check.mjs --affected",
+    "test:mobile": "playwright test"
   },
   "type": "module",
   "private": true,
   "dependencies": {
-    "vue": "^3.5.47"
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.56.1",
     "@types/node": "^24.19.5",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/compiler-sfc": "^3.5.47",

@@ -1,0 +1,17 @@
+<script setup lang="ts">
+const paths = {
+  today:'M12 2a10 10 0 1 1-0.01 0 M12 6v6l4 2',
+  activity:'M5 20V10m7 10V4m7 16v-7',
+  body:'M2 9v6m4-9v12m12-12v12m4-9v6M6 12h12',
+  finance:'M20 8V6H5a2 2 0 0 1 0-4h12v4M3 4v14a2 2 0 0 0 2 2h15v-4m1-5h-5v4h5z',
+  check:'M4 12l5 5L20 6', plus:'M12 4v16M4 12h16', left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+  heart:'M12 21C-6 10 6 0 12 7c6-7 18 3 0 14M4 12h5l2-3 2 6 2-3h5',
+  pill:'M4 12l8-8a5.65 5.65 0 0 1 8 8l-8 8a5.65 5.65 0 0 1-8-8M8 8l8 8',
+  lotus:'M12 20Q2 19 2 9q9 0 10 11Q22 19 22 9q-9 0-10 11M8 11q0-5 4-8 4 3 4 8',
+  repeat:'M4 11a8 8 0 0 1 14-5l2 3m0-5v5h-5M20 13a8 8 0 0 1-14 5l-2-3m0 5v-5h5'
+}
+defineProps<{name:keyof typeof paths}>()
+</script>
+<template>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[name]"/></svg>
+</template>
