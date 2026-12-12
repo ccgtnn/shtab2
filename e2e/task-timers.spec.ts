@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 
 test.use({timezoneId:'UTC'})
 const at = (time:string) => new Date('2026-12-12T'+time+'Z')
-async function setup(page:Page,width:number) {
+async function setup(page:Page,width:number,start=at('09:00:00')) {
   await page.setViewportSize({width,height:844})
-  await page.clock.setFixedTime(at('09:00:00'))
+  await page.clock.setFixedTime(start)
   await page.goto('./')
   await page.getByRole('button',{name:'Данные',exact:true}).click()
   await page.getByText('Начать с чистого листа').click()
@@ -82,4 +82,31 @@ test('Вчерашний таймер доступен офлайн после �
   await page.getByLabel('Предыдущий день').click()
   await expect(total.locator('strong')).toHaveText('5:00')
   await expect(page.getByLabel('Запустить План')).toHaveCount(0)
+})
+
+test.describe('Ручная коррекция в Берлине',()=>{
+  test.use({timezoneId:'Europe/Berlin'})
+  test('Пропуск часа и явный выбор второго окончания',async({page})=>{
+    await setup(page,320,new Date('2026-10-24T23:00:00Z'))
+    await create(page,'Подготовка')
+    await page.getByLabel('Запустить Подготовка').click()
+    await expect(page.getByLabel('Пауза Подготовка')).toBeVisible()
+    await jump(page,new Date('2026-10-25T08:00:00Z'))
+    await page.getByRole('button',{name:/Уточнить окончание/}).click()
+    const dialog = page.getByRole('dialog')
+    const input = dialog.getByLabel(/Окончание по.*Europe\/Berlin/)
+    const save = dialog.getByText('Сохранить окончание')
+    await input.fill('2026-03-29T02:30')
+    await expect(dialog.getByRole('alert')).toContainText('перевода часов')
+    await expect(save).toBeDisabled()
+    await input.fill('2026-10-25T02:30')
+    await expect(save).toBeDisabled()
+    await dialog.getByLabel(/Первый вариант · UTC\+02:00/).check()
+    await input.fill('2026-10-25T02:31')
+    await expect(save).toBeDisabled()
+    await dialog.getByLabel(/Второй вариант · UTC\+01:00/).check()
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy()
+    await save.click()
+    await expect(page.getByRole('region',{name:'Время дня'})).toContainText('2:31:00')
+  })
 })
