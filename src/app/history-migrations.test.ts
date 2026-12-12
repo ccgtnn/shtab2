@@ -23,7 +23,7 @@ it('фиксирует начало дисциплины при миграции
   expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
   expect((await migrated.habits.read()).marks).toHaveLength(3)
   const record = (await migrated.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 12, trackingFrom: '2024-03-03' })
+  expect(record.data).toMatchObject({ schemaVersion: 13, trackingFrom: '2024-03-03' })
   migrated.storage.close()
 
   const restarted = openHistory(id, () => '2024-03-04')
@@ -65,7 +65,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 12, trackingFrom: today } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 13, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -96,7 +96,7 @@ it('мигрирует схему 3 один раз, сохраняя поряд
   old.close()
   const first = open(id)
   const record = (await first.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 12, habitData, trackingFrom: earlier })
+  expect(record.data).toMatchObject({ schemaVersion: 13, habitData, trackingFrom: earlier })
   expect(record.data.days[today]).not.toHaveProperty('tasks')
   expect(projectDays(record.data)).toEqual(sourceDays)
   expect(getDayPlan(record.data.taskData, today).map(row => row.taskId))
@@ -118,7 +118,7 @@ it('4 → 8, один запуск из двух вкладок, перезап�
   old.close()
   const one = open(id), two = open(id)
   const record = (await one.storage.read())!
-  expect(record.data).toEqual({...initial,schemaVersion: 12,timers:[]})
+  expect(record.data).toEqual({...initial,schemaVersion: 13,countdowns:[],timers:[]})
   const taskId = taskData.tasks[0]!.id
   const segment = {taskId,origin:null,id:taskId,start:Date.parse('2024-02-28T10:00Z'),end:null,zone:'UTC'}
   const data = {...record.data,timers:[segment]}
@@ -164,7 +164,7 @@ it('6 → 8 переносит отдельные дни, ноль, активн
   const data = (await db.storage.read())!.data
   expect(data).toEqual(parseBackup(v6,today))
   expect(parseBackup(data,today)).toEqual(data)
-  expect(data).toMatchObject({schemaVersion: 12, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
+  expect(data).toMatchObject({schemaVersion: 13, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
   expect(data.body.sleep).toHaveLength(3)
   expect(data.body.wellbeing).toHaveLength(2)
   expect(data.body.weight).toEqual([])
@@ -244,7 +244,8 @@ it.each([false,true])('7 → 8 сохраняет пересечения, отк
 })
 
 function v7Base() {
-  const {workouts, medicine, meditation, ocd, ...base} = parseBackup(legacy,today)
+  const {workouts, medicine, meditation, ocd, countdowns, ...base} = parseBackup(legacy,today)
+  expect(countdowns).toEqual([])
   expect(ocd).toHaveLength(2)
   expect(meditation).toHaveLength(1)
   expect(medicine).toEqual({medicines:[],marks:[]})
@@ -270,7 +271,7 @@ it.each([1,2,3,4,5,6,7,8,9,10,11,12])('версия %i повторно откр
   if(version>=11)source.meditation=meditation
   if(version===12)source.ocd=[]
   const migrated=parseBackup(source,today)
-  expect(migrated.schemaVersion).toBe(12)
+  expect(migrated.schemaVersion).toBe(13)
   expect(parseBackup(structuredClone(source),today)).toEqual(migrated)
   expect(parseBackup(structuredClone(migrated),earlier)).toEqual(migrated)
   if(version>=7 && version<12)expect(migrated.ocd[0]?.score).toBe(100)

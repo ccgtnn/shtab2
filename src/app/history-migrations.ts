@@ -10,7 +10,7 @@ import { habitDataSchema, type HabitData, type LocalDate } from '../modules/habi
 import { taskDataSchema, timerSchema } from '../modules/tasks'
 import { migrateTasks } from './task-history'
 
-import { canonicalBackup, currentSchema, flag, number, trackingDate, remainingDay, validLog, timerError, validLinks, linkError, type CurrentBackup } from './snapshot-schema'
+import { canonicalBackup, v12Schema, currentSchema, flag, number, trackingDate, remainingDay, validLog, timerError, validLinks, linkError, type CurrentBackup } from './snapshot-schema'
 import { day, legacyHabitData, snapshotBackup } from './legacy-projection'
 
 const fields = { app: z.literal('shtab2'), days: z.record(z.iso.date(), day) }
@@ -45,7 +45,7 @@ const v11Schema = withWorkouts.extend({
   meditation:z.unknown().transform(parseMeditation),
   days:z.record(trackingDate,remainingDay.extend({values:z.tuple([flag,z.null(),number(0,100).nullable()])})),
 }).refine(validLog,timerError).refine(validLinks,linkError)
-const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, previousSchema, v3Schema, v4Schema, v5Schema, v6Schema, v7Schema, v8Schema, v9Schema, v10Schema, v11Schema, currentSchema])
+const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, previousSchema, v3Schema, v4Schema, v5Schema, v6Schema, v7Schema, v8Schema, v9Schema, v10Schema, v11Schema, v12Schema, currentSchema])
 
 type LegacyBackup = z.infer<typeof legacySchema>
 type PreviousBackup = Omit<z.infer<typeof previousSchema>, 'habitData'> & { habitData: HabitData }
@@ -75,7 +75,7 @@ function upgradeDaily(data:z.output<typeof v10Schema>|z.output<typeof v11Schema>
   for(const [date,{values,expenses}] of Object.entries(data.days)){
     days[date]={expenses,values:[values[0],null,null]}
   }
-  return canonicalBackup({...data,schemaVersion:12,meditation,ocd,days})
+  return canonicalBackup({...data,schemaVersion:13,countdowns:[],meditation,ocd,days})
 }
 
 function upgrade(data: z.output<typeof v6Schema>) {
@@ -85,7 +85,8 @@ function upgrade(data: z.output<typeof v6Schema>) {
 
 export function parseBackup(data: unknown, today: LocalDate): CurrentBackup {
   const parsed = backupSchema.parse(data)
-  if (parsed.schemaVersion === 12) return canonicalBackup(parsed)
+  if (parsed.schemaVersion === 13) return canonicalBackup(parsed)
+  if (parsed.schemaVersion === 12) return canonicalBackup({...parsed,schemaVersion:13,countdowns:[]})
   if (parsed.schemaVersion === 11) return upgradeDaily(parsed)
   if (parsed.schemaVersion === 10) return upgradeDaily(parsed)
   if (parsed.schemaVersion === 9) return upgradeDaily({...parsed,schemaVersion:10,medicine:emptyMedicine()})

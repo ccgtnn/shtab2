@@ -21,10 +21,11 @@ it('восстанавливает старые и новые резервные
   expect(restored.habitData.marks).toHaveLength(4)
 })
 
-it('схема 12 восстанавливает все журналы и активный таймер из обеих копий при смене дня',async()=>{
+it('схема 13 восстанавливает все журналы и активный таймер из обеих копий при смене дня',async()=>{
   const data=parseBackup(timerBackupV5(),today)
   const medicineId=crypto.randomUUID(),slotId=crypto.randomUUID()
   const full=parseBackup({...data,
+    countdowns:[{id:crypto.randomUUID(),title:'Поездка',zone:'UTC',target:0,color:'mint',archived:false}],
     goals:applyGoal([],{kind:'create',id:crypto.randomUUID(),title:'Пример',due:null},today),
     body:{...data.body,weight:[{date:today,id:crypto.randomUUID(),grams:70000}]},
     workouts:{sessions:[],home:[{id:crypto.randomUUID(),exercise:'pushups',date:today,reps:15}]},

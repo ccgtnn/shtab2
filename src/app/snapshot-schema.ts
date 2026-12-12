@@ -1,3 +1,4 @@
+import { countdownSchema } from '../modules/countdowns'
 import { parseOcd } from '../modules/ocd'
 import { parseMeditation } from '../modules/meditation'
 import { emptyMedicine, validateMedicine } from './medicine-history'
@@ -27,16 +28,19 @@ export const remainingDay = z.strictObject({
   expenses,
 })
 
-export const schemaVersion = 12
-export const currentSchema = z.strictObject({
-  app: z.literal('shtab2'), schemaVersion: z.literal(schemaVersion),
+export const schemaVersion = 13
+const fields = {
+  app: z.literal('shtab2'),
   habitData: habitDataSchema, trackingFrom: trackingDate.nullable(),
   taskData: taskDataSchema, timers: timerSchema, goals: goalsSchema,
   body: bodySchema, workouts: z.unknown().transform(validateWorkouts),
   medicine: z.unknown().transform(validateMedicine),
   meditation:z.unknown().transform(parseMeditation),ocd:z.unknown().transform(parseOcd),
   days:z.record(trackingDate,remainingDay.extend({values:z.tuple([flag,z.null(),z.null()])})),
-}).refine(validLog,timerError).refine(validLinks,linkError)
+}
+export const v12Schema=z.strictObject({...fields,schemaVersion:z.literal(12)}).refine(validLog,timerError).refine(validLinks,linkError)
+export const currentSchema=z.strictObject({...fields,schemaVersion:z.literal(schemaVersion),countdowns:countdownSchema})
+  .refine(validLog,timerError).refine(validLinks,linkError)
 
 export type CurrentBackup = Omit<z.infer<typeof currentSchema>, 'habitData' | 'taskData'> & {
   habitData: HabitData
@@ -50,5 +54,5 @@ export function canonicalBackup(backup: CurrentBackup): CurrentBackup {
 }
 
 export function emptyBackup(): CurrentBackup {
-  return { app: 'shtab2', schemaVersion, ocd:[], meditation:[], medicine: emptyMedicine(), workouts: emptyWorkouts(), body: emptyBody(), goals: [], timers: [], days: {}, taskData: { tasks: [], occurrences: [] }, habitData: { habits: [], marks: [] }, trackingFrom: null }
+  return { app: 'shtab2', schemaVersion, countdowns:[], ocd:[], meditation:[], medicine: emptyMedicine(), workouts: emptyWorkouts(), body: emptyBody(), goals: [], timers: [], days: {}, taskData: { tasks: [], occurrences: [] }, habitData: { habits: [], marks: [] }, trackingFrom: null }
 }
