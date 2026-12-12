@@ -13,3 +13,12 @@ export function toCalendarDay(date: string): number {
 export function fromCalendarDay(day: number): string {
   return new Date(day * dayMs).toISOString().slice(0, 10)
 }
+
+export function dateKey(d: Date) {
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+export function shift(key:string, delta:number) {
+  const d=new Date(key+'T12:00:00')
+  d.setDate(d.getDate()+delta)
+  return dateKey(d)
+}

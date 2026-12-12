@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {computed,onMounted,reactive,ref} from 'vue'
 import {score,wellbeing,type Wellbeing} from '../modules/wellbeing'
-import {selected} from './demo'
+import { selected } from './calendar'
 import {busy,entries,commitEntry,planBaseline} from './history'
-import {label,points} from './sleep-view'
+import { label, points } from '../shared/format'
 import {indicators,symptomsOf} from './wellbeing-entry'
 
 const props=defineProps<{mode:'scores'|'notes'|'delete',available:boolean}>()

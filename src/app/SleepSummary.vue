@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {duration,nightRating} from '../modules/sleep'
-import {selected} from './demo'
+import { selected } from './calendar'
 import {nights} from './history'
-import {label,lengthText,points,times} from './sleep-view'
+import { label, lengthText, points } from '../shared/format'
+import { times } from './sleep-view'
 import {sleepSummary} from './body-summary'
 import BodyStrip from './BodyStrip.vue'
 

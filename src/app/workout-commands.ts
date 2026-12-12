@@ -2,7 +2,7 @@ import { computed, shallowRef } from 'vue'
 import type { Baseline, JournalContext } from './journal-context'
 import {home,strength,type Session,type HomeSet} from '../modules/workouts'
 import {demoExercises} from './home-view'
-import { today } from './demo'
+import { today } from './calendar'
 
 export function workoutCommands(context: Pick<JournalContext, 'local' | 'localDate' | 'localWorkouts' | 'workouts' | 'commitRevision'>) {
   const { local, localDate, localWorkouts, workouts, commitRevision } = context

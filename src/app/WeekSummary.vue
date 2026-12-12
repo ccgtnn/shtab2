@@ -7,7 +7,9 @@ import {weeklyWorkouts} from './workout-summary'
 import {computed} from 'vue'
 import {getDayProgress} from '../modules/tasks'
 import {getHabitsForPeriod} from '../modules/habits'
-import {duration,money,selected,today,totals,week} from './demo'
+import { duration, money } from '../shared/format'
+import { selected, today, week } from './calendar'
+import { totals } from './legacy-days'
 import {sleepPeriod} from '../modules/sleep'
 import {exercises,nights,activeTasks,disciplineForDisplay,habitsForDisplay,timers} from './history'
 import {points} from './habits-display'
@@ -18,12 +20,12 @@ import {weeklyTime} from './activity-week'
 usePlanClock()
 const sport=computed(()=>weeklyWorkouts(exercises.value,selected.value))
 const meanSleep=computed(()=>sleepPeriod(nights.value,selected.value,7).minutes)
-const from=computed(()=>week.value[0]!.key)
+const from=computed(()=>week.value[0]!)
 const meds=computed(()=>getMedicineTotals(medicineData.value,from.value,selected.value,today.value))
 const time=computed(()=>weeklyTime(timers.value,from.value,selected.value))
 const worked=computed(()=>time.value(clock.value))
 const completed=computed(()=>{
-  const rows=week.value.map(({key})=>getDayProgress(activeTasks.value,key))
+  const rows=week.value.map(key=>getDayProgress(activeTasks.value,key))
   return rows.some(d=>d.planned) ? rows.reduce((sum,d)=>sum+d.completed,0) : null
 })
 const marks=computed(()=>{

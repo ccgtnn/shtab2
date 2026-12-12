@@ -1,7 +1,8 @@
 import {computed} from 'vue'
 import {entryOn,statistics,trend} from '../modules/ocd'
 import {ratings} from './history'
-import {selected,shift,today} from './demo'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
 
 export const currentRating=computed(()=>selected.value>today.value?null:entryOn(ratings.value,selected.value))
 export const ocdWeek=computed(()=>period(7))

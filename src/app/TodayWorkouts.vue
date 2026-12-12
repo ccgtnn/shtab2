@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {selected} from './demo'
+import { selected } from './calendar'
 import {exercises} from './history'
 import {dailyWorkouts} from './workout-summary'
 import UiIcon from '../shared/ui/UiIcon.vue'

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed,onMounted,ref} from 'vue'
 import {getMedicineVersion,type Medicine,type MedicineVersion} from '../modules/medicine'
-import {selected,shift,today} from './demo'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
 import {busy,commitMedicine,medicineData,planBaseline} from './history'
 import {weekdays} from './medicine-view'
 

@@ -17,7 +17,8 @@ else if (arg.startsWith('src/') || arg==='--hotspots') {
     if (!edges.has(arg)) throw Error('Файл отсутствует в графе: '+arg)
     const parents = [...edges].filter(([,deps])=>deps.has(arg)).map(([file])=>file)
     console.log(arg, '\nИмпортирует:', [...edges.get(arg)].join(', ') || '—',
-      '\nИмпортируют напрямую:', parents.join(', ') || '—')
+      '\nИмпортируют напрямую:', parents.filter(file=>!file.endsWith('.test.ts')).join(', ') || '—')
+    console.log('Прямые тесты:', parents.filter(file=>file.endsWith('.test.ts')).join(', ') || '—')
   }
 }
 else {

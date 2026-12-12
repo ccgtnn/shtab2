@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue'
-import {selected,shift,today} from './demo'
-import {label} from './sleep-view'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
+import { label } from '../shared/format'
 const props=defineProps<{gridClass:string,cells:(start:string,count:number)=>{date:string,label:string,state:string,style?:Record<string,string>}[]}>()
 function first(day:string){
   if(day<'0001-03-26')return '0001-01-01'

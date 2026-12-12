@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {lazy,routeFailed} from './chunks'
 import {onMounted,onUnmounted} from 'vue'
-import {refreshToday} from './demo'
+import { refreshToday } from './calendar'
 import LoadFailure from './LoadFailure.vue'
 const BackupPanel=lazy(()=>import('./BackupPanel.vue'))
 import {lastExport,local,status,failed,showData} from './history'

@@ -2,9 +2,9 @@
 import {computed,onMounted,ref} from 'vue'
 import {parseKilograms,weight,type Weight} from '../modules/weight'
 import {busy,commitWeight,measurements,planBaseline} from './history'
-import {today} from './demo'
+import { today } from './calendar'
 import {kilograms} from './weight-view'
-import {label} from './sleep-view'
+import { label } from '../shared/format'
 
 const props=defineProps<{initial:Weight|null,day:string}>()
 const emit=defineEmits<{close:[],removed:[row:Weight],saved:[date:string]}>()

@@ -11,8 +11,10 @@ import {
   type Night,
 } from '../modules/sleep'
 import { busy, commitSleep, local, nights, planBaseline, sleepWindow } from './history'
-import { selected, title, today } from './demo'
-import { heat, label, lengthText, points, time, timeline, times } from './sleep-view'
+import { selected, title, today } from './calendar'
+import { heat } from './body-summary'
+import { timeline, times } from './sleep-view'
+import { label, lengthText, points, time } from '../shared/format'
 import SleepEditor from './SleepEditor.vue'
 import SleepChart from './SleepChart.vue'
 import UiIcon from '../shared/ui/UiIcon.vue'

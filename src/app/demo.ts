@@ -1,63 +1,40 @@
-// Синтетические примеры для оболочки V1. Заменить запросами модулей по мере их подключения.
-import { computed, reactive, ref } from 'vue'
-export function dateKey(d: Date) {
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-}
-export function shift(key:string, delta:number) {
-  const d=new Date(key+'T12:00:00')
-  d.setDate(d.getDate()+delta)
-  return dateKey(d)
-}
-const start=dateKey(new Date())
-export const selected=ref(start)
-export const today=ref(start)
-export function refreshToday() {
-  const date = dateKey(new Date())
-  if (selected.value === today.value && !document.querySelector('dialog[open]')) selected.value = date
-  today.value = date
-  return date
-}
-export const title=computed(()=>{
-  const s=new Date(selected.value+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})
-  return s.charAt(0).toUpperCase()+s.slice(1)
-})
-export const metrics=[
-  {label:'Самочувствие',icon:'heart',color:'#ff97af',max:10,unit:' / 10'},
-  {label:'Старая отметка',icon:'pill',color:'#75dfc7',max:1,unit:''},
-  {label:'Медитация',icon:'lotus',color:'#7cbbff',max:1440,unit:' мин'},
-  {label:'ОКР',icon:'repeat',color:'#c0a3ff',max:100,unit:' / 100'},
-  {label:'Чтение',icon:'check',color:'#c0a3ff',max:1,unit:''},
-  {label:'Английский',icon:'check',color:'#c0a3ff',max:1,unit:''},
-  {label:'Концентрация',icon:'check',color:'#c0a3ff',max:10,unit:' / 10'}
-] as const
-const samples=[
+import { defaultTarget, type Night } from '../modules/sleep'
+import { shift } from '../shared/calendar'
+
+import type { emptyLegacyDay } from './history-data'
+
+type Day = ReturnType<typeof emptyLegacyDay>
+const samples: Day['values'][] = [
   [null,1,null,null,1,null,8],[null,1,null,null,null,1,5],[null,null,null,null,1,null,7],
   [null,1,null,null,1,1,null],[null,null,null,null,null,null,8],[null,1,null,null,1,null,6],
   [null,1,null,null,null,null,null]
 ]
-function sample(i:number) {
-  return {
+export function demoDays(today: string): Record<string, Day> {
+  return Object.fromEntries(samples.map((values, i) => [shift(today, i - 6), {
     sleep:0,
-    values:(samples[i] || Array<number|null>(7).fill(null)).slice(),
+    values: [...values],
     tasks:i===6?['Разобрать план на неделю','Заняться TypeScript','Ответить на письмо'].map((name,j)=>({name,done:j===2,main:j===0})):[],
-    expenses:i===6?[{title:'Продукты',amount:86000}]:[] as {title:string,amount:number}[]
-  }
+    expenses:i===6?[{title:'Продукты',amount:86000}]:[]
+  } satisfies Day]))
 }
-export const days=reactive<Record<string,ReturnType<typeof sample>>>({})
-for(let i=0;i<7;i++) days[shift(start,i-6)]=sample(i)
-export const dayAt=(date:string)=>days[date] ??= sample(-1)
-export const current=computed(()=>dayAt(selected.value))
-export const week=computed(()=>Array.from({length:7},(_,i)=>{
-  const key=shift(selected.value,i-6)
-  return {key,day:days[key]}
-}))
-export const totals=computed(()=>{
-  const records=week.value.flatMap(r=>r.day?[r.day]:[])
-  return {
-    cost:records.flatMap(d=>d.expenses).reduce((s,e)=>s+e.amount,0)}
-})
-export const money=(v:number)=>(v/100).toLocaleString('ru-RU',{minimumFractionDigits:v%100 ? 2 : 0})+' ₽'
-export const duration=(v:number)=>{
-  const minutes=Math.round(v)
-  return v?Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0'):'—'
+
+export function demoNights(today: string) {
+  const rows: Night[] = []
+  for (let i = 0; i < 60; i++) {
+    if (i % 13 === 8 || i === 17) continue
+    const date = shift(today, -i)
+    const midnight = Date.parse(date + 'T00:00Z')
+    const start = midnight + [-20, -60, 30, 35, -15, 70, -55, -45, 0, 65, 120, 95, 10][i % 13]! * 60000
+    const end = midnight + [440, 425, 510, 480, 495, 570, 460, 530, 500, 600, 620][i % 11]! * 60000
+    rows.push({
+      kind: 'interval',
+      id: crypto.randomUUID(),
+      date,
+      zone: 'UTC',
+      start,
+      end,
+      target: defaultTarget,
+    })
+  }
+  return rows
 }

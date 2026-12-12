@@ -1,23 +1,22 @@
 <script setup lang="ts">
+import { label } from '../shared/format'
 import {computed, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {getHabitDay, type HabitDay} from '../modules/habits'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import HabitDisciplineCard from './HabitDisciplineCard.vue'
-import {refreshToday, today} from './demo'
+import { refreshToday, today } from './calendar'
 import {habitsForDisplay, markHabitToday, showData, failed, status} from './history'
 import {dateRange, dateWindow, scheduleLabel, shortDate} from './habits-display'
 
 const week = computed(() => dateWindow(today.value, 7))
 const weekLabel = computed(() => dateRange(week.value[0]!, today.value))
 const dateTitle = computed(() => {
-  const title = new Date(today.value + 'T12:00:00')
-    .toLocaleDateString('ru-RU', {weekday:'short'})
+  const title = label(today.value, {weekday:'short'})
   return title.charAt(0).toUpperCase() + title.slice(1)
 })
-const longDate = computed(() => new Date(today.value + 'T12:00:00')
-  .toLocaleDateString('ru-RU', {day:'numeric', month:'long'}))
+const longDate = computed(() => label(today.value))
 const cards = computed(() => {
   const {habits, marks} = habitsForDisplay.value
   return habits.filter(habit => !habit.archivedOn || today.value < habit.archivedOn)

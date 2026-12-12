@@ -2,8 +2,8 @@
 import {computed,ref,onMounted} from 'vue'
 import {history,summary,sessionVolume,type Session} from '../modules/workouts'
 import {exercises} from './history'
-import {selected} from './demo'
-import {label} from './sleep-view'
+import { selected } from './calendar'
+import { label } from '../shared/format'
 import {kg,start,result} from './strength-view'
 import StrengthStats from './StrengthStats.vue'
 

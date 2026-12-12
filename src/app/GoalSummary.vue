@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import { fullDate } from '../shared/format'
 import { computed } from 'vue'
 import { goalProgress, goalState, type Goal } from '../modules/goals'
-import { today } from './demo'
+import { today } from './calendar'
 
 const props=defineProps<{goal:Goal,detail?:boolean}>()
 const progress=computed(()=>goalProgress(props.goal))
 const overdue=computed(()=>goalState(props.goal,today.value)==='overdue')
-const date=(value:string)=>new Date(value+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})
 </script>
 
 <template>
@@ -14,7 +14,7 @@ const date=(value:string)=>new Date(value+'T12:00:00').toLocaleDateString('ru-RU
     <b>{{ goal.title }}</b>
     <div v-if="detail && goal.description" class="description">{{ goal.description }}</div>
     <div class="row deadline">
-      <span>{{ goal.due ? 'До '+date(goal.due) : 'Без срока' }}</span>
+      <span>{{ goal.due ? 'До '+fullDate(goal.due) : 'Без срока' }}</span>
       <strong v-if="overdue">Срок истёк</strong>
       <span v-else-if="goal.archivedOn">В архиве</span>
       <span v-else-if="goal.completedOn">Завершена</span>
