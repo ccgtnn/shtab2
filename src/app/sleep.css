@@ -192,23 +192,39 @@ dialog p {
   margin-top: 6px;
 }
 dialog {
-  width: min(95%, 370px);
+  width: min(calc(100% - 20px), 370px);
+  max-width: calc(100% - 20px);
+  padding: 15px;
 }
-dialog h2 {
-  font-size: 23px;
-}
+dialog h2 { font-size: 23px; line-height: 31px }
 dialog p {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 13px 0;
   font-size: 14px;
+  line-height: 19px;
+  overflow-wrap: normal;
 }
 dialog strong {
-  float: right;
-  color: white;
+  color: #f4f5fa;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.buttons {
+  display: grid;
+  grid-template-columns: 127fr 202fr;
+  gap: 8px;
 }
 .buttons button {
-  flex: 2;
+  padding: 0 4px;
+  font-size: 13px;
+  overflow-wrap: normal;
 }
-.buttons button + button {
-  flex: 3;
+@media (max-width: 360px) {
+  dialog p, dialog strong { font-size: 13px }
 }
 .delete {
   background: none;

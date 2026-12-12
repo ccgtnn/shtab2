@@ -21,13 +21,13 @@ const stamp=(date:string)=>label(date,{day:'numeric',month:'short',year:date.sli
         <strong>{{last?kilograms(last.row.grams)+' кг':'Нет измерений'}}</strong>
       </div>
       <div class="details">
-        <span>{{last?'Замер '+stamp(last.row.date):'За последние 30 дней'}}</span>
+        <span v-if="!summary || last?.delta==null">{{last?'Замер '+stamp(last.row.date):'За последние 30 дней'}}</span>
         <span v-if="last?.delta!=null">{{deltaText(last.delta)}} к предыдущему</span>
       </div>
       <div class="month" aria-label="Измерения за 30 дней">
         <i v-for="d in data.days" :key="d.date" :data-date="d.date" :class="{measured:d.record}" :title="d.date"/>
       </div>
-      <div v-if="summary" class="dates"><span>{{stamp(data.days[0]!.date)}}</span><span>{{stamp(selected)}}</span></div>
+      <div v-if="summary" class="dates">{{stamp(data.days[0]!.date)}} – {{stamp(selected)}}</div>
     </RouterLink>
     <button v-if="summary" @click="$emit('edit',last?.row.date===selected?last.row:null)">
       {{last?.row.date===selected?'Изменить вес':'Записать вес'}}
@@ -43,6 +43,9 @@ i{height:6px;border-radius:2px;background:#2c3242}
 .weight-card:not(.summary-card){border-top:1px solid var(--edge);border-radius:0;padding:12px 0 0;margin-top:12px;border-inline:none;border-bottom:none}
 .weight-card:not(.summary-card) .row{font-size:14px}
 .weight-card:not(.summary-card) strong{font-size:13px}
-.summary-card .details{margin-top:-3px}
-.summary-card .dates{margin-top:-4px}
+.summary-card .row{display:grid;gap:7px;line-height:16px}
+.summary-card .details{font-size:11px}
+.summary-card .month{margin-top:auto;gap:1px}
+.summary-card i{height:4px}
+.summary-card .dates{margin-top:-5px;font-size:10px;line-height:12px}
 </style>

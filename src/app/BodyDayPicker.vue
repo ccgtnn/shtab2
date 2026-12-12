@@ -41,6 +41,6 @@ label{position:relative;display:flex;align-items:center;flex:1;min-height:44px;c
 label:focus-within{outline:2px solid var(--mint);border-radius:8px}
 input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 input{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0}
-button{background:none;padding:0}
-button:last-child{background:var(--panel)}
+button{background:none;padding:0;color:var(--mint)}
+button:last-child{background:var(--panel);color:var(--soft)}
 </style>

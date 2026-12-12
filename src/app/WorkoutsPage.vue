@@ -47,6 +47,7 @@ async function add(exercise:Kind){
     <BodyDayPicker :max="today" :disabled="pending" @choose="choose"/>
     <BodyTabs/>
   </header>
+  <StrengthCard/>
   <section class="workouts-page">
     <h2>Упражнения дома</h2>
     <article v-for="c in cards" :key="c.kind" :aria-label="names[c.kind]">
@@ -69,24 +70,26 @@ async function add(exercise:Kind){
     </article>
     <p v-if="error" role="alert">{{error}}</p>
   </section>
-  <StrengthCard/>
   <ExerciseChart v-if="chart" :kind="chart" :date="selected" @close="chart=undefined"/>
   <HomeEditor v-if="editor" :kind="editor" :date="selected" @close="editor=undefined"/>
 </template>
 <style scoped>
-section{padding:15px}
+section{padding:16px}
+h2{line-height:22px;margin-bottom:12px}
+.line{min-height:44px}
+.line button[aria-label^="График"]{padding:0;width:44px}
 article+article{border-top:1px solid var(--edge);margin-top:11px;padding-top:11px}
 article button{background:#19312e;color:var(--mint);font-size:12px}
 b{font-size:16px}
 p{font-size:12px}
 .line .edit{font-size:14px;background:none;padding:0;text-align:left;flex-shrink:1}
 .edit svg{width:16px;color:var(--soft)}
-.totals{margin:4px 0 7px}
+.line.totals{margin:8px 0 10px}
 span,.empty{font-size:11px;color:var(--soft);text-align:right}
 .empty{text-align:left;margin-top:8px}
 .track,.track div{height:6px;background:#293341;border-radius:6px}
 .track div{background:var(--mint)}
-.add{margin-top:7px;gap:12px}
+.add{margin-top:9px;gap:12px}
 .add button{width:116px}
 .add input{appearance:none;flex:1;min-width:0;width:0;margin:0 9px;height:44px;accent-color:var(--mint);background:linear-gradient(to right,var(--mint) var(--fill),#385550 var(--fill)) center/100% 4px no-repeat}
 .add input::-webkit-slider-thumb{appearance:none;background:var(--mint);width:16px;height:16px;border-radius:50%}

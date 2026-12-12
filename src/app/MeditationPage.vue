@@ -66,10 +66,10 @@ async function restore(){
   </template>
 </template>
 <style scoped>
-.line h2{margin-right:auto}.facts{display:grid;grid-template-columns:1fr 1fr}
+.line{min-height:44px}.line h2{margin-right:auto}.facts{margin-bottom:6px}.facts{display:grid;grid-template-columns:1fr 1fr}
 strong{font-size:clamp(19px,6vw,25px)}
 .practice-total,b{color:var(--mint)}
-.session{display:flex;align-items:center;gap:9px;width:100%;background:none;border-radius:0;color:white;text-align:left;padding:10px 0;font-weight:400}
+.session{min-height:44px;display:flex;align-items:center;gap:9px;width:100%;background:none;border-radius:0;color:white;text-align:left;padding:10px 0;font-weight:400}
 .session+.session{border-top:1px solid var(--edge)}.session>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .session svg,.note{color:var(--soft)}.note{display:block;font-size:13px}
 </style>

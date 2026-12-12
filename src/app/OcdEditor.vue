@@ -96,6 +96,8 @@ form{--red:color-mix(in srgb,#ff315a var(--intensity),#f38d9d);grid-template-col
 .date button,.control button,.calendar{background:#212634;color:white;padding:0}
 .calendar{flex:1;font-size:13px;text-align:center}
 strong{font-size:clamp(21px,6.3vw,26px);color:var(--red)}
+form.card{gap:11px}
+form.card .control button,form.card .date button{color:var(--mint);background:#19312e}
 .control button{font-size:21px}
 input[type=range]{border:0;padding:0;flex:1;min-width:0;height:44px;appearance:none;margin:0;cursor:pointer;background:linear-gradient(to right,var(--red) var(--fill),#303647 var(--fill)) center / 100% 6px no-repeat}
 input::-webkit-slider-thumb{appearance:none;background:var(--red);width:21px;height:21px;border-radius:50%}
