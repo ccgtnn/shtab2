@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {getMedicineTotals} from '../modules/medicine'
+import {medicineData} from './history'
 import {weeklyWorkouts} from './workout-summary'
 import {computed} from 'vue'
 import {getDayProgress} from '../modules/tasks'
@@ -15,6 +17,7 @@ usePlanClock()
 const sport=computed(()=>weeklyWorkouts(exercises.value,selected.value))
 const meanSleep=computed(()=>sleepPeriod(nights.value,selected.value,7).minutes)
 const from=computed(()=>week.value[0]!.key)
+const meds=computed(()=>getMedicineTotals(medicineData.value,from.value,selected.value,today.value))
 const time=computed(()=>weeklyTime(timers.value,from.value,selected.value))
 const worked=computed(()=>time.value(clock.value))
 const completed=computed(()=>{
@@ -47,6 +50,7 @@ const change=computed(()=>{
     <div class="line">Отжимания<b>{{ sport.pushups ?? "—" }}</b></div>
     <div class="line">Приседания<b>{{ sport.squats ?? "—" }}</b></div>
     <div class="line">Личные рекорды<b>{{ sport.workouts ? sport.records : "—" }}</b></div>
+    <div class="line">Приёмы лекарств<b>{{meds.planned?meds.taken+" из "+meds.planned:"—"}}</b></div>
     <div class="line">Траты<b>{{ money(totals.cost) }}</b></div>
   </div>
 </template>

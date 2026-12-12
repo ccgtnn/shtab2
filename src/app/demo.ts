@@ -23,7 +23,7 @@ export const title=computed(()=>{
 })
 export const metrics=[
   {label:'Самочувствие',icon:'heart',color:'#ff97af',max:10,unit:' / 10'},
-  {label:'Витамин D',icon:'pill',color:'#75dfc7',max:1,unit:''},
+  {label:'Старая отметка',icon:'pill',color:'#75dfc7',max:1,unit:''},
   {label:'Медитация',icon:'lotus',color:'#7cbbff',max:1440,unit:' мин'},
   {label:'ОКР',icon:'repeat',color:'#c0a3ff',max:100,unit:' / 100'},
   {label:'Чтение',icon:'check',color:'#c0a3ff',max:1,unit:''},
