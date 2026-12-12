@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MeditationQuick from './MeditationQuick.vue'
 import {progress} from './medicine-view'
 import MedicineIntakes from './MedicineIntakes.vue'
 import TodayWorkouts from './TodayWorkouts.vue'
@@ -85,8 +86,9 @@ function mark(i:number){
       <WeightSummary/>
       <TodayWorkouts/>
       <MedicineIntakes compact/>
+      <MeditationQuick/>
       <template v-for="(m,i) in metrics.slice(0,4)" :key="m.label">
-        <div v-if="i>1" class="metric" :style="{'--tone':m.color}">
+        <div v-if="i>2" class="metric" :style="{'--tone':m.color}">
           <div class="line">
             <span class="icon" :class="m.icon"><UiIcon :name="m.icon"/></span>
             <div class="caption">{{ m.label }}<p>{{ day.values[i]!=null?day.values[i]+m.unit:'Нет записи' }}</p></div>

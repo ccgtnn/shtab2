@@ -1,3 +1,4 @@
+import {applyMeditation,parseMeditation,type Action as MeditationAction} from '../modules/meditation'
 import {archiveMedicine,createMedicine,reviseMedicine,setIntake,type IntakeKey,type Medicine,type MedicineVersion} from '../modules/medicine'
 import {sampleMedicine} from './medicine-demo'
 import {home,strength,type Session,type HomeSet} from '../modules/workouts'
@@ -27,7 +28,8 @@ import {canEditHabitStatDay} from './habit-stats'
 
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
-const {storage,habits,workouts,medicine}=openHistory('shtab2-local',localDate)
+const {storage,habits,workouts,medicine,meditation}=openHistory('shtab2-local',localDate)
+const localMeditation=shallowRef(emptyBackup().meditation)
 const localMedicine=shallowRef(emptyBackup().medicine)
 const localWorkouts=shallowRef(emptyBackup().workouts)
 const localBody=shallowRef(emptyBackup().body)
@@ -69,7 +71,7 @@ export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisp
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value)
+  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value)
 }
 
 const demoTasks=shallowRef(migrateTasks(days))
@@ -245,7 +247,7 @@ export async function commitSleep(action:SleepAction,baseline:ReturnType<typeof 
 }
 
 export function setMetric(index:number,value:number|null){
-  if(index===0)return
+  if(index<=2)return
   if(local.value && index>=4 && index<=6){
     if(current.value.values[index]===value)return
     try{
@@ -309,6 +311,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   Object.assign(days,projectDays(data))
   version=revision
   localMedicine.value=data.medicine
+  localMeditation.value=data.meditation
   localWorkouts.value=data.workouts
   localBody.value=data.body
   localGoals.value=data.goals
@@ -448,4 +451,18 @@ export async function commitMedicine(a:MedicineAction,base=planBaseline()){
   return commitRevision(()=>a.kind==='create'?medicine.create(a.row,write)
     :a.kind==='revise'?medicine.revise(a.id,a.version,write)
     :a.kind==='archive'?medicine.archive(a.id,write):medicine.setIntake(a.key,a.taken,write),conflict)
+}
+
+const demoMeditation=shallowRef(parseMeditation([5,10,5].map((minutes,i)=>({
+  minutes,date:shift(today.value,-2*i),id:crypto.randomUUID(),
+}))))
+export const practice=computed(()=>local.value?localMeditation.value:demoMeditation.value)
+export async function commitMeditation(action:MeditationAction,base:ReturnType<typeof planBaseline>,mutation:string){
+  const conflict='Данные изменились в другой вкладке. Проверьте записи и повторите.'
+  if(base.isLocal!==local.value)throw Error(conflict)
+  if(!local.value){
+    demoMeditation.value=applyMeditation(demoMeditation.value,action,localDate())
+    return
+  }
+  return commitRevision(()=>meditation(action,base.version,mutation),conflict)
 }
