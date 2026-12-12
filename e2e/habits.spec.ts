@@ -78,12 +78,12 @@ test('Отметки сохранённых привычек пересчиты�
   await expect(score).toHaveText('55 / 100')
 })
 
-test('Правка показывает карандаш, статистика скрыта', async ({page}) => {
+test('Правка показывает карандаш, статистика доступна в обоих режимах', async ({page}) => {
   await page.goto('./#/activity/habits')
   const edit = page.getByRole('switch', {name:'Правка'})
   const reading = page.getByRole('region', {name:'Чтение',exact:true})
   const checkAvailableActions = async () => {
-    await expect(page.getByRole('button', {name:/Статистика|История/})).toHaveCount(0)
+    await expect(reading.getByRole('link', {name:'Статистика · Чтение'})).toBeVisible()
     await expect(page.getByRole('button', {name:'График дисциплины'})).toBeVisible()
     await expect(reading.getByRole('button', {name:'Отметить',exact:true})).toBeVisible()
   }

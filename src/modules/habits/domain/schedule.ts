@@ -1,4 +1,4 @@
-import { getWeekday, toCalendarDay } from './date'
+import { fromCalendarDay, getWeekday, toCalendarDay } from './date'
 import { isHabitActiveOn } from './habit'
 import type { Habit, HabitScheduleVersion, LocalDate } from './model'
 
@@ -32,6 +32,38 @@ export function isHabitScheduled(habit: Habit, date: LocalDate): boolean {
       validateInterval(schedule.every)
       return (day - toCalendarDay(habit.startsOn)) % schedule.every === 0
   }
+}
+
+function firstScheduledDay(schedule: HabitScheduleVersion['schedule'], from: number, start: number) {
+  switch (schedule.kind) {
+    case 'daily': return from
+    case 'weekly': return from + Math.min(...schedule.weekdays.map(day => (day - getWeekday(from) + 7) % 7))
+    case 'interval': {
+      validateInterval(schedule.every)
+      const elapsed = (from - start) % schedule.every
+      return elapsed === 0 ? from : from + schedule.every - elapsed
+    }
+  }
+}
+
+export function getNextHabitDate(habit: Habit, after: LocalDate): LocalDate | null {
+  const start = toCalendarDay(habit.startsOn)
+  const from = Math.max(start, toCalendarDay(after) + 1)
+  const end = habit.archivedOn ? toCalendarDay(habit.archivedOn) : toCalendarDay('9999-12-31') + 1
+  for (const [index, version] of habit.scheduleVersions.entries()) {
+    const next = habit.scheduleVersions[index + 1]
+    const until = next ? Math.min(end, toCalendarDay(next.effectiveFrom)) : end
+    let cursor = Math.max(from, toCalendarDay(version.effectiveFrom))
+    while (cursor < until) {
+      const candidate = firstScheduledDay(version.schedule, cursor, start)
+      if (candidate >= until) break
+      const date = fromCalendarDay(candidate)
+      const pause = version.pauses?.find(item => item.from <= date && date < item.until)
+      if (!pause) return date
+      cursor = toCalendarDay(pause.until)
+    }
+  }
+  return null
 }
 
 export function setHabitSchedule(habit: Habit, version: HabitScheduleVersion, today: LocalDate): Habit {

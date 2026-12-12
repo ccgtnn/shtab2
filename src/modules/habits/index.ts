@@ -4,7 +4,7 @@ export type {
 } from './domain/model'
 export { parseHabitId } from './domain/model'
 export { replaceHabit } from './domain/habit'
-export { isHabitScheduled, setHabitSchedule } from './domain/schedule'
+export { getNextHabitDate, isHabitScheduled, setHabitSchedule } from './domain/schedule'
 export { clearHabitMark, setHabitMark } from './domain/marks'
 export { getHabitDay, getHabitDisciplineInput, getHabitsForDate } from './domain/day'
 export { getHabitsForPeriod } from './domain/period'
