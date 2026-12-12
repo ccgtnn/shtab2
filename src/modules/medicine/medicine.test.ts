@@ -71,7 +71,7 @@ it('фиксирует прошлые версии и запрещает мен�
   expect(getMedicineTotals(backdated,monday,thursday,thursday,course.id)).toEqual({planned:6,taken:2})
   expect(()=>setIntake(backdated,{...key,date:wednesday,slotId:id(2)},true,thursday)).toThrow()
   expect(marked).toEqual(before)
-  expect(parseMedicineData(JSON.parse(JSON.stringify(backdated)),thursday)).toEqual(backdated)
+  expect(parseMedicineData(JSON.parse(JSON.stringify(backdated)))).toEqual(backdated)
 })
 
 it('при правке без отметок заменяет версию с той же даты, сохраняя следующую',()=>{
@@ -98,11 +98,11 @@ it('архив завершает план после текущего дня, �
 })
 
 it('отклоняет будущие, чужие и несуществующие приёмы и неверные границы',()=>{
-  for(const patch of [{date:thursday},{date:'2025-02-29'},{medicineId:id(99)},{slotId:id(5)},
+  for(const patch of [{date:'2025-02-29'},{medicineId:id(99)},{slotId:id(5)},
     {medicineId:other.id,slotId:id(5),date:tuesday},{date:'2024-12-29'}]){
     const invalid={...key,...patch}
     expect(()=>setIntake(data,invalid,true,wednesday)).toThrow()
-    expect(()=>parseMedicineData({...data,marks:[invalid]},wednesday)).toThrow()
+    expect(()=>parseMedicineData({...data,marks:[invalid]})).toThrow()
   }
   expect(()=>getMedicineTotals(data,wednesday,monday,thursday)).toThrow()
   expect(()=>getIntakes(data,'2025-02-29')).toThrow()
@@ -118,14 +118,14 @@ it('проверяет уникальность UUID, приёмов, дат в�
     {...version,slots:[{...slot,id:course.id}]},{...version,slots:[{...slot,id:id(5)}]},
   ]
   for(const v of malformed)
-    expect(()=>parseMedicineData({medicines:[{...course,versions:[v]},other],marks:[]},thursday)).toThrow()
+    expect(()=>parseMedicineData({medicines:[{...course,versions:[v]},other],marks:[]})).toThrow()
   for(const patch of [{id:'bad'},{endsOn:'2024-12-29'},{versions:[]},{versions:[changed]},
     {versions:[version,version]},{versions:[version,changed,{...version,effectiveFrom:tuesday}]},
     {endsOn:tuesday,versions:[version,changed]}])
-    expect(()=>parseMedicineData({medicines:[{...course,...patch}],marks:[]},thursday)).toThrow()
+    expect(()=>parseMedicineData({medicines:[{...course,...patch}],marks:[]})).toThrow()
   expect(()=>createMedicine(data,{...course,id:course.id.toUpperCase()},monday)).toThrow()
-  expect(()=>parseMedicineData({...data,marks:[key,key]},monday)).toThrow()
-  expect(()=>parseMedicineData({...data,planned:4},monday)).toThrow()
+  expect(()=>parseMedicineData({...data,marks:[key,key]})).toThrow()
+  expect(()=>parseMedicineData({...data,planned:4})).toThrow()
 })
 
 it('сверяет итоги полных и неполных недель с дневной динамикой до и после смены версии',()=>{
@@ -139,4 +139,37 @@ it('сверяет итоги полных и неполных недель с �
       })
     }
   }
+})
+
+const dec9='2025-12-09', dec10='2025-12-10'
+const laterKey={...key,date:dec10}
+it('после перевода часов на 9 декабря факт за 10-е читается, но не входит в статистику',()=>{
+  const saved=setIntake(data,laterKey,true,dec10)
+  const loaded=parseMedicineData(JSON.parse(JSON.stringify(saved)))
+  expect(loaded.marks).toEqual([laterKey])
+  expect(getIntakeHistory(loaded,dec9,dec10,dec9)).toEqual([])
+  expect(getMedicineDays(loaded,dec9,dec10,dec9)).toEqual([{date:dec9,planned:2,taken:0}])
+  expect(getMedicineTotals(loaded,dec9,dec10,dec9)).toEqual({planned:2,taken:0})
+  const updated=setIntake(loaded,{...key,date:dec9},true,dec9)
+  expect(updated.marks).toContainEqual(laterKey)
+  expect(getMedicineTotals(updated,dec9,dec10,dec10)).toEqual({planned:4,taken:2})
+})
+
+it('перевод часов не меняет дату архива и не блокирует отметку за 9 декабря',()=>{
+  const saved=archiveMedicine(data,course.id,dec10)
+  const loaded=parseMedicineData(JSON.parse(JSON.stringify(saved)))
+  expect(getCourses(loaded,dec9).active[0]?.archivedOn).toBe(dec10)
+  const updated=setIntake(loaded,{...key,date:dec9},true,dec9)
+  expect(getCourses(updated,'2025-12-11').archived[0]?.archivedOn).toBe(dec10)
+  expect(()=>createMedicine(empty,{...course,archivedOn:dec10},dec9)).toThrow()
+})
+
+it('9 декабря нельзя создать новую отметку за 10-е',()=>{
+  expect(()=>setIntake(data,laterKey,true,dec9)).toThrow('будущую дату')
+})
+
+it('снимок с отметкой за 10 декабря отклоняется при чужом UUID или выходе за границы курса',()=>{
+  expect(()=>parseMedicineData({...data,marks:[{...laterKey,slotId:id(5)}]})).toThrow()
+  expect(()=>parseMedicineData({medicines:[{...course,endsOn:dec9}],marks:[laterKey]})).toThrow()
+  expect(()=>parseMedicineData({medicines:[{...course,archivedOn:dec9}],marks:[laterKey]})).toThrow()
 })

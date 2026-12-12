@@ -6,7 +6,10 @@ import {
 } from './model'
 
 export function createMedicine(data:MedicineData,medicine:Medicine,today:string){
-  return parseMedicineData({...data,medicines:[...data.medicines,medicine]},today)
+  localDate.parse(today)
+  if(medicine.archivedOn && medicine.archivedOn>today)
+    throw new RangeError('Нельзя создать лекарство с будущей датой архивирования.')
+  return parseMedicineData({...data,medicines:[...data.medicines,medicine]})
 }
 
 function update(data:MedicineData,id:string,today:string,change:(m:Medicine)=>Medicine){
@@ -15,7 +18,7 @@ function update(data:MedicineData,id:string,today:string,change:(m:Medicine)=>Me
   const current=data.medicines.find(m=>m.id===key)
   if(!current)throw new RangeError('Лекарство не найдено.')
   const next=change(current)
-  return parseMedicineData({...data,medicines:data.medicines.map(m=>m===current?next:m)},today)
+  return parseMedicineData({...data,medicines:data.medicines.map(m=>m===current?next:m)})
 }
 
 export function reviseMedicine(data:MedicineData,id:string,input:MedicineVersion,today:string){
@@ -48,5 +51,5 @@ export function setIntake(data:MedicineData,input:IntakeKey,taken:boolean,today:
   const index=data.marks.findIndex(m=>signature(m)===target)
   if((index>=0)===taken)return data
   const marks=taken?[...data.marks,key]:data.marks.filter((_,i)=>i!==index)
-  return parseMedicineData({...data,marks},today)
+  return parseMedicineData({...data,marks})
 }

@@ -61,17 +61,16 @@ function claim(keys:Set<string>,value:string){
   keys.add(value)
 }
 
-export function parseMedicineData(input:unknown,today:string):MedicineData{
-  localDate.parse(today)
+export function parseMedicineData(input:unknown):MedicineData{
   const data=schema.parse(input)
   const medicines=new Map<string,Medicine>()
   const ids=new Set<string>()
   for(const medicine of data.medicines){
-    const {id,startsOn,endsOn,archivedOn,versions}=medicine
+    const {id,startsOn,endsOn,versions}=medicine
     claim(ids,id)
     medicines.set(id,medicine)
-    if(versions[0]!.effectiveFrom!==startsOn || (endsOn && endsOn<startsOn)
-      || (archivedOn && archivedOn>today))throw new RangeError('Неверные даты курса или архива.')
+    if(versions[0]!.effectiveFrom!==startsOn || (endsOn && endsOn<startsOn))
+      throw new RangeError('Неверные даты курса.')
     const owned=new Set<string>()
     let previous=''
     for(const version of versions){
@@ -94,7 +93,6 @@ export function parseMedicineData(input:unknown,today:string):MedicineData{
   }
   const marks=new Set<string>()
   for(const key of data.marks){
-    if(key.date>today)throw new RangeError('Нельзя отметить будущую дату.')
     claim(marks,signature(key))
     resolveIntake(medicines.get(key.medicineId),key)
   }
