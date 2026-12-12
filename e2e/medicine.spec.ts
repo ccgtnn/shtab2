@@ -5,7 +5,7 @@ const btn=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
 async function open(p:Page){
   await p.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
   await p.goto('./')
-  await p.locator('.rings a').last().click()
+  await p.locator('.rings a').nth(1).click()
 }
 for(const width of [320,360,390,480])test('Лекарства '+width,async({page:p})=>{
   const viewport={width,height:844}
@@ -36,10 +36,10 @@ for(const width of [320,360,390,480])test('Лекарства '+width,async({pag
   await shot('today-list')
   await btn(p,'Все приёмы · 3 ↓').click()
   await toggles.last().click()
-  await expect(p.locator('.rings a').last()).toContainText('3/3')
+  await expect(p.locator('.rings a').nth(1)).toContainText('3/3')
   await openData(p)
   await p.getByText('Начать с чистого листа').click()
-  await p.locator('.rings a').last().click()
+  await p.locator('.rings a').nth(1).click()
   await expect(toggles).toHaveCount(0)
   await btn(p,'+ Добавить').click()
   await p.getByLabel('Название').fill('Витамин С')
@@ -109,7 +109,7 @@ test('Конфликт сохраняет ввод',async({page:p,context})=>{
   await p.getByRole('link',{name:'Сегодня',exact:true}).click()
   await openData(p)
   await p.getByText('Начать с чистого листа').click()
-  await p.locator('.rings a').last().click()
+  await p.locator('.rings a').nth(1).click()
   const q=await context.newPage()
   await open(q)
   for(const page of [p,q]){
@@ -129,7 +129,7 @@ test('Версия на 15 декабря сохраняет расписани�
   await p.goto('./')
   await openData(p)
   await p.getByText('Начать с чистого листа').click()
-  await p.locator('.rings a').last().click()
+  await p.locator('.rings a').nth(1).click()
   const name=p.getByLabel('Название'),dose=p.getByLabel('Дозировка')
   const date=p.getByLabel('Изменить с'),times=p.locator('input[type=time]')
   const edit=()=>btn(p,'Изменить · Пример').first().click()

@@ -123,8 +123,8 @@ button{display:grid;place-items:center;padding:0;border-radius:11px;flex-shrink:
 .summary .primary{background:var(--purple)}
 progress{appearance:none;width:100%;height:5px;border:none;background:var(--edge);border-radius:5px;overflow:hidden;margin:-2px 0 3px}
 progress::-webkit-progress-bar{background:var(--edge)}
-progress::-webkit-progress-value{background:var(--mint)}
-progress::-moz-progress-bar{background:var(--mint)}
+progress::-webkit-progress-value{background:var(--purple)}
+progress::-moz-progress-bar{background:var(--purple)}
 section{padding:12px 16px}
 .featured{min-height:110px;background:#29233e;border-color:#443761;padding:15px 14px 15px 17px}
 h2{color:var(--purple);font-size:12px;margin:0 0 8px}
@@ -135,9 +135,9 @@ h2{color:var(--purple);font-size:12px;margin:0 0 8px}
 .copy>div{max-width:171px}
 .copy p{font-size:11px;line-height:15px;font-weight:400;color:#aeb6c9;margin:4px 0 0}
 .task button{font-size:23px}
-.task button[aria-pressed=true]{background:#28443f}
+.task button[aria-pressed=true]{background:#443761}
 .circle,.done{border-radius:50%;width:20px;height:20px;border:2px solid var(--purple)}
-.done{display:grid;place-items:center;background:var(--mint);border:none;color:#191d27}
+.done{display:grid;place-items:center;background:var(--purple);border:none;color:var(--purple)}
 .done svg{width:14px;height:14px;stroke-width:3.5}
 @media(max-width:360px){.tools{gap:5px}.calendar{font-size:14px}}
 </style>

@@ -137,7 +137,7 @@ h1{font-size:24px}h2{font-size:16px}
 .copy{font-size:14px;font-weight:600}
 small,p{font-size:12px;color:#aeb6c9;font-weight:400;display:block;margin:5px 0}
 .circle{display:block;border:2px solid var(--purple);width:20px;height:20px;border-radius:50%}
-.stage button[aria-pressed=true]{color:var(--mint);background:#28443f}
+.stage button[aria-pressed=true]{color:var(--purple);background:#443761}
 .actions{justify-content:flex-end;margin-top:5px}
 .actions button:last-child,[role=alert]{color:#ffadbc}
 details a{display:block;margin-top:10px}

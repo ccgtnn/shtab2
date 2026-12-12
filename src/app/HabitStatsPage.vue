@@ -219,7 +219,7 @@ section>p{margin:10px 0 0;font-size:12px}
 .day-dialog p{margin:0}
 .day-dialog .day-result{font-size:17px;font-weight:600;color:inherit}
 .day-options{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
-.day-options .positive{background:#26423b;color:var(--mint)}
+.day-options .positive{background:#443761;color:var(--purple)}
 .day-dialog .clear{width:100%;margin-top:8px}
 .close-day{background:#202532;color:inherit}
 @media(max-width:350px){
