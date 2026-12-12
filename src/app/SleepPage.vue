@@ -89,19 +89,7 @@ async function restore() {
       <div class="between">
         <b>{{ title }}</b
         ><button aria-label="Настройки режима" @click="editor?.open(end, true)">
-          <svg
-            width="21"
-            height="21"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M10 2h4l1 3 2 1 3-.4 2 3-2 2.4v2l2 2.4-2 3-3-.4-2 1-1 3h-4l-1-3-2-1-3 .4-2-3L4 13v-2L2 8.6l2-3 3 .4 2-1z"
-            />
-          </svg>
+          <UiIcon name="settings" />
         </button>
       </div>
       <BodyTabs/>

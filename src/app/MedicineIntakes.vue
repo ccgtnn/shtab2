@@ -48,7 +48,7 @@ async function mark({date,slotId,medicineId,taken}:IntakeKey&{taken:boolean}){
       </div>
       <div v-if="!compact"><p>{{shift(selected,-6).slice(8)}}.{{shift(selected,-6).slice(5,7)}} – {{selected.slice(8)}}.{{selected.slice(5,7)}}</p><MedicineStrip :id="r.medicineId"/></div>
       <button class="intake-toggle green" :disabled="future||busy||pending" :aria-pressed="!future&&r.taken" :aria-label="r.name+' · '+r.time+' · '+r.dosage" @click="mark(r)">
-        <UiIcon v-if="compact" :name="r.taken?'check':'plus'"/>
+        <UiIcon v-if="compact" :name="r.taken?'check':'ring'"/>
         <template v-else>{{future?'По плану':r.taken?'✓ Принято':'Отметить'}}</template>
       </button>
     </article>

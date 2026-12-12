@@ -84,7 +84,7 @@ function chipLabel(day: HabitDay) {
         <time :datetime="today"><span class="habits-weekday">{{ dateTitle }}, </span>{{ longDate }}</time>
         <div class="habits-tools">
           <RouterLink class="add-habit" :to="{name:'habit-new',query:editing ? {edit:'1'} : {}}" aria-label="Добавить привычку">
-            <UiIcon name="plus"/>
+            <UiIcon name="add"/>
           </RouterLink>
           <EditSwitch v-model="editing"/>
           <button class="habit-settings" aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
@@ -168,7 +168,7 @@ function chipLabel(day: HabitDay) {
 .habit-card-actions{display:flex;gap:4px}
 .habit-chart{background:var(--habits-accent-panel);color:var(--purple)}
 .habit-chart svg{width:20px;height:20px}
-.habit-settings{background:var(--panel)}
+.habit-settings{border-radius:12px;background:var(--panel)}
 .mark-error{color:inherit;border-inline-start:2px solid var(--purple);padding-inline-start:8px}
 .habits-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .habit-card{display:grid;gap:12px}

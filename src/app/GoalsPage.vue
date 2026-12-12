@@ -47,7 +47,7 @@ async function run(action:GoalAction){
         <RouterLink v-if="route.params.id" class="back" to="/activity/goals">‹  К целям</RouterLink>
         <h1 v-else>Цели</h1>
         <EditSwitch v-if="goal && !archived" v-model="editing"/>
-        <button v-if="!route.params.id" class="primary" aria-label="Добавить цель" @click="editor?.open('goal')"><UiIcon name="plus"/></button>
+        <button v-if="!route.params.id" class="primary" aria-label="Добавить цель" @click="editor?.open('goal')"><UiIcon name="add"/></button>
         <button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
       </div>
       <ActivityTabs/>
