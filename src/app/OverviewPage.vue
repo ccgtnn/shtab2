@@ -3,6 +3,8 @@ import {local,setMetric,showData} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
+import TodayHabits from './TodayHabits.vue'
+import {habitOverview} from './today-habits'
 import ActivityTabs from './ActivityTabs.vue'
 import QuickDialog from './QuickDialog.vue'
 import {current as day,selected,today,title,shift,metrics,week,duration,money} from './demo'
@@ -13,12 +15,12 @@ const popup=ref<InstanceType<typeof QuickDialog>>()
 const complete=computed(()=>day.value.tasks.filter(t=>t.done).length)
 const rings=computed(()=>{
   const n=day.value.tasks.length
-  const habits=day.value.values.slice(4).filter(v=>v!=null).length
+  const {done,total}=habitOverview.value
   const pills=Number(!!day.value.values[1])
   return [
     ['сон',duration(day.value.sleep),day.value.sleep/480,'#75b8ff','body'],
     ['дела',complete.value+'/'+n,complete.value/(n||1),'#ffda70','activity'],
-    ['трекеры',habits+'/3',habits/3,'#c49aff','activity'],
+    ['трекеры',done+'/'+total,done/(total||1),'#c49aff','habits'],
     ['таблетки',pills+'/1',pills,'#67dbae','body']
   ] as const
 })
@@ -75,22 +77,21 @@ function mark(i:number){
   </template>
   <p v-if="future && ['finance','body'].includes(String(route.name))">Записи станут доступны в этот день.</p>
   <template v-if="!future">
-    <template v-for="group in [0,1]" :key="group">
-      <section v-if="home || route.name===(group?'activity':'body')">
-        <template v-for="(m,i) in metrics" :key="m.label">
-          <div v-if="(i>=4)===!!group" class="metric" :style="{'--tone':m.color}">
-            <div class="line">
-              <span class="icon" :class="m.icon"><UiIcon :name="m.icon"/></span>
-              <div class="caption">{{ m.label }}<p v-if="!group || m.max>1">{{ i===1?'Утренний приём':day.values[i]!=null?day.values[i]+m.unit:'Нет записи' }}</p></div>
-              <button :aria-label="m.label" :aria-pressed="day.values[i]!=null" @click="mark(i)"><UiIcon :name="day.values[i]!=null?'check':'plus'"/></button>
-            </div>
-            <div class="heat">
-              <span v-for="r in week" :key="r.key" :class="{filled:r.day?.values[i]!=null,active:r.key===selected,binary:m.max===1}" :style="m.max>1?{'--intensity':25+65*(r.day?.values[i]??0)/(i===2?Math.max(10,r.day?.values[i]??0):m.max)+'%'}:{}">{{ m.max===1?Number(r.key.slice(-2)):r.day?.values[i]??'–' }}</span>
-            </div>
+    <section v-if="home || route.name==='body'">
+      <template v-for="(m,i) in metrics.slice(0,4)" :key="m.label">
+        <div class="metric" :style="{'--tone':m.color}">
+          <div class="line">
+            <span class="icon" :class="m.icon"><UiIcon :name="m.icon"/></span>
+            <div class="caption">{{ m.label }}<p>{{ i===1?'Утренний приём':day.values[i]!=null?day.values[i]+m.unit:'Нет записи' }}</p></div>
+            <button :aria-label="m.label" :aria-pressed="day.values[i]!=null" @click="mark(i)"><UiIcon :name="day.values[i]!=null?'check':'plus'"/></button>
           </div>
-        </template>
-      </section>
-    </template>
+          <div class="heat">
+            <span v-for="r in week" :key="r.key" :class="{filled:r.day?.values[i]!=null,active:r.key===selected,binary:m.max===1}" :style="m.max>1?{'--intensity':25+65*(r.day?.values[i]??0)/(i===2?Math.max(10,r.day?.values[i]??0):m.max)+'%'}:{}">{{ m.max===1?Number(r.key.slice(-2)):r.day?.values[i]??'–' }}</span>
+          </div>
+        </div>
+      </template>
+    </section>
+    <TodayHabits v-if="home || route.name==='activity'"/>
   </template>
   <QuickDialog ref="popup"/>
 </template>
