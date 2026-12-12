@@ -16,7 +16,13 @@ const schema = z.discriminatedUnion('kind', [
     energy: metric,
     physical: metric,
     effectiveness: metric,
-  }),
+  }).refine(
+    (row) =>
+      [row.mood, row.energy, row.physical, row.effectiveness].some((value) => value != null) ||
+      Boolean(row.notes?.trim()) ||
+      Boolean(row.symptoms?.some((item) => item.trim().length > 0)),
+    'Добавьте оценку, заметку или симптом',
+  ),
   z.strictObject({ ...base, kind: z.literal('overall'), rating }),
 ])
 export type Wellbeing = Readonly<z.infer<typeof schema>>
