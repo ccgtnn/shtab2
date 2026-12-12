@@ -1,4 +1,4 @@
-import {home,type HomeSet} from '../modules/workouts'
+import {home,strength,type Session,type HomeSet} from '../modules/workouts'
 import {demoExercises} from './home-view'
 import {applyWeight,type WeightAction} from '../modules/weight'
 import {demoWeights} from './weight-view'
@@ -131,6 +131,22 @@ export async function commitHome(kind:'create'|'edit'|'remove'|'restore',row:Hom
   }
   const write={version:baseline.version,mutation}
   const api=workouts.home
+  return commitRevision(()=>kind==='edit'?api.edit(row.id,row,write)
+    :kind==='remove'?api.remove(row.id,write):api[kind](row,write),conflict)
+}
+
+export async function commitStrength(kind:'create'|'edit'|'remove'|'restore',row:Session,baseline:ReturnType<typeof planBaseline>){
+  const conflict='Данные изменились в другой вкладке. Ваш ввод сохранён в форме.'
+  if(row.date>localDate())throw RangeError('Нельзя записывать будущую тренировку.')
+  if(baseline.isLocal!==local.value)throw Error(conflict)
+  if(!local.value){
+    const data=demoWorkouts.value
+    demoWorkouts.value=kind==='edit'?strength.edit(data,row.id,row)
+      :kind==='remove'?strength.remove(data,row.id):strength[kind](data,row)
+    return
+  }
+  const write={version:baseline.version,mutation:crypto.randomUUID()}
+  const api=workouts.strength
   return commitRevision(()=>kind==='edit'?api.edit(row.id,row,write)
     :kind==='remove'?api.remove(row.id,write):api[kind](row,write),conflict)
 }
