@@ -37,7 +37,8 @@ let version=0
 // A full refresh invalidates any quick actions still waiting for their turn.
 let generation=0
 let queue=Promise.resolve()
-let pending=0
+const pending=ref(0)
+export const saving=computed(()=>busy.value || pending.value>0)
 // Expenses still replace the snapshot. Capture the day before waiting for a write.
 export function addExpense(expense:{title:string,amount:number}){
   const date=selected.value
@@ -124,7 +125,7 @@ function error(e:unknown){
   status.value=e instanceof Error && e.message==='conflict'?'Конфликт вкладок. Скачайте копию и перезагрузите страницу.':'Ошибка хранилища. Изменения могут быть потеряны.'
 }
 function enqueueQuick(action:(base:ReturnType<typeof planBaseline>)=>Promise<void>){
-  pending++
+  pending.value++
   const origin=generation
   const result=queue.then(async()=>{
     while(busy.value)await new Promise<void>(resolve=>{
@@ -134,7 +135,7 @@ function enqueueQuick(action:(base:ReturnType<typeof planBaseline>)=>Promise<voi
     if(origin!==generation || !local.value)throw Error('Данные изменились в другой вкладке. Повторите отметку.')
     await action(planBaseline())
   })
-  queue=result.then(()=>{pending--},()=>{pending--})
+  queue=result.then(()=>{pending.value--},()=>{pending.value--})
   return result
 }
 
@@ -157,7 +158,7 @@ async function saveHabit(isLocal:boolean, write:()=>Promise<void>){
 }
 
 export async function restore(data:Backup){
-  if(busy.value||failed.value)return false
+  if(saving.value||failed.value)return false
   busy.value=true
   try{
     const clean=parseBackup(data)
@@ -168,13 +169,9 @@ export async function restore(data:Backup){
   finally{busy.value=false}
 }
 export async function start(){
-  try{
-    const old=await storage.read()
-    if(old)display(parseBackup(old.data),old.version)
-  }catch(e){error(e)}
   // Collapse a burst before the first get. A signal during get schedules one
   // trailing read, including when a foreground write temporarily blocks it.
-  let requested=false, running=false
+  let requested=false, running=true
   function refresh(){
     if(failed.value)return
     requested=true
@@ -198,10 +195,17 @@ export async function start(){
   watch(busy,saving=>{if(!saving && requested)refresh()})
   storage.channel?.addEventListener('message',refresh)
   window.addEventListener('focus',refresh)
+  window.addEventListener('pageshow',event=>{if(event.persisted)refresh()})
   window.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()})
   window.addEventListener('beforeunload',event=>{
-    if(pending || busy.value||failed.value){event.preventDefault();event.returnValue=true}
+    if(saving.value||failed.value){event.preventDefault();event.returnValue=true}
   })
+  try{
+    const old=await storage.read()
+    if(old)display(parseBackup(old.data),old.version)
+  }catch(e){error(e)}
+  running=false
+  if(requested)refresh()
 }
 export const showData=ref(false)
 export const lastExport=ref(0)

@@ -14,7 +14,7 @@ function deferred<T>(){
   return {promise,resolve}
 }
 
-async function setup(channel=false){
+async function setup(channel=false, signalDuringStart=false){
   vi.resetModules()
   if(!channel)vi.stubGlobal('BroadcastChannel',undefined)
   vi.stubGlobal('window',new EventTarget())
@@ -32,7 +32,19 @@ async function setup(channel=false){
   const store=connection.storage
   spy.mockRestore()
   connections.push(store)
+  if(signalDuringStart){
+    const get=store.read
+    vi.spyOn(store,'read').mockImplementationOnce(()=>{
+      const initial=get()
+      store.channel!.dispatchEvent(new MessageEvent('message',{data:1}))
+      return initial
+    })
+  }
   await ui.start()
+  if(signalDuringStart){
+    await vi.waitFor(()=>expect(store.read).toHaveBeenCalledTimes(2))
+    vi.mocked(store.read).mockRestore()
+  }
   const data=api.emptyBackup()
   data.ocd=[{date,id:crypto.randomUUID(),score:1}]
   expect(await ui.restore(data)).toBe(true)
@@ -288,4 +300,58 @@ it('повтор mutation быстрой отметки не создаёт сл
   expect(put).toHaveBeenCalledTimes(1)
   expect((await other.storage.read())?.version).toBe(3)
   expect(ui.habitsForDisplay.value.marks).toHaveLength(1)
+})
+
+it('отказ BroadcastChannel не блокирует запуск и подтверждённую запись',async()=>{
+  vi.stubGlobal('BroadcastChannel',class {
+    constructor(){throw new DOMException('blocked','SecurityError')}
+  })
+  const {ui,store}=await setup(true)
+  expect(store.channel).toBeNull()
+  expect(ui.planBaseline().version).toBe(1)
+})
+
+it('ошибка уведомления после коммита не маскирует успешную запись',async()=>{
+  const {ui,other,store}=await setup(true)
+  store.channel!.close()
+  await ui.commitHome('create',row,ui.planBaseline())
+  expect(ui.exercises.value.home).toEqual([row])
+  expect((await other.storage.read())?.version).toBe(ui.planBaseline().version)
+})
+
+it('замена снимка не обгоняет поставленную в очередь отметку',async()=>{
+  const {ui,check,data,other}=await setupMarks()
+  const action=ui.markHabitToday(check,true)
+  expect(await ui.restore(data)).toBe(false)
+  expect(await action).toBe('saved')
+  expect((await other.storage.read())?.data.habitData.marks).toHaveLength(1)
+})
+
+it('возврат из кэша страниц без канала подхватывает запись другой вкладки',async()=>{
+  const {ui,other,data,read}=await setup()
+  await other.storage.replace(data,1,'other')
+  window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}))
+  window.dispatchEvent(new Event('focus'))
+  await vi.waitFor(()=>expect(ui.planBaseline().version).toBe(2))
+  expect(read).toHaveBeenCalledTimes(1)
+  await other.storage.replace(data,2,'next')
+  window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}))
+  await vi.waitFor(()=>expect(ui.planBaseline().version).toBe(3))
+})
+
+it('не публикует запись при исчерпании квоты и допускает повтор',async()=>{
+  const {ui,other}=await setup()
+  vi.spyOn(IDBObjectStore.prototype,'put').mockImplementationOnce(()=>{
+    throw new DOMException('full','QuotaExceededError')
+  })
+  const base=ui.planBaseline()
+  await expect(ui.commitHome('create',row,base,'retry')).rejects.toThrow()
+  expect(ui.exercises.value.home).toHaveLength(0)
+  expect((await other.storage.read())?.version).toBe(1)
+  await ui.commitHome('create',row,base,'retry')
+  expect(ui.exercises.value.home).toEqual([row])
+})
+
+it('не теряет уведомление во время первого чтения',async()=>{
+  await setup(true,true)
 })

@@ -25,7 +25,12 @@ export function localStore<T>(name: string, { migrate, migrationVersion = 2, val
       }))
   }
   const table: Table<RecordSet<T>, string> = db.table('records')
-  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null
+  let channel: BroadcastChannel | null = null
+  try {
+    if (typeof BroadcastChannel === 'function') channel = new BroadcastChannel(name)
+  } catch {
+    // Restricted contexts can deny the channel. Foreground reads still reconcile tabs.
+  }
   const read = () => table.get('active')
 
   async function updateRecord(transform: (data: T | undefined) => T, version: number, mutation: string) {
@@ -38,7 +43,13 @@ export function localStore<T>(name: string, { migrate, migrationVersion = 2, val
       await table.put({ id: 'active', version: version + 1, updatedAt: new Date().toISOString(), mutation, data })
       return { version: version + 1, data, changed: true }
     })
-    if (result.changed) channel?.postMessage(result.version)
+    if (result.changed && channel) {
+      try {
+        channel.postMessage(result.version)
+      } catch {
+        // The transaction has already committed. Notification failure cannot undo it.
+      }
+    }
     return result
   }
 

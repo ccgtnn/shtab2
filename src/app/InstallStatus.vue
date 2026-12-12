@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {local,busy,failed as saveFailed} from './history'
+import {local,saving,failed as saveFailed} from './history'
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
 
 interface InstallEvent extends Event {
@@ -35,7 +35,7 @@ function found(){
   })
 }
 function apply(){
-  if(!update.value || document.querySelector('dialog[open]')) return
+  if(!update.value || saving.value || saveFailed.value || document.querySelector('dialog[open]')) return
   refreshing.value=true
   update.value.postMessage('activate-release')
 }
@@ -80,7 +80,7 @@ onUnmounted(()=>{
   <aside v-if="update" class="card">
     <b>Новая версия готова</b>
     <p v-if="!local">При обновлении демоданные сбросятся. Можно продолжить и обновить позже.</p>
-    <button :disabled="refreshing || busy || saveFailed" @click="apply">Обновить сейчас</button>
+    <button :disabled="refreshing || saving || saveFailed" @click="apply">Обновить сейчас</button>
   </aside>
   <aside v-if="!standalone && installer && ready">
     <button @click="install">Установить «Штаб 2»</button>
