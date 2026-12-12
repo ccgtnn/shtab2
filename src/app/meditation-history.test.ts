@@ -5,15 +5,16 @@ import {pack,unpack} from '../shared/storage/backup'
 import {localStore} from '../shared/storage/local'
 import {emptyBackup,openHistory,parseBackup,projectDays} from './history-data'
 const date='2026-12-10',past='2026-12-09'
-const {meditation,...base}=emptyBackup()
+const {meditation,ocd,...base}=emptyBackup()
 const old={...base,schemaVersion:10,days:{
   [date]:{values:[1,12,0],expenses:[]},[past]:{values:[null,null,null],expenses:[]},
 }}
-it('10 → 11 сохраняет минуты один раз, пропуски и остальные разделы',async()=>{
+it('10 → 12 сохраняет минуты один раз, пропуски и остальные разделы',async()=>{
   expect(meditation).toEqual([])
+  expect(ocd).toEqual([])
   const data=parseBackup(old,past)
   expect(data.meditation).toEqual([{date,minutes:12,id:expect.any(String)}])
-  expect(data.days).toEqual({[date]:{values:[1,null,0],expenses:[]}})
+  expect(data.days).toEqual({[date]:{values:[1,null,null],expenses:[]}})
   expect(parseBackup(old,date)).toEqual(data)
   expect(parseBackup(data,past)).toEqual(data)
   expect(()=>parseBackup({...data,days:old.days},date)).toThrow()
@@ -41,7 +42,7 @@ it('общая ревизия, повтор, откат и перезапуск'
     expect(await b.storage.read()).toMatchObject({version:3,data})
   }finally{a.storage.close();b.storage.close();await Dexie.delete(name)}
 })
-it('ошибка миграции 10 → 11 оставляет исходный снимок и ревизию',async()=>{
+it('ошибка миграции 10 → 12 оставляет исходный снимок и ревизию',async()=>{
   const name=crypto.randomUUID(),options={migrationVersion:10,migrate:(x:unknown)=>x}
   const oldDb=localStore(name,options)
   const broken={...old,days:{[date]:{values:[null,0,null],expenses:[]}}}

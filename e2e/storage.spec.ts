@@ -151,7 +151,7 @@ test('Тренировки из копии переживают перезапу
   await open()
   const data=await download()
   expect(data.workouts).toEqual({home:[],sessions:[]})
-  expect(data.schemaVersion).toBe(11)
+  expect(data.schemaVersion).toBe(12)
   data.workouts.home.push({id:'abcdef00-0000-4000-8000-000000000001',date:'2026-01-01',exercise:'squats',reps:31})
   await page.locator('input[type=file]').setInputFiles({
     name:'training.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
@@ -166,7 +166,7 @@ test('Тренировки из копии переживают перезапу
   expect((await download()).workouts).toEqual(data.workouts)
 })
 
-test('Лекарства · демо, старый флаг и журнал схемы 11 не смешиваются',async({page})=>{
+test('Лекарства · демо, старый флаг и журнал схемы 12 не смешиваются',async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
   await page.goto('./')
   const pill=page.locator('.intake-toggle').first()

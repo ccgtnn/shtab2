@@ -7,13 +7,12 @@
     <RouterLink to="/body/workouts">Тренировки</RouterLink>
     <RouterLink to="/body/medicine">Лекарства</RouterLink>
     <RouterLink to="/body/meditation">Медитация</RouterLink>
-    <span aria-disabled="true">ОКР</span>
+    <RouterLink to="/body/ocd">ОКР</RouterLink>
   </div>
 </template>
 <style scoped>
 .tabs{display:flex;gap:6px}
 .tabs>*{display:grid;place-items:center;border-radius:11px;color:var(--soft);background:var(--panel)}
-.tabs span{color:#98a1b4}
 .tabs [aria-current]{color:var(--mint);background:#19312e}
 .tabs {
   margin-top: 10px;

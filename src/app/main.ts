@@ -1,3 +1,4 @@
+import OcdPage from './OcdPage.vue'
 import MeditationPage from './MeditationPage.vue'
 import MedicinePage from './MedicinePage.vue'
 import StrengthPage from './StrengthPage.vue'
@@ -34,6 +35,7 @@ const router = createRouter({
     {path:'/activity/habits/:id/edit',name:'habit-edit',component:HabitEditorPage,meta:{habitEditor:true}},
     {path:'/body/workouts/session/:date',name:'session',component:StrengthPage,props:true,meta:{strength:true,session:true}},
     {path:'/body/workouts/history/:date',name:'strength-history',component:StrengthHistory,props:true,meta:{strength:true}},
+    {path:'/body/ocd',name:'ocd',component:OcdPage},
     {path:'/body/meditation',name:'meditation',component:MeditationPage},
     {path:'/body/medicine',name:'medicine',component:MedicinePage},
     {path:'/body/workouts',name:'workouts',component:WorkoutsPage},
