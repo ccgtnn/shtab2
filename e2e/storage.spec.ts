@@ -1,4 +1,15 @@
-import {test,expect} from '@playwright/test'
+import {test,expect,type Page} from '@playwright/test'
+
+async function addReading(page:Page){
+  await expect(page.getByRole('button',{name:'Чтение'})).toHaveCount(0)
+  await page.getByRole('link',{name:/трекеры/}).click()
+  await page.getByRole('link',{name:'Добавить привычку'}).click()
+  await page.getByLabel('Название',{exact:true}).fill('Чтение')
+  await page.getByRole('button',{name:'Сохранить привычку'}).click()
+  await expect(page.getByRole('region',{name:'Чтение'})).toBeVisible()
+  await page.getByRole('navigation').getByText('Сегодня').click()
+  await expect(page.getByRole('link',{name:/трекеры/})).toContainText('0/1')
+}
 
 test('Чистый старт, офлайн, перезапуск и восстановление',async({page,context})=>{
   await page.goto('./')
@@ -8,6 +19,7 @@ test('Чистый старт, офлайн, перезапуск и восст�
   await open()
   await page.getByText('Начать с чистого листа').click()
   await expect(page.getByText('Разобрать план на неделю')).toHaveCount(0)
+  await addReading(page)
   await context.setOffline(true)
   const mark=page.getByRole('button',{name:'Чтение'})
   await mark.click()
@@ -37,6 +49,7 @@ test('Вкладки получают обновления без перезап
   await page.getByRole('button',{name:'Данные',exact:true}).click()
   await page.getByText('Начать с чистого листа').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await addReading(page)
   const other=await context.newPage()
   await other.goto('./')
   const mark=other.getByRole('button',{name:'Чтение'})
