@@ -114,9 +114,22 @@ it('includes a future repeat moved across the year into the requested window exa
   expect(getUnfinished(moved, '2028-01-01')).toEqual(upcoming.soon)
 })
 
-it('undoes completion in the pile without changing its order', () => {
+it('requires a date for completion but allows undo in the pile', () => {
+  expect(() => setCompleted(pile, single, true)).toThrow(new RangeError('Сначала назначьте делу дату'))
+  const legacy = { ...pile, occurrences: pile.occurrences.map(row => ({ ...row, completed: true })) }
+  expect(setCompleted(legacy, single, false)).toEqual(pile)
+})
+
+it('shows a completed pile task in day history until undone and returned', () => {
   const both = createTask(pile, { id: b, title: 'B', date: null })
-  const done = setCompleted(both, single, true)
+  const dated = setTaskDate(both, single, start)
+  const done = setCompleted(dated, single, true)
   expect(getPile(done)).toMatchObject([{ taskId: b }])
-  expect(getPile(setCompleted(done, single, false))).toEqual(getPile(both))
+  expect(getDayPlan(done, start)).toMatchObject([{ taskId: a, completed: true }])
+  expect(getDayProgress(done, start)).toEqual({ completed: 1, planned: 1 })
+  const undone = setCompleted(done, single, false)
+  expect(getDayPlan(undone, start)).toMatchObject([{ taskId: a, completed: false }])
+  const back = setTaskDate(undone, single, null)
+  expect(getDayPlan(back, start)).toEqual([])
+  expect(getPile(back)).toMatchObject([{ taskId: a, originalDate: start }, { taskId: b }])
 })

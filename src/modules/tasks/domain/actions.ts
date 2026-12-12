@@ -84,6 +84,7 @@ export function setTaskDate(data: TaskData, key: OccurrenceKey, date: LocalDate 
 
 export function setCompleted(data: TaskData, key: OccurrenceKey, completed: boolean): TaskData {
   const row = resolve(data, key)
+  if (completed && row.date === null) throw new RangeError('Сначала назначьте делу дату')
   return row.completed === completed ? data : save(data, { ...row, completed })
 }
 
