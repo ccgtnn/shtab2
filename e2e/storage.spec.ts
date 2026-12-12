@@ -151,7 +151,7 @@ test('Тренировки из копии переживают перезапу
   await open()
   const data=await download()
   expect(data.workouts).toEqual({home:[],sessions:[]})
-  expect(data.schemaVersion).toBe(9)
+  expect(data.schemaVersion).toBe(10)
   data.workouts.home.push({id:'abcdef00-0000-4000-8000-000000000001',date:'2026-01-01',exercise:'squats',reps:31})
   await page.locator('input[type=file]').setInputFiles({
     name:'training.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
@@ -164,4 +164,57 @@ test('Тренировки из копии переживают перезапу
   await expect(page.getByRole('button',{name:'Чтение'})).toBeVisible()
   await open()
   expect((await download()).workouts).toEqual(data.workouts)
+})
+
+test('Лекарства · демо, старый флаг и журнал схемы 10 не смешиваются',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
+  await page.goto('./')
+  const pill=page.getByRole('button',{name:'Витамин D',exact:true})
+  const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
+  const close=()=>page.getByRole('button',{name:'Закрыть данные'}).click()
+  async function download(){
+    const event=page.waitForEvent('download')
+    await page.getByText('Скачать копию').click()
+    const stream=await (await event).createReadStream()
+    const chunks:Buffer[]=[]
+    for await(const chunk of stream)chunks.push(chunk)
+    return JSON.parse(Buffer.concat(chunks).toString())
+  }
+  await expect(pill).toHaveAttribute('aria-pressed','true')
+  await open()
+  await page.getByText('Начать с чистого листа').click()
+  await expect(pill).toHaveAttribute('aria-pressed','false')
+  await open()
+  const data=await download()
+  expect(data.days).toEqual({})
+  expect(data.medicine).toEqual({medicines:[],marks:[]})
+  const date='2026-12-10', medicineId='abcdef12-3456-4567-8901-000000000001'
+  const slotId='abcdef12-3456-4567-8901-000000000002'
+  data.medicine={medicines:[{id:medicineId,startsOn:date,endsOn:null,archivedOn:null,
+    versions:[{name:'Пример',dosage:'А',effectiveFrom:date,weekdays:null,slots:[{id:slotId,time:'09:00'}]}]}],
+    marks:[{medicineId,slotId,date}]}
+  await page.locator('input[type=file]').setInputFiles({
+    name:'medicine.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
+  })
+  await expect(page.getByText(/В копии дней с записями — 1\./)).toBeVisible()
+  await page.getByText('Заменить данные').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(pill).toHaveAttribute('aria-pressed','false')
+  await pill.click()
+  await expect(pill).toHaveAttribute('aria-pressed','true')
+  await page.getByText('Сохранено на телефоне').waitFor()
+  await page.reload()
+  await expect(pill).toHaveAttribute('aria-pressed','true')
+  await open()
+  const saved=await download()
+  expect(saved.medicine).toEqual(data.medicine)
+  expect(saved.days[date].values[0]).toBe(1)
+  await close()
+  await pill.click()
+  await expect(pill).toHaveAttribute('aria-pressed','false')
+  await page.getByText('Сохранено на телефоне').waitFor()
+  await open()
+  const cleared=await download()
+  expect(cleared.medicine).toEqual(data.medicine)
+  expect(cleared.days).toEqual({})
 })

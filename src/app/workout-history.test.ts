@@ -35,14 +35,14 @@ afterEach(async()=>{
 it('upgrades an existing v8 database once and preserves every other section',async()=>{
   const name=id()
   const old=localStore(name,{migrationVersion:8,migrate:x=>x})
-  const {workouts,...base}=emptyBackup()
+  const {workouts,medicine,...base}=emptyBackup()
   const source={...base,schemaVersion:8,trackingFrom:date,
     body:{...base.body,weight:[{id:id(),date,grams:71000}]},
     days:{[date]:{values:[1,null,null],expenses:[{title:'Билет',amount:100}]}}}
   await old.replace(source,0,id())
   old.close()
   const db=open(name)
-  const expected={...source,schemaVersion:9,workouts}
+  const expected={...source,schemaVersion:10,workouts,medicine}
   expect(parseBackup(source,date)).toEqual(expected)
   expect(await db.storage.read()).toMatchObject({version:2,data:expected})
   await db.workouts.home.create(row,write(2))
@@ -91,8 +91,9 @@ it('rejects a missing journal and rolls back a corrupt v8 upgrade',async()=>{
   const name=id()
   const options={migrationVersion:8,migrate:(x:unknown)=>x}
   const old=localStore(name,options)
-  const {workouts,...base}=emptyBackup()
+  const {workouts,medicine,...base}=emptyBackup()
   expect(workouts.sessions).toEqual([])
+  expect(medicine.marks).toEqual([])
   const broken={...base,schemaVersion:8,body:{...base.body,weight:[{id:id(),date,grams:-1}]}}
   await old.replace(broken,0,id())
   const before=await old.read()

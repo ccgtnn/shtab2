@@ -72,7 +72,7 @@ it('фиксирует начало дисциплины при миграции
   expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
   expect((await migrated.habits.read()).marks).toHaveLength(3)
   const record = (await migrated.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 9, trackingFrom: '2024-03-03' })
+  expect(record.data).toMatchObject({ schemaVersion: 10, trackingFrom: '2024-03-03' })
   migrated.storage.close()
 
   const restarted = openHistory(id, () => '2024-03-04')
@@ -114,7 +114,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 9, trackingFrom: today } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 10, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -261,7 +261,7 @@ it('откатывает обновление базы, если миграци�
   const id = name()
   const old = localStore(id)
   connections.push(old)
-  const invalid = { ...legacy, schemaVersion: 9 }
+  const invalid = { ...legacy, schemaVersion: 11 }
   await old.replace(invalid, 0, 'legacy-write')
   old.close()
 
@@ -424,7 +424,7 @@ it('мигрирует схему 3 один раз, сохраняя поряд
   old.close()
   const first = open(id)
   const record = (await first.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 9, habitData, trackingFrom: earlier })
+  expect(record.data).toMatchObject({ schemaVersion: 10, habitData, trackingFrom: earlier })
   expect(record.data.days[today]).not.toHaveProperty('tasks')
   expect(projectDays(record.data)).toEqual(sourceDays)
   expect(getDayPlan(record.data.taskData, today).map(row => row.taskId))
@@ -523,7 +523,7 @@ it('4 → 8, один запуск из двух вкладок, перезап�
   old.close()
   const one = open(id), two = open(id)
   const record = (await one.storage.read())!
-  expect(record.data).toEqual({...initial,schemaVersion: 9,timers:[]})
+  expect(record.data).toEqual({...initial,schemaVersion: 10,timers:[]})
   const taskId = taskData.tasks[0]!.id
   const segment = {taskId,origin:null,id:taskId,start:Date.parse('2024-02-28T10:00Z'),end:null,zone:'UTC'}
   const data = {...record.data,timers:[segment]}
@@ -664,7 +664,7 @@ it('6 → 8 переносит отдельные дни, ноль, активн
   const data = (await db.storage.read())!.data
   expect(data).toEqual(parseBackup(v6,today))
   expect(parseBackup(data,today)).toEqual(data)
-  expect(data).toMatchObject({schemaVersion: 9, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
+  expect(data).toMatchObject({schemaVersion: 10, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
   expect(data.body.sleep).toHaveLength(3)
   expect(data.body.wellbeing).toHaveLength(2)
   expect(data.body.weight).toEqual([])
@@ -805,7 +805,8 @@ it.each([false,true])('7 → 8 сохраняет пересечения, отк
 })
 
 function v7Base() {
-  const {workouts, ...base} = parseBackup(legacy,today)
+  const {workouts, medicine, ...base} = parseBackup(legacy,today)
+  expect(medicine).toEqual({medicines:[],marks:[]})
   expect(workouts).toEqual({home:[],sessions:[]})
   return base
 }
