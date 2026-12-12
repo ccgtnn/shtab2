@@ -2,7 +2,8 @@ import { computed, shallowRef } from 'vue'
 import type { Baseline, JournalContext } from './journal-context'
 import {applyOcd,parseOcd,type Action as OcdAction} from '../modules/ocd'
 import {applyMeditation,parseMeditation,type Action as MeditationAction} from '../modules/meditation'
-import { today, shift } from './demo'
+import { today } from './calendar'
+import { shift } from '../shared/calendar'
 
 export function practiceCommands(context: Pick<JournalContext, 'local' | 'localDate' | 'localMeditation' | 'localOcd' | 'meditation' | 'ocd' | 'commitRevision'>) {
   const { local, localDate, localMeditation, localOcd, meditation, ocd, commitRevision } = context

@@ -2,7 +2,7 @@
 import {computed} from 'vue'
 import {trend,type WeightPeriod} from '../modules/weight'
 import {measurements} from './history'
-import {label} from './sleep-view'
+import { label } from '../shared/format'
 import {deltaText,kilograms} from './weight-view'
 
 const props=defineProps<{end:string,period:WeightPeriod}>()

@@ -16,7 +16,10 @@ import WellbeingCard from './WellbeingCard.vue'
 import SleepEditor from './SleepEditor.vue'
 const editor=ref<InstanceType<typeof SleepEditor>>()
 import QuickDialog from './QuickDialog.vue'
-import {current as day,selected,today,title,shift,week,duration,money} from './demo'
+import { current as day } from './legacy-days'
+import { selected, today, title, week } from './calendar'
+import { shift } from '../shared/calendar'
+import { duration, money } from '../shared/format'
 const route=useRoute()
 const home=computed(()=>route.name==='today')
 const future=computed(()=>selected.value>today.value)
@@ -51,7 +54,7 @@ const rings=computed(()=>{
     <RouterLink v-if="plan[0]?.row.main" class="card focus" to="/activity"><small>★  Главное дело дня{{ plan[0].row.completed?' · Готово':'' }}</small>{{ plan[0]?.task.title }}</RouterLink>
     <div class="shortcuts">
       <label class="calendar">Календарь  ›<input aria-label="Календарь" type="date" :value="selected" @change="selected=($event.target as HTMLInputElement).value||selected"></label>
-      <button v-if="!future" @click="popup?.open('Итоги за 7 дней')">Итоги за 7 дней  ›<br>{{ Number(week[0]?.key.slice(-2)) }}{{ week[0]?.key.slice(5,7)!==selected.slice(5,7)?'.'+week[0]?.key.slice(5,7):'' }}–{{ title.split(', ')[1] }}</button>
+      <button v-if="!future" @click="popup?.open('Итоги за 7 дней')">Итоги за 7 дней  ›<br>{{ Number(week[0]?.slice(-2)) }}{{ week[0]?.slice(5,7)!==selected.slice(5,7)?'.'+week[0]?.slice(5,7):'' }}–{{ title.split(', ')[1] }}</button>
     </div>
     <div><h2>Быстрые действия</h2>
       <div class="actions">

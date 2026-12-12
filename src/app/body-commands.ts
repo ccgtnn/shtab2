@@ -2,11 +2,12 @@ import { computed, shallowRef } from 'vue'
 import type { Baseline, JournalContext } from './journal-context'
 import {applyWeight,type WeightAction} from '../modules/weight'
 import {demoWeights} from './weight-view'
-import {demoNights} from './sleep-view'
+import { demoNights } from './demo'
 import { sleep, defaultTarget, targetWindow, type Night, type Target } from '../modules/sleep'
 import { applyEntry,type EntryAction } from './wellbeing-entry'
 import { type Wellbeing } from '../modules/wellbeing'
-import { dateKey, today, shift } from './demo'
+import { dateKey, shift } from '../shared/calendar'
+import { today } from './calendar'
 
 export function bodyCommands(context: Pick<JournalContext, 'local' | 'localDate' | 'localBody' | 'planBaseline' | 'commitActivity'>) {
   const { local, localDate, localBody, planBaseline, commitActivity } = context
@@ -48,7 +49,7 @@ export function bodyCommands(context: Pick<JournalContext, 'local' | 'localDate'
     return commitActivity(({body})=>({body:{...body,weight:applyWeight(body.weight,action,date)}}),baseline,conflict)
   }
 
-  const demoSleep=shallowRef(demoNights(today.value,shift))
+  const demoSleep=shallowRef(demoNights(today.value))
   const demoWindow=shallowRef<Target>(defaultTarget)
   const nights=computed(()=>local.value?localBody.value.sleep:demoSleep.value)
   const sleepWindow=computed(()=>local.value?localBody.value.target??defaultTarget:demoWindow.value)

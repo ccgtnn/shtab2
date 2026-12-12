@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ref} from 'vue'
-import {selected,title,today} from './demo'
+import { selected, title, today } from './calendar'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import BodyTabs from './BodyTabs.vue'
 import OcdEditor from './OcdEditor.vue'

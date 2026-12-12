@@ -13,6 +13,9 @@ export interface JournalContext {
   planBaseline: () => Baseline
   commitRevision: (save: () => Promise<number>, conflict: string) => Promise<void>
   commitActivity: (transform: (data: Snapshot) => Partial<Snapshot>, base: Baseline, conflict: string) => Promise<void>
+  taskData: Source<Snapshot['taskData']>
+  localGoals: Source<Snapshot['goals']>
+  localTimers: Source<Snapshot['timers']>
   localBody: Source<Snapshot['body']>
   localWorkouts: Source<Snapshot['workouts']>
   localMedicine: Source<Snapshot['medicine']>

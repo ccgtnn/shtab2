@@ -2,7 +2,7 @@
 import {computed,onMounted,ref,watch} from 'vue'
 import {chartData,names,series,windows,type Kind} from './home-view'
 import {exercises} from './history'
-import {label} from './sleep-view'
+import { label } from '../shared/format'
 
 const props=defineProps<{date:string,kind:Kind}>()
 defineEmits<{close:[]}>()

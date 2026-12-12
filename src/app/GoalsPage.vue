@@ -6,7 +6,7 @@ import UiIcon from '../shared/ui/UiIcon.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import GoalEditor from './GoalEditor.vue'
 import GoalSummary from './GoalSummary.vue'
-import { today } from './demo'
+import { today } from './calendar'
 import { activeTasks, busy, commitGoal, goals, habitsForDisplay, local, showData } from './history'
 
 const route=useRoute()

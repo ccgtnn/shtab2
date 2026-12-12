@@ -1,6 +1,6 @@
 import {routeFailed} from './chunks'
 import {localDate} from '../shared/daily'
-import {today} from './demo'
+import { today } from './calendar'
 import {start} from "./history"
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'

@@ -1,6 +1,6 @@
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {eveningAvailable,type Wellbeing} from '../modules/wellbeing'
-import {refreshToday,selected,today} from './demo'
+import { refreshToday, selected, today } from './calendar'
 import {indicators} from './wellbeing-entry'
 
 export function useEvening(){

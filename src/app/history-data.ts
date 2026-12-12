@@ -204,11 +204,13 @@ export function snapshotBackup(
   return canonicalBackup(currentSchema.parse({ app: 'shtab2', schemaVersion: 12, ocd, meditation, medicine, workouts, body, goals, timers, days, habitData, trackingFrom, taskData }))
 }
 
+export function emptyLegacyDay(): LegacyBackup['days'][string] {
+  return { sleep:0, values:[null,null,null,null,null,null,null], tasks:[], expenses:[] }
+}
+
 export function projectDays(backup: CurrentBackup): LegacyBackup['days'] {
   const days: LegacyBackup['days'] = {}
-  const at = (date:string) => days[date] ??= {
-    sleep:0,values:[null,null,null,null,null,null,null],tasks:[],expenses:[],
-  }
+  const at = (date:string) => days[date] ??= emptyLegacyDay()
   for (const [date, entry] of Object.entries(backup.days)) {
     const target = at(date)
     target.values.splice(1,3,...entry.values)

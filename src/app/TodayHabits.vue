@@ -5,7 +5,7 @@ import UiIcon from '../shared/ui/UiIcon.vue'
 import {habitOverview} from './today-habits'
 import {canEditHabitStatDay,habitDayLabel} from './habit-stats'
 import {failed,habitMarkBaseline,markHabitStatDay,status} from './history'
-import {today,refreshToday} from './demo'
+import { today, refreshToday } from './calendar'
 
 const dialog=ref<HTMLDialogElement>()
 const draft=shallowRef<{day:HabitDay,baseline:ReturnType<typeof habitMarkBaseline>,opened:string}>()

@@ -10,8 +10,10 @@ import {
   type Night,
 } from '../modules/sleep'
 import { busy, commitSleep, nights, planBaseline, sleepWindow } from './history'
-import { shift, today } from './demo'
-import { label, lengthText, points, times } from './sleep-view'
+import { shift } from '../shared/calendar'
+import { today } from './calendar'
+import { label, lengthText, points } from '../shared/format'
+import { times } from './sleep-view'
 
 const mounted = ref(false)
 const dialog = ref<HTMLDialogElement>()

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { fullDate } from '../shared/format'
 import { computed, onUnmounted, ref, shallowRef } from 'vue'
 import { parseTaskId, type Task, type TaskOccurrence } from '../modules/tasks'
-import { selected, shift, today } from './demo'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
 import { commitPlan, planBaseline } from './history'
 import type { PlanEdit } from './plan-actions'
 
@@ -17,7 +19,7 @@ const confirming = ref(false)
 const error = ref('')
 let baseline = planBaseline()
 const dateLabel = computed(() => date.value
-  ? new Date(date.value+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})
+  ? fullDate(date.value)
   : 'Без даты · Куча')
 
 function fitKeyboard() {

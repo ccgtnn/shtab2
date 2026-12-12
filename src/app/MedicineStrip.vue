@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {selected,shift} from './demo'
+import { selected } from './calendar'
+import { shift } from '../shared/calendar'
 import {cells} from './medicine-view'
 const props=defineProps<{id?:string}>()
 const week=computed(()=>cells(shift(selected.value,-6),7,props.id))

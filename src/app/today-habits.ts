@@ -1,6 +1,6 @@
 import {computed} from 'vue'
 import {getHabitDay,getHabitDisciplineInput} from '../modules/habits'
-import {selected,today} from './demo'
+import { selected, today } from './calendar'
 import {habitsForDisplay} from './history'
 import {dateWindow} from './habits-display'
 

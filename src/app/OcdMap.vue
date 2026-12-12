@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {computed,onMounted,ref} from 'vue'
 import BodyHeatGrid from './BodyHeatGrid.vue'
-import {selected} from './demo'
-import {label} from './sleep-view'
+import { selected } from './calendar'
+import { label } from '../shared/format'
 import {averageText,cells,currentRating,ocdWeek,period,tint} from './ocd-view'
 defineEmits<{close:[]}>()
 const dialog=ref<HTMLDialogElement>()

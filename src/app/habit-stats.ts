@@ -1,5 +1,5 @@
 import { getHabitDay, type Habit, type HabitDay, type HabitMark, type LocalDate } from '../modules/habits'
-import { shift } from './demo'
+import { shift } from '../shared/calendar'
 
 export function habitWeekStart(date:LocalDate) {
   const weekday = new Date(date+'T12:00:00').getDay() || 7

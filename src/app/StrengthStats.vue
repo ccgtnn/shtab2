@@ -4,7 +4,7 @@ import {progress} from '../modules/workouts'
 import {exercises} from './history'
 import {kg,start} from './strength-view'
 import {toCalendarDay} from '../shared/calendar'
-import {label} from './sleep-view'
+import { label } from '../shared/format'
 
 const props=defineProps<{exercise:string,date:string}>()
 const data=computed(()=>progress(exercises.value,props.exercise,start,props.date))

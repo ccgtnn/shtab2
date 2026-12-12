@@ -1,10 +1,12 @@
+import { label } from '../shared/format'
 import { computed, ref, watch } from 'vue'
 import { getPile, getUnfinished, getUpcoming, type TaskOccurrence } from '../modules/tasks'
-import { selected, shift, today } from './demo'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
 import { activeTasks, plan } from './history'
 
 export function dateText(date: string) {
-  return new Date(date+'T12:00:00').toLocaleDateString('ru-RU', {
+  return label(date, {
     day:'numeric', month:'short', year:date.slice(0,4) === today.value.slice(0,4) ? undefined : 'numeric',
   })
 }

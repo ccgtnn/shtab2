@@ -2,8 +2,9 @@
 import {computed,ref} from 'vue'
 import {wellbeingPeriod} from '../modules/wellbeing'
 import {entries} from './history'
-import {selected} from './demo'
-import {heat,label,points} from './sleep-view'
+import { selected } from './calendar'
+import { heat } from './body-summary'
+import { label, points } from '../shared/format'
 import {indicators} from './wellbeing-entry'
 
 const range=ref<7|14|30>(7)

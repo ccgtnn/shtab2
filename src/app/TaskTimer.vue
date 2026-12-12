@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { parseTaskId, timerIssue, type TaskOccurrence } from '../modules/tasks'
-import { selected, today } from './demo'
+import { selected, today } from './calendar'
 import { activeTasks, plan, busy, commitPlan, planBaseline } from './history'
 import { endOptions } from './timer-end'
 import { clock, duration, formatTime, keyOf, running } from './timer-view'

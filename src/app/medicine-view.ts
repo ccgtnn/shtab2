@@ -1,7 +1,9 @@
 import {computed} from 'vue'
 import {getIntakes,getMedicineDays,getMedicineTotals} from '../modules/medicine'
 import {medicineData,local} from './history'
-import {days,selected,shift,today} from './demo'
+import { days } from './legacy-days'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
 
 export const intakes=computed(()=>getIntakes(medicineData.value,selected.value))
 export const progress=computed(()=>getMedicineTotals(medicineData.value,selected.value,selected.value,today.value))

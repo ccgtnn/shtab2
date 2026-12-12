@@ -2,9 +2,10 @@
 import {computed,onMounted,ref} from 'vue'
 import {getMedicineTotals,getMedicineVersion,getIntakes} from '../modules/medicine'
 import {medicineData} from './history'
-import {selected,shift,today} from './demo'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
 import {cells,states,weekdays} from './medicine-view'
-import {label} from './sleep-view'
+import { label } from '../shared/format'
 import MedicineStrip from './MedicineStrip.vue'
 
 const props=defineProps<{id:string}>()

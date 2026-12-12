@@ -4,7 +4,8 @@ const WeekSummary=lazy(()=>import('./WeekSummary.vue'))
 import {parseTaskId} from '../modules/tasks'
 import {busy,commitPlan,planBaseline,local,setMetric,addExpense} from './history'
 import {ref,computed} from 'vue'
-import {current,selected,metrics,title} from './demo'
+import { current, metrics } from './legacy-days'
+import { selected, title } from './calendar'
 const popup=ref<HTMLDialogElement>()
 const kind=ref('')
 const error=ref('')

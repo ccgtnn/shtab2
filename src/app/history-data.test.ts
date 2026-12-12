@@ -163,13 +163,21 @@ it('сохраняет создание, изменение и снятие от
   const connection = vi.spyOn(await import('./history-data'), 'openHistory').mockReturnValue(first)
   vi.stubGlobal('window', new EventTarget())
   const ui = await import('./history').finally(() => connection.mockRestore())
-  const demo = await import('./demo')
+  const calendar = await import('./calendar')
+  const projection = await import('./legacy-days')
+  const demoBaseline = ui.planBaseline()
+  ui.addExpense({title:'Только демо',amount:123})
+  ui.setMetric(6, 3)
+  const draft = {kind:'create' as const,id:parseTaskId(crypto.randomUUID()),title:'Демо',date:calendar.today.value}
+  await ui.commitPlan(draft, demoBaseline)
   await ui.start()
-  expect(demo.days).toEqual(legacy.days)
-  demo.today.value = today
-  demo.selected.value = reading
+  await expect(ui.commitPlan(draft, demoBaseline)).rejects.toThrow(/План изменился/)
+  expect((await first.storage.read())?.version).toBe(migrated.version)
+  expect(projection.days).toEqual(legacy.days)
+  calendar.today.value = today
+  calendar.selected.value = reading
   ui.setMetric(4, null)
-  demo.selected.value = today
+  calendar.selected.value = today
   ui.setMetric(4, 1)
   ui.setMetric(6, 7)
   await vi.waitFor(async () => {
@@ -178,7 +186,7 @@ it('сохраняет создание, изменение и снятие от
   ui.addExpense({title:'Билет',amount:100})
   Object.assign(days[today],{expenses:[{title:'Билет',amount:100}]})
   await vi.waitFor(async()=>expect((await first.storage.read())?.version).toBe(migrated.version+2))
-  expect(demo.days).toEqual(days)
+  expect(projection.days).toEqual(days)
   const changed = ui.snapshot()
   expect(changed.days[today]?.values).toEqual([1, null, null])
   expect(projectDays(changed)).toEqual(days)

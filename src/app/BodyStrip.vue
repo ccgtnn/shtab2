@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { HeatDay } from './body-summary'
-import { heat, points } from './sleep-view'
+import { heat, type HeatDay } from './body-summary'
+import { points } from '../shared/format'
 defineProps<{days:HeatDay[]}>()
 </script>
 <template>

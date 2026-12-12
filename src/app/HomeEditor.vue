@@ -3,7 +3,7 @@ import {computed,onMounted,ref} from 'vue'
 import type {HomeSet} from '../modules/workouts'
 import {names,type Kind} from './home-view'
 import {commitHome,exercises,planBaseline} from './history'
-import {label} from './sleep-view'
+import { label } from '../shared/format'
 
 const props=defineProps<{date:string,kind:Kind}>()
 defineEmits<{close:[]}>()
