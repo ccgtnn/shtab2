@@ -7,6 +7,7 @@ import {local,showData,plan} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
+import TodayCountdowns from './TodayCountdowns.vue'
 import TodayHabits from './TodayHabits.vue'
 import WellbeingCard from './WellbeingCard.vue'
 import SleepEditor from './SleepEditor.vue'
@@ -75,6 +76,7 @@ const popup=ref<InstanceType<typeof QuickDialog>>()
     </section>
     <TodayHabits v-if="home"/>
   </template>
+  <TodayCountdowns v-if="home"/>
   <QuickDialog ref="popup"/>
 </template>
 

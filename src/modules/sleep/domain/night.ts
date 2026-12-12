@@ -1,3 +1,5 @@
+import { localTime } from '../../../shared/wall-time'
+export { localTime }
 import { z } from 'zod'
 import { clock, daily, localDate, rating, uuid } from '../../../shared/daily'
 
@@ -24,24 +26,6 @@ const legacy = z.strictObject({
 const schema = z.discriminatedUnion('kind', [interval, legacy])
 export type SleepInput = Readonly<z.infer<typeof schema>>
 export type Night = SleepInput & { readonly date: string }
-
-export function localTime(ms: number, zone: string) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hourCycle: 'h23',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    era: 'short',
-  }).formatToParts(ms)
-  const get = (type: string) => parts.find((p) => p.type === type)!.value
-  if (get('era') !== 'AD') throw new RangeError('Дата вне диапазона')
-  const date = localDate.parse([get('year').padStart(4, '0'), get('month'), get('day')].join('-'))
-  return { date, minutes: Number(get('hour')) * 60 + Number(get('minute')) + Number(get('second')) / 60 }
-}
 
 const entries = daily<Night, SleepInput>((value) => {
   const row = schema.parse(value)

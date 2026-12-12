@@ -27,7 +27,8 @@ afterEach(async()=>{
   opened.clear()
 })
 
-const {medicine:blank,meditation,ocd,...base}=emptyBackup()
+const {medicine:blank,meditation,ocd,countdowns,...base}=emptyBackup()
+  expect(countdowns).toEqual([])
 const v9={...base,schemaVersion:9,trackingFrom:first,
   days:{[first]:{values:[1,12,0],expenses:[{title:'Тест',amount:120}]}},
   body:{...base.body,weight:[{id:id(),date:first,grams:70000}]},
@@ -41,7 +42,7 @@ it('обновляет базу 9 один раз, отделяет старый
   const db=open(name)
   expect(meditation).toEqual([])
   expect(ocd).toEqual([])
-  const expected={...v9,schemaVersion:12,ocd:[{id:expect.any(String),date:first,score:0}],medicine:blank,meditation:[{id:expect.any(String),date:first,minutes:12}],days:{[first]:{...v9.days[first],values:[1,null,null]}}}
+  const expected={...v9,schemaVersion:13,countdowns,ocd:[{id:expect.any(String),date:first,score:0}],medicine:blank,meditation:[{id:expect.any(String),date:first,minutes:12}],days:{[first]:{...v9.days[first],values:[1,null,null]}}}
   expect(await db.storage.read()).toMatchObject({version:2,data:expected})
   expect(parseBackup(v9,first)).toEqual(expected)
   expect(getMedicineTotals(blank,first,first,first)).toEqual({planned:0,taken:0})

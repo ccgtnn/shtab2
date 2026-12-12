@@ -5,7 +5,8 @@ import {localStore} from '../shared/storage/local'
 import {pack,unpack} from '../shared/storage/backup'
 import {emptyBackup,openHistory,parseBackup,projectDays} from './history-data'
 const date='2026-12-10',before='2026-12-09',gap='2026-12-08'
-const {ocd,...base}=emptyBackup()
+const {ocd,countdowns,...base}=emptyBackup()
+  expect(countdowns).toEqual([])
 const old={...base,schemaVersion:11,days:{
   [date]:{values:[null,null,100],expenses:[]},[before]:{values:[1,null,0],expenses:[]},
   [gap]:{values:[null,null,null],expenses:[]},

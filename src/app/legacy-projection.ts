@@ -72,13 +72,13 @@ export function snapshotDraft(
   projected: Record<string, { sleep: number, values: (number | null)[], expenses: { title:string, amount:number }[] }>,
   habitData: HabitData, trackingFrom: LocalDate | null, taskData: TaskData, body: BodyData, timers:Segment[] = [], goals:Goal[] = [],
   workouts:Workouts = emptyWorkouts(), medicine:MedicineData = emptyMedicine(),
-  meditation:readonly Meditation[] = [], ocd:readonly OcdEntry[] = [],
+  meditation:readonly Meditation[] = [], ocd:readonly OcdEntry[] = [], countdowns:CurrentBackup['countdowns']=[],
 ): CurrentBackup {
   const days: CurrentBackup['days'] = {}
   for(const [date,{values,expenses}] of Object.entries(projected)){
     days[date]={values:[values[1]!,null,null],expenses:expenses.map(item=>({...item}))}
   }
-  return { app:'shtab2',schemaVersion,ocd,meditation,medicine,workouts,body,goals,timers,days,habitData,trackingFrom,taskData }
+  return { app:'shtab2',schemaVersion,countdowns,ocd,meditation,medicine,workouts,body,goals,timers,days,habitData,trackingFrom,taskData }
 }
 
 export function snapshotBackup(...args:Parameters<typeof snapshotDraft>):CurrentBackup {

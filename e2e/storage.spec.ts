@@ -152,7 +152,7 @@ test('Тренировки из копии переживают перезапу
   await open()
   const data=await download()
   expect(data.workouts).toEqual({home:[],sessions:[]})
-  expect(data.schemaVersion).toBe(12)
+  expect(data.schemaVersion).toBe(13)
   data.workouts.home.push({id:'abcdef00-0000-4000-8000-000000000001',date:'2026-01-01',exercise:'squats',reps:31})
   await page.locator('input[type=file]').setInputFiles({
     name:'training.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),

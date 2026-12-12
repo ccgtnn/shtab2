@@ -4,6 +4,7 @@
 
 | Раздел и вход UI | Домен | Запись или чтение | Playwright | Что сохранить |
 |---|---|---|---|---|
+| Сегодня · TodayCountdowns, CountdownEditor | countdowns, shared/wall-time | history.commitCountdown, snapshot-schema, history-migrations | countdowns, storage, task-timers | Схема 13, countdowns отдельно от timers. Момент UTC и зона создания, общие часы только на экране |
 | Сегодня · OverviewPage | calendar.ts в app, модули карточек | legacy-days, history | mobile, activity | Общий выбранный день, демо отдельно |
 | План, куча, история · DayPlan, TaskTimer | tasks | activity-commands | day-plan, task-timers | Порядок дел, активный сегмент при перезапуске |
 | Цели · GoalsPage | goals, tasks | activity-commands | goals | Согласованные ссылки этапов и дел |

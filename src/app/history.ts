@@ -1,3 +1,5 @@
+import { demoCountdowns } from './countdown-view'
+import { applyCountdown, type Command } from '../modules/countdowns'
 import { bodyCommands } from './body-commands'
 import { workoutCommands } from './workout-commands'
 import { medicineCommands } from './medicine-commands'
@@ -21,6 +23,7 @@ const {storage,habits,workouts,medicine,meditation,ocd}=openHistory(
   revision=>local.value && revision===version ? {workouts:localWorkouts.value,medicine:localMedicine.value} : undefined,
 )
 const initial = emptyBackup()
+const localEvents=shallowRef(initial.countdowns)
 const localOcd=shallowRef(initial.ocd)
 const localMeditation=shallowRef(initial.meditation)
 const localMedicine=shallowRef(initial.medicine)
@@ -58,7 +61,7 @@ export function addExpense(expense:{title:string,amount:number}){
 }
 // Capture mutable expenses now. The write transaction validates the whole draft.
 function draft(){
-  return snapshotDraft(toRaw(days),habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value,localOcd.value)
+  return snapshotDraft(toRaw(days),habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value,localOcd.value,localEvents.value)
 }
 
 export const snapshot=()=>parseBackup(draft())
@@ -108,6 +111,7 @@ function display(data:Snapshot,revision:number,changed?:ReadonlySet<keyof Snapsh
     applyDays(projectDays(data))
   }
   version=revision
+  if(update('countdowns'))localEvents.value=data.countdowns
   if(update('medicine'))localMedicine.value=data.medicine
   if(update('meditation'))localMeditation.value=data.meditation
   if(update('ocd'))localOcd.value=data.ocd
@@ -228,3 +232,15 @@ export const { exercises, commitHome, commitStrength } = workoutCommands(journal
 export const { entries, commitEntry, measurements, commitWeight, nights, sleepWindow, commitSleep } = bodyCommands(journals)
 export const { medicineData, commitMedicine } = medicineCommands(journals)
 export const { practice, commitMeditation, ratings, commitOcd } = practiceCommands(journals)
+
+const demoEvents=shallowRef(demoCountdowns(Date.now(),Intl.DateTimeFormat().resolvedOptions().timeZone))
+export const countdowns=computed(()=>local.value?localEvents.value:demoEvents.value)
+export async function commitCountdown(action:Command,base:ReturnType<typeof planBaseline>){
+  const conflict='Данные изменились в другой вкладке. Черновик сохранён в форме. Сверьте изменения перед повтором.'
+  if(base.isLocal!==local.value)throw Error('Режим изменился. Откройте форму заново.')
+  if(!local.value){
+    demoEvents.value=applyCountdown(demoEvents.value,action)
+    return
+  }
+  await commitActivity(data=>({countdowns:applyCountdown(data.countdowns,action)}),base,conflict)
+}
