@@ -54,7 +54,7 @@ export const week=computed(()=>Array.from({length:7},(_,i)=>{
 export const totals=computed(()=>{
   const records=week.value.flatMap(r=>r.day?[r.day]:[])
   const sleep=records.filter(d=>d.sleep)
-  return {tasks:records.flatMap(d=>d.tasks).filter(t=>t.done).length,
+  return {
     sleep:Math.round(sleep.reduce((s,d)=>s+d.sleep,0)/sleep.length)||0,
     cost:records.flatMap(d=>d.expenses).reduce((s,e)=>s+e.amount,0),
     meditation:records.reduce((s,d)=>s+(d.values[2]??0),0)}

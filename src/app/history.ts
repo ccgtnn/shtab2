@@ -1,6 +1,7 @@
 import {computed,ref,shallowRef,watch} from 'vue'
-import {createTask,parseTaskId,setCompleted} from '../modules/tasks'
-import {displayPlan} from './task-history'
+import {createTask,parseTaskId} from '../modules/tasks'
+import {applyPlanEdit,type PlanEdit} from './plan-actions'
+import {displayPlan,migrateTasks} from './task-history'
 import {calculateDiscipline} from '../modules/discipline'
 import {
   clearHabitMark,getHabitDay,habitDataSchema,habitRepository,setHabitMark,
@@ -53,34 +54,52 @@ export function snapshot(){
   return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value)
 }
 
-const plan=computed(()=>displayPlan(taskData.value,selected.value))
-export const tasksForDisplay=computed(()=>local.value
-  ? plan.value.map(({row,task})=>({name:task.title,done:row.completed,main:row.main,archived:task.archived}))
-  : current.value.tasks.map(task=>({...task,archived:false})))
-
-function refreshPlan(){
-  current.value.tasks=tasksForDisplay.value.map(({name,done,main})=>({name,done,main}))
-}
+const demoTasks=shallowRef(migrateTasks(days))
+const activeTasks=computed(()=>local.value?taskData.value:demoTasks.value)
+export const plan=computed(()=>displayPlan(activeTasks.value,selected.value))
+export const completedThisWeek=computed(()=>{
+  const from=shift(selected.value,-6)
+  return activeTasks.value.occurrences.filter(row=>row.completed && row.date && row.date>=from && row.date<=selected.value).length
+})
 
 export function addTask(name:string){
-  if(!local.value){
-    current.value.tasks.push({name,done:false,main:false})
-    return
-  }
-  taskData.value=createTask(taskData.value,{id:parseTaskId(crypto.randomUUID()),title:name,date:selected.value})
-  refreshPlan()
+  const target=local.value?taskData:demoTasks
+  target.value=createTask(target.value,{id:parseTaskId(crypto.randomUUID()),title:name,date:selected.value})
 }
 
-export function toggleTask(index:number){
+export const planBaseline=()=>({version,isLocal:local.value})
+
+export async function commitPlan(edit:PlanEdit, baseline=planBaseline()){
+  const conflict='План изменился в другой вкладке. Закройте форму и откройте её заново.'
+  if(baseline.isLocal!==local.value || baseline.version!==version)throw Error(conflict)
+  const now=localDate()
   if(!local.value){
-    const task=current.value.tasks[index]
-    if(task)task.done=!task.done
+    demoTasks.value=applyPlanEdit(demoTasks.value,edit,now)
     return
   }
-  const item=plan.value[index]
-  if(!item || item.task.archived)return
-  taskData.value=setCompleted(taskData.value,item.row,!item.row.completed)
-  refreshPlan()
+  if(failed.value)throw Error(status.value)
+  if(busy.value)throw Error('Дождитесь сохранения и повторите действие.')
+  busy.value=true
+  status.value='Сохранение…'
+  try{
+    await storage.update(raw=>{
+      const snapshot=raw??emptyBackup()
+      return {...snapshot,taskData:applyPlanEdit(snapshot.taskData,edit,now)}
+    },baseline.version,crypto.randomUUID())
+    const record=await storage.read()
+    if(!record)throw Error('Не удалось прочитать план.')
+    display(record.data,record.version)
+    status.value='Сохранено на телефоне'
+  }catch(e){
+    status.value=''
+    if(e instanceof Error && e.message==='conflict'){
+      const latest=await storage.read()
+      if(latest)display(latest.data,latest.version)
+      throw Error(conflict)
+    }
+    if(e instanceof RangeError)throw e
+    throw Error('Не удалось сохранить план. Проверьте хранилище и повторите.')
+  }finally{busy.value=false}
 }
 export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
 export function setMetric(index:number,value:number|null){
