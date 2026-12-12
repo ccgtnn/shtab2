@@ -1,3 +1,4 @@
+import MedicinePage from './MedicinePage.vue'
 import StrengthPage from './StrengthPage.vue'
 import StrengthHistory from './StrengthHistory.vue'
 import {localDate} from '../shared/daily'
@@ -32,6 +33,7 @@ const router = createRouter({
     {path:'/activity/habits/:id/edit',name:'habit-edit',component:HabitEditorPage,meta:{habitEditor:true}},
     {path:'/body/workouts/session/:date',name:'session',component:StrengthPage,props:true,meta:{strength:true,session:true}},
     {path:'/body/workouts/history/:date',name:'strength-history',component:StrengthHistory,props:true,meta:{strength:true}},
+    {path:'/body/medicine',name:'medicine',component:MedicinePage},
     {path:'/body/workouts',name:'workouts',component:WorkoutsPage},
     {path:'/body/weight',name:'weight',component:WeightPage},
     {path:'/body/wellbeing',name:'wellbeing',component:WellbeingPage},

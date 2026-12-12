@@ -169,7 +169,7 @@ test('Тренировки из копии переживают перезапу
 test('Лекарства · демо, старый флаг и журнал схемы 10 не смешиваются',async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
   await page.goto('./')
-  const pill=page.getByRole('button',{name:'Витамин D',exact:true})
+  const pill=page.locator('.intake-toggle').first()
   const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
   const close=()=>page.getByRole('button',{name:'Закрыть данные'}).click()
   async function download(){
@@ -183,16 +183,17 @@ test('Лекарства · демо, старый флаг и журнал сх
   await expect(pill).toHaveAttribute('aria-pressed','true')
   await open()
   await page.getByText('Начать с чистого листа').click()
-  await expect(pill).toHaveAttribute('aria-pressed','false')
+  await expect(pill).toHaveCount(0)
   await open()
   const data=await download()
   expect(data.days).toEqual({})
   expect(data.medicine).toEqual({medicines:[],marks:[]})
   const date='2026-12-10', medicineId='abcdef12-3456-4567-8901-000000000001'
   const slotId='abcdef12-3456-4567-8901-000000000002'
+  data.days[date]={values:[1,null,null],expenses:[]}
   data.medicine={medicines:[{id:medicineId,startsOn:date,endsOn:null,archivedOn:null,
     versions:[{name:'Пример',dosage:'А',effectiveFrom:date,weekdays:null,slots:[{id:slotId,time:'09:00'}]}]}],
-    marks:[{medicineId,slotId,date}]}
+    marks:[]}
   await page.locator('input[type=file]').setInputFiles({
     name:'medicine.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
   })
@@ -200,6 +201,7 @@ test('Лекарства · демо, старый флаг и журнал сх
   await page.getByText('Заменить данные').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(pill).toHaveAttribute('aria-pressed','false')
+  await expect(page.getByText(/Отметка из старой версии/)).toBeVisible()
   await pill.click()
   await expect(pill).toHaveAttribute('aria-pressed','true')
   await page.getByText('Сохранено на телефоне').waitFor()
@@ -207,14 +209,15 @@ test('Лекарства · демо, старый флаг и журнал сх
   await expect(pill).toHaveAttribute('aria-pressed','true')
   await open()
   const saved=await download()
-  expect(saved.medicine).toEqual(data.medicine)
+  expect(saved.medicine).toEqual({...data.medicine,marks:[{medicineId,slotId,date}]})
   expect(saved.days[date].values[0]).toBe(1)
   await close()
+  await expect(page.getByText(/Отметка из старой версии/)).toBeVisible()
   await pill.click()
   await expect(pill).toHaveAttribute('aria-pressed','false')
   await page.getByText('Сохранено на телефоне').waitFor()
   await open()
   const cleared=await download()
   expect(cleared.medicine).toEqual(data.medicine)
-  expect(cleared.days).toEqual({})
+  expect(cleared.days).toEqual(data.days)
 })

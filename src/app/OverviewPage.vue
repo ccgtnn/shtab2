@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {progress} from './medicine-view'
+import MedicineIntakes from './MedicineIntakes.vue'
 import TodayWorkouts from './TodayWorkouts.vue'
 import {local,setMetric,showData,plan,nights} from './history'
 import {computed,ref} from 'vue'
@@ -23,12 +25,12 @@ const rings=computed(()=>{
   const n=plan.value.length
   const {done,total}=habitOverview.value
   const minutes=sleepMinutes(sleep.on(nights.value,selected.value))
-  const pills=Number(!!day.value.values[1])
+  const {taken,planned}=progress.value
   return [
     ['сон',minutes===null?'—':duration(minutes),(minutes??0)/480,'#75b8ff','sleep'],
     ['дела',complete.value+'/'+n,complete.value/(n||1),'#ffda70','activity'],
     ['трекеры',done+'/'+total,done/(total||1),'#c49aff','habits'],
-    ['таблетки',pills+'/1',pills,'#67dbae','body']
+    ['лекарства',planned?taken+'/'+planned:'—',taken/(planned||1),'#67dbae','medicine']
   ] as const
 })
 function mark(i:number){
@@ -82,11 +84,12 @@ function mark(i:number){
       <WellbeingCard/>
       <WeightSummary/>
       <TodayWorkouts/>
+      <MedicineIntakes compact/>
       <template v-for="(m,i) in metrics.slice(0,4)" :key="m.label">
-        <div v-if="i!==0" class="metric" :style="{'--tone':m.color}">
+        <div v-if="i>1" class="metric" :style="{'--tone':m.color}">
           <div class="line">
             <span class="icon" :class="m.icon"><UiIcon :name="m.icon"/></span>
-            <div class="caption">{{ m.label }}<p>{{ i===1?'Утренний приём':day.values[i]!=null?day.values[i]+m.unit:'Нет записи' }}</p></div>
+            <div class="caption">{{ m.label }}<p>{{ day.values[i]!=null?day.values[i]+m.unit:'Нет записи' }}</p></div>
             <button :aria-label="m.label" :aria-pressed="day.values[i]!=null" @click="mark(i)"><UiIcon :name="day.values[i]!=null?'check':'plus'"/></button>
           </div>
           <div class="heat">
