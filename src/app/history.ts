@@ -55,7 +55,7 @@ export function snapshot(){
 }
 
 const demoTasks=shallowRef(migrateTasks(days))
-const activeTasks=computed(()=>local.value?taskData.value:demoTasks.value)
+export const activeTasks=computed(()=>local.value?taskData.value:demoTasks.value)
 export const plan=computed(()=>displayPlan(activeTasks.value,selected.value))
 export const completedThisWeek=computed(()=>{
   const from=shift(selected.value,-6)

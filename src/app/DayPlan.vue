@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { dateText, usePlanLists } from './plan-lists'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import PlanEditor from './PlanEditor.vue'
@@ -11,11 +13,12 @@ const editing = ref(false)
 const editor = ref<InstanceType<typeof PlanEditor>>()
 const error = ref('')
 const complete = computed(() => plan.value.filter(item => item.row.completed).length)
-const groups = computed(() => [
-  { main: true, items: plan.value.filter(item => item.row.main) },
-  { main: false, items: plan.value.filter(item => !item.row.main) },
-].filter(group => group.items.length))
-watch(selected, () => { error.value = '' })
+const route = useRoute()
+const inPile = computed(() => route.query.list === 'pile')
+const {pile, lists, inbox, more, expand} = usePlanLists()
+const groups = computed(() => inPile.value ? inbox.value : lists.value)
+watch([selected,inPile], () => { error.value = '' })
+watch(inPile, () => window.scrollTo(0,0))
 
 async function run(edit: PlanEdit) {
   error.value = ''
@@ -28,42 +31,66 @@ async function run(edit: PlanEdit) {
   <div class="plan">
     <header>
       <div class="tools">
-        <label class="calendar">{{ title }}
+        <RouterLink v-if="inPile" class="back" to="/activity">‹  К плану</RouterLink>
+        <label v-else class="calendar">{{ title }}
           <input aria-label="Календарь" type="date" min="0001-01-01" :value="selected" max="9999-12-31"
             @change="selected=($event.target as HTMLInputElement).value || selected">
         </label>
         <button role="switch" :aria-checked="editing" @click="editing=!editing">Правка <span/></button>
         <button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
       </div>
-      <ActivityTabs/>
+      <ActivityTabs v-if="!inPile"/>
+      <p v-if="error" role="alert">{{ error }}</p>
     </header>
-    <div class="summary" aria-label="Дни и прогресс" role="group">
-      <button aria-label="Предыдущий день" :disabled="selected<='0001-01-01'" @click="selected=shift(selected,-1)"><UiIcon name="left"/></button>
-      <button @click="selected=today">Сегодня</button>
-      <button aria-label="Следующий день" :disabled="selected>='9999-12-31'" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
-      <b>{{ complete }}/{{ plan.length }}</b>
-      <button class="primary" aria-label="Добавить дело" @click="editor?.open()"><UiIcon name="plus"/></button>
-    </div>
-    <progress aria-label="План дня" :max="plan.length || 1" :value="complete"/>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <section v-if="!plan.length">На эту дату дел пока нет</section>
-    <section v-for="group in groups" :key="String(group.main)" :class="{featured:group.main}"
-      :aria-label="group.main?'Дело дня':'Дела'">
-      <h2 v-if="group.main">★  Дело дня</h2>
-      <div v-for="{row,task} in group.items" :key="task.id" class="task">
-        <div class="copy"><div>{{ task.title }}</div><p>{{ row.completed?'Готово':'В плане' }}{{ task.repeat?' · Повтор':'' }}</p></div>
-        <template v-if="editing && !task.archived">
-          <button v-if="!row.main" :aria-label="'Сделать главным '+task.title" :disabled="busy" @click="run({kind:'main',row})">☆</button>
-          <button :aria-label="'Редактировать '+task.title" @click="editor?.open({row,task})"><UiIcon name="pencil"/></button>
-        </template>
-        <button v-else :aria-label="task.title" :aria-pressed="row.completed"
-          :disabled="busy || task.archived || (!row.completed && row.date>today)"
-          @click="run({kind:'complete',row,completed:!row.completed})">
-          <span v-if="row.completed" class="done"><UiIcon name="check"/></span>
-          <span v-else class="circle"/>
-        </button>
+    <template v-if="inPile">
+      <div class="summary"><h1>Куча</h1>
+        <button class="primary" aria-label="Добавить дело" @click="editor?.open(undefined,null)"><UiIcon name="plus"/></button>
       </div>
-    </section>
+      <p>Дела без даты. Выбери, что сделать сегодня.</p>
+    </template>
+    <template v-else>
+      <div class="summary" aria-label="Дни и прогресс" role="group">
+        <button aria-label="Предыдущий день" :disabled="selected<='0001-01-01'" @click="selected=shift(selected,-1)"><UiIcon name="left"/></button>
+        <button @click="selected=today">Сегодня</button>
+        <button aria-label="Следующий день" :disabled="selected>='9999-12-31'" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
+        <b>{{ complete }}/{{ plan.length }}</b>
+        <button class="primary" aria-label="Добавить дело" @click="editor?.open()"><UiIcon name="plus"/></button>
+      </div>
+      <progress aria-label="План дня" :max="plan.length || 1" :value="complete"/>
+      <section v-if="!plan.length">На эту дату дел пока нет</section>
+    </template>
+    <template v-for="(group,index) in groups" :key="group.kind+group.label">
+      <h2 v-if="group.kind==='future' && groups[index-1]?.kind!=='future'">Предстоящие дела</h2>
+      <RouterLink v-if="group.kind==='link'" class="back" to="/activity?list=pile">Куча ({{ pile.length }})</RouterLink>
+      <section v-else :class="{featured:group.kind==='main'}" :aria-label="group.kind==='future'?dateText(group.label):group.label">
+        <h2 v-if="inPile">Входящие <b>{{ pile.length }}</b></h2>
+        <h2 v-else-if="group.kind==='future'">{{ dateText(group.label) }}</h2>
+        <h2 v-else-if="group.kind!=='day'">{{ group.kind==='main'?'★  ':'' }}{{ group.label }}</h2>
+        <p v-if="inPile && !pile.length">Куча пуста</p>
+        <div v-for="{row,task} in group.items" :key="task.id+row.origin" class="task">
+          <div class="copy"><div>{{ task.title }}</div>
+            <p>
+              <template v-if="group.kind==='late' && row.date">{{ dateText(row.date) }}</template>
+              <template v-else>{{ !row.date?'Без даты':row.completed?'Готово':'В плане' }}</template>
+              <template v-if="group.kind!=='day' && group.kind!=='main' && row.originalDate && row.originalDate!==row.date"> · из {{ dateText(row.originalDate) }}</template>
+              <span v-if="task.repeat" title="Перенос и выполнение только для этого повтора"> · ↻ {{ task.repeat.everyDays===1?'ежедневно':task.repeat.everyDays+' дн.' }}</span>
+            </p>
+          </div>
+          <button v-if="group.kind!=='day' && group.kind!=='main' && !editing" :disabled="busy" :aria-label="'На сегодня '+task.title" @click="run({kind:'date',row,date:today})"><UiIcon name="today"/></button>
+          <template v-if="editing && !task.archived">
+            <button v-if="group.kind==='day' && !row.main" :aria-label="'Сделать главным '+task.title" :disabled="busy" @click="run({kind:'main',row})">☆</button>
+            <button :aria-label="'Редактировать '+task.title" @click="editor?.open({row,task})"><UiIcon name="pencil"/></button>
+          </template>
+          <button v-else-if="row.date && group.kind!=='future'" :aria-label="task.title" :aria-pressed="row.completed"
+            :disabled="busy || task.archived || (!row.completed && row.date>today)"
+            @click="run({kind:'complete',row,completed:!row.completed})">
+            <span v-if="row.completed" class="done"><UiIcon name="check"/></span>
+            <span v-else class="circle"/>
+          </button>
+        </div>
+      </section>
+    </template>
+    <button v-if="!inPile && more" @click="expand">Ещё</button>
     <PlanEditor ref="editor"/>
   </div>
 </template>
@@ -73,6 +100,12 @@ async function run(edit: PlanEdit) {
 header{position:sticky;top:0;z-index:2;display:grid;gap:10px;padding-top:calc(16px + env(safe-area-inset-top,0px));background:#101219}
 .tools,.summary,.task{display:flex;align-items:center;gap:4px}
 .tools{gap:8px}
+.tools .back,h1{margin:0 auto 0 0}
+.plan>p,header p,section>p{margin:0 0 5px}
+header p{color:#ffadbc}
+.plan>h2{margin:10px 0 0;font-size:16px;color:inherit}
+h2 b{float:right}
+.copy{overflow-wrap:anywhere}
 button{display:grid;place-items:center;padding:0;border-radius:11px;flex-shrink:0;background:#202532}
 .tools button{background:var(--panel);color:#aeb6c9}
 .tools button[role=switch]{display:flex;justify-content:center;gap:7px;width:105px;font-size:12px;color:inherit}

@@ -2,7 +2,7 @@ import { calendarDate, day, occurrence, type LocalDate, type TaskData, type Task
 
 type Dated = TaskOccurrence & { readonly date: LocalDate }
 
-function range(data: TaskData, from: number, through: number): Dated[] {
+function range(data: TaskData, from: number, through: number, page?: { next: LocalDate | null }): Dated[] {
   const rows: Dated[] = []
   const active = new Set(data.tasks.filter(task => !task.archived).map(task => task.id))
   const overrides = new Set<string>()
@@ -10,16 +10,22 @@ function range(data: TaskData, from: number, through: number): Dated[] {
     if (row.origin !== null) overrides.add(row.taskId + row.origin)
     if (row.date === null || (!row.completed && !active.has(row.taskId))) continue
     const value = day(row.date)
-    if (value >= from && value <= through) rows.push({ ...row, date: row.date })
+    if (value >= from && (page || value <= through)) rows.push({ ...row, date: row.date })
   }
   for (const { id, repeat, archived } of data.tasks) {
     if (archived || !repeat) continue
     const start = day(repeat.start)
     const step = repeat.everyDays
     const first = start + Math.max(0, Math.ceil((from - start) / step)) * step
-    for (let value = first; value <= through; value += step) {
+    const limit = page ? day('9999-12-31') : through
+    for (let value = first; value <= limit; value += step) {
       const date = calendarDate(value)
       if (!overrides.has(id + date)) {
+        // Look ahead only to the next non-overridden date of each series.
+        if (page && value > through) {
+          if (!page.next || date < page.next) page.next = date
+          break
+        }
         rows.push({ ...occurrence({ taskId: id, origin: date }, date), date })
       }
     }
@@ -50,12 +56,14 @@ export function getUnfinished(data: TaskData, today: LocalDate) {
   return range(data, -Infinity, day(today) - 1).filter(row => !row.completed)
 }
 
-export function getUpcoming(data: TaskData, today: LocalDate, through: LocalDate) {
+export function getUpcoming(data: TaskData, today: LocalDate, through: LocalDate, includeAllStored = false) {
   const now = day(today)
   const end = day(through)
   if (end < now) throw new RangeError('Конец периода раньше сегодняшнего дня')
-  const rows = range(data, now + 1, end).filter(row => !row.completed)
+  const page: { next: LocalDate | null } | undefined = includeAllStored ? { next: null } : undefined
+  const rows = range(data, now + 1, end, page).filter(row => !row.completed)
   return {
+    next: page?.next,
     soon: rows.filter(row => day(row.date) <= now + 14),
     later: rows.filter(row => day(row.date) > now + 14),
   }

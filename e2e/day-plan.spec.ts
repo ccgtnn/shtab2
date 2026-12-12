@@ -42,7 +42,7 @@ test('План, кольцо, отмена, перенос и перезапус
   await page.getByLabel('Следующий день').click()
   await expect(page.getByRole('button',{name:'Парк',exact:true})).toBeDisabled()
   await page.getByRole('button',{name:'Сегодня',exact:true}).click()
-  await expect(page.getByText('Парк')).toHaveCount(0)
+  await expect(page.locator('.plan section').filter({hasText:'Парк'})).toContainText('Парк')
 })
 
 test('Замена главного, Куча и подтверждение архива', async ({ page }) => {
@@ -103,5 +103,86 @@ for(const width of [320,360,390,480]){
     await expect(page.getByText('На эту дату дел пока нет')).toBeVisible()
     await page.reload()
     await expect(page.getByText(long)).toHaveCount(0)
+  })
+}
+
+test('Куча → сегодня → завтра → Куча после перезагрузки',async({page})=>{
+  await start(page)
+  await page.getByText('Куча (0)').click()
+  await create(page,'Письмо')
+  await page.getByLabel('На сегодня Письмо').click()
+  await page.getByText('Куча пуста').waitFor()
+  await page.getByText('К плану').click()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('max','1')
+  await page.getByRole('switch').click()
+  for(const action of ['Завтра','Без даты']){
+    await page.getByLabel('Редактировать Письмо').click()
+    await page.getByRole('dialog').getByText(action,{exact:true}).click()
+    await page.getByRole('dialog').getByText('Сохранить').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await page.getByText('Куча (1)').click()
+  await page.reload()
+  await expect(page.getByLabel('На сегодня Письмо')).toBeVisible()
+  await expect(page.locator('[aria-pressed]')).toHaveCount(0)
+})
+
+for (const width of [320,360,390,480]) {
+  test('Списки, правка и повторы · '+width, async ({page}) => {
+    await page.setViewportSize({width,height:844})
+    await page.clock.setFixedTime(new Date('2026-12-12T12:00:00'))
+    await start(page)
+    const dialog = page.getByRole('dialog')
+    const capture = async (name:string) => {
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
+      if(width===390 && process.env.PLAN_SHOTS) {
+        await page.evaluate(()=>window.scrollTo(0,0))
+        await page.screenshot({path:process.env.PLAN_SHOTS+'/'+name+'.png'})
+      }
+    }
+    const form = async (title:string,date:string) => {
+      await page.getByLabel('Добавить дело').click()
+      await dialog.getByLabel('Название').fill(title)
+      await dialog.getByLabel('Дата дела').fill(date)
+    }
+    const save = async () => {
+      await dialog.getByText('Сохранить').click()
+      await expect(dialog).toHaveCount(0)
+    }
+    await page.getByText('Куча (0)').click()
+    await create(page,'Разобрать папку «Загрузки»')
+    await create(page,'Проверить сроки подписок')
+    await create(page,'Записаться на стрижку')
+    await capture('pile')
+    await page.getByText('К плану').click()
+    await create(page,'Подготовить презентацию')
+    await form('Ответить на письмо','2026-12-10')
+    await save()
+    await form('Купить билеты','2026-12-27')
+    await save()
+    await form('Забрать заказ','2026-12-26')
+    await save()
+    await form('Полить цветы','2026-12-13')
+    await dialog.getByRole('combobox').selectOption('custom')
+    await dialog.getByLabel('Интервал в днях').fill('3')
+    await capture('repeat')
+    await save()
+    await expect(page.getByText('Купить билеты')).toHaveCount(0)
+    await expect(page.getByText('Забрать заказ')).toHaveCount(1)
+    await capture('plan')
+    await page.getByRole('button',{name:'Ещё',exact:true}).click()
+    await expect(page.getByText('Купить билеты')).toBeVisible()
+    await page.getByRole('switch').click()
+    await capture('edit')
+    await page.getByLabel('Редактировать Полить цветы').first().click()
+    await dialog.getByLabel('Дата дела').fill('2026-12-16')
+    await dialog.getByText('Сохранить').click()
+    await expect(dialog.getByRole('alert')).toContainText('уже есть')
+    await dialog.getByText('Сегодня',{exact:true}).click()
+    await save()
+    await page.getByRole('switch').click()
+    await expect(page.getByRole('region',{name:'Дела',exact:true})).toContainText('Полить цветы')
+    await page.getByRole('button',{name:'Ответить на письмо',exact:true}).click()
+    await expect(page.getByText('Незавершённые')).toHaveCount(0)
   })
 }
