@@ -35,10 +35,22 @@ const markError = ref('')
 const retryMark = 'Наступил новый день. Повторите действие для новой даты.'
 const retryRating = 'Наступил новый день. Откройте оценку заново.'
 
-function applyMark(day: HabitDay, value: number | boolean | null, retryMessage = retryMark) {
-  const result = markHabitToday(day, value)
+async function applyMark(day: HabitDay, value: number | boolean | null, retryMessage = retryMark) {
+  const result = await markHabitToday(day, value)
   markError.value = result === 'date-changed' ? retryMessage : result === 'failed' ? status.value : ''
   return result
+}
+
+// Repeated taps toggle the last requested value while the transaction is pending.
+const pendingChecks = new Map<string, {value:true|null}>()
+async function toggle(day:HabitDay){
+  const key=day.habit.id+day.date
+  const pending=pendingChecks.get(key)
+  const checked=pending ? pending.value : day.mark?.value
+  const request={value:checked ? null : true as const}
+  pendingChecks.set(key,request)
+  await applyMark(day,request.value)
+  if(pendingChecks.get(key)===request)pendingChecks.delete(key)
 }
 
 function openRating(day: HabitDay) {
@@ -52,8 +64,8 @@ function openRating(day: HabitDay) {
   rating.value?.showModal()
 }
 
-function saveRating(value: number | null) {
-  if (ratingDay.value && applyMark(ratingDay.value, value, retryRating) !== 'failed') {
+async function saveRating(value: number | null) {
+  if (ratingDay.value && (await applyMark(ratingDay.value, value, retryRating)) !== 'failed') {
     rating.value?.close()
   }
 }
@@ -121,7 +133,7 @@ function chipLabel(day: HabitDay) {
           {{ current.mark?.value ?? 'Оценить' }}{{ current.mark ? ' / 10' : '' }}
         </button>
         <button v-else-if="canMark || current.mark" class="mark-habit" :disabled="failed"
-          @click="applyMark(current, current.mark?.value ? null : true)">
+          @click="toggle(current)">
           {{ current.mark?.value ? habit.markType==='rating' ? 'Снять оценку' : 'Отмечено' : 'Отметить' }}
         </button>
         <p v-else class="habit-unscheduled">Нет плана</p>

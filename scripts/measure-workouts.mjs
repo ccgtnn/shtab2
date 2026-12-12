@@ -105,7 +105,7 @@ try {
       const {nextTick,watch}=ui
       const {getHabitDay}=await import('/shtab2/src/modules/habits/index.ts')
       const {createTask,getDayPlan}=await import('/shtab2/src/modules/tasks/index.ts')
-      const {legacyHabitData}=await import('/shtab2/src/app/history-data.ts')
+      const {legacyHabitData,projectDays}=await import('/shtab2/src/app/history-data.ts')
       data.taskData=createTask(data.taskData,{id:id(),date:today,title:'Задача'})
       data.habitData=legacyHabitData({},today)
       const medicine=data.medicine.medicines[0]
@@ -123,7 +123,13 @@ try {
         habit:()=>ui.commitHabitEditor(mark,ui.habitMarkBaseline(),today),
         quick:async()=>{
           const start=performance.now()
-          if(ui.markHabitToday(quick,true)!=='saved')throw Error('Missing quick mark')
+          const result=ui.markHabitToday(quick,true)
+          if(typeof result!=='string'){
+            if((await result)!=='saved')throw Error('Missing quick mark')
+            return
+          }
+          // V6.14 returned synchronously before its expense queue finished.
+          if(result!=='saved')throw Error('Missing quick mark')
           window.sample.command=performance.now()-start
           await new Promise(resolve=>{
             const stop=watch(ui.busy,busy=>{if(!busy){stop();resolve()}})
@@ -138,7 +144,7 @@ try {
           })
         },
       }
-      const samples=[], validations=[]
+      const samples=[], validations=[], loads=[]
       for(let round=0;round<=5;round++){
         window.sample=null
         const startValidation=performance.now()
@@ -146,6 +152,10 @@ try {
         if(round)validations.push(performance.now()-startValidation)
         if(!await ui.restore(data))throw Error(ui.status.value)
         await nextTick()
+        const startLoad=performance.now()
+        const initial=await db.storage.read()
+        projectDays(parseBackup(initial.data,today))
+        if(round)loads.push(performance.now()-startLoad)
         for(const [action,run] of Object.entries(actions)){
           const m=window.sample={reads:0,writes:0,read:0,prepare:0,command:0,validation:0,save:0,reread:0,projection:0,apply:0}
           const start=performance.now()
@@ -169,7 +179,8 @@ try {
         return Object.fromEntries(Object.keys(group[0]).map(k=>[k,k==='action'?action:
           +group.map(s=>s[k]).sort((a,b)=>a-b)[2].toFixed(1)]))
       })
-      return {bytes:size(),validationMs:validations.sort((a,b)=>a-b)[2],rows}
+      const median=values=>+values.sort((a,b)=>a-b)[2].toFixed(1)
+      return {bytes:size(),validationMs:median(validations),loadMs:median(loads),rows}
     }
     const bytes=size()
     const version=await db.storage.replace(data,0,'seed')

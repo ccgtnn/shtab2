@@ -7,16 +7,19 @@ import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 import { migrateTasks } from './task-history'
 import {calculateDiscipline} from '../modules/discipline'
 import { habitCommands } from './habit-commands'
-import { applyDays, current, days } from './legacy-days'
+import { applyDays, dayAt, days } from './legacy-days'
 import { dateKey, shift } from '../shared/calendar'
-import { today } from './calendar'
+import { selected, today } from './calendar'
 import {
   emptyBackup,openHistory,parseBackup as parseHistoryBackup,projectDays,snapshotDraft,type Backup,
 } from './history-data'
 
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
-const {storage,habits,workouts,medicine,meditation,ocd}=openHistory('shtab2-local',localDate,display)
+const {storage,habits,workouts,medicine,meditation,ocd}=openHistory(
+  'shtab2-local',localDate,display,
+  revision=>local.value && revision===version ? {workouts:localWorkouts.value,medicine:localMedicine.value} : undefined,
+)
 const initial = emptyBackup()
 const localOcd=shallowRef(initial.ocd)
 const localMeditation=shallowRef(initial.meditation)
@@ -31,17 +34,27 @@ const trackingFrom=ref(initial.trackingFrom)
 const demoStart=shift(today.value,-6)
 export const local=ref(false),status=ref(''),failed=ref(false),busy=ref(false)
 let version=0
-// Only direct habit and expense edits need the legacy write queue.
-// Projecting a committed revision must never enqueue another snapshot.
-const pendingEdits=ref(0)
-function enqueueEdit(){
-  if(local.value)pendingEdits.value++
-}
-export function addExpense(expense:{title:string,amount:number}){
-  current.value.expenses.push(expense)
-  enqueueEdit()
-}
+// A full refresh invalidates any quick actions still waiting for their turn.
+let generation=0
 let queue=Promise.resolve()
+let pending=0
+// Expenses still replace the snapshot. Capture the day before waiting for a write.
+export function addExpense(expense:{title:string,amount:number}){
+  const date=selected.value
+  if(!local.value){dayAt(date).expenses.push(expense);return}
+  void enqueueQuick(async()=>{
+    busy.value=true
+    status.value='Сохранение…'
+    try{
+      const data=draft()
+      const entry=data.days[date]??={values:[null,null,null],expenses:[]}
+      entry.expenses.push(expense)
+      version=await storage.replace(data,version,crypto.randomUUID())
+      dayAt(date).expenses.push(expense)
+      status.value='Сохранено на телефоне'
+    }finally{busy.value=false}
+  }).catch(error)
+}
 // Capture mutable expenses now. The write transaction validates the whole draft.
 function draft(){
   return snapshotDraft(toRaw(days),habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value,localOcd.value)
@@ -87,6 +100,7 @@ export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
 
 function display(data:Snapshot,revision:number,changed?:ReadonlySet<keyof Snapshot>){
   if(local.value && revision<=version)return
+  if(!changed || revision!==version+1)generation++
   const partial=local.value && revision===version+1 ? changed : undefined
   const update=(key:keyof Snapshot)=>!partial || partial.has(key)
   if(update('days') || update('ocd') || update('meditation') || update('body') || update('taskData') || update('habitData')){
@@ -109,14 +123,31 @@ function error(e:unknown){
   failed.value=true
   status.value=e instanceof Error && e.message==='conflict'?'Конфликт вкладок. Скачайте копию и перезагрузите страницу.':'Ошибка хранилища. Изменения могут быть потеряны.'
 }
+function enqueueQuick(action:(base:ReturnType<typeof planBaseline>)=>Promise<void>){
+  pending++
+  const origin=generation
+  const result=queue.then(async()=>{
+    while(busy.value)await new Promise<void>(resolve=>{
+      const stop=watch(busy,saving=>{if(!saving){stop();resolve()}})
+    })
+    if(failed.value)throw Error(status.value)
+    if(origin!==generation || !local.value)throw Error('Данные изменились в другой вкладке. Повторите отметку.')
+    await action(planBaseline())
+  })
+  queue=result.then(()=>{pending--},()=>{pending--})
+  return result
+}
+
 async function saveHabit(isLocal:boolean, write:()=>Promise<void>){
   if(failed.value)throw Error(status.value)
   if(busy.value)throw Error('Дождитесь сохранения и повторите действие.')
   busy.value=true
+  if(isLocal)status.value="Сохранение…"
   try{
     await write()
     if(isLocal)status.value='Сохранено на телефоне'
   }catch(e){
+    if(isLocal)status.value=""
     if(e instanceof Error && e.message==='conflict'){
       if(isLocal)await reloadConflict()
       throw Error('Данные изменились в другой вкладке. Закройте форму и откройте её снова.')
@@ -141,18 +172,6 @@ export async function start(){
     const old=await storage.read()
     if(old)display(parseBackup(old.data),old.version)
   }catch(e){error(e)}
-  let pending=0
-  watch(pendingEdits,()=>{
-    if(!local.value||failed.value)return
-    status.value='Сохранение…'
-    busy.value=true
-    pending++
-    queue=queue.then(async()=>{
-      if(failed.value)return
-      version=await storage.replace(draft(),version,crypto.randomUUID())
-      status.value='Сохранено на телефоне'
-    }).catch(error).finally(()=>{busy.value=--pending>0})
-  })
   // Collapse a burst before the first get. A signal during get schedules one
   // trailing read, including when a foreground write temporarily blocks it.
   let requested=false, running=false
@@ -181,7 +200,7 @@ export async function start(){
   window.addEventListener('focus',refresh)
   window.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()})
   window.addEventListener('beforeunload',event=>{
-    if(busy.value||failed.value){event.preventDefault();event.returnValue=true}
+    if(pending || busy.value||failed.value){event.preventDefault();event.returnValue=true}
   })
 }
 export const showData=ref(false)
@@ -190,7 +209,7 @@ try{lastExport.value=Number(localStorage.getItem('shtab2-export'))}catch{lastExp
 
 export const habitMarkBaseline = planBaseline
 export const { habitsForDisplay, setMetric, markHabitToday, markHabitStatDay, readHabitEditor, commitHabitEditor } =
-  habitCommands({ local, habits, habitData, demoStart, failed, status, enqueueEdit, queued: () => queue, saveHabit })
+  habitCommands({ local, habits, habitData, demoStart, failed, status, enqueueQuick, commitActivity, queued: () => queue, saveHabit })
 export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisplay.value, {
   today:today.value, trackingFrom:local.value ? trackingFrom.value : demoStart,
 }))
