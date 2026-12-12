@@ -42,11 +42,11 @@ async function save(value:number|boolean|null){
     <div v-for="{habit,current,days} in habitOverview.cards" :key="habit.id" class="metric"
       :style="{'--tone':habit.direction==='harmful'?'#963550':habit.color}">
       <div class="line">
-        <span class="icon"><UiIcon :name="habit.direction==='harmful'?'repeat':'check'"/></span>
+        <span class="icon"><UiIcon :name="habit.direction==='harmful'?'repeat':'habit'"/></span>
         <div class="caption">{{ habit.name }}<p>{{ habitDayLabel(current) }}</p></div>
         <button v-if="canEditHabitStatDay(current,today)" :aria-label="habit.name" :aria-pressed="!!current.mark?.value"
           :disabled="failed || saving" @click="edit(current)">
-          <UiIcon :name="current.mark?.value?'check':'plus'"/>
+          <UiIcon :name="habit.markType==='check'?(current.mark?.value?'check':'circle'):'rate'"/>
         </button>
       </div>
       <div class="heat">

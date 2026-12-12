@@ -25,7 +25,7 @@ watch(local,()=>dialog.value?.close())
     </RouterLink>
     <button aria-label="Оценить ОКР" @click="editing=true;dialog?.showModal()">
       <template v-if="summary">{{currentRating?'Изменить':'Оценить'}}</template>
-      <UiIcon v-else :name="currentRating?'pencil':'plus'"/>
+      <UiIcon v-else name="scale"/>
     </button>
   </component>
   <dialog ref="dialog" data-revision-guard @close="editing=false">

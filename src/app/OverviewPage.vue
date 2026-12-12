@@ -19,9 +19,13 @@ import QuickDialog from './QuickDialog.vue'
 import { current as day } from './legacy-days'
 import { selected, today, title, week } from './calendar'
 import { shift } from '../shared/calendar'
-import { duration, money } from '../shared/format'
+import { duration, label, money } from '../shared/format'
 const route=useRoute()
 const home=computed(()=>route.name==='today')
+const month=computed(()=>{
+  const name=label(selected.value,{month:'long'})
+  return name.charAt(0).toUpperCase()+name.slice(1)+' '+selected.value.slice(0,4)
+})
 const future=computed(()=>selected.value>today.value)
 const popup=ref<InstanceType<typeof QuickDialog>>()
 const complete=computed(()=>plan.value.filter(t=>t.row.completed).length)
@@ -39,11 +43,17 @@ const rings=computed(()=>{
 })
 </script>
 <template>
-  <header class="datebar">
+  <header class="datebar" :class="{'finance-bar':!home}">
+    <b v-if="!home" class="month">{{ month }}</b>
     <button aria-label="Предыдущий день" @click="selected=shift(selected,-1)"><UiIcon name="left"/></button>
-    <b>{{ title }}</b><button class="badge" aria-label="Данные" @click="showData=true">{{ local ? "Данные" : "Демо" }}</button>
+    <b v-if="home" :class="{long:title.length>14}">{{ title }}</b>
+    <time v-else :datetime="selected" :aria-label="title">{{ Number(selected.slice(-2)) }}</time>
     <button aria-label="Следующий день" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
     <button class="now" @click="selected=today">Сегодня</button>
+    <button class="gear" aria-label="Данные" title="Настройки · Данные и копии" @click="showData=true">
+      <UiIcon name="settings"/>
+      <span v-if="!local" class="demo">Демо</span>
+    </button>
   </header>
   <template v-if="home">
     <section v-if="!future" class="rings">

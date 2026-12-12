@@ -49,7 +49,7 @@ async function run(edit: PlanEdit) {
     </header>
     <template v-if="inPile">
       <div class="summary"><h1>Куча</h1>
-        <button class="primary" aria-label="Добавить дело" @click="editor?.open(undefined,null)"><UiIcon name="plus"/></button>
+        <button class="primary" aria-label="Добавить дело" @click="editor?.open(undefined,null)"><UiIcon name="add"/></button>
       </div>
       <p>Дела без даты. Выбери, что сделать сегодня.</p>
     </template>
@@ -59,7 +59,7 @@ async function run(edit: PlanEdit) {
         <button @click="selected=today">Сегодня</button>
         <button aria-label="Следующий день" :disabled="selected>='9999-12-31'" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
         <b>{{ complete }}/{{ plan.length }}</b>
-        <button class="primary" aria-label="Добавить дело" @click="editor?.open()"><UiIcon name="plus"/></button>
+        <button class="primary" aria-label="Добавить дело" @click="editor?.open()"><UiIcon name="add"/></button>
       </div>
       <progress aria-label="План дня" :max="plan.length || 1" :value="complete"/>
       <TaskTimer :editing="editing" @error="error=$event"/>
@@ -116,7 +116,7 @@ header p{color:#ffadbc}
 h2 b{float:right}
 .copy{overflow-wrap:anywhere}
 button{display:grid;place-items:center;padding:0;border-radius:11px;flex-shrink:0;background:#202532}
-.tools button{background:var(--panel);color:#aeb6c9}
+.tools button{border-radius:12px;background:var(--panel);color:#f6f6fa}
 .calendar{margin-right:auto;justify-items:start;padding:0;background:none;font-size:15px;font-weight:700}
 .summary button:not(.primary){background:none;font-size:13px}
 .summary b{margin-left:auto;margin-right:8px;font-size:14px}
