@@ -3,13 +3,15 @@ import {computed} from 'vue'
 import {getDayProgress} from '../modules/tasks'
 import {getHabitsForPeriod} from '../modules/habits'
 import {duration,money,selected,today,totals,week} from './demo'
-import {activeTasks,disciplineForDisplay,habitsForDisplay,timers} from './history'
+import {sleepPeriod} from '../modules/sleep'
+import {nights,activeTasks,disciplineForDisplay,habitsForDisplay,timers} from './history'
 import {points} from './habits-display'
 import {clock,formatTime,usePlanClock} from './timer-view'
 import {weeklyTime} from './activity-week'
 
 // The summary and the day plan are mutually exclusive views of the same clock.
 usePlanClock()
+const meanSleep=computed(()=>sleepPeriod(nights.value,selected.value,7).minutes)
 const from=computed(()=>week.value[0]!.key)
 const time=computed(()=>weeklyTime(timers.value,from.value,selected.value))
 const worked=computed(()=>time.value(clock.value))
@@ -33,7 +35,7 @@ const change=computed(()=>{
 <template>
   <div class="summary">
     <p>{{ from.split('-').reverse().join('.') }} — {{ selected.split('-').reverse().join('.') }}</p>
-    <div class="line">Средний сон<b>{{ duration(totals.sleep) }}</b></div>
+    <div class="line">Средний сон<b>{{ meanSleep===null?'—':duration(meanSleep) }}</b></div>
     <div class="line">Выполнено дел<b>{{ completed ?? '—' }}</b></div>
     <div class="line">Затрачено времени<b>{{ worked===null?'—':formatTime(worked) }}</b></div>
     <div class="line">Отметки привычек<b>{{ marks ?? '—' }}</b></div>

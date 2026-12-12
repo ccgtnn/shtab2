@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import {local,setMetric,showData,plan} from './history'
+import {local,setMetric,showData,plan,nights} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import TodayHabits from './TodayHabits.vue'
 import {habitOverview} from './today-habits'
 import DayPlan from './DayPlan.vue'
-import BodyTabs from './BodyTabs.vue'
+import {sleep,duration as sleepMinutes} from '../modules/sleep'
+import WeightSummary from './WeightSummary.vue'
 import WellbeingCard from './WellbeingCard.vue'
 import SleepEditor from './SleepEditor.vue'
-import SleepSummary from './SleepSummary.vue'
 const editor=ref<InstanceType<typeof SleepEditor>>()
 import QuickDialog from './QuickDialog.vue'
 import {current as day,selected,today,title,shift,metrics,week,duration,money} from './demo'
@@ -21,9 +21,10 @@ const complete=computed(()=>plan.value.filter(t=>t.row.completed).length)
 const rings=computed(()=>{
   const n=plan.value.length
   const {done,total}=habitOverview.value
+  const minutes=sleepMinutes(sleep.on(nights.value,selected.value))
   const pills=Number(!!day.value.values[1])
   return [
-    ['сон',duration(day.value.sleep),day.value.sleep/480,'#75b8ff','sleep'],
+    ['сон',minutes===null?'—':duration(minutes),(minutes??0)/480,'#75b8ff','sleep'],
     ['дела',complete.value+'/'+n,complete.value/(n||1),'#ffda70','activity'],
     ['трекеры',done+'/'+total,done/(total||1),'#c49aff','habits'],
     ['таблетки',pills+'/1',pills,'#67dbae','body']
@@ -66,12 +67,7 @@ function mark(i:number){
     <DayPlan/>
     <RouterLink v-if="route.query.list!=='pile'" class="back" to="/activity/habits/discipline">Расчёт дисциплины  ›</RouterLink>
   </template>
-  <SleepEditor v-if="home||route.name==='body'" ref="editor"/>
-  <BodyTabs v-if="route.name==='body'"/>
-  <div v-if="route.name==='body'&&!future" class="body-cards">
-    <SleepSummary @edit="editor?.open(selected)"/>
-    <WellbeingCard summary/>
-  </div>
+  <SleepEditor v-if="home" ref="editor"/>
   <template v-if="route.name==='finance'">
     <section v-if="!future">
       <h2>Траты за день</h2><strong>{{ money(day.expenses.reduce((s,e)=>s+e.amount,0)) }}</strong>
@@ -79,10 +75,11 @@ function mark(i:number){
       <button class="gold" @click="popup?.open('Трата')">+ Трата</button>
     </section>
   </template>
-  <p v-if="future && ['finance','body'].includes(String(route.name))">Записи станут доступны в этот день.</p>
+  <p v-if="future && route.name==='finance'">Записи станут доступны в этот день.</p>
   <template v-if="!future">
-    <WellbeingCard v-if="home"/>
-    <section v-if="home || route.name==='body'">
+    <section v-if="home" class="today-body">
+      <WellbeingCard/>
+      <WeightSummary/>
       <template v-for="(m,i) in metrics.slice(0,4)" :key="m.label">
         <div v-if="i!==0" class="metric" :style="{'--tone':m.color}">
           <div class="line">
@@ -102,13 +99,6 @@ function mark(i:number){
 </template>
 
 <style scoped>
-.body-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.body-cards :deep(section){padding:12px;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between}
-.body-cards :deep(strong){font-size:clamp(16px,5vw,20px)}
-.body-cards :deep(span){font-size:11px}
-.body-cards :deep(a div){gap:2px}
-.body-cards :deep(i){font-size:9px;line-height:18px}
-@media(max-width:350px){.body-cards{grid-template-columns:1fr}}
-
-.rings .large{font-size:clamp(10px,2.8vw,13px);line-height:1.1;text-align:center}
+.today-body :deep(.well-card){padding:0;border:none}
+.today-body .metric:first-of-type{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}
 </style>

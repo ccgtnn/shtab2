@@ -1,3 +1,4 @@
+import BodySummary from './BodySummary.vue'
 import WeightPage from './WeightPage.vue'
 import WellbeingPage from './WellbeingPage.vue'
 import SleepPage from './SleepPage.vue'
@@ -27,7 +28,7 @@ const router = createRouter({
     {path:'/body/weight',name:'weight',component:WeightPage},
     {path:'/body/wellbeing',name:'wellbeing',component:WellbeingPage},
     {path:'/body/sleep',name:'sleep',component:SleepPage},
-    {path:'/body',name:'body',component:OverviewPage},
+    {path:'/body',name:'body',component:BodySummary},
     {path:'/finance',name:'finance',component:OverviewPage},
     {path:'/discipline',redirect:'/activity/habits/discipline'},
     {path:'/:pathMatch(.*)*',redirect:'/'}
