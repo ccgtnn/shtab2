@@ -40,10 +40,10 @@ function mark(i:number){
   <template v-if="home">
     <section v-if="!future" class="rings">
       <RouterLink v-for="[label,value,progress,color,target] in rings" :key="label" :to="{name:target}">
-        <span :style="{'--tint':color,'--fill':Math.min(100,progress*100)+'%'}"><b>{{ value }}</b></span>{{ label }}
+        <span :style="{'--tint':color,'--fill':Math.min(100,progress*100)+'%'}"><b :class="{large:value.length>5}">{{ value }}</b></span>{{ label }}
       </RouterLink>
     </section>
-    <RouterLink v-if="plan[0]?.row.main" class="card focus" to="/activity"><small>★  Главное дело дня</small>{{ plan[0]?.task.title }}</RouterLink>
+    <RouterLink v-if="plan[0]?.row.main" class="card focus" to="/activity"><small>★  Главное дело дня{{ plan[0].row.completed?' · Готово':'' }}</small>{{ plan[0]?.task.title }}</RouterLink>
     <div class="shortcuts">
       <label class="calendar">Календарь  ›<input aria-label="Календарь" type="date" :value="selected" @change="selected=($event.target as HTMLInputElement).value||selected"></label>
       <button v-if="!future" @click="popup?.open('Итоги за 7 дней')">Итоги за 7 дней  ›<br>{{ Number(week[0]?.key.slice(-2)) }}{{ week[0]?.key.slice(5,7)!==selected.slice(5,7)?'.'+week[0]?.key.slice(5,7):'' }}–{{ title.split(', ')[1] }}</button>
@@ -59,7 +59,7 @@ function mark(i:number){
   </template>
   <template v-if="route.name==='activity'">
     <DayPlan/>
-    <RouterLink v-if="route.query.list!=='pile'" class="back" to="/discipline">Расчёт дисциплины  ›</RouterLink>
+    <RouterLink v-if="route.query.list!=='pile'" class="back" to="/activity/habits/discipline">Расчёт дисциплины  ›</RouterLink>
   </template>
   <section v-if="route.name==='body'&&!future" class="line"><h2>Сон · {{ duration(day.sleep) }}</h2><button class="green" @click="popup?.open('Сон')">{{ day.sleep?'Изменить':'+ Сон' }}</button></section>
   <template v-if="route.name==='finance'">
@@ -89,3 +89,7 @@ function mark(i:number){
   </template>
   <QuickDialog v-if="route.name!=='activity'" ref="popup"/>
 </template>
+
+<style scoped>
+.rings .large{font-size:clamp(10px,2.8vw,13px);line-height:1.1;text-align:center}
+</style>

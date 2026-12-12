@@ -615,3 +615,25 @@ it.each(['два активных таймера', 'пересечение от�
     expect(await reopened.read()).toEqual(before)
   },
 )
+
+it('архив связанных объектов сохраняет этапы, UUID и время при восстановлении',async()=>{
+  const db=open(name())
+  const {taskData,habitData,timers}=timerBackupV5()
+  const task=taskData.tasks[0]!
+  const habit=habitData.habits[0]!
+  const id=crypto.randomUUID(),stage=crypto.randomUUID()
+  let goals=applyGoal([],{kind:'create',id,title:'Курс',due:null},today)
+  goals=applyGoal(goals,{kind:'add',id,stage,title:'Урок',weight:3},today)
+  goals=applyGoal(goals,{kind:'mark',id,stage,done:true},today)
+  goals=applyGoal(goals,{kind:'link',id,target:'tasks',object:task.id,linked:true},today)
+  goals=applyGoal(goals,{kind:'link',id,target:'habits',object:habit.id,linked:true},today)
+  const data=parseBackup({...parseBackup(legacy,today),goals,taskData,habitData,timers:[timers[0]]},today)
+  await db.storage.replace(data,0,'initial')
+  await db.tasks.archive(task.id,write(1,'task'))
+  await db.habits.archive(habit.id,'2024-03-02',today,write(2,'habit'))
+  const saved=(await db.storage.read())!.data
+  const restored=parseBackup(await unpack(await pack(saved,'example'),'example'),today)
+  expect(restored).toMatchObject({goals,timers:data.timers})
+  expect(restored.taskData.tasks[0]?.archived).toBe(true)
+  expect(restored.habitData.habits[0]?.archivedOn).toBe('2024-03-02')
+})

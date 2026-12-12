@@ -18,6 +18,5 @@ export const habitOverview = computed(()=>{
     cards,
     done,
     total:planned,
-    recorded:marks.filter(m=>m.date>=dates[0]! && m.date<=selected.value).length,
   }
 })

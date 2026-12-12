@@ -31,7 +31,7 @@ test('Манифест, первый запуск и повторный вход
   await offline.getByRole('navigation').getByText('Активность').click()
   await offline.getByText('Расчёт дисциплины').click()
   await offline.reload()
-  await expect(offline.locator('strong')).toHaveText('78 / 100')
+  await expect(offline.getByRole('region',{name:'Индекс'})).toContainText('Текущий индекс')
   await expect(offline.getByText('Без сети')).toBeVisible()
 })
 

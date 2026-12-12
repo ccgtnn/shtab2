@@ -24,7 +24,7 @@ const groups=computed(()=>[
 ])
 const links=computed(()=>[
   {target:'tasks',label:'Дела',items:activeTasks.value.tasks.map(t=>({id:t.id,title:t.title,archived:t.archived}))},
-  {target:'habits',label:'Привычки',items:habitsForDisplay.value.habits.map(h=>({id:h.id,title:h.name,archived:!!h.archivedOn}))},
+  {target:'habits',label:'Привычки',items:habitsForDisplay.value.habits.map(h=>({id:h.id,title:h.name,archived:!!h.archivedOn && h.archivedOn<=today.value}))},
 ] as const)
 watch([goal,local],([next],[previous])=>{
   if(next?.id!==previous?.id || next?.archivedOn!==previous?.archivedOn) {

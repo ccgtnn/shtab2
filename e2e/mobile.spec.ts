@@ -20,7 +20,7 @@ for(const width of [320,360,390,480]){
     await nav.getByText('Активность').click()
     await expect(page.getByText('Проверить пример')).toBeVisible()
     await page.getByText('Расчёт дисциплины').click()
-    await expect(page.locator('strong')).toHaveText('78 / 100')
+    await expect(page.getByRole('region',{name:'Индекс'})).toContainText('Текущий индекс')
     await page.goBack()
     await expect(page.getByText('Проверить пример')).toBeVisible()
   })

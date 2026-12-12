@@ -14,7 +14,6 @@ onUnmounted(()=>clearInterval(timer))
 </script>
 <template>
   <main :class="{'habits-main':$route.name==='activity' || $route.name==='goals' || $route.name==='habits' || $route.name==='habit-stats' || $route.meta.habitEditor}">
-    <RouterLink v-if="$route.name==='discipline'" class="back" to="/activity">‹ Активность</RouterLink>
     <RouterView :key="$route.meta.habitEditor ? $route.path : undefined"/>
     <footer v-if="!$route.meta.habitEditor && $route.name!=='habit-stats'"><button @click="showData=true">Данные и копии</button><p v-if="local && Date.now()-lastExport>604800000">Пора сохранить копию</p><InstallStatus/>{{local ? (status || "Локальные данные") : "Демо · Изменения до перезагрузки"}}</footer>
     <BackupPanel v-if="showData"/>
