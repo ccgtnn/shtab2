@@ -26,6 +26,7 @@ import {canEditHabitStatDay} from './habit-stats'
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
 const {storage,habits,workouts}=openHistory('shtab2-local',localDate)
+const localMedicine=shallowRef(emptyBackup().medicine)
 const localWorkouts=shallowRef(emptyBackup().workouts)
 const localBody=shallowRef(emptyBackup().body)
 const localGoals=shallowRef<Goal[]>([])
@@ -66,7 +67,7 @@ export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisp
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value)
+  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value)
 }
 
 const demoTasks=shallowRef(migrateTasks(days))
@@ -305,6 +306,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   for(const k of Object.keys(days))delete days[k]
   Object.assign(days,projectDays(data))
   version=revision
+  localMedicine.value=data.medicine
   localWorkouts.value=data.workouts
   localBody.value=data.body
   localGoals.value=data.goals

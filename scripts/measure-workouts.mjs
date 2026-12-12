@@ -9,7 +9,7 @@ const browser = await chromium.launch({executablePath:process.env.CHROME_PATH,ar
 try {
   const page = await browser.newPage()
   await page.goto(server.resolvedUrls.local[0])
-  const result = await page.evaluate(async()=>{
+  const result = await page.evaluate(async includeMedicine=>{
     const {emptyBackup,openHistory,parseBackup}=await import('/shtab2/src/app/history-data.ts')
     const today='2026-01-01'
     const db=openHistory('synthetic-workouts',()=>today)
@@ -30,8 +30,30 @@ try {
         })),
       })
     }
+    if(includeMedicine){
+      const medicineId=id()
+      const slots=['08:00','13:00','20:00'].map(time=>({id:id(),time}))
+      const startsOn='2021-01-01'
+      data.medicine.medicines.push({id:medicineId,startsOn,endsOn:null,archivedOn:null,
+        versions:[{effectiveFrom:startsOn,name:'Пример',dosage:'А',weekdays:null,slots}]})
+      for(let t=Date.UTC(2021,0,1);t<Date.UTC(2026,0,1);t+=86400000){
+        const date=new Date(t).toISOString().slice(0,10)
+        for(const slot of slots)data.medicine.marks.push({medicineId,slotId:slot.id,date})
+      }
+    }
     const bytes=new TextEncoder().encode(JSON.stringify(data)).length
     const version=await db.storage.replace(data,0,'seed')
+    if(includeMedicine){
+      const medicine=data.medicine.medicines[0]
+      const key={date:today,medicineId:medicine.id,slotId:medicine.versions[0].slots[0].id}
+      const begin=performance.now()
+      await db.medicine.setIntake(key,true,{version,mutation:'take'})
+      const saveMs=performance.now()-begin
+      const saved=await db.storage.read()
+      if(saved.data.medicine.marks.at(-1).date!==today)throw Error('Missing intake')
+      db.storage.close()
+      return {home:home.length,sessions:sessions.length,marks:data.medicine.marks.length,bytes,saveMs}
+    }
     const start=performance.now()
     parseBackup(data,today)
     const validationMs=performance.now()-start
@@ -43,7 +65,7 @@ try {
     if(saved.data.workouts.home.at(-1).id!==row.id) throw Error('Missing set')
     db.storage.close()
     return {home:home.length,sessions:sessions.length,bytes,validationMs,saveMs}
-  })
+  },process.argv.includes('--medicine'))
   console.log({os:platform(),arch:arch(),cpu:cpus()[0].model,node:process.version,chromium:browser.version(),...result})
 } finally {
   await browser.close()
