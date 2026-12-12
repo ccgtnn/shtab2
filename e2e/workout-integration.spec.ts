@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {expect,test,type Page} from '@playwright/test'
 
 test.use({timezoneId:'UTC',locale:'ru-RU'})
@@ -18,7 +19,7 @@ async function open(p:Page){
   await expect(today(p)).toHaveCount(0)
 }
 async function clean(p:Page){
-  await button(p,'Данные').click()
+  await openData(p)
   await p.getByText('Начать с чистого листа').click()
   await expect(p.getByRole('dialog')).toHaveCount(0)
   await expect(today(p)).toHaveCount(0)
@@ -79,7 +80,7 @@ for(const width of [320,360,390,480]){
     await expect(metric(page,'Отжимания')).toHaveText('—')
     await expect(metric(page,'рекорды')).toHaveText('—')
     await button(page,'Закрыть').click()
-    await button(page,'Данные').click()
+    await openData(page)
     const download=page.waitForEvent('download')
     await button(page,'Скачать копию').click()
     const stream=await (await download).createReadStream()

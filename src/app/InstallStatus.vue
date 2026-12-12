@@ -2,7 +2,7 @@
 import {local,saving,failed as saveFailed} from './history'
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 
-defineProps<{home:boolean}>()
+const props=defineProps<{active:boolean}>()
 interface InstallEvent extends Event {
   prompt(): Promise<unknown>
 }
@@ -36,13 +36,24 @@ function found(){
   })
 }
 function apply(){
-  if(!update.value || saving.value || saveFailed.value || document.querySelector('dialog[open]')) return
+  if(refreshing.value || !update.value || saving.value || saveFailed.value || document.querySelector('dialog[open]')) return
   refreshing.value=true
   update.value.postMessage('activate-release')
 }
 function activated(){
   update.value=undefined
-  if(refreshing.value) location.reload()
+  if(props.active && refreshing.value && !saving.value && !saveFailed.value && !document.querySelector('dialog[open]')) location.reload()
+  refreshing.value=false
+}
+const result=ref('')
+async function manualCheck(){
+  if(!registration)return
+  result.value='Проверка…'
+  try{
+    await registration.update()
+    observeUpdate()
+    result.value=registration.installing?'Загрузка обновления…':update.value?'':'Обновлений не найдено'
+  }catch{result.value='Не удалось проверить обновления'}
 }
 function check(){
   online.value=navigator.onLine
@@ -80,7 +91,14 @@ const connection=computed(()=>failed.value ? 'Офлайн-запуск недо
 defineExpose({connection})
 </script>
 <template>
-  <aside v-if="update" class="card">
+  <section v-if="active">
+    <h2>Установка и обновление</h2>
+    <p>{{standalone?'Приложение установлено':installer?'Доступна установка':'Установка через меню браузера, если поддерживается'}}</p>
+    <p role="status">{{connection}}</p>
+    <p>{{online?'В сети':'Нет подключения'}} · {{ready?'Офлайн-запуск готов':'Офлайн-запуск не подтверждён'}}</p>
+    <button v-if="ready && !update" :disabled="!online" @click="manualCheck">Проверить обновления</button>
+    <p v-if="result && !update">{{result}}</p>
+  <aside v-if="update"  class="card">
     <b>Новая версия готова</b>
     <p v-if="!local">При обновлении демоданные сбросятся. Можно продолжить и обновить позже.</p>
     <button :disabled="refreshing || saving || saveFailed" @click="apply">Обновить сейчас</button>
@@ -88,12 +106,13 @@ defineExpose({connection})
   <aside v-if="!standalone && installer && ready">
     <button @click="install">Установить «Штаб 2»</button>
   </aside>
-  <div v-if="!home||failed" role="status">{{connection}}</div>
+  </section>
+  <p v-else-if="failed" role="alert">{{connection}}</p>
 </template>
 <style scoped>
 aside{margin-bottom:12px}
 b{color:white;font-size:15px}
 p{margin:8px 0 14px}
 button{width:100%}
-div{margin:6px 0;color:var(--mint)}
+[role=status]{color:var(--mint)}
 </style>

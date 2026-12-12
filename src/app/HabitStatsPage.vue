@@ -11,7 +11,7 @@ const weekdays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
 const monthFormat = new Intl.DateTimeFormat('ru-RU',{month:'short'})
 const dayFormat = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'})
 const route = useRoute()
-const back = computed(() => ({name:'habits',query:route.query.edit==='1'?{edit:'1'}:{}}))
+const back = computed(() => route.query.records ? {path:'/settings/records/habits'} : ({name:'habits',query:route.query.edit==='1'?{edit:'1'}:{}}))
 const habit = computed(() => habitsForDisplay.value.habits.find(item=>item.id===route.params.id))
 const stats = computed(() => habit.value && getHabitStats(habit.value,habitsForDisplay.value.marks,today.value))
 const nextDate = computed(() => habit.value && stats.value && !stats.value.today.scheduled
@@ -103,7 +103,8 @@ function cellClass(day:HabitDay) {
 
 <template>
   <article class="habit-stats">
-    <RouterLink class="stats-back" :to="back" replace>‹  Привычки</RouterLink>
+    <button v-if="route.query.records" class="stats-back" @click="$router.back()">‹  Привычки</button>
+    <RouterLink v-else class="stats-back" :to="back" replace>‹  Привычки</RouterLink>
     <template v-if="habit && stats">
       <header>
         <h1>{{ habit.name }}</h1>

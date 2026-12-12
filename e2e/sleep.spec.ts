@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {checkDataStatus} from './data-status'
 import { test, expect, type Page } from '@playwright/test'
 
@@ -5,7 +6,7 @@ test.use({ locale: 'ru-RU', timezoneId: 'UTC' })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 async function clean(page: Page) {
   await page.goto('./')
-  await button(page, 'Данные').click()
+  await openData(page)
   await page.getByText('Начать с чистого листа').click()
   await checkDataStatus(page)
 }
@@ -53,10 +54,12 @@ test('Сон · режим, редактирование, удаление, от
   await page.getByLabel('Отбой', { exact: true }).fill('23:30')
   await button(page, 'Сохранить').click()
   await expect(page.locator('.hero')).toContainText('9 / 10')
-  await button(page, 'Настройки режима').click()
+  await button(page, 'Настройки').click()
+  await page.getByText('Цели сна').click()
   await page.getByLabel('Отбой', { exact: true }).fill('22:00')
   await button(page, 'Сохранить').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  if(page.url().endsWith('/settings'))await page.locator('.settings-back').click()
   await page.reload()
   await expect(page.locator('.hero')).toContainText('Цель 23:00')
   const other = await context.newPage()
@@ -75,7 +78,8 @@ test('Сон · режим, редактирование, удаление, от
   await expect(page.locator('.hero')).toContainText('Пока нет')
   await button(page, 'Восстановить').click()
   await expect(page.locator('.hero')).toContainText('8 / 10')
-  await button(page, 'Настройки режима').click()
+  await button(page, 'Настройки').click()
+  await page.getByText('Цели сна').click()
   await expect(page.getByLabel('Отбой', { exact: true })).toHaveValue('22:00')
 })
 

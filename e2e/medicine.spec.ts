@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {test,expect,type Page} from '@playwright/test'
 test.use({timezoneId:'UTC',locale:'ru-RU'})
 const btn=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
@@ -36,7 +37,7 @@ for(const width of [320,360,390,480])test('Лекарства '+width,async({pag
   await btn(p,'Все приёмы · 3 ↓').click()
   await toggles.last().click()
   await expect(p.locator('.rings a').last()).toContainText('3/3')
-  await btn(p,'Данные').click()
+  await openData(p)
   await p.getByText('Начать с чистого листа').click()
   await p.locator('.rings a').last().click()
   await expect(toggles).toHaveCount(0)
@@ -106,7 +107,7 @@ for(const width of [320,360,390,480])test('Лекарства '+width,async({pag
 test('Конфликт сохраняет ввод',async({page:p,context})=>{
   await open(p)
   await p.getByRole('link',{name:'Сегодня',exact:true}).click()
-  await btn(p,'Данные').click()
+  await openData(p)
   await p.getByText('Начать с чистого листа').click()
   await p.locator('.rings a').last().click()
   const q=await context.newPage()
@@ -126,14 +127,14 @@ test('Конфликт сохраняет ввод',async({page:p,context})=>{
 test('Версия на 15 декабря сохраняет расписание и UUID при переименовании',async({page:p})=>{
   await p.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'))
   await p.goto('./')
-  await btn(p,'Данные').click()
+  await openData(p)
   await p.getByText('Начать с чистого листа').click()
   await p.locator('.rings a').last().click()
   const name=p.getByLabel('Название'),dose=p.getByLabel('Дозировка')
   const date=p.getByLabel('Изменить с'),times=p.locator('input[type=time]')
   const edit=()=>btn(p,'Изменить · Пример').first().click()
   async function snapshot(){
-    await btn(p,'Данные и копии').click()
+    await openData(p)
     const event=p.waitForEvent('download')
     await p.getByText('Скачать копию').click()
     const chunks:Buffer[]=[]

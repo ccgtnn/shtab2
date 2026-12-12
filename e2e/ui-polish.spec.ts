@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {test, expect} from '@playwright/test'
 
 for(const width of [320,360,390,480]){
@@ -43,7 +44,7 @@ test('Выбор даты учитывает границы экрана и со
 test('Копии при уменьшении высоты окна сохраняют пароль и доступ к закрытию',async({page})=>{
   await page.setViewportSize({width:320,height:640})
   await page.goto('./')
-  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  await openData(page)
   const dialog=page.getByRole('dialog',{name:'Данные и копии'})
   const password=dialog.getByLabel('Пароль копии')
   await password.fill('example')

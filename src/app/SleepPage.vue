@@ -88,7 +88,7 @@ async function restore() {
     <header>
       <div class="between">
         <b>{{ title }}</b
-        ><button aria-label="Настройки режима" @click="editor?.open(end, true)">
+        ><button aria-label="Настройки" @click="$router.push('/settings')">
           <UiIcon name="settings" />
         </button>
       </div>

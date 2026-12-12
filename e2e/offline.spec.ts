@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {checkDataStatus} from './data-status'
 import { test, expect } from '@playwright/test'
 import { createServer } from 'node:http'
@@ -34,6 +35,7 @@ test('Манифест, первый запуск и повторный вход
   await expect(offline.getByRole('region',{name:'Индекс'})).toContainText('Текущий индекс')
   await offline.reload()
   await expect(offline.getByRole('region',{name:'Индекс'})).toContainText('Текущий индекс')
+  await offline.goto('./#/settings/app')
   await expect(offline.getByText('Без сети')).toBeVisible()
 })
 
@@ -61,7 +63,7 @@ test('Обновление не закрывает форму и не удаля
     if(!addr||typeof addr==='string') throw Error('Нет адреса')
     await page.goto('http://127.0.0.1:'+addr.port+'/shtab2/')
     await page.evaluate(async()=>{await caches.open('other-app');await navigator.serviceWorker.ready})
-    await page.getByRole('button',{name:'Данные',exact:true}).click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await page.getByText('+ Дело').click()
     await page.locator('dialog input').fill('Не потерять')
@@ -71,11 +73,14 @@ test('Обновление не закрывает форму и не удаля
     await expect(page.locator('dialog input')).toHaveValue('Не потерять')
     await page.getByRole('button',{name:'Сохранить',exact:true}).click()
     await checkDataStatus(page)
+    await page.getByLabel('Настройки',{exact:true}).click()
+    await page.getByRole('link',{name:/Обновление/}).click()
     const reloaded=page.waitForEvent('domcontentloaded')
     await page.getByText('Обновить сейчас').click()
     await reloaded
     await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).filter(k=>k.startsWith('shtab2-shell-')))).toEqual([expect.stringContaining('v1-2-')])
     expect(await page.evaluate(()=>caches.has('other-app'))).toBeTruthy()
+    await page.getByRole('navigation').getByText('Сегодня').click()
     await expect(page.getByText('Быстрые действия')).toBeVisible()
     await expect(page.locator('script[src*="v2-index-"]')).toHaveCount(1)
     await context.setOffline(true)

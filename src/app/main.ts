@@ -1,8 +1,8 @@
 import {routeFailed} from './chunks'
 import {localDate} from '../shared/daily'
 import { today } from './calendar'
-import {start} from "./history"
-import { createApp } from 'vue'
+import {start,showData,saving} from "./history"
+import { createApp, nextTick } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
 import OverviewPage from './OverviewPage.vue'
@@ -26,6 +26,10 @@ const HabitDisciplinePage=()=>import('./HabitDisciplinePage.vue')
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
+    {path:'/settings',name:'settings',component:()=>import('./SettingsPage.vue')},
+    {path:'/settings/app',name:'application',component:()=>import('./ApplicationPage.vue')},
+    {path:'/settings/records',name:'records',meta:{records:true},component:()=>import('./RecordCategories.vue')},
+    {path:'/settings/records/:category',name:'record-list',meta:{records:true},component:()=>import('./RecordList.vue')},
     {path:'/',name:'today',component:OverviewPage},
     {path:'/activity',name:'activity',component:()=>import('./DayPlan.vue')},
     {path:'/activity/goals/:id?',name:'goals',component:GoalsPage},
@@ -48,11 +52,19 @@ const router = createRouter({
     {path:'/discipline',redirect:'/activity/habits/discipline'},
     {path:'/:pathMatch(.*)*',redirect:'/'}
   ],
-  scrollBehavior: (_to,_from,saved) => saved ?? {top:0}
+  async scrollBehavior(to,from,saved){
+    if(to.path===from.path && to.meta.records)return false
+    if(to.name==='record-list' && saved){
+      await nextTick()
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+    }
+    return saved??{top:0}
+  }
 })
 router.onError(()=>{routeFailed.value=true})
 router.afterEach((_to,_from,failure)=>{if(!failure)routeFailed.value=false})
-router.beforeEach(to=>{
+router.beforeEach((to,from)=>{
+  if(from.path.startsWith('/settings') && (showData.value || saving.value || document.querySelector('dialog[open]')))return false
   if(to.meta.strength){
     const value=localDate.safeParse(to.params.date)
     if(!value.success||value.data>today.value)return {name:"workouts"}

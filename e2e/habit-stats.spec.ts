@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {expect, test, type Page} from '@playwright/test'
 
 const date = '2026-12-10'
@@ -26,7 +27,7 @@ const snapshot = {
 async function restoreHabits(page:Page, data: unknown = snapshot) {
   await page.clock.setFixedTime(new Date(date+'T12:00:00'))
   await page.goto('./#/activity/habits')
-  await page.getByRole('button',{name:'Настройки'}).click()
+  await openData(page)
   await page.locator('input[type=file]').setInputFiles({
     name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
   })

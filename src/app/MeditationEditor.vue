@@ -4,7 +4,7 @@ import type {Session} from '../modules/meditation'
 import {busy,commitMeditation,planBaseline,practice} from './history'
 import { selected, today } from './calendar'
 
-const props=defineProps<{initial?:Session}>()
+const props=defineProps<{managed?:boolean,initial?:Session}>()
 const emit=defineEmits<{close:[],removed:[row:Session]}>()
 const dialog=ref<HTMLDialogElement>()
 onMounted(()=>dialog.value?.showModal())
@@ -34,6 +34,7 @@ async function save(remove=false){
     }else base=planBaseline()
   }finally{pending.value=false}
 }
+function confirmRemoval(){return window.confirm('Удалить запись?')}
 </script>
 <template>
   <dialog ref="dialog" data-revision-guard @cancel.prevent="!pending&&emit('close')">
@@ -48,7 +49,7 @@ async function save(remove=false){
         <button type="button" :disabled="pending" @click="emit('close')">Отмена</button>
         <button class="green" :disabled="busy||pending||changed">{{initial?'Сохранить':'Добавить '+minutes+' мин'}}</button>
       </div>
-      <button v-if="initial" type="button" class="gold" :disabled="busy||pending||changed" @click="save(true)">Удалить</button>
+      <button v-if="initial" type="button" class="gold" :disabled="busy||pending||changed" @click="(!managed || confirmRemoval()) && save(true)">Удалить</button>
     </form>
   </dialog>
 </template>

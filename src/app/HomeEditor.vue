@@ -5,10 +5,14 @@ import {names,type Kind} from './home-view'
 import {commitHome,exercises,planBaseline} from './history'
 import { label } from '../shared/format'
 
-const props=defineProps<{date:string,kind:Kind}>()
+const props=defineProps<{managed?:boolean,initialId?:string,date:string,kind:Kind}>()
 defineEmits<{close:[]}>()
 const dialog=ref<HTMLDialogElement>()
-onMounted(()=>dialog.value?.showModal())
+onMounted(()=>{
+  const initial=rows.value.find(row=>row.id===props.initialId)
+  if(initial)select(initial)
+  dialog.value?.showModal()
+})
 const rows=computed(()=>exercises.value.home.filter(r=>r.date===props.date&&r.exercise===props.kind))
 const active=ref<HomeSet>(),deleted=ref<HomeSet>(),count=ref(1),error=ref(''),saving=ref(false)
 let baseline=planBaseline()
@@ -36,6 +40,7 @@ async function save(action:'edit'|'remove'|'restore'){
   }catch(e){error.value=(e as Error).message}
   finally{saving.value=false}
 }
+function confirmRemoval(){return window.confirm('Удалить запись?')}
 </script>
 <template>
   <dialog ref="dialog" data-revision-guard aria-label="Подходы" @close="$emit('close')" @cancel="saving&&$event.preventDefault()">
@@ -54,7 +59,7 @@ async function save(action:'edit'|'remove'|'restore'){
           <button v-for="n in [-5,-1,1,5]" :key="n" type="button" :disabled="saving" @click="count=Math.min(9999,Math.max(1,Number(count)+n))">{{n>0?'+':''}}{{n}}</button>
         </div>
         <div class="actions">
-          <button class="remove" type="button" :disabled="saving" @click="save('remove')">Удалить</button>
+          <button class="remove" type="button" :disabled="saving" @click="(!managed || confirmRemoval()) && save('remove')">Удалить</button>
           <button class="green" :disabled="saving">Сохранить</button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {expect,test,type Page} from '@playwright/test'
 
 test.use({timezoneId:'UTC',locale:'ru-RU'})
@@ -9,7 +10,7 @@ async function open(page:Page,clean=false){
   await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
   await page.goto('./')
   if(clean){
-    await button(page,'Данные').click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }
@@ -174,7 +175,7 @@ test('Задняя дата сохраняет UUID и тип без подст�
   await expect(page.getByText(/В прошлый раз/)).toHaveCount(0)
   await saved(page)
   await link(page,'‹ Тренировки').click()
-  await button(page,'Данные и копии').click()
+  await openData(page)
   const download=page.waitForEvent('download')
   await button(page,'Скачать копию').click()
   const stream=await (await download).createReadStream()

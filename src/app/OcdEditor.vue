@@ -8,7 +8,7 @@ import { shift } from '../shared/calendar'
 import { label } from '../shared/format'
 import {currentRating,tint} from './ocd-view'
 
-const props=defineProps<{quick?:boolean}>()
+const props=defineProps<{managed?:boolean,quick?:boolean}>()
 const emit=defineEmits<{close:[]}>()
 const score=ref(0),dirty=ref(false),pending=ref(false),error=ref('')
 const removed=ref<Entry>()
@@ -59,6 +59,8 @@ async function submit(kind:Action['kind']){
     mutation=crypto.randomUUID()
   }finally{pending.value=false}
 }
+defineExpose({dirty})
+function confirmRemoval(){return window.confirm('Удалить запись?')}
 </script>
 <template>
   <form :class="{card:!quick}" :style="style" @submit.prevent="submit('save')">
@@ -83,7 +85,7 @@ async function submit(kind:Action['kind']){
   </form>
   <div class="line">
     <p class="ocd-status" aria-live="polite">{{currentRating?'Сохранено · '+currentRating.score+' / 100':'Нет отметки'}}</p>
-    <button v-if="currentRating" class="remove" :disabled="pending||busy" @click="submit('remove')">Удалить</button>
+    <button v-if="currentRating" class="remove" :disabled="pending||busy" @click="(!managed || confirmRemoval()) && submit('remove')">Удалить</button>
     <button v-else-if="removed" class="green" :disabled="pending||busy" @click="submit('restore')">Восстановить</button>
   </div>
   <p v-if="error" role="alert">{{error}}</p>

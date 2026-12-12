@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -36,7 +37,7 @@ const readingId = 'da5f02e9-9027-45a8-a86b-70f6d3087901'
 const ratingId = 'da5f02e9-9027-45a8-a86b-70f6d3087903'
 
 async function restoreHabits(page:Page, date:string) {
-  await page.getByRole('button', {name:'Настройки'}).click()
+  await openData(page)
   const habits = [
     {id:readingId, name:'Чтение', markType:'check', direction:'helpful'},
     {id:ratingId, name:'Концентрация', markType:'rating', direction:'helpful'},
@@ -145,7 +146,7 @@ test.describe('Смена локальных суток раньше тика о
       await expect(page.getByText('Сохранено на телефоне')).toBeVisible()
       await page.reload()
       await expect(headerDate).toHaveAttribute('datetime', newDate)
-      await page.getByRole('button', {name:'Настройки'}).click()
+      await openData(page)
       const downloadEvent = page.waitForEvent('download')
       await page.getByRole('button', {name:'Скачать копию'}).click()
       const downloaded = await downloadEvent

@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {expect,test,type Page} from '@playwright/test'
 test.use({timezoneId:'UTC',locale:'ru-RU'})
 const btn=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
@@ -6,7 +7,7 @@ const clock='2026-12-10T'
 async function clean(page:Page,time='19:00'){
   await page.clock.install({time:new Date(clock+time+':00Z')})
   await page.goto('./')
-  await btn(page,'Данные').click()
+  await openData(page)
   await page.getByText('Начать с чистого листа').click()
   await visit(page)
   await expect(page.locator('.observations')).toContainText('Нет записей')
@@ -116,7 +117,7 @@ test('Самочувствие · конфликт не сбрасывает ч�
 test('Самочувствие · импорт общей оценки и явная замена',async({page})=>{
   await page.clock.setFixedTime(new Date(clock+'20:00:00Z'))
   await page.goto('./')
-  await btn(page,'Данные').click()
+  await openData(page)
   const copy={app:'shtab2',schemaVersion:1,days:{'2026-12-10':{
     sleep:0,values:[0,null,null,null,null,null,null],tasks:[],expenses:[]}}}
   await page.locator('input[type=file]').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(copy))})

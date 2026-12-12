@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
-import {useRoute, useRouter} from 'vue-router'
+import {useRoute, useRouter, onBeforeRouteLeave} from 'vue-router'
 import type {Habit, HabitPause, HabitSchedule, HabitScheduleVersion, Weekday} from '../modules/habits'
 import {parseHabitId} from '../modules/habits'
 import { refreshToday, today } from './calendar'
@@ -10,8 +10,10 @@ import {shortDate} from './habits-display'
 
 const route = useRoute()
 const router = useRouter()
+let draftChanged=false
+onBeforeRouteLeave(()=>!route.query.records || !draftChanged || confirm('Выйти без сохранения привычки?'))
 const editId = typeof route.params.id === 'string' ? route.params.id : undefined
-const back = {name:'habits',query:editId || route.query.edit==='1' ? {edit:'1'} : {}}
+const back = route.query.records ? {path:'/settings/records/habits'} : {name:'habits',query:editId || route.query.edit==='1' ? {edit:'1'} : {}}
 const baseline = ref<Awaited<ReturnType<typeof readHabitEditor>>>()
 const original = computed(() => baseline.value?.habits.find(habit => habit.id === editId))
 const currentVersion = computed(() => original.value?.scheduleVersions.at(-1))
@@ -163,7 +165,11 @@ async function submit(edit:(date:string)=>Parameters<typeof commitHabitEditor>[0
   try {
     const date = refreshToday()
     await commitHabitEditor(edit(date),baseline.value,date)
-    if (route.fullPath===path) await router.replace(back)
+    draftChanged=false
+    if (route.fullPath===path) {
+      if(route.query.records && history.state?.back)router.back()
+      else await router.replace(back)
+    }
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Не удалось сохранить привычку.'
   } finally {
@@ -183,10 +189,11 @@ function updatePause(index:number, key:keyof HabitPause, value:string) {
 
 <template>
   <article class="habit-editor">
-    <RouterLink class="back" :to="back" replace>‹  Привычки</RouterLink>
+    <button v-if="route.query.records" type="button" class="back" @click="router.back()">‹  Привычки</button>
+    <RouterLink v-else class="back" :to="back" replace>‹  Привычки</RouterLink>
     <h1>{{ editId ? 'Настроить привычку' : 'Новая привычка' }}</h1>
     <template v-if="baseline && (!editId || (original && (!original.archivedOn || original.archivedOn>today)))">
-      <form @submit.prevent="save">
+      <form @input="draftChanged=true" @click="($event.target as HTMLElement).closest('button[aria-pressed]') && (draftChanged=true)"  @submit.prevent="save">
         <section>
           <label for="habit-name">Название</label>
           <input id="habit-name" v-model="name" required placeholder="Например, чтение">
@@ -260,7 +267,8 @@ function updatePause(index:number, key:keyof HabitPause, value:string) {
 
         <p v-if="error && !archiveError" role="alert">{{ error }}</p>
         <button class="primary" :disabled="saving">{{ isReplacement ? 'Заменить привычку' : editId ? 'Сохранить' : 'Сохранить привычку' }}</button>
-        <RouterLink class="cancel" :to="back" replace>Отмена</RouterLink>
+        <button v-if="route.query.records" type="button" class="cancel" @click="router.back()">Отмена</button>
+        <RouterLink v-else class="cancel" :to="back" replace>Отмена</RouterLink>
       </form>
 
       <details v-if="original && !original.archivedOn" class="editor-options">

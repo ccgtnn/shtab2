@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {checkDataStatus} from './data-status'
 import {test,expect,type Page} from '@playwright/test'
 
@@ -15,7 +16,7 @@ async function addReading(page:Page){
 test('Чистый старт, офлайн, перезапуск и восстановление',async({page,context})=>{
   await page.goto('./')
   await checkDataStatus(page,'Доступно офлайн')
-  const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
+  const open=()=>openData(page)
   const close=()=>page.getByRole('button',{name:'Закрыть данные'}).click()
   await open()
   await page.getByText('Начать с чистого листа').click()
@@ -40,7 +41,9 @@ test('Чистый старт, офлайн, перезапуск и восст�
   const input=page.locator('input[type=file]')
   await input.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')})
   await expect(page.getByText('Файл не принят',{exact:false})).toBeVisible()
+  await close()
   await expect(mark).toHaveAttribute('aria-pressed','false')
+  await open()
   await input.setInputFiles(path)
   await page.getByText('Заменить данные').click()
   await expect(page.getByRole("dialog")).toHaveCount(0)
@@ -49,7 +52,7 @@ test('Чистый старт, офлайн, перезапуск и восст�
 })
 test('Вкладки получают обновления без перезаписи',async({context,page})=>{
   await page.goto('./')
-  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  await openData(page)
   await page.getByText('Начать с чистого листа').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await addReading(page)
@@ -63,7 +66,7 @@ test('Вкладки получают обновления без перезап
 
 test('Дела на Сегодня и в Активности после перезапуска',async({page})=>{
   await page.goto('./')
-  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  await openData(page)
   await page.getByText('Начать с чистого листа').click()
   await page.getByRole('button',{name:'+ Дело'}).click()
   await page.getByLabel('Название').fill('Проверить план')
@@ -85,7 +88,7 @@ test('Сон и самочувствие из демо изолированы, �
   await page.goto('./')
   const sleep=page.getByRole('button',{name:'+ Сон'})
   const save=page.getByRole('button',{name:'Сохранить',exact:true})
-  const data=page.getByRole('button',{name:'Данные',exact:true})
+  const data={click:()=>openData(page)}
   await sleep.click()
   await page.getByLabel('Подъём',{exact:true}).fill('09:01')
   await save.click()
@@ -137,7 +140,7 @@ test('Сон и самочувствие из демо изолированы, �
 
 test('Тренировки из копии переживают перезапуск и изменения других разделов',async({page})=>{
   await page.goto('./')
-  const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
+  const open=()=>openData(page)
   async function download(){
     const event=page.waitForEvent('download')
     await page.getByText('Скачать копию').click()
@@ -171,7 +174,7 @@ test('Лекарства · демо, старый флаг и журнал сх
   await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
   await page.goto('./')
   const pill=page.locator('.intake-toggle').first()
-  const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
+  const open=()=>openData(page)
   const close=()=>page.getByRole('button',{name:'Закрыть данные'}).click()
   async function download(){
     const event=page.waitForEvent('download')
@@ -228,7 +231,7 @@ test('Недоступный localStorage не мешает запуску ло�
     Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}})
   })
   await page.goto('./')
-  const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
+  const open=()=>openData(page)
   await open()
   await page.getByText('Начать с чистого листа').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -244,7 +247,7 @@ test('При отказе IndexedDB запуск не разрешает зам�
     IDBFactory.prototype.open=()=>{throw new DOMException('blocked','SecurityError')}
   })
   await page.goto('./')
-  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  await openData(page)
   const panel=page.getByRole('dialog',{name:'Данные и копии'})
   await expect(panel.getByRole('alert')).toContainText('Ошибка хранилища')
   await expect(panel.getByText('Начать с чистого листа')).toBeDisabled()

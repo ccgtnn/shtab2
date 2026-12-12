@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { showData } from './history'
 import { shift } from '../shared/calendar'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import { selected, title } from './calendar'
@@ -32,7 +31,7 @@ function change(event:Event){
       @click="emit('choose',shift(selected,-1))"><UiIcon name="left"/></button>
     <button aria-label="Следующий день" :disabled="disabled || selected>=max"
       @click="emit('choose',shift(selected,1))"><UiIcon name="right"/></button>
-    <button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
+    <button aria-label="Настройки" @click="$router.push('/settings')"><UiIcon name="settings"/></button>
   </div>
 </template>
 

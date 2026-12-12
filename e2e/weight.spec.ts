@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {checkDataStatus} from './data-status'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -10,7 +11,7 @@ async function open(page:Page, clean=false) {
   await page.clock.setFixedTime(now)
   await page.goto('./')
   if(clean){
-    await button(page,'Данные').click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await checkDataStatus(page)
   }

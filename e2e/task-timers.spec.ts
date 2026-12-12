@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import { test, expect, type Page } from '@playwright/test'
 
 test.use({timezoneId:'UTC'})
@@ -6,7 +7,7 @@ async function setup(page:Page,width:number,start=at('09:00:00')) {
   await page.setViewportSize({width,height:844})
   await page.clock.setFixedTime(start)
   await page.goto('./')
-  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  await openData(page)
   await page.getByText('Начать с чистого листа').click()
   await page.getByRole('navigation').getByText('Активность').click()
 }

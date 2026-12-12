@@ -8,7 +8,7 @@ import EditSwitch from './EditSwitch.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import HabitDisciplineCard from './HabitDisciplineCard.vue'
 import { refreshToday, today } from './calendar'
-import {habitsForDisplay, markHabitToday, showData, failed, status} from './history'
+import {habitsForDisplay, markHabitToday, failed, status} from './history'
 import {dateRange, dateWindow, scheduleLabel, shortDate} from './habits-display'
 
 const week = computed(() => dateWindow(today.value, 7))
@@ -87,7 +87,7 @@ function chipLabel(day: HabitDay) {
             <UiIcon name="add"/>
           </RouterLink>
           <EditSwitch v-model="editing"/>
-          <button class="habit-settings" aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
+          <button class="habit-settings" aria-label="Настройки" @click="$router.push('/settings')"><UiIcon name="settings"/></button>
         </div>
       </div>
       <ActivityTabs/>

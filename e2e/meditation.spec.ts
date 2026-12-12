@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {test,expect,type Page} from '@playwright/test'
 test.use({timezoneId:'UTC',locale:'ru-RU'})
 const btn=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
@@ -8,7 +9,7 @@ async function open(p:Page){
   await expect(p.locator('.today-practice')).toBeVisible()
 }
 async function clean(p:Page){
-  await btn(p,'Данные').click()
+  await openData(p)
   await p.getByText('Начать с чистого листа').click()
   await expect(p.getByRole('dialog')).toHaveCount(0)
 }

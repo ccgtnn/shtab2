@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {test,expect} from '@playwright/test'
 test.use({timezoneId:'Asia/Yekaterinburg'})
 test('Общие часы, возврат из фона и перенос времени',async({page})=>{
@@ -18,7 +19,7 @@ test('Общие часы, возврат из фона и перенос вре
 })
 test('Локальные события, конфликт, архив и отсутствие фоновых записей',async({page,context})=>{
   await page.goto('./')
-  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  await openData(page)
   await page.getByText('Начать с чистого листа').click()
   await page.getByLabel('Создать таймер',{exact:true}).first().click()
   const form=page.locator('.count-editor')
@@ -99,7 +100,7 @@ test.describe('Повторяющийся час',()=>{
 for(const change of ['дата','архив','удаление']){
   test('Повторное сохранение устаревшего черновика · '+change,async({page,context})=>{
     await page.goto('./')
-    await page.getByRole('button',{name:'Данные',exact:true}).click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await page.getByRole('button',{name:'Создать таймер'}).click()
     const draft=page.locator('.count-editor')
