@@ -1,5 +1,5 @@
 import {parseMedicineData,type IntakeKey} from '../modules/medicine'
-import {shift} from './demo'
+import { shift } from '../shared/calendar'
 
 export function sampleMedicine(date:string){
   const startsOn=shift(date,-69),marks:IntakeKey[]=[]

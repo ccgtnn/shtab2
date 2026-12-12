@@ -1,4 +1,4 @@
-import { shift } from './demo'
+import { shift } from '../shared/calendar'
 import type { Weight } from '../modules/weight'
 
 export function kilograms(grams: number) {

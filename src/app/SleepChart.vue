@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { type sleepPeriod } from '../modules/sleep'
-import { label, time } from './sleep-view'
+import { label, time } from '../shared/format'
 const props = defineProps<{ days: ReturnType<typeof sleepPeriod>['days']; field: 'bed' | 'wake' }>()
 const chart = computed(() => {
   const values = props.days.map((d) => d[props.field]).filter((v) => v !== null)

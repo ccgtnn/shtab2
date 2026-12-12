@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {measurements} from './history'
-import {selected} from './demo'
-import {label} from './sleep-view'
+import { selected } from './calendar'
+import { label } from '../shared/format'
 import {deltaText,kilograms} from './weight-view'
 import {weightSummary} from './body-summary'
 import type {Weight} from '../modules/weight'

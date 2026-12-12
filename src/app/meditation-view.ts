@@ -1,7 +1,8 @@
 import {computed} from 'vue'
 import {dailyMinutes,summary,sessionsOn} from '../modules/meditation'
 import {practice} from './history'
-import {selected,shift,today} from './demo'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
 
 const minutes=computed(()=>dailyMinutes(practice.value))
 export const selectedSessions=computed(()=>selected.value>today.value?[]:sessionsOn(practice.value,selected.value))

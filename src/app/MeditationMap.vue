@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {computed,onMounted,ref} from 'vue'
-import {selected,today} from './demo'
+import { selected, today } from './calendar'
 import BodyHeatGrid from './BodyHeatGrid.vue'
 import {summary} from '../modules/meditation'
 import {practice} from './history'
-import {label} from './sleep-view'
+import { label } from '../shared/format'
 import {period,practiceCells,practiceDay,practiceWeek,selectedSessions} from './meditation-view'
 defineEmits<{close:[]}>()
 const dialog=ref<HTMLDialogElement>()

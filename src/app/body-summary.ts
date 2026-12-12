@@ -5,6 +5,11 @@ import { series } from '../shared/daily'
 
 export type HeatDay = { date: string; value: number | null; record: boolean }
 
+export function heat(score: number | null, record: boolean) {
+  if (score === null) return record ? '#35394c' : '#202432'
+  return score < 5 ? '#593640' : score < 7 ? '#5e4e33' : score < 9 ? '#3d5949' : '#286556'
+}
+
 export function sleepSummary(rows: readonly Night[], date: string) {
   const week = sleepPeriod(rows, date, 7)
   return {

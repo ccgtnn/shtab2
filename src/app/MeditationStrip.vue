@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {selected,shift} from './demo'
+import { selected } from './calendar'
+import { shift } from '../shared/calendar'
 import {practiceCells} from './meditation-view'
 const cells=computed(()=>practiceCells(shift(selected.value,-6),7))
 </script>

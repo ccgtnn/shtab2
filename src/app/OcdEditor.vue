@@ -3,8 +3,9 @@ import {computed,ref,watch} from 'vue'
 import type {Action,Entry} from '../modules/ocd'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import {busy,commitOcd,local,planBaseline,ratings} from './history'
-import {selected,shift,today} from './demo'
-import {label} from './sleep-view'
+import { selected, today } from './calendar'
+import { shift } from '../shared/calendar'
+import { label } from '../shared/format'
 import {currentRating,tint} from './ocd-view'
 
 const props=defineProps<{quick?:boolean}>()

@@ -1,6 +1,6 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { activeTimer, dayWindow, elapsed, type OccurrenceKey } from '../modules/tasks'
-import { refreshToday, selected } from './demo'
+import { refreshToday, selected } from './calendar'
 import { timers } from './history'
 
 export const running = computed(()=>activeTimer(timers.value))

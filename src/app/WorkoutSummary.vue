@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {selected} from './demo'
+import { selected } from './calendar'
 import {exercises} from './history'
 import {kinds,names,weekToDate} from './home-view'
 import {strip} from './strength-view'

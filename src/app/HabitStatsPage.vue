@@ -2,7 +2,7 @@
 import {computed, ref, watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {getNextHabitDate, type HabitDay, type LocalDate} from '../modules/habits'
-import {refreshToday, today} from './demo'
+import { refreshToday, today } from './calendar'
 import {failed, habitMarkBaseline, habitsForDisplay, markHabitStatDay, status} from './history'
 import {scheduleLabel, shortDate} from './habits-display'
 import {canEditHabitStatDay, getHabitStats, habitDayLabel} from './habit-stats'

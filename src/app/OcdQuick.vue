@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
 import UiIcon from '../shared/ui/UiIcon.vue'
-import {selected,shift} from './demo'
+import { selected } from './calendar'
+import { shift } from '../shared/calendar'
 import {local} from './history'
 import {cells,currentRating,ocdWeek,averageText} from './ocd-view'
 import OcdEditor from './OcdEditor.vue'

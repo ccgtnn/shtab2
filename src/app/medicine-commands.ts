@@ -2,7 +2,7 @@ import { computed, shallowRef } from 'vue'
 import type { JournalContext } from './journal-context'
 import {archiveMedicine,createMedicine,reviseMedicine,setIntake,type IntakeKey,type Medicine,type MedicineVersion} from '../modules/medicine'
 import {sampleMedicine} from './medicine-demo'
-import { today } from './demo'
+import { today } from './calendar'
 
 export function medicineCommands(context: Pick<JournalContext, 'local' | 'localDate' | 'localMedicine' | 'medicine' | 'planBaseline' | 'commitRevision'>) {
   const { local, localDate, localMedicine, medicine, planBaseline, commitRevision } = context

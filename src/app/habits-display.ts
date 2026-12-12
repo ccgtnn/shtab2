@@ -1,8 +1,8 @@
-import { shift } from './demo'
+import { label } from '../shared/format'
+import { shift } from '../shared/calendar'
 import type { Habit, LocalDate } from '../modules/habits'
 
-export const shortDate = (date: LocalDate) => new Date(date + 'T12:00:00')
-  .toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+export const shortDate = (date: LocalDate) => label(date, { day: 'numeric', month: 'short' })
 
 export function dateRange(from: LocalDate, through: LocalDate) {
   const end = shortDate(through)

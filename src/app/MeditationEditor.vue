@@ -2,7 +2,7 @@
 import {onMounted,ref} from 'vue'
 import type {Session} from '../modules/meditation'
 import {busy,commitMeditation,planBaseline,practice} from './history'
-import {selected,today} from './demo'
+import { selected, today } from './calendar'
 
 const props=defineProps<{initial?:Session}>()
 const emit=defineEmits<{close:[],removed:[row:Session]}>()

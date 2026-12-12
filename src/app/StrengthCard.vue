@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {trainingDates} from '../modules/workouts'
-import {selected} from './demo'
+import { selected } from './calendar'
 import {exercises} from './history'
 import StrengthStrip from './StrengthStrip.vue'
 const recorded=computed(()=>trainingDates(exercises.value,selected.value,selected.value).length>0)

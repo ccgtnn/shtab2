@@ -2,7 +2,7 @@
 import {computed, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
-import {today} from './demo'
+import { today } from './calendar'
 import {disciplineForDisplay} from './history'
 import {dateRange, dateWindow, points, shortDate} from './habits-display'
 
