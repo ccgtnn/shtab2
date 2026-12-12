@@ -1,3 +1,4 @@
+import GoalsPage from './GoalsPage.vue'
 import {start} from "./history"
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
@@ -15,6 +16,7 @@ const router = createRouter({
   routes: [
     {path:'/',name:'today',component:OverviewPage},
     {path:'/activity',name:'activity',component:OverviewPage},
+    {path:'/activity/goals/:id?',name:'goals',component:GoalsPage},
     {path:'/activity/habits',name:'habits',component:HabitsPage},
     {path:'/activity/habits/discipline',name:'habit-discipline',component:HabitDisciplinePage},
     {path:'/activity/habits/:id/stats',name:'habit-stats',component:HabitStatsPage},

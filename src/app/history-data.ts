@@ -1,3 +1,4 @@
+import { goalsSchema, type Goal } from '../modules/goals'
 import { z } from 'zod'
 import { calculateDiscipline } from '../modules/discipline'
 import {
@@ -32,9 +33,17 @@ const storedDay = day.omit({ tasks: true })
 const v4Schema = v3Schema.extend({
   schemaVersion: z.literal(4), days: z.record(z.iso.date(), storedDay), taskData: taskDataSchema,
 })
-const currentSchema = v4Schema.extend({schemaVersion:z.literal(5), timers:timerSchema})
+const timed = v4Schema.extend({timers:timerSchema})
+const v5Schema = timed.extend({schemaVersion:z.literal(5)})
   .refine(data=>validTimers(data.taskData,data.timers),'Нарушена история таймеров')
-const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, previousSchema, v3Schema, v4Schema, currentSchema])
+const currentSchema = timed.extend({schemaVersion:z.literal(6), goals:goalsSchema})
+  .refine(data=>validTimers(data.taskData,data.timers),'Нарушена история таймеров')
+  .refine(data=>{
+    const tasks=new Set<string>(data.taskData.tasks.map(t=>t.id))
+    const habits=new Set<string>(data.habitData.habits.map(h=>h.id))
+    return data.goals.every(g=>g.tasks.every(id=>tasks.has(id)) && g.habits.every(id=>habits.has(id)))
+  },'Не найдены связанные дела или привычки')
+const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, previousSchema, v3Schema, v4Schema, v5Schema, currentSchema])
 
 type LegacyBackup = z.infer<typeof legacySchema>
 type PreviousBackup = Omit<z.infer<typeof previousSchema>, 'habitData'> & { habitData: HabitData }
@@ -102,8 +111,9 @@ function canonicalBackup(backup: CurrentBackup): CurrentBackup {
 
 export function parseBackup(data: unknown, today: LocalDate): CurrentBackup {
   const parsed = backupSchema.parse(data)
-  if (parsed.schemaVersion === 5) return canonicalBackup(parsed)
-  if (parsed.schemaVersion === 4) return canonicalBackup({...parsed,schemaVersion:5,timers:[]})
+  if (parsed.schemaVersion === 6) return canonicalBackup(parsed)
+  if (parsed.schemaVersion === 5) return canonicalBackup({...parsed,schemaVersion:6,goals:[]})
+  if (parsed.schemaVersion === 4) return canonicalBackup({...parsed,schemaVersion:6,goals:[],timers:[]})
   const migrated = parsed.schemaVersion === 1 ? migrateV2(parsed) : parsed
   const trackingFrom = migrated.schemaVersion === 3 ? migrated.trackingFrom : trackingDate.parse(today)
   return snapshotBackup(migrated.days, migrated.habitData, trackingFrom, migrateTasks(migrated.days))
@@ -111,11 +121,11 @@ export function parseBackup(data: unknown, today: LocalDate): CurrentBackup {
 
 export function snapshotBackup(
   projected: Record<string, { sleep: number, values: (number | null)[], expenses: unknown[] }>,
-  habitData: HabitData, trackingFrom: LocalDate | null, taskData: TaskData, timers:Segment[] = [],
+  habitData: HabitData, trackingFrom: LocalDate | null, taskData: TaskData, timers:Segment[] = [], goals:Goal[] = [],
 ): CurrentBackup {
   const days = Object.fromEntries(Object.entries(projected).map(([date, { sleep, values, expenses }]) =>
     [date, { sleep, values, expenses }]))
-  return canonicalBackup(currentSchema.parse({ app: 'shtab2', schemaVersion: 5, timers, days, habitData, trackingFrom, taskData }))
+  return canonicalBackup(currentSchema.parse({ app: 'shtab2', schemaVersion: 6, goals, timers, days, habitData, trackingFrom, taskData }))
 }
 
 export function projectDays(backup: CurrentBackup): LegacyBackup['days'] {
@@ -164,12 +174,12 @@ export function setLegacyHabitValue(
 }
 
 export function emptyBackup(): CurrentBackup {
-  return { app: 'shtab2', schemaVersion: 5, timers: [], days: {}, taskData: { tasks: [], occurrences: [] }, habitData: { habits: [], marks: [] }, trackingFrom: null }
+  return { app: 'shtab2', schemaVersion: 6, goals: [], timers: [], days: {}, taskData: { tasks: [], occurrences: [] }, habitData: { habits: [], marks: [] }, trackingFrom: null }
 }
 
 export function openHistory(name: string, currentDate: () => LocalDate) {
   const storage = localStore<CurrentBackup>(name, {
-    migrationVersion: 5,
+    migrationVersion: 6,
     migrate: data => parseBackup(data, currentDate()),
     validate(data, previous) {
       const parsed = canonicalBackup(currentSchema.parse(data))

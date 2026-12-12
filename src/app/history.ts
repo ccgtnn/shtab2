@@ -1,3 +1,4 @@
+import { applyGoal, type Goal, type GoalAction } from '../modules/goals'
 import {computed,ref,shallowRef,watch} from 'vue'
 import {applyTimer,createTask,parseTaskId,reconcileTimer,type TaskData,type Segment,type TimerCommand} from '../modules/tasks'
 import {applyPlanEdit,type PlanEdit} from './plan-actions'
@@ -17,6 +18,8 @@ import {canEditHabitStatDay} from './habit-stats'
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
 const {storage,habits}=openHistory('shtab2-local',localDate)
+const localGoals=shallowRef<Goal[]>([])
+const demoGoals=shallowRef<Goal[]>([])
 const localTimers=shallowRef<Segment[]>([])
 const demoTimers=shallowRef<Segment[]>([])
 const taskData=shallowRef(emptyBackup().taskData)
@@ -53,10 +56,11 @@ export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisp
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localTimers.value)
+  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localTimers.value,localGoals.value)
 }
 
 const demoTasks=shallowRef(migrateTasks(days))
+export const goals=computed(()=>local.value?localGoals.value:demoGoals.value)
 export const timers=computed(()=>local.value?localTimers.value:demoTimers.value)
 export const activeTasks=computed(()=>local.value?taskData.value:demoTasks.value)
 export const plan=computed(()=>displayPlan(activeTasks.value,selected.value))
@@ -90,6 +94,23 @@ export async function commitPlan(edit:PlanEdit | TimerCommand, baseline=planBase
     demoTimers.value=result.timers
     return
   }
+  return commitActivity(snapshot=>change(snapshot.taskData,snapshot.timers),baseline,conflict)
+}
+
+export async function commitGoal(action:GoalAction,baseline=planBaseline()){
+  const conflict='Данные изменились в другой вкладке. Откройте цель заново.'
+  if(baseline.isLocal!==local.value || baseline.version!==version)throw Error(conflict)
+  const now=localDate()
+  if(!local.value){
+    demoGoals.value=applyGoal(demoGoals.value,action,now)
+    return
+  }
+  return commitActivity(snapshot=>({goals:applyGoal(snapshot.goals,action,now)}),baseline,conflict)
+}
+
+type Snapshot=ReturnType<typeof emptyBackup>
+async function commitActivity(transform:(snapshot:Snapshot)=>Partial<Snapshot>,
+  baseline:ReturnType<typeof planBaseline>,conflict:string){
   if(failed.value)throw Error(status.value)
   if(busy.value)throw Error('Дождитесь сохранения и повторите действие.')
   busy.value=true
@@ -97,7 +118,7 @@ export async function commitPlan(edit:PlanEdit | TimerCommand, baseline=planBase
   try{
     await storage.update(raw=>{
       const snapshot=raw??emptyBackup()
-      return {...snapshot,...change(snapshot.taskData,snapshot.timers)}
+      return {...snapshot,...transform(snapshot)}
     },baseline.version,crypto.randomUUID())
     const record=await storage.read()
     if(!record)throw Error('Не удалось прочитать план.')
@@ -111,7 +132,7 @@ export async function commitPlan(edit:PlanEdit | TimerCommand, baseline=planBase
       throw Error(conflict)
     }
     if(e instanceof RangeError)throw e
-    throw Error('Не удалось сохранить план. Проверьте хранилище и повторите.')
+    throw Error('Не удалось сохранить изменения. Проверьте хранилище и повторите.')
   }finally{busy.value=false}
 }
 export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
@@ -178,6 +199,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   for(const k of Object.keys(days))delete days[k]
   Object.assign(days,projectDays(data))
   version=revision
+  localGoals.value=data.goals
   localTimers.value=data.timers
   taskData.value=data.taskData
   habitData.value=data.habitData
