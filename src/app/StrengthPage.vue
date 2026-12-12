@@ -5,14 +5,15 @@ import {history,type Session} from '../modules/workouts'
 import {commitStrength,exercises,planBaseline} from './history'
 import {selected} from './demo'
 import {label} from './sleep-view'
-import {catalog,draft,finish,id,type DraftRow} from './strength-view'
+import {catalog,previousResults,draft,finish,id,type DraftRow} from './strength-view'
 import StrengthStrip from './StrengthStrip.vue'
 import StrengthRow from './StrengthRow.vue'
 import StrengthPicker from './StrengthPicker.vue'
 
 const props=defineProps<{date:string}>()
 const current=computed(()=>history(exercises.value,props.date,props.date)[0])
-const previous=computed(()=>catalog(exercises.value,props.date))
+const options=computed(()=>catalog(exercises.value))
+const previous=computed(()=>previousResults(exercises.value,props.date))
 const original=ref(current.value)
 const deleted=ref<Session>()
 let baseline=planBaseline()
@@ -105,7 +106,7 @@ async function save(action:'save'|'remove'|'restore'){
       <button v-else-if="dirty" class="green" :disabled="waiting" @click="save('save')">Сохранить тренировку</button>
       <p v-else-if="original" role="status">Тренировка сохранена</p>
     </div>
-    <StrengthPicker v-if="picker" :options="previous" :used="form.exercises" @close="picker=false" @add="add"/>
+    <StrengthPicker v-if="picker" :options="options" :previous="previous" :used="form.exercises" @close="picker=false" @add="add"/>
     <dialog ref="confirmDelete" data-revision-guard>
       <h2>Удалить тренировку?</h2>
       <p>Запись за {{label(date)}} исчезнет из истории. Несохранённые изменения будут потеряны.</p>

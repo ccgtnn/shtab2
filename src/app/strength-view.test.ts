@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest'
 import {progress,sessionVolume,strength,summary,type Session} from '../modules/workouts'
-import {catalog,draft,finish,grams,kg,exampleSessions} from './strength-view'
+import {catalog,previousResults,draft,finish,grams,kg,exampleSessions} from './strength-view'
 
 const end='2026-12-10'
 const data={home:[],sessions:exampleSessions(end)}
@@ -19,9 +19,10 @@ it('preserves order, identities and decimal kilograms',()=>{
   expect(finish(draft(latest))).toEqual(latest)
 })
 it('limits previous results by date and counts only weighted volume',()=>{
-  const rows=catalog(data,latest.date)
+  expect(catalog(data).get(first.exerciseId)).toEqual({exerciseId:first.exerciseId,name:first.name,weighted:true})
+  const rows=previousResults(data,latest.date)
   expect(rows.get(first.exerciseId)?.date).toBe(data.sessions[1]!.date)
-  expect(catalog(data,'2000-01-01').size).toBe(0)
+  expect(previousResults(data,'2000-01-01').size).toBe(0)
   const only:Session={...latest,exercises:[first,{...latest.exercises[1]!,grams:null}]}
   expect(sessionVolume(only)).toBe(first.grams!*first.sets.reduce((n,s)=>n+s.reps,0))
   expect(sessionVolume({...only,exercises:only.exercises.slice(1)})).toBeNull()

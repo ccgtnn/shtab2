@@ -20,7 +20,16 @@ export function kg(value:number){
 export function result(e:Exercise){
   return (e.grams===null?'':kg(e.grams)+' кг · ')+e.sets.map(s=>s.reps).join(' / ')
 }
-export function catalog(data:Workouts,date:string){
+export type Identity=Pick<Exercise,'exerciseId'|'name'>&{weighted:boolean}
+export function catalog(data:Workouts){
+  const map=new Map<string,Identity>()
+  for(const session of history(data,start,'9999-12-31')){
+    for(const {exerciseId,name,grams} of session.exercises)
+      if(!map.has(exerciseId))map.set(exerciseId,{exerciseId,name,weighted:grams!==null})
+  }
+  return map
+}
+export function previousResults(data:Workouts,date:string){
   const map=new Map<string,{date:string,row:Exercise}>()
   for(const session of history(data,start,date)){
     if(session.date===date)continue

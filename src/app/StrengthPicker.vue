@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import {computed,onMounted,ref} from 'vue'
-import {id,kg,result,type DraftRow,type Exercise} from './strength-view'
-const props=defineProps<{options:Map<string,{date:string,row:Exercise}>,used:DraftRow[]}>()
+import {id,kg,result,type DraftRow,type Exercise,type Identity} from './strength-view'
+const props=defineProps<{options:Map<string,Identity>,previous:Map<string,{date:string,row:Exercise}>,used:DraftRow[]}>()
 const emit=defineEmits<{close:[],add:[row:DraftRow]}>()
 const dialog=ref<HTMLDialogElement>()
 const name=ref(''),weighted=ref(true)
 onMounted(()=>dialog.value?.showModal())
-const available=computed(()=>Array.from(props.options.values()).filter(({row})=>
+const available=computed(()=>Array.from(props.options.values()).filter(row=>
   !props.used.some(e=>e.exerciseId===row.exerciseId)))
 const same=(e:{name:string})=>e.name.toLowerCase()===name.value.trim().toLowerCase()
-const match=computed(()=>available.value.find(({row})=>same(row))?.row)
-function add(row?:Exercise){
+const match=computed(()=>available.value.find(same))
+function add(row?:Identity){
   if(!row&&(!name.value.trim()||props.used.some(same)))return
+  const prior=row?props.previous.get(row.exerciseId)?.row:undefined
   emit('add',{
     exerciseId:row?.exerciseId??id(),name:row?.name??name.value.trim(),
-    weight:row?(row.grams===null?null:kg(row.grams)):weighted.value?'':null,
-    sets:[{id:id(),reps:row?.sets[0]?.reps??8}],
+    weight:(row?.weighted??weighted.value)?(prior?.grams?kg(prior.grams):''):null,
+    sets:[{id:id(),reps:prior?.sets[0]?.reps??8}],
   })
 }
 </script>
@@ -32,9 +33,9 @@ function add(row?:Exercise){
       <button class="green" :disabled="!name.trim()||used.some(same)">{{match?'Выбрать из истории':'Добавить своё'}}</button>
     </form>
     <template v-if="available.length">
-      <h3>Из прошлых тренировок</h3>
-      <button class="option" v-for="{row} in available" :key="row.exerciseId" @click="add(row)">
-        {{row.name}}<span>{{result(row)}}</span>
+      <h3>Из истории</h3>
+      <button class="option" v-for="row in available" :key="row.exerciseId" @click="add(row)">
+        {{row.name}}<span v-if="previous.has(row.exerciseId)">{{result(previous.get(row.exerciseId)!.row)}}</span>
       </button>
     </template>
   </dialog>
