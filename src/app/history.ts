@@ -1,4 +1,6 @@
 import {computed,ref,shallowRef,watch} from 'vue'
+import {createTask,parseTaskId,setCompleted} from '../modules/tasks'
+import {displayPlan} from './task-history'
 import {calculateDiscipline} from '../modules/discipline'
 import {
   clearHabitMark,getHabitDay,habitDataSchema,habitRepository,setHabitMark,
@@ -14,6 +16,7 @@ import {canEditHabitStatDay} from './habit-stats'
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
 const {storage,habits}=openHistory('shtab2-local',localDate)
+const taskData=shallowRef(emptyBackup().taskData)
 const habitData=shallowRef(emptyBackup().habitData)
 const trackingFrom=ref(emptyBackup().trackingFrom)
 const demoStart=shift(today.value,-6)
@@ -47,7 +50,37 @@ export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisp
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value)
+  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value)
+}
+
+const plan=computed(()=>displayPlan(taskData.value,selected.value))
+export const tasksForDisplay=computed(()=>local.value
+  ? plan.value.map(({row,task})=>({name:task.title,done:row.completed,main:row.main,archived:task.archived}))
+  : current.value.tasks.map(task=>({...task,archived:false})))
+
+function refreshPlan(){
+  current.value.tasks=tasksForDisplay.value.map(({name,done,main})=>({name,done,main}))
+}
+
+export function addTask(name:string){
+  if(!local.value){
+    current.value.tasks.push({name,done:false,main:false})
+    return
+  }
+  taskData.value=createTask(taskData.value,{id:parseTaskId(crypto.randomUUID()),title:name,date:selected.value})
+  refreshPlan()
+}
+
+export function toggleTask(index:number){
+  if(!local.value){
+    const task=current.value.tasks[index]
+    if(task)task.done=!task.done
+    return
+  }
+  const item=plan.value[index]
+  if(!item || item.task.archived)return
+  taskData.value=setCompleted(taskData.value,item.row,!item.row.completed)
+  refreshPlan()
 }
 export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
 export function setMetric(index:number,value:number|null){
@@ -113,6 +146,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   for(const k of Object.keys(days))delete days[k]
   Object.assign(days,projectDays(data))
   version=revision
+  taskData.value=data.taskData
   habitData.value=data.habitData
   trackingFrom.value=data.trackingFrom
   saved=JSON.stringify(data)
@@ -189,7 +223,7 @@ export async function start(){
     if(old)display(parseBackup(old.data),old.version)
   }catch(e){error(e)}
   let pending=0
-  watch([days,habitData],()=>{
+  watch([days,habitData,taskData],()=>{
     if(!local.value||loading||failed.value)return
     status.value='Сохранение…'
     busy.value=true

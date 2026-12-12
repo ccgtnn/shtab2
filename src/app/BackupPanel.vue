@@ -7,6 +7,7 @@ const password=ref(''),message=ref(''),working=ref(false)
 const candidate=ref<ReturnType<typeof parseBackup>>()
 const dayCount=computed(()=>candidate.value?new Set([
   ...Object.keys(candidate.value.days),
+  ...candidate.value.taskData.occurrences.flatMap(row=>row.date?[row.date]:[]),
   ...candidate.value.habitData.marks.map(mark=>mark.date),
 ]).size:0)
 const last=lastExport

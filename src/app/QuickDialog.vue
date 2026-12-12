@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {habitOverview} from './today-habits'
-import {local,setMetric} from './history'
+import {addTask,local,setMetric} from './history'
 import {ref,computed} from 'vue'
 import {current,selected,metrics,totals,week,money,duration,title} from './demo'
 const popup=ref<HTMLDialogElement>()
@@ -19,7 +19,7 @@ function open(action:string,index=-1) {
 }
 function save(){
   const n=Number(value.value.replace(',','.'))
-  if(kind.value==='Дело') current.value.tasks.push({name:name.value.trim(),done:false,main:false})
+  if(kind.value==='Дело') addTask(name.value.trim())
   else if(kind.value==='Сон') {
     const [h,m]=value.value.split(':')
     current.value.sleep=Number(h)*60+Number(m)

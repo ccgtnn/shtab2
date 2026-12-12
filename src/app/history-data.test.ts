@@ -1,3 +1,4 @@
+import { getDayPlan, getPile, parseTaskId } from '../modules/tasks'
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -70,7 +71,7 @@ it('фиксирует начало дисциплины при миграции
   expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
   expect((await migrated.habits.read()).marks).toHaveLength(3)
   const record = (await migrated.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 3, trackingFrom: '2024-03-03' })
+  expect(record.data).toMatchObject({ schemaVersion: 4, trackingFrom: '2024-03-03' })
   migrated.storage.close()
 
   const restarted = openHistory(id, () => '2024-03-04')
@@ -89,7 +90,8 @@ it('обновляет базу с привычками и принимает с
   const id = name()
   const old = localStore(id, { migrate: data => data })
   connections.push(old)
-  const { days, habitData } = parseBackup(legacy, earlier)
+  const { habitData } = parseBackup(legacy, earlier)
+  const days = legacy.days
   const backup = { app: 'shtab2', schemaVersion: 2, days, habitData }
   await old.replace(backup, 0, 'v3-2')
   old.close()
@@ -97,7 +99,7 @@ it('обновляет базу с привычками и принимает с
   const upgraded = open(id)
   const record = (await upgraded.storage.read())!
   expect(record.version).toBe(2)
-  expect(record.data).toEqual({ ...backup, schemaVersion: 3, trackingFrom: today })
+  expect(record.data).toEqual(parseBackup(legacy, today))
   expect(parseBackup(backup, '2024-03-02').trackingFrom).toBe('2024-03-02')
   expect(parseBackup({ ...legacy, days: {} }, today).trackingFrom).toBe(today)
 })
@@ -111,7 +113,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 3, trackingFrom: today } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 4, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -181,7 +183,7 @@ it('сохраняет создание, изменение и снятие от
   const reopened = open(id)
   const reloaded = (await reopened.storage.read())!.data
   expect(reloaded).toEqual(changed)
-  const exported = snapshotBackup(projectDays(reloaded), reloaded.habitData, reloaded.trackingFrom)
+  const exported = snapshotBackup(projectDays(reloaded), reloaded.habitData, reloaded.trackingFrom, reloaded.taskData)
   const restored = parseBackup(await unpack(await pack(exported, ''), ''), today)
   const fresh = open(name())
   await fresh.storage.replace(restored, 0, 'restore-edited')
@@ -198,7 +200,7 @@ it('создаёт отсутствующий трекер и принимает
     scheduleVersions: [{ effectiveFrom: earlier, schedule: { kind: 'daily' } }],
   }])
   expect(edited.marks.map(mark => mark.date)).toEqual([today, earlier])
-  expect(snapshotBackup({}, edited, null).habitData).toEqual(edited)
+  expect(snapshotBackup({}, edited, null, { tasks: [], occurrences: [] }).habitData).toEqual(edited)
 })
 
 it('в копии новой схемы проецирует только habitData, включая дни без прочих записей', () => {
@@ -229,7 +231,7 @@ it('отклоняет повреждённые копии без замены �
     { habits: [{ ...example, archivedOn: earlier }], marks: [{ ...mark, date: today }] },
   ]
   for (const habitData of corrupt) {
-    const candidate = { app: 'shtab2', schemaVersion: 3, days: {}, habitData, trackingFrom: null } as const
+    const candidate = { app: 'shtab2', schemaVersion: 4, days: {}, habitData, trackingFrom: null, taskData: { tasks: [], occurrences: [] } } as const
     const contents = await unpack(await pack(candidate, ''), '')
     expect(() => parseBackup(contents, today)).toThrow()
     await expect(storage.replace(candidate, 1, 'restore-corrupt')).rejects.toThrow()
@@ -403,4 +405,103 @@ it.each(['замена', 'архивирование'] as const)('сохраня
     expect(scheduled.map(item => item.habit.id)).toEqual(expectedIds)
     expect(getHabitDisciplineInput(scheduled).planned).toBe(expectedIds.length)
   }
+})
+
+it('мигрирует схему 3 один раз, сохраняя порядок, одинаковые названия и остальные данные', async () => {
+  const id = name()
+  const old = localStore(id, { migrationVersion: 3, migrate: data => data })
+  const days = structuredClone(legacy.days)
+  const entries = [
+    { name: 'Тестовая задача', done: false, main: true },
+    { name: 'Б', done: true, main: false },
+    { name: 'А', done: false, main: false },
+  ]
+  const sourceDays = { ...days, [today]: { ...days[today], tasks: entries } }
+  const habitData = parseBackup(legacy, today).habitData
+  const source = { ...legacy, schemaVersion: 3, trackingFrom: earlier, habitData, days: sourceDays }
+  await old.replace(source, 0, 'old')
+  old.close()
+  const first = open(id)
+  const record = (await first.storage.read())!
+  expect(record.data).toMatchObject({ schemaVersion: 4, habitData, trackingFrom: earlier })
+  expect(record.data.days[today]).not.toHaveProperty('tasks')
+  expect(projectDays(record.data)).toEqual(sourceDays)
+  expect(getDayPlan(record.data.taskData, today).map(row => row.taskId))
+    .toEqual(record.data.taskData.tasks.slice(-3).map(task => task.id))
+  expect(new Set(record.data.taskData.tasks.map(task => task.id)).size).toBe(4)
+  expect(record.data).toEqual(parseBackup(source, today))
+  first.storage.close()
+  expect(await open(id).storage.read()).toEqual(record)
+})
+
+it('использует общую ревизию, повторяет команду и сохраняет перенос серии после перезапуска', async () => {
+  const id = name()
+  const a = open(id)
+  const b = open(id)
+  expect(await a.tasks.read()).toEqual({ version: 0, tasks: [], occurrences: [] })
+  const taskId = parseTaskId(crypto.randomUUID())
+  const input = { id: taskId, date: earlier, everyDays: 2, title: 'А' }
+  const key = { taskId, origin: earlier }
+  expect(await a.tasks.create(input, write(0, 'add'))).toBe(1)
+  expect(await b.tasks.create(input, write(0, 'add'))).toBe(1)
+  await expect(b.habits.create(example, write(0, 'stale'))).rejects.toThrow('conflict')
+  await b.habits.create(example, write(1, 'habit'))
+  await expect(a.tasks.edit(taskId, 'Б', write(1, 'stale-task'))).rejects.toThrow('conflict')
+  await a.tasks.edit(taskId, 'Б', write(2, 'edit'))
+  await a.tasks.setDate(key, null, write(3, 'pile'))
+  expect(getPile(await a.tasks.read())).toHaveLength(1)
+  await a.tasks.setDate(key, today, write(4, 'move'))
+  await a.tasks.setMain(key, write(5, 'main'))
+  await a.tasks.setCompleted(key, true, write(6, 'done'))
+  a.storage.close()
+  b.storage.close()
+  const db = open(id)
+  const data = await db.tasks.read()
+  expect(data.occurrences).toHaveLength(1)
+  expect(getDayPlan(data, earlier)).toEqual([])
+  expect(getDayPlan(data, today)).toMatchObject([{ originalDate: earlier, completed: true, main: true }])
+  expect((await db.habits.read()).habits).toEqual([example])
+  expect(projectDays((await db.storage.read())!.data)[today]?.tasks).toEqual([{ name: 'Б', main: true, done: true }])
+  await db.tasks.setCompleted(key, false, write(7, 'undo'))
+  await db.tasks.archive(taskId, write(8, 'archive'))
+  expect(getDayPlan(await db.tasks.read(), today)).toEqual([])
+})
+
+it('отклоняет повреждённые вхождения до замены снимка', async () => {
+  const { storage } = open(name())
+  const backup = parseBackup(legacy, today)
+  await storage.replace(backup, 0, 'valid')
+  const before = await storage.read()
+  const { tasks, occurrences } = backup.taskData
+  const row = occurrences[0]!
+  for (const taskData of [
+    { tasks, occurrences: [] }, { tasks: [], occurrences }, { tasks, occurrences: [row, row] },
+    { tasks, occurrences: [{ ...row, date: null }] }, { tasks: [...tasks, ...tasks], occurrences },
+    { tasks: [{ ...tasks[0]!, repeat: { start: earlier, everyDays: 1 } }],
+      occurrences: [{ ...row, origin: earlier, originalDate: earlier, date: today }] },
+  ]) {
+    const candidate = { ...backup, taskData }
+    expect(() => parseBackup(candidate, today)).toThrow()
+    await expect(storage.replace(candidate, 1, 'bad')).rejects.toThrow()
+    expect(await storage.read()).toEqual(before)
+  }
+})
+
+it('откатывает обновление Dexie при повреждённом плане схемы 3', async () => {
+  const id = name()
+  const options = { migrationVersion: 3, migrate: (data: unknown) => data }
+  const old = localStore(id, options)
+  const invalid = {
+    ...legacy, schemaVersion: 3, trackingFrom: earlier, habitData: parseBackup(legacy, today).habitData,
+    days: { ...legacy.days, [today]: { ...legacy.days[today], tasks: [{ name: '', done: false, main: false }] } },
+  }
+  await old.replace(invalid, 0, 'original')
+  const before = await old.read()
+  old.close()
+  const attempt = open(id)
+  await expect(attempt.storage.read()).rejects.toThrow()
+  attempt.storage.close()
+  const reopened = localStore(id, options)
+  connections.push(reopened)
+  expect(await reopened.read()).toEqual(before)
 })

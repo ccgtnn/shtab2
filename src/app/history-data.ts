@@ -4,6 +4,8 @@ import {
   assertHabitIdentity, clearHabitMark, habitDataSchema, habitRepository, parseHabitId, setHabitMark,
   type Habit, type HabitData, type HabitMark, type LocalDate,
 } from '../modules/habits'
+import { taskDataSchema, taskRepository, type TaskData } from '../modules/tasks'
+import { migrateTasks, storedPlans } from './task-history'
 import { localStore } from '../shared/storage/local'
 
 const number = (min: number, max: number) => z.int().min(min).max(max)
@@ -23,15 +25,23 @@ const fields = { app: z.literal('shtab2'), days: z.record(z.iso.date(), day) }
 const legacySchema = z.strictObject({ ...fields, schemaVersion: z.literal(1) })
 const previousSchema = z.strictObject({ ...fields, schemaVersion: z.literal(2), habitData: habitDataSchema })
 const trackingDate = z.iso.date().refine(date => !date.startsWith('0000'))
-const currentSchema = z.strictObject({
+const v3Schema = z.strictObject({
   ...fields, schemaVersion: z.literal(3), habitData: habitDataSchema, trackingFrom: trackingDate.nullable(),
 })
-const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, previousSchema, currentSchema])
+const storedDay = day.omit({ tasks: true })
+const currentSchema = v3Schema.extend({
+  schemaVersion: z.literal(4), days: z.record(z.iso.date(), storedDay), taskData: taskDataSchema,
+})
+const backupSchema = z.discriminatedUnion('schemaVersion', [legacySchema, previousSchema, v3Schema, currentSchema])
 
 type LegacyBackup = z.infer<typeof legacySchema>
 type PreviousBackup = Omit<z.infer<typeof previousSchema>, 'habitData'> & { habitData: HabitData }
-type CurrentBackup = Omit<z.infer<typeof currentSchema>, 'habitData'> & { habitData: HabitData }
-export type Backup = LegacyBackup | PreviousBackup | CurrentBackup
+type V3Backup = Omit<z.infer<typeof v3Schema>, 'habitData'> & { habitData: HabitData }
+type CurrentBackup = Omit<z.infer<typeof currentSchema>, 'habitData' | 'taskData'> & {
+  habitData: HabitData
+  taskData: TaskData
+}
+export type Backup = LegacyBackup | PreviousBackup | V3Backup | CurrentBackup
 
 const legacyHabits = [
   { index: 4, id: parseHabitId('da5f02e9-9027-45a8-a86b-70f6d3087901'), name: 'Чтение', markType: 'check' },
@@ -82,7 +92,7 @@ function canonicalBackup(backup: CurrentBackup): CurrentBackup {
   const days = Object.fromEntries(Object.entries(backup.days).flatMap(([date, entry]) => {
     const values: typeof entry.values = [...entry.values]
     for (const { index } of legacyHabits) values[index] = null
-    if (!entry.sleep && !entry.tasks.length && !entry.expenses.length && values.every(value => value === null)) return []
+    if (!entry.sleep && !entry.expenses.length && values.every(value => value === null)) return []
     return [[date, { ...entry, values }]]
   }))
   return { ...backup, days }
@@ -90,18 +100,30 @@ function canonicalBackup(backup: CurrentBackup): CurrentBackup {
 
 export function parseBackup(data: unknown, today: LocalDate): CurrentBackup {
   const parsed = backupSchema.parse(data)
-  if (parsed.schemaVersion === 3) return canonicalBackup(parsed)
+  if (parsed.schemaVersion === 4) return canonicalBackup(parsed)
   const migrated = parsed.schemaVersion === 1 ? migrateV2(parsed) : parsed
-  const trackingFrom = trackingDate.parse(today)
-  return canonicalBackup({ ...migrated, schemaVersion: 3, trackingFrom })
+  const trackingFrom = migrated.schemaVersion === 3 ? migrated.trackingFrom : trackingDate.parse(today)
+  return snapshotBackup(migrated.days, migrated.habitData, trackingFrom, migrateTasks(migrated.days))
 }
 
-export function snapshotBackup(days: unknown, habitData: HabitData, trackingFrom: LocalDate | null): CurrentBackup {
-  return canonicalBackup(currentSchema.parse({ app: 'shtab2', schemaVersion: 3, days, habitData, trackingFrom }))
+export function snapshotBackup(
+  projected: Record<string, { sleep: number, values: (number | null)[], expenses: unknown[] }>,
+  habitData: HabitData, trackingFrom: LocalDate | null, taskData: TaskData,
+): CurrentBackup {
+  const days = Object.fromEntries(Object.entries(projected).map(([date, { sleep, values, expenses }]) =>
+    [date, { sleep, values, expenses }]))
+  return canonicalBackup(currentSchema.parse({ app: 'shtab2', schemaVersion: 4, days, habitData, trackingFrom, taskData }))
 }
 
-export function projectDays(backup: CurrentBackup): CurrentBackup['days'] {
-  const days = structuredClone(backup.days)
+export function projectDays(backup: CurrentBackup): LegacyBackup['days'] {
+  const days: LegacyBackup['days'] = {}
+  for (const [date, entry] of Object.entries(backup.days)) days[date] = { ...structuredClone(entry), tasks: [] }
+  for (const [date, tasks] of storedPlans(backup.taskData)) {
+    const entry = days[date] ??= {
+      sleep: 0, values: [null, null, null, null, null, null, null], tasks: [], expenses: [],
+    }
+    entry.tasks = tasks
+  }
   for (const mark of backup.habitData.marks) {
     const index = legacyHabitIndex(mark.habitId)
     if (index === undefined || mark.value === false) continue
@@ -139,12 +161,12 @@ export function setLegacyHabitValue(
 }
 
 export function emptyBackup(): CurrentBackup {
-  return { app: 'shtab2', schemaVersion: 3, days: {}, habitData: { habits: [], marks: [] }, trackingFrom: null }
+  return { app: 'shtab2', schemaVersion: 4, days: {}, taskData: { tasks: [], occurrences: [] }, habitData: { habits: [], marks: [] }, trackingFrom: null }
 }
 
 export function openHistory(name: string, currentDate: () => LocalDate) {
   const storage = localStore<CurrentBackup>(name, {
-    migrationVersion: 3,
+    migrationVersion: 4,
     migrate: data => parseBackup(data, currentDate()),
     validate(data, previous) {
       const parsed = canonicalBackup(currentSchema.parse(data))
@@ -154,6 +176,7 @@ export function openHistory(name: string, currentDate: () => LocalDate) {
   })
   return {
     storage,
+    tasks: taskRepository(storage, emptyBackup),
     habits: habitRepository(storage, emptyBackup),
     async readDiscipline(today: LocalDate) {
       const backup = (await storage.read())?.data ?? emptyBackup()
