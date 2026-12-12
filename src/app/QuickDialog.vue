@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import WeekSummary from './WeekSummary.vue'
+import {lazy} from './chunks'
+const WeekSummary=lazy(()=>import('./WeekSummary.vue'))
 import {parseTaskId} from '../modules/tasks'
-import {busy,commitPlan,planBaseline,local,setMetric} from './history'
+import {busy,commitPlan,planBaseline,local,setMetric,addExpense} from './history'
 import {ref,computed} from 'vue'
 import {current,selected,metrics,title} from './demo'
 const popup=ref<HTMLDialogElement>()
@@ -31,7 +32,7 @@ async function save(){
       return
     }
   }
-  else if(kind.value==='Трата') current.value.expenses.push({title:name.value.trim(),amount:Math.round(n*100)})
+  else if(kind.value==='Трата') addExpense({title:name.value.trim(),amount:Math.round(n*100)})
   else if(metric.value>=0) setMetric(metric.value,n)
   popup.value?.close()
 }

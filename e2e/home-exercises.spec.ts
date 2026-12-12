@@ -29,7 +29,7 @@ for(const width of [320,360,390,480]){
     expect(bottom!.y+bottom!.height).toBeLessThan((await page.getByRole('navigation').boundingBox())!.y)
     await check('main')
     await button(page,'График · Отжимания').click()
-    await expect(page.locator('dialog b')).toContainText('20 повт.')
+    await expect(page.locator('dialog b[aria-live]')).toContainText('20 повт.')
     await check('chart')
     await page.getByLabel('Масштаб по датам').press('ArrowRight')
     await expect(page.locator('dialog svg')).toHaveAttribute('aria-valuemax','5')
@@ -106,8 +106,18 @@ test('Пять лет ежедневных записей без роста чи
   })
   await page.getByText('Заменить данные').click()
   await button(page,'График · Отжимания').click()
-  await page.getByLabel('Масштаб по датам').press('End')
+  const scale=page.getByLabel('Масштаб по датам')
   const svg=page.locator('dialog svg')
+  for(const days of [14,30,90,365,1826]){
+    await scale.press('ArrowRight')
+    await expect(svg).toHaveAttribute('aria-valuemax',String(days))
+    await expect(scale).toHaveAttribute('aria-valuetext',days===1826?'Вся история':days+' дней')
+  }
+  if(process.env.TECH_SHOTS){
+    await page.setViewportSize({width:390,height:844})
+    await page.screenshot({path:process.env.TECH_SHOTS+'/chart.png'})
+    await page.setViewportSize({width:320,height:720})
+  }
   await expect(svg).toHaveAttribute('aria-valuemax','1826')
   expect(await svg.locator('*').count()).toBeLessThan(15)
   await svg.click({position:{x:50,y:70}})

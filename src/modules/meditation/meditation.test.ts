@@ -31,3 +31,18 @@ it('валидирует снимок независимо от часов и з
   expect(()=>applyMeditation([],{kind:'create',row:one},'2026-12-30')).toThrow()
   expect(()=>applyMeditation(rows,{kind:'edit',row:{...one,date:today}},date)).toThrow()
 })
+
+it('не увеличивает дневной итог сверх 1440, старое превышение можно уменьшать поэтапно',()=>{
+  const full=parseMeditation([{...one,minutes:1440}])
+  expect(()=>applyMeditation(full,{kind:'create',row:two},today)).toThrow(/1440/)
+  expect(()=>applyMeditation(full,{kind:'restore',row:two},today)).toThrow(/1440/)
+  const other={...two,date:today}
+  expect(()=>applyMeditation([...full,other],{kind:'edit',row:two},today)).toThrow(/1440/)
+  const excess=parseMeditation([...full,two])
+  expect(()=>applyMeditation(excess,{kind:'edit',row:{...two,minutes:11}},today)).toThrow(/1440/)
+  const partial=applyMeditation(excess,{kind:'edit',row:{...two,minutes:5}},today)
+  expect(dailyMinutes(partial).get(date)).toBe(1445)
+  const corrected=applyMeditation(partial,{kind:'edit',row:{...one,minutes:1435}},today)
+  expect(dailyMinutes(corrected).get(date)).toBe(1440)
+  expect(applyMeditation(excess,{kind:'remove',id:two.id},today)).toEqual(full)
+})

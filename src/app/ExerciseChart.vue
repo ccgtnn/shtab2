@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,onMounted,ref,watch} from 'vue'
-import {chartData,names,series,type Kind} from './home-view'
+import {chartData,names,series,windows,type Kind} from './home-view'
 import {exercises} from './history'
 import {label} from './sleep-view'
 
@@ -8,6 +8,7 @@ const props=defineProps<{date:string,kind:Kind}>()
 defineEmits<{close:[]}>()
 const dialog=ref<HTMLDialogElement>()
 onMounted(()=>dialog.value?.showModal())
+const labels=[...windows.map(n=>n+' дней'),'Вся история']
 const scale=ref(0),index=ref(0)
 const points=computed(()=>series(exercises.value,props.kind,props.date))
 const plot=computed(()=>chartData(points.value,props.date,scale.value))
@@ -47,14 +48,15 @@ function stamp(date:string){return short(date)+'.'+date.slice(0,4)}
       <text x="30" y="151">0</text>
       <path :d="plot.path" fill="#395e57"/>
       <rect :x="active.x-plot.width/2" :y="146-active.height" :width="plot.width" :height="active.height" rx="2" fill="var(--mint)"/>
-      <text v-for="b in ticks" :key="b.date" :x="Math.min(312,b.x)" y="165" text-anchor="middle">{{plot.days>365?b.date.slice(0,7):short(b.date)}}</text>
+      <text v-for="b in ticks" :key="b.date" :x="Math.min(305,b.x)" y="165" text-anchor="middle">{{plot.days>365?b.date.slice(0,7):short(b.date)}}</text>
     </svg>
     <div v-else class="blank">{{points.length?'В этом периоде нет подходов':'Пока нет подходов'}}</div>
-    <label>Масштаб по датам
-      <input v-model.number="scale" type="range" min="0" max="2" :aria-valuetext="['7 дней','14 дней','Вся история'][scale]" :disabled="!points.length">
+    <div v-if="active && plot.days>270" class="browse"><button aria-label="Предыдущая запись" :disabled="!index" @click="index--">‹</button><span>{{index+1}} из {{plot.bars.length}}</span><button aria-label="Следующая запись" :disabled="index===plot.bars.length-1" @click="index++">›</button></div>
+    <label>Масштаб по датам <b>{{labels[scale]}}</b>
+      <input v-model.number="scale" type="range" min="0" :max="windows.length" aria-label="Масштаб по датам" :aria-valuetext="labels[scale]" :disabled="!points.length">
     </label>
-    <div class="legend"><span>7 дней</span><span>14 дней</span><span>Вся история</span></div>
-    <p>Пустой день — без записи. Нажми на столбик, чтобы увидеть число повторов.</p>
+    <div class="legend"><span v-for="n in windows" :key="n">{{n}}</span><span>Все</span></div>
+    <p><template v-if="plot.days>270">Показаны пики. Стрелками можно выбрать точный день.</template><template v-else>Пустой день — без записи.</template> Нажми на столбик, чтобы увидеть число повторов.</p>
   </dialog>
 </template>
 <style scoped>
@@ -68,9 +70,9 @@ svg,.blank{display:block;background:#0f1218;border-radius:14px;width:100%;cursor
 .blank{display:grid;place-items:center;height:160px;color:var(--soft);font-size:13px}
 text{fill:var(--soft);font-size:10px}
 label{display:block;margin-top:16px;font-size:13px;font-weight:650}
-input{width:100%;margin:3px 0;appearance:none;height:40px;accent-color:var(--mint);background:radial-gradient(circle at center,#385550 0 5px,transparent 6px),linear-gradient(#385550,#385550) center/100% 5px no-repeat}
+input{width:100%;margin:3px 0;appearance:none;height:40px;accent-color:var(--mint);background:linear-gradient(#385550,#385550) center/100% 5px no-repeat}
 input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--mint)}
-.legend{display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:14px}
-.legend span:first-child{text-align:left}
-.legend span:nth-child(2){text-align:center}
+label b{float:right}
+.legend{display:flex;justify-content:space-between;margin-bottom:14px}
+.browse{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {lazy} from './chunks'
 import {computed,ref} from 'vue'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import {getCourses,getMedicineVersion,type Medicine} from '../modules/medicine'
@@ -6,8 +7,8 @@ import {selected,shift,title,today} from './demo'
 import {medicineData} from './history'
 import BodyTabs from './BodyTabs.vue'
 import MedicineIntakes from './MedicineIntakes.vue'
-import MedicineEditor from './MedicineEditor.vue'
-import MedicineHistory from './MedicineHistory.vue'
+const MedicineEditor=lazy(()=>import('./MedicineEditor.vue'))
+const MedicineHistory=lazy(()=>import('./MedicineHistory.vue'))
 
 const editing=ref<Medicine|null>(),history=ref('')
 const courses=computed(()=>{

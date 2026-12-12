@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {lazy} from './chunks'
 import StrengthCard from './StrengthCard.vue'
 import {computed,ref,watch} from 'vue'
 import type {HomeSet} from '../modules/workouts'
@@ -7,8 +8,8 @@ import {selected,shift,title,today} from './demo'
 import {busy,commitHome,exercises,local,planBaseline} from './history'
 import {kinds,names,stats,type Kind} from './home-view'
 import BodyTabs from './BodyTabs.vue'
-import ExerciseChart from './ExerciseChart.vue'
-import HomeEditor from './HomeEditor.vue'
+const ExerciseChart=lazy(()=>import('./ExerciseChart.vue'))
+const HomeEditor=lazy(()=>import('./HomeEditor.vue'))
 
 const counts=ref({pushups:20,squats:20})
 const cards=computed(()=>kinds.map(kind=>({kind,...stats(exercises.value,kind,selected.value)})))

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {lazy} from './chunks'
 import OcdQuick from './OcdQuick.vue'
 import MeditationQuick from './MeditationQuick.vue'
 import {progress,legacy} from './medicine-view'
@@ -16,7 +17,7 @@ import SleepSummary from './SleepSummary.vue'
 import WellbeingCard from './WellbeingCard.vue'
 import WeightSummary from './WeightSummary.vue'
 import WeightUndo from './WeightUndo.vue'
-import WeightEditor from './WeightEditor.vue'
+const WeightEditor=lazy(()=>import('./WeightEditor.vue'))
 
 const editor=ref<InstanceType<typeof SleepEditor>>()
 const notice=ref<InstanceType<typeof WeightUndo>>()
@@ -77,6 +78,11 @@ header button{background:var(--panel);color:var(--soft)}
 .cards :deep(.summary-card>a b){font-size:13px;font-weight:600;color:var(--mint)}
 .cards :deep(.summary-card>a strong){font-size:clamp(17px,5vw,20px);line-height:1.2;color:#f4f5fa}
 .cards :deep(.summary-card>button){background:#19312e;color:var(--mint);font-size:12px}
+.cards :deep(.ocd-card){grid-column:1/-1;min-height:0;--cell-font:12px;--cell-gap:5px}
+.cards :deep(.ocd-card>a){display:grid;grid-template-columns:1fr auto;align-items:center}
+.cards :deep(.ocd-strip){grid-column:1/-1}
+.cards :deep(.ocd-strip span){min-height:30px;border-radius:7px}
+.cards :deep(.ocd-card .average){grid-column:1/-1}
 p{text-align:center}
 .return{margin-top:16px}
 @media(max-width:375px){
