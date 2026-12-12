@@ -59,7 +59,7 @@ function mark(i:number){
   </template>
   <template v-if="route.name==='activity'">
     <DayPlan/>
-    <RouterLink class="back" to="/discipline">Расчёт дисциплины  ›</RouterLink>
+    <RouterLink v-if="route.query.list!=='pile'" class="back" to="/discipline">Расчёт дисциплины  ›</RouterLink>
   </template>
   <section v-if="route.name==='body'&&!future" class="line"><h2>Сон · {{ duration(day.sleep) }}</h2><button class="green" @click="popup?.open('Сон')">{{ day.sleep?'Изменить':'+ Сон' }}</button></section>
   <template v-if="route.name==='finance'">

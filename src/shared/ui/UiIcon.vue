@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const paths = {
+  calendarArrow:'M7 3v4m10-4v4M3 10h18M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M8 15.5h8m-3-3 3 3-3 3',
   today:'M12 2a10 10 0 1 1-0.01 0 M12 6v6l4 2',
   activity:'M5 20V10m7 10V4m7 16v-7',
   body:'M2 9v6m4-9v12m12-12v12m4-9v6M6 12h12',
