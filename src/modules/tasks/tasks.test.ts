@@ -133,3 +133,20 @@ it('shows a completed pile task in day history until undone and returned', () =>
   expect(getDayPlan(back, start)).toEqual([])
   expect(getPile(back)).toMatchObject([{ taskId: a, originalDate: start }, { taskId: b }])
 })
+
+it('раскрывает многолетнюю серию с исключениями от старых дат без дублей', () => {
+  const daily = createTask(empty, {id:a, title:'Чтение', date:'2020-01-01', everyDays:1})
+  const moved = setTaskDate(daily, {taskId:a, origin:'2020-01-02'}, null)
+  const done = setCompleted(moved, {taskId:a, origin:'2020-01-03'}, true)
+  const data = createTask(done, {id:b, title:'Разовое', date:'2020-01-12'})
+  const through = '2026-01-01'
+  const all = getUnfinished(data, through).filter(row => row.date !== '2020-01-04')
+  expect(all).toHaveLength(2190)
+  expect(all[0]?.date).toBe('2020-01-01')
+  expect(all.at(-1)?.date).toBe('2025-12-31')
+  for (const limit of [10, 30, 50, 2210]) {
+    const rows = getUnfinished(data, through, {limit, exclude:'2020-01-04'})
+    expect(rows).toEqual(all.slice(0,limit))
+    expect(new Set(rows.map(row => row.taskId + row.origin)).size).toBe(rows.length)
+  }
+})

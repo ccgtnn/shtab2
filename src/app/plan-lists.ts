@@ -11,6 +11,12 @@ export function dateText(date: string) {
 
 export function usePlanLists() {
   const pile = computed(() => getPile(activeTasks.value))
+  const lateLimit = ref(10)
+  const late = computed(() => getUnfinished(activeTasks.value, today.value, {
+    limit: lateLimit.value + 1, exclude: selected.value,
+  }))
+  const moreLate = computed(() => late.value.length > lateLimit.value)
+  function expandLate() { lateLimit.value += 20 }
   const through = ref('')
   watch(today, () => { through.value = '' })
   const upcoming = computed(() => getUpcoming(activeTasks.value, today.value,
@@ -37,10 +43,10 @@ export function usePlanLists() {
       {kind:'main', label:'Дело дня', items:plan.value.filter(item => item.row.main)},
       {kind:'day', label:'Дела', items:plan.value.filter(item => !item.row.main)},
       {kind:'link', label:'Куча', items:[]},
-      {kind:'late', label:'Незавершённые', items:items(getUnfinished(activeTasks.value,today.value).filter(other))},
+      {kind:'late', label:'Незавершённые', items:items(late.value.slice(0,lateLimit.value))},
       ...Array.from(byDate, ([date,rows]) => ({kind:'future', label:date, items:items(rows)})),
     ].filter(group => group.kind==='link' || group.items.length)
   })
   const inbox = computed(() => [{kind:'pile',label:'Входящие',items:items(pile.value)}])
-  return {pile, lists, inbox, more, expand}
+  return {pile, lists, inbox, more, expand, moreLate, expandLate}
 }

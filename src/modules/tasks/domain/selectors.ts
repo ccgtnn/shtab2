@@ -2,15 +2,33 @@ import { calendarDate, day, occurrence, type LocalDate, type TaskData, type Task
 
 type Dated = TaskOccurrence & { readonly date: LocalDate }
 
-function range(data: TaskData, from: number, through: number, page?: { next: LocalDate | null }): Dated[] {
+type UnfinishedPage = { limit: number, exclude?: LocalDate }
+type RangeOptions = { upcoming?: { next: LocalDate | null }, unfinished?: UnfinishedPage }
+
+function range(data: TaskData, from: number, through: number, options: RangeOptions = {}): Dated[] {
+  const { upcoming: page, unfinished } = options
   const rows: Dated[] = []
+  // Keep only the earliest requested rows. Equal dates retain their original order.
+  function add(row: Dated) {
+    if (!unfinished) {
+      rows.push(row)
+      return
+    }
+    if (row.completed || row.date === unfinished.exclude) return
+    let index = rows.length
+    while (index && rows[index - 1]!.date > row.date) index--
+    if (index >= unfinished.limit) return
+    rows.splice(index, 0, row)
+    if (rows.length > unfinished.limit) rows.pop()
+  }
+
   const active = new Set(data.tasks.filter(task => !task.archived).map(task => task.id))
   const overrides = new Set<string>()
   for (const row of data.occurrences) {
     if (row.origin !== null) overrides.add(row.taskId + row.origin)
     if (row.date === null || (!row.completed && !active.has(row.taskId))) continue
     const value = day(row.date)
-    if (value >= from && (page || value <= through)) rows.push({ ...row, date: row.date })
+    if (value >= from && (page || value <= through)) add({ ...row, date: row.date })
   }
   for (const { id, repeat, archived } of data.tasks) {
     if (archived || !repeat) continue
@@ -20,13 +38,15 @@ function range(data: TaskData, from: number, through: number, page?: { next: Loc
     const limit = page ? day('9999-12-31') : through
     for (let value = first; value <= limit; value += step) {
       const date = calendarDate(value)
+      // Later dates of this series cannot displace any row in the full page.
+      if (unfinished && rows.length === unfinished.limit && date >= rows.at(-1)!.date) break
       if (!overrides.has(id + date)) {
         // Look ahead only to the next non-overridden date of each series.
         if (page && value > through) {
           if (!page.next || date < page.next) page.next = date
           break
         }
-        rows.push({ ...occurrence({ taskId: id, origin: date }, date), date })
+        add({ ...occurrence({ taskId: id, origin: date }, date), date })
       }
     }
   }
@@ -52,7 +72,11 @@ export function getPile(data: TaskData) {
   return data.occurrences.filter(row => row.date === null && !row.completed && active.has(row.taskId))
 }
 
-export function getUnfinished(data: TaskData, today: LocalDate) {
+export function getUnfinished(data: TaskData, today: LocalDate, unfinished?: UnfinishedPage) {
+  if (unfinished) {
+    if (!Number.isSafeInteger(unfinished.limit) || unfinished.limit < 1) throw new RangeError('Неверный размер страницы')
+    return range(data, -Infinity, day(today) - 1, { unfinished })
+  }
   return range(data, -Infinity, day(today) - 1).filter(row => !row.completed)
 }
 
@@ -61,7 +85,7 @@ export function getUpcoming(data: TaskData, today: LocalDate, through: LocalDate
   const end = day(through)
   if (end < now) throw new RangeError('Конец периода раньше сегодняшнего дня')
   const page: { next: LocalDate | null } | undefined = includeAllStored ? { next: null } : undefined
-  const rows = range(data, now + 1, end, page).filter(row => !row.completed)
+  const rows = range(data, now + 1, end, { upcoming: page }).filter(row => !row.completed)
   return {
     next: page?.next,
     soon: rows.filter(row => day(row.date) <= now + 14),

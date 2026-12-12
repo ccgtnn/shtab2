@@ -15,7 +15,7 @@ const error = ref('')
 const complete = computed(() => plan.value.filter(item => item.row.completed).length)
 const route = useRoute()
 const inPile = computed(() => route.query.list === 'pile')
-const {pile, lists, inbox, more, expand} = usePlanLists()
+const {pile, lists, inbox, more, expand, moreLate, expandLate} = usePlanLists()
 const groups = computed(() => inPile.value ? inbox.value : lists.value)
 watch([selected,inPile], () => { error.value = '' })
 watch(inPile, () => window.scrollTo(0,0))
@@ -76,7 +76,7 @@ async function run(edit: PlanEdit) {
               <span v-if="task.repeat" title="Перенос и выполнение только для этого повтора"> · ↻ {{ task.repeat.everyDays===1?'ежедневно':task.repeat.everyDays+' дн.' }}</span>
             </p>
           </div>
-          <button v-if="group.kind!=='day' && group.kind!=='main' && !editing" :disabled="busy" :aria-label="'На сегодня '+task.title" @click="run({kind:'date',row,date:today})"><UiIcon name="today"/></button>
+          <button v-if="group.kind!=='day' && group.kind!=='main' && !editing" :disabled="busy" :aria-label="'На сегодня '+task.title" @click="run({kind:'date',row,date:today})"><UiIcon name="calendarArrow"/></button>
           <template v-if="editing && !task.archived">
             <button v-if="group.kind==='day' && !row.main" :aria-label="'Сделать главным '+task.title" :disabled="busy" @click="run({kind:'main',row})">☆</button>
             <button :aria-label="'Редактировать '+task.title" @click="editor?.open({row,task})"><UiIcon name="pencil"/></button>
@@ -88,6 +88,7 @@ async function run(edit: PlanEdit) {
             <span v-else class="circle"/>
           </button>
         </div>
+        <button v-if="group.kind==='late' && moreLate" class="more-late" @click="expandLate">Ещё</button>
       </section>
     </template>
     <button v-if="!inPile && more" @click="expand">Ещё</button>
@@ -124,6 +125,7 @@ progress::-moz-progress-bar{background:var(--mint)}
 section{padding:12px 16px}
 .featured{min-height:110px;background:#29233e;border-color:#443761;padding:15px 14px 15px 17px}
 h2{color:var(--purple);font-size:12px;margin:0 0 8px}
+.more-late{width:100%;margin-top:8px}
 .task{min-height:44px}
 .task+.task{margin-top:6px;padding-top:6px;border-top:1px solid var(--edge)}
 .copy{flex:1;min-width:0;font-size:14px;line-height:18px;font-weight:600;color:#f6f6fa}
