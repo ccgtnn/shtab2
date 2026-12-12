@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,onMounted,ref} from 'vue'
-import {getMedicineVersion,type Medicine} from '../modules/medicine'
+import {getMedicineVersion,type Medicine,type MedicineVersion} from '../modules/medicine'
 import {selected,shift,today} from './demo'
 import {busy,commitMedicine,medicineData,planBaseline} from './history'
 import {weekdays} from './medicine-view'
@@ -14,11 +14,37 @@ const marked=computed(()=>medicineData.value.marks.some(m=>m.medicineId===course
 const earliest=computed(()=>[course?.startsOn??'',marked.value?shift(today.value,1):today.value].sort()[1]!)
 const start=ref(course?.startsOn??selected.value),end=ref(course?.endsOn??'')
 const effective=ref(selected.value>earliest.value&&(!end.value||selected.value<=end.value)?selected.value:earliest.value)
-const initial=course?getMedicineVersion(medicineData.value,course.id,effective.value)??course.versions[course.versions.length-1]:null
-const name=ref(initial?.name??''),dosage=ref(initial?.dosage??'')
-const repeat=ref(initial?.weekdays?'custom':'daily'),days=ref([...(initial?.weekdays??[])])
+const name=ref(''),dosage=ref('')
+const repeat=ref('daily'),days=ref<number[]>([])
 const slot=()=>({id:crypto.randomUUID(),time:''})
-const slots=ref(initial?.slots.map(s=>({...s}))??[{...slot(),time:'09:30'}])
+const slots=ref<{id:string,time:string}[]>([])
+function fields(){
+  return JSON.stringify([name.value,dosage.value,repeat.value,days.value,slots.value])
+}
+let original=''
+function load(version?:MedicineVersion){
+  name.value=version?.name??''
+  dosage.value=version?.dosage??''
+  repeat.value=version?.weekdays?'custom':'daily'
+  days.value=[...(version?.weekdays??[])]
+  slots.value=version?.slots.map(s=>({...s}))??[{...slot(),time:'09:30'}]
+  original=fields()
+}
+// Keep the schedule and revision from the same snapshot throughout the edit.
+const snapshot=medicineData.value
+load(course?getMedicineVersion(snapshot,course.id,effective.value)??course.versions.at(-1):undefined)
+function changeDate(event:Event){
+  const input=event.target as HTMLInputElement
+  if(!course||!input.validity.valid||input.value===effective.value)return
+  const version=getMedicineVersion(snapshot,course.id,input.value)
+  if(!version||(fields()!==original&&!window.confirm('Открыть расписание на выбранную дату? Несохранённые изменения будут потеряны.'))){
+    input.value=effective.value
+    return
+  }
+  effective.value=input.value
+  load(version)
+}
+const replacing=computed(()=>effective.value>today.value&&course?.versions.some(v=>v.effectiveFrom===effective.value))
 const error=ref(''),pending=ref(false),confirming=ref(false)
 const locked=computed(()=>!!course&&!!end.value&&earliest.value>end.value)
 const id=course?.id??crypto.randomUUID()
@@ -33,6 +59,7 @@ async function save(archive=false){
     if(new Set(slots.value.map(s=>s.time)).size!==slots.value.length)return error.value='Время приёмов не должно совпадать.'
     if(end.value&&end.value<start.value)return error.value='Окончание курса не может быть раньше начала.'
   }
+  if(!archive&&replacing.value&&!window.confirm('Заменить запланированную версию с '+effective.value+'?'))return
   const version={name:name.value,dosage:dosage.value,effectiveFrom:course?effective.value:start.value,
     weekdays:repeat.value==='daily'?null:[...days.value],slots:slots.value.map(s=>({...s}))}
   pending.value=true
@@ -62,8 +89,9 @@ async function save(archive=false){
       <template v-if="course">
         <p>Курс с {{start}} {{end?'по '+end:'без даты окончания'}}. Для досрочного завершения отправьте в архив.</p>
         <p v-if="marked">Сегодня уже есть отметки. Изменить расписание можно с завтрашнего дня.</p>
-        <label v-if="!locked">Изменить с<input v-model="effective" type="date" required :min="earliest" :max="end||'9999-12-31'"></label>
+        <label v-if="!locked">Изменить с<input :value="effective" @change="changeDate" type="date" required :min="earliest" :max="end||'9999-12-31'"></label>
         <p v-else>Курс заканчивается сегодня. Отмеченное расписание сохранено.</p>
+        <p v-if="replacing">На эту дату уже запланирована версия. Сохранение заменит её.</p>
         <p v-if="course.versions.some(v=>v.effectiveFrom>effective)">Правки действуют до следующей запланированной версии.</p>
       </template>
       <div v-else class="dates">
