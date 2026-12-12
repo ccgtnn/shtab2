@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TodayWorkouts from './TodayWorkouts.vue'
 import {local,setMetric,showData,plan,nights} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
@@ -80,6 +81,7 @@ function mark(i:number){
     <section v-if="home" class="today-body">
       <WellbeingCard/>
       <WeightSummary/>
+      <TodayWorkouts/>
       <template v-for="(m,i) in metrics.slice(0,4)" :key="m.label">
         <div v-if="i!==0" class="metric" :style="{'--tone':m.color}">
           <div class="line">
@@ -100,5 +102,5 @@ function mark(i:number){
 
 <style scoped>
 .today-body :deep(.well-card){padding:0;border:none}
-.today-body .metric:first-of-type{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}
+.today-body .today-workouts + .metric{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}
 </style>

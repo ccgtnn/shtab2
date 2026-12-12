@@ -19,14 +19,19 @@ export function demoExercises(today:string):Workouts {
   return {home,sessions:exampleSessions(today)}
 }
 
-export function stats(data:Workouts,kind:Kind,date:string){
+function mondayOf(date:string){
   const day=toCalendarDay(date)
-  const monday=day-((day+3)%7+7)%7
+  return day-((day+3)%7+7)%7
+}
+export function weekToDate(data:Workouts,kind:Kind,date:string){
+  return homeTotal(data,kind,fromCalendarDay(mondayOf(date)),date)
+}
+
+export function stats(data:Workouts,kind:Kind,date:string){
+  const monday=mondayOf(date)
   const previous=monday>floor && homeWeek(data,kind,fromCalendarDay(monday-1))!==null
   const start=date.slice(0,8)+'01'
-  const next=fromCalendarDay(Math.min(toCalendarDay(start)+31,toCalendarDay("9999-12-31")))
-  const end=start==='9999-12-01'?'9999-12-31':fromCalendarDay(toCalendarDay(next.slice(0,8)+'01')-1)
-  return {...homeDay(data,kind,date),previous,week:homeWeek(data,kind,date),month:homeTotal(data,kind,start,end)}
+  return {...homeDay(data,kind,date),previous,week:weekToDate(data,kind,date),month:homeTotal(data,kind,start,date)}
 }
 
 export function series(data:Workouts,kind:Kind,end:string){

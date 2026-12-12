@@ -1,16 +1,18 @@
 <script setup lang="ts">
+import {weeklyWorkouts} from './workout-summary'
 import {computed} from 'vue'
 import {getDayProgress} from '../modules/tasks'
 import {getHabitsForPeriod} from '../modules/habits'
 import {duration,money,selected,today,totals,week} from './demo'
 import {sleepPeriod} from '../modules/sleep'
-import {nights,activeTasks,disciplineForDisplay,habitsForDisplay,timers} from './history'
+import {exercises,nights,activeTasks,disciplineForDisplay,habitsForDisplay,timers} from './history'
 import {points} from './habits-display'
 import {clock,formatTime,usePlanClock} from './timer-view'
 import {weeklyTime} from './activity-week'
 
 // The summary and the day plan are mutually exclusive views of the same clock.
 usePlanClock()
+const sport=computed(()=>weeklyWorkouts(exercises.value,selected.value))
 const meanSleep=computed(()=>sleepPeriod(nights.value,selected.value,7).minutes)
 const from=computed(()=>week.value[0]!.key)
 const time=computed(()=>weeklyTime(timers.value,from.value,selected.value))
@@ -41,6 +43,10 @@ const change=computed(()=>{
     <div class="line">Отметки привычек<b>{{ marks ?? '—' }}</b></div>
     <div class="line">Изменение дисциплины<b>{{ points(change) }}</b></div>
     <div class="line">Медитация<b>{{ totals.meditation }} мин</b></div>
+    <div class="line">Силовые тренировки<b>{{ sport.workouts || "—" }}</b></div>
+    <div class="line">Отжимания<b>{{ sport.pushups ?? "—" }}</b></div>
+    <div class="line">Приседания<b>{{ sport.squats ?? "—" }}</b></div>
+    <div class="line">Личные рекорды<b>{{ sport.workouts ? sport.records : "—" }}</b></div>
     <div class="line">Траты<b>{{ money(totals.cost) }}</b></div>
   </div>
 </template>
