@@ -1,3 +1,4 @@
+import {applyOcd,parseOcd,type Action as OcdAction} from '../modules/ocd'
 import {applyMeditation,parseMeditation,type Action as MeditationAction} from '../modules/meditation'
 import {archiveMedicine,createMedicine,reviseMedicine,setIntake,type IntakeKey,type Medicine,type MedicineVersion} from '../modules/medicine'
 import {sampleMedicine} from './medicine-demo'
@@ -28,7 +29,8 @@ import {canEditHabitStatDay} from './habit-stats'
 
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
-const {storage,habits,workouts,medicine,meditation}=openHistory('shtab2-local',localDate)
+const {storage,habits,workouts,medicine,meditation,ocd}=openHistory('shtab2-local',localDate)
+const localOcd=shallowRef(emptyBackup().ocd)
 const localMeditation=shallowRef(emptyBackup().meditation)
 const localMedicine=shallowRef(emptyBackup().medicine)
 const localWorkouts=shallowRef(emptyBackup().workouts)
@@ -71,7 +73,7 @@ export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisp
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value)
+  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value,localOcd.value)
 }
 
 const demoTasks=shallowRef(migrateTasks(days))
@@ -247,7 +249,7 @@ export async function commitSleep(action:SleepAction,baseline:ReturnType<typeof 
 }
 
 export function setMetric(index:number,value:number|null){
-  if(index<=2)return
+  if(index<=3)return
   if(local.value && index>=4 && index<=6){
     if(current.value.values[index]===value)return
     try{
@@ -312,6 +314,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   version=revision
   localMedicine.value=data.medicine
   localMeditation.value=data.meditation
+  localOcd.value=data.ocd
   localWorkouts.value=data.workouts
   localBody.value=data.body
   localGoals.value=data.goals
@@ -465,4 +468,17 @@ export async function commitMeditation(action:MeditationAction,base:ReturnType<t
     return
   }
   return commitRevision(()=>meditation(action,base.version,mutation),conflict)
+}
+
+const demoOcd=shallowRef(parseOcd([35,null,82,12,64,20,0,42,87,15,25,10,0,55,30,70,0,20].flatMap((score,i)=>
+  score===null?[]:[{id:crypto.randomUUID(),date:shift(today.value,-i),score}])))
+export const ratings=computed(()=>local.value?localOcd.value:demoOcd.value)
+export async function commitOcd(action:OcdAction,base:ReturnType<typeof planBaseline>,mutation:string){
+  const conflict='Данные изменились в другой вкладке. Проверьте оценку и повторите.'
+  if(base.isLocal!==local.value)throw Error(conflict)
+  if(!local.value){
+    demoOcd.value=applyOcd(demoOcd.value,action,localDate())
+    return
+  }
+  return commitRevision(()=>ocd(action,base.version,mutation),conflict)
 }

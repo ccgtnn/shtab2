@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import OcdQuick from './OcdQuick.vue'
 import MeditationQuick from './MeditationQuick.vue'
 import {progress} from './medicine-view'
 import MedicineIntakes from './MedicineIntakes.vue'
 import TodayWorkouts from './TodayWorkouts.vue'
-import {local,setMetric,showData,plan,nights} from './history'
+import {local,showData,plan,nights} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
@@ -16,7 +17,7 @@ import WellbeingCard from './WellbeingCard.vue'
 import SleepEditor from './SleepEditor.vue'
 const editor=ref<InstanceType<typeof SleepEditor>>()
 import QuickDialog from './QuickDialog.vue'
-import {current as day,selected,today,title,shift,metrics,week,duration,money} from './demo'
+import {current as day,selected,today,title,shift,week,duration,money} from './demo'
 const route=useRoute()
 const home=computed(()=>route.name==='today')
 const future=computed(()=>selected.value>today.value)
@@ -34,11 +35,6 @@ const rings=computed(()=>{
     ['лекарства',planned?taken+'/'+planned:'—',taken/(planned||1),'#67dbae','medicine']
   ] as const
 })
-function mark(i:number){
-  const m=metrics[i]!
-  if(m.max===1) setMetric(i,day.value.values[i]?null:1)
-  else popup.value?.open(m.label,i)
-}
 </script>
 <template>
   <header v-if="route.name!=='activity'" class="datebar">
@@ -87,18 +83,7 @@ function mark(i:number){
       <TodayWorkouts/>
       <MedicineIntakes compact/>
       <MeditationQuick/>
-      <template v-for="(m,i) in metrics.slice(0,4)" :key="m.label">
-        <div v-if="i>2" class="metric" :style="{'--tone':m.color}">
-          <div class="line">
-            <span class="icon" :class="m.icon"><UiIcon :name="m.icon"/></span>
-            <div class="caption">{{ m.label }}<p>{{ day.values[i]!=null?day.values[i]+m.unit:'Нет записи' }}</p></div>
-            <button :aria-label="m.label" :aria-pressed="day.values[i]!=null" @click="mark(i)"><UiIcon :name="day.values[i]!=null?'check':'plus'"/></button>
-          </div>
-          <div class="heat">
-            <span v-for="r in week" :key="r.key" :class="{filled:r.day?.values[i]!=null,active:r.key===selected,binary:m.max===1}" :style="m.max>1?{'--intensity':25+65*(r.day?.values[i]??0)/(i===2?Math.max(10,r.day?.values[i]??0):m.max)+'%'}:{}">{{ m.max===1?Number(r.key.slice(-2)):r.day?.values[i]??'–' }}</span>
-          </div>
-        </div>
-      </template>
+      <OcdQuick/>
     </section>
     <TodayHabits v-if="home"/>
   </template>

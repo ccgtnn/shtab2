@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {ocdWeek,averageText} from './ocd-view'
 import {practiceWeek} from './meditation-view'
 import {getMedicineTotals} from '../modules/medicine'
 import {medicineData} from './history'
@@ -47,6 +48,7 @@ const change=computed(()=>{
     <div class="line">Отметки привычек<b>{{ marks ?? '—' }}</b></div>
     <div class="line">Изменение дисциплины<b>{{ points(change) }}</b></div>
     <div class="line">Медитация<b>{{ practiceWeek.minutes }} мин</b></div>
+    <div class="line">ОКР · среднее<b>{{averageText(ocdWeek.average)}}</b></div>
     <div class="line">Силовые тренировки<b>{{ sport.workouts || "—" }}</b></div>
     <div class="line">Отжимания<b>{{ sport.pushups ?? "—" }}</b></div>
     <div class="line">Приседания<b>{{ sport.squats ?? "—" }}</b></div>
