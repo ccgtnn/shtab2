@@ -11,6 +11,7 @@ const description=ref('')
 const due=ref('')
 const weight=ref(1)
 const error=ref('')
+const saving=ref(false)
 const editing=ref(false)
 let id='', stageId='', baseline=planBaseline()
 const emit=defineEmits<{created:[id:string]}>()
@@ -34,6 +35,7 @@ function open(kind:Mode,goal?:Goal,stage?:Stage) {
 }
 defineExpose({open})
 async function submit(){
+  if(busy.value || saving.value || !dialog.value?.open)return
   let action:GoalAction
   switch(mode.value){
     case 'goal':
@@ -46,15 +48,17 @@ async function submit(){
     default: action={kind:mode.value,id}
   }
   try {
+    saving.value=true
     await commitGoal(action,baseline)
     dialog.value?.close()
     if(action.kind==='create') emit('created',id)
   } catch(e) { error.value=e instanceof Error?e.message:'Не удалось сохранить.' }
+  finally { saving.value=false }
 }
 </script>
 
 <template>
-  <dialog ref="dialog" data-revision-guard aria-labelledby="goal-heading" @cancel="busy && $event.preventDefault()">
+  <dialog ref="dialog" data-revision-guard aria-labelledby="goal-heading" @cancel="(busy||saving) && $event.preventDefault()">
     <form @submit.prevent="submit">
       <h2 id="goal-heading">{{ heading }}</h2>
       <template v-if="mode==='goal' || mode==='stage'">
@@ -74,8 +78,8 @@ async function submit(){
         <p v-if="mode==='remove'">Действие нельзя отменить. Прогресс будет пересчитан.</p>
       </template>
       <p v-if="error" role="alert">{{ error }}</p>
-      <button class="primary" :disabled="busy">{{ mode==='archive'?'Подтвердить архивирование':mode==='remove'?'Подтвердить удаление':mode==='finish'?'Подтвердить завершение':'Сохранить' }}</button>
-      <button type="button" :disabled="busy" @click="dialog?.close()">Отмена</button>
+      <button class="primary" :disabled="busy||saving">{{ mode==='archive'?'Подтвердить архивирование':mode==='remove'?'Подтвердить удаление':mode==='finish'?'Подтвердить завершение':'Сохранить' }}</button>
+      <button type="button" :disabled="busy||saving" @click="dialog?.close()">Отмена</button>
     </form>
   </dialog>
 </template>

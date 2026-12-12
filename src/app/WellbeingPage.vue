@@ -2,16 +2,15 @@
 import {lazy} from './chunks'
 import {computed,ref,watch} from 'vue'
 import {wellbeing,score,type Wellbeing} from '../modules/wellbeing'
-import { selected, today, title } from './calendar'
-import { shift } from '../shared/calendar'
+import { selected, today } from './calendar'
 import {entries,busy,local,commitEntry,planBaseline} from './history'
 import { points, label } from '../shared/format'
 import {indicators} from './wellbeing-entry'
 import {useEvening,dayStatus} from './wellbeing-view'
+import BodyDayPicker from './BodyDayPicker.vue'
 import BodyTabs from './BodyTabs.vue'
 const WellbeingEditor=lazy(()=>import('./WellbeingEditor.vue'))
 import WellbeingStats from './WellbeingStats.vue'
-import UiIcon from '../shared/ui/UiIcon.vue'
 
 const ready=useEvening()
 const future=computed(()=>selected.value>today.value)
@@ -39,12 +38,8 @@ async function restore(){
 </script>
 <template>
   <div class="wellbeing-page">
-    <header>
-      <div class="line">
-        <label>{{title}} <input type="date" min="0001-01-01" max="9999-12-31" aria-label="Дата записи" :value="selected" @change="choose(($event.target as HTMLInputElement).value)"></label>
-        <button aria-label="Предыдущий день" @click="choose(shift(selected,-1))"><UiIcon name="left"/></button>
-        <button aria-label="Следующий день" @click="choose(shift(selected,1))"><UiIcon name="right"/></button>
-      </div>
+    <header class="body-header sticky">
+      <BodyDayPicker label="Дата записи" max="9999-12-31" @choose="choose"/>
       <BodyTabs/>
     </header>
     <section class="evening">
@@ -92,12 +87,6 @@ async function restore(){
 </template>
 <style scoped>
 .wellbeing-page{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-variant-numeric:tabular-nums}
-header{position:sticky;top:0;background:var(--bg);z-index:1;padding-top:16px}
-header .line{min-height:44px}
-label{position:relative;display:flex;align-items:center;flex:1;min-height:44px;color:var(--mint);font-weight:650}
-input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
-input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-header button{background:var(--panel);color:var(--soft)}
 h2,h3,p{margin:0}h2{font-size:clamp(16px,4.6vw,18px)}
 .evening{background:#19312e;border-color:#34564f}
 .line{gap:5px;min-height:44px}.line button{font-size:12px}

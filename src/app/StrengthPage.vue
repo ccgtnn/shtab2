@@ -118,7 +118,7 @@ async function save(action:'save'|'remove'|'restore'){
   </div>
 </template>
 <style scoped>
-.strength-editor{padding-top:12px;min-width:0}
+.strength-editor{padding-top:calc(12px + env(safe-area-inset-top,0px));min-width:0}
 a{display:inline-flex;align-items:center;min-height:44px;color:var(--mint);font-size:14px}
 h1{font-size:clamp(23px,7.3vw,31px);margin:9px 0 3px;letter-spacing:-.6px}
 fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}

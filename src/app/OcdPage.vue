@@ -8,7 +8,7 @@ import OcdMap from './OcdMap.vue'
 const history=ref(false)
 </script>
 <template>
-  <header class="ocd-page"><b>{{title}}</b><BodyTabs/></header>
+  <header class="ocd-page body-header"><b>{{title}}</b><BodyTabs/></header>
   <button v-if="selected>today" @click="selected=today">Будущий день · Вернуться к сегодняшнему</button>
   <template v-else>
     <div class="line"><h2>Отметка за день</h2><button class="green" aria-label="История ОКР" @click="history=true"><UiIcon name="activity"/></button></div>
@@ -17,6 +17,6 @@ const history=ref(false)
   </template>
 </template>
 <style scoped>
-header{padding-top:16px}header b{display:flex;align-items:center;height:44px;color:var(--mint);font-size:16px}
+header b{display:flex;align-items:center;height:44px;color:var(--mint);font-size:16px}
 h2{font-size:20px}
 </style>

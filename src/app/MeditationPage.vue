@@ -2,11 +2,12 @@
 import {computed,ref,watch} from 'vue'
 import type {Session} from '../modules/meditation'
 import UiIcon from '../shared/ui/UiIcon.vue'
-import { selected, title, today } from './calendar'
+import { selected, today } from './calendar'
 import { shift } from '../shared/calendar'
 import {busy,commitMeditation,local,planBaseline,practice} from './history'
 import { label } from '../shared/format'
 import {practiceDay,practiceWeek,selectedSessions} from './meditation-view'
+import BodyDayPicker from './BodyDayPicker.vue'
 import BodyTabs from './BodyTabs.vue'
 import MeditationStrip from './MeditationStrip.vue'
 import MeditationMap from './MeditationMap.vue'
@@ -32,12 +33,8 @@ async function restore(){
 }
 </script>
 <template>
-  <header>
-    <div class="line">
-      <label class="calendar">{{title}}<input type="date" aria-label="Дата просмотра" :value="selected" min="0001-01-30" :max="today" @change="choose(($event.target as HTMLInputElement).value)"></label>
-      <button aria-label="Предыдущий день" :disabled="selected<='0001-01-30'" @click="choose(shift(selected,-1))"><UiIcon name="left"/></button>
-      <button aria-label="Следующий день" :disabled="selected>=today" @click="choose(shift(selected,1))"><UiIcon name="right"/></button>
-    </div>
+  <header class="body-header">
+    <BodyDayPicker min="0001-01-30" :max="today" @choose="choose"/>
     <BodyTabs/>
   </header>
   <button v-if="selected>today" @click="selected=today">Будущий день · Вернуться к сегодняшнему</button>
@@ -69,8 +66,6 @@ async function restore(){
   </template>
 </template>
 <style scoped>
-header{padding-top:12px}.calendar{background:none;color:var(--mint);padding:0;font-size:16px;margin-right:auto}
-header button{color:var(--soft);background:var(--panel)}
 .line h2{margin-right:auto}.facts{display:grid;grid-template-columns:1fr 1fr}
 strong{font-size:clamp(19px,6vw,25px)}
 .practice-total,b{color:var(--mint)}

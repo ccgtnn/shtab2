@@ -4,10 +4,10 @@ import StrengthCard from './StrengthCard.vue'
 import {computed,ref,watch} from 'vue'
 import type {HomeSet} from '../modules/workouts'
 import UiIcon from '../shared/ui/UiIcon.vue'
-import { selected, title, today } from './calendar'
-import { shift } from '../shared/calendar'
+import { selected, today } from './calendar'
 import {busy,commitHome,exercises,local,planBaseline} from './history'
 import {kinds,names,stats,type Kind} from './home-view'
+import BodyDayPicker from './BodyDayPicker.vue'
 import BodyTabs from './BodyTabs.vue'
 const ExerciseChart=lazy(()=>import('./ExerciseChart.vue'))
 const HomeEditor=lazy(()=>import('./HomeEditor.vue'))
@@ -43,12 +43,8 @@ async function add(exercise:Kind){
 }
 </script>
 <template>
-  <header>
-    <div class="line">
-      <label>{{title}}<input aria-label="Дата просмотра" type="date" :value="selected" min="0001-01-01" :max="today" :disabled="pending" @change="choose(($event.target as HTMLInputElement).value)"></label>
-      <button aria-label="Предыдущий день" :disabled="selected==='0001-01-01'||pending" @click="choose(shift(selected,-1))"><UiIcon name="left"/></button>
-      <button aria-label="Следующий день" :disabled="selected>=today||pending" @click="choose(shift(selected,1))"><UiIcon name="right"/></button>
-    </div>
+  <header class="body-header">
+    <BodyDayPicker :max="today" :disabled="pending" @choose="choose"/>
     <BodyTabs/>
   </header>
   <section class="workouts-page">
@@ -78,11 +74,6 @@ async function add(exercise:Kind){
   <HomeEditor v-if="editor" :kind="editor" :date="selected" @close="editor=undefined"/>
 </template>
 <style scoped>
-header{padding-top:15px}
-header label{position:relative;flex:1;display:flex;align-items:center;min-height:44px;color:var(--mint);font-weight:650}
-header input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-header button{background:var(--panel);color:var(--soft)}
 section{padding:15px}
 article+article{border-top:1px solid var(--edge);margin-top:11px;padding-top:11px}
 article button{background:#19312e;color:var(--mint);font-size:12px}
