@@ -105,6 +105,7 @@ async function read(event:Event){
         <button type="button" :disabled="working||saving||failed" @click="apply(candidate)">Заменить данные</button>
       </template>
     </form>
+    <slot/>
   </dialog>
 </template>
 <style scoped>

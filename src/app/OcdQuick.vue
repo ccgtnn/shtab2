@@ -8,6 +8,7 @@ import {cells,currentRating,ocdWeek,averageText} from './ocd-view'
 import OcdEditor from './OcdEditor.vue'
 defineProps<{summary?:boolean}>()
 const week=computed(()=>cells(shift(selected.value,-6),7))
+const level=computed(()=>currentRating.value?currentRating.value.score+' / 100':'Нет отметки')
 const dialog=ref<HTMLDialogElement>()
 const editing=ref(false)
 watch(local,()=>dialog.value?.close())
@@ -15,15 +16,22 @@ watch(local,()=>dialog.value?.close())
 <template>
   <component :is="summary?'section':'div'" :class="summary?'summary-card ocd-card':'metric today-ocd'">
     <RouterLink to="/body/ocd">
-      <span v-if="!summary" class="icon"><UiIcon name="repeat"/></span>
-      <b>ОКР</b>
-      <strong>{{currentRating?currentRating.score+' / 100':'Нет отметки'}}</strong>
-      <span class="ocd-strip">
-        <span v-for="d in week" :key="d.date" :class="d.state" :style="d.style" :aria-label="d.label" :title="d.label">{{d.score??'–'}}</span>
+      <div v-if="!summary" class="today-row">
+        <UiIcon name="repeat"/>
+        <div class="copy">ОКР<span class="detail">Сегодня · {{level}}</span></div>
+      </div>
+      <template v-else>
+        <b>ОКР</b>
+        <strong>{{level}}</strong>
+      </template>
+      <span :class="{trend:!summary}">
+        <span class="ocd-strip">
+          <span v-for="d in week" :key="d.date" :class="d.state" :style="summary?d.style:{'--score':d.score??0}" :aria-label="d.label" :title="d.label">{{d.score??'–'}}</span>
+        </span>
+        <span class="average">{{summary?'За 7 дней · ':'Ср. '}}{{averageText(ocdWeek.average)}}{{summary?'':' / 100'}}</span>
       </span>
-      <span class="average">За 7 дней · {{averageText(ocdWeek.average)}}</span>
     </RouterLink>
-    <button aria-label="Оценить ОКР" @click="editing=true;dialog?.showModal()">
+    <button :class="{'today-action':!summary}" aria-label="Оценить ОКР" @click="editing=true;dialog?.showModal()">
       <template v-if="summary">{{currentRating?'Изменить':'Оценить'}}</template>
       <UiIcon v-else name="scale"/>
     </button>
@@ -36,16 +44,18 @@ watch(local,()=>dialog.value?.close())
 <style scoped>
 dialog{max-height:92dvh;overflow-wrap:anywhere}
 .today-ocd{position:relative;--tone:#c0a3ff}
-.today-ocd a{display:grid;grid-template-columns:36px 1fr auto;gap:2px 9px;align-items:center}
-.icon{grid-row:1/3}
-.today-ocd b,.today-ocd strong{grid-column:2}
-.today-ocd strong{font-size:13px;font-weight:400;color:var(--soft)}
-.today-ocd button{position:absolute;right:0;top:12px;padding:0}
+.today-ocd a{display:block}
+.today-ocd .today-row{min-height:44px;padding-right:54px}
+.today-ocd .today-row svg{flex:none}
+.today-ocd button{position:absolute;right:0;top:8px}
+.today-ocd .ocd-strip .rated{background:rgb(189 49 77 / calc(var(--score) * 1%))}
+.today-ocd .ocd-strip .zero{background:none;box-shadow:inset 0 0 0 1px var(--edge)}
+.today-ocd .ocd-strip span:last-child{outline-color:#e54b63;outline-offset:-1px}
+.ocd-card a>span{display:contents}
 .ocd-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--cell-gap,4px);margin-top:auto}
-.today-ocd .ocd-strip{grid-column:1/3;margin-top:12px}
+
 .ocd-strip span{display:grid;place-items:center;font-size:var(--cell-font,10px);border-radius:4px;min-height:20px;line-height:1}
 .ocd-strip span:last-child{outline:1px solid var(--mint)}
-.average{color:var(--soft);font-size:11px}
-.today-ocd .average{margin-top:12px}
-@media(max-width:375px){.today-ocd .ocd-strip,.today-ocd .average{grid-column:1/-1}.today-ocd .average{margin-top:4px}.ocd-card .ocd-strip{--cell-font:8px}}
+.ocd-card .average{color:var(--soft);font-size:11px}
+@media(max-width:375px){.ocd-card{--cell-font:8px}}
 </style>

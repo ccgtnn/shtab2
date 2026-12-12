@@ -1,3 +1,4 @@
+import {checkDataStatus} from './data-status'
 import { test, expect } from '@playwright/test'
 import { createServer } from 'node:http'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -22,7 +23,7 @@ test('Манифест, первый запуск и повторный вход
     expect(size).toBe(icon.sizes)
   }
   await page.evaluate(async()=>{await navigator.serviceWorker.ready})
-  await expect(page.getByText('Доступно офлайн')).toBeVisible()
+  await checkDataStatus(page,'Доступно офлайн')
   await page.close()
   await context.setOffline(true)
   const offline=await context.newPage()
@@ -69,7 +70,7 @@ test('Обновление не закрывает форму и не удаля
     await page.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting)
     await expect(page.locator('dialog input')).toHaveValue('Не потерять')
     await page.getByRole('button',{name:'Сохранить',exact:true}).click()
-    await expect(page.getByText('Сохранено на телефоне')).toBeVisible()
+    await checkDataStatus(page)
     const reloaded=page.waitForEvent('domcontentloaded')
     await page.getByText('Обновить сейчас').click()
     await reloaded
@@ -87,7 +88,7 @@ test('Обновление не закрывает форму и не удаля
 
 test('Кэш содержит все JS и CSS, новые маршруты и график доступны после отключения',async({page,context})=>{
   await page.goto('./')
-  await expect(page.getByText('Доступно офлайн')).toBeVisible()
+  await checkDataStatus(page,'Доступно офлайн')
   const cached=await page.evaluate(async()=>{
     const key=(await caches.keys()).find(k=>k.startsWith('shtab2-shell-'))!
     return (await (await caches.open(key)).keys()).map(r=>new URL(r.url).pathname.split('/').pop())

@@ -1,17 +1,13 @@
 <script setup lang="ts">
+import TodayRings from './TodayRings.vue'
 import OcdQuick from './OcdQuick.vue'
 import MeditationQuick from './MeditationQuick.vue'
-import {progress} from './medicine-view'
 import MedicineIntakes from './MedicineIntakes.vue'
-import TodayWorkouts from './TodayWorkouts.vue'
-import {local,showData,plan,nights} from './history'
+import {local,showData,plan} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import TodayHabits from './TodayHabits.vue'
-import {habitOverview} from './today-habits'
-import {sleep,duration as sleepMinutes} from '../modules/sleep'
-import WeightSummary from './WeightSummary.vue'
 import WellbeingCard from './WellbeingCard.vue'
 import SleepEditor from './SleepEditor.vue'
 const editor=ref<InstanceType<typeof SleepEditor>>()
@@ -19,7 +15,7 @@ import QuickDialog from './QuickDialog.vue'
 import { current as day } from './legacy-days'
 import { selected, today, title, week } from './calendar'
 import { shift } from '../shared/calendar'
-import { duration, label, money } from '../shared/format'
+import { label, money } from '../shared/format'
 const route=useRoute()
 const home=computed(()=>route.name==='today')
 const month=computed(()=>{
@@ -28,19 +24,6 @@ const month=computed(()=>{
 })
 const future=computed(()=>selected.value>today.value)
 const popup=ref<InstanceType<typeof QuickDialog>>()
-const complete=computed(()=>plan.value.filter(t=>t.row.completed).length)
-const rings=computed(()=>{
-  const n=plan.value.length
-  const {done,total}=habitOverview.value
-  const minutes=sleepMinutes(sleep.on(nights.value,selected.value))
-  const {taken,planned}=progress.value
-  return [
-    ['сон',minutes===null?'—':duration(minutes),(minutes??0)/480,'#75b8ff','sleep'],
-    ['дела',complete.value+'/'+n,complete.value/(n||1),'#ffda70','activity'],
-    ['трекеры',done+'/'+total,done/(total||1),'#c49aff','habits'],
-    ['лекарства',planned?taken+'/'+planned:'—',taken/(planned||1),'#67dbae','medicine']
-  ] as const
-})
 </script>
 <template>
   <header class="datebar" :class="{'finance-bar':!home}">
@@ -56,17 +39,16 @@ const rings=computed(()=>{
     </button>
   </header>
   <template v-if="home">
-    <section v-if="!future" class="rings">
-      <RouterLink v-for="[label,value,progress,color,target] in rings" :key="label" :to="{name:target}">
-        <span :style="{'--tint':color,'--fill':Math.min(100,progress*100)+'%'}"><b :class="{large:value.length>5}">{{ value }}</b></span>{{ label }}
-      </RouterLink>
-    </section>
-    <RouterLink v-if="plan[0]?.row.main" class="card focus" to="/activity"><small>★  Главное дело дня{{ plan[0].row.completed?' · Готово':'' }}</small>{{ plan[0]?.task.title }}</RouterLink>
-    <div class="shortcuts">
-      <label class="calendar">Календарь  ›<input aria-label="Календарь" type="date" :value="selected" @change="selected=($event.target as HTMLInputElement).value||selected"></label>
-      <button v-if="!future" @click="popup?.open('Итоги за 7 дней')">Итоги за 7 дней  ›<br>{{ Number(week[0]?.slice(-2)) }}{{ week[0]?.slice(5,7)!==selected.slice(5,7)?'.'+week[0]?.slice(5,7):'' }}–{{ title.split(', ')[1] }}</button>
-    </div>
-    <div><h2>Быстрые действия</h2>
+    <TodayRings v-if="!future"/>
+    <RouterLink v-if="plan[0]?.row.main" class="card focus" to="/activity">
+      <small><UiIcon name="star"/>Главное дело дня{{ plan[0].row.completed?' · Готово':'' }}</small>{{ plan[0]?.task.title }}
+    </RouterLink>
+    <div class="today-actions">
+      <div class="shortcuts">
+        <label class="calendar">Календарь  ›<input aria-label="Календарь" type="date" :value="selected" @change="selected=($event.target as HTMLInputElement).value||selected"></label>
+        <button v-if="!future" @click="popup?.open('Итоги за 7 дней')">Итоги за 7 дней  ›<br>{{ Number(week[0]?.slice(-2)) }}{{ week[0]?.slice(5,7)!==selected.slice(5,7)?'.'+week[0]?.slice(5,7):'' }}–{{ title.split(', ')[1] }}</button>
+      </div>
+      <h2>Быстрые действия</h2>
       <div class="actions">
         <button @click="popup?.open('Дело')">+ Дело</button>
         <button v-if="!future" class="green" @click="editor?.open(selected)">+ Сон</button>
@@ -87,8 +69,6 @@ const rings=computed(()=>{
   <template v-if="!future">
     <section v-if="home" class="today-body">
       <WellbeingCard/>
-      <WeightSummary/>
-      <TodayWorkouts/>
       <MedicineIntakes compact/>
       <MeditationQuick/>
       <OcdQuick/>
@@ -98,7 +78,4 @@ const rings=computed(()=>{
   <QuickDialog ref="popup"/>
 </template>
 
-<style scoped>
-.today-body :deep(.well-card){padding:0;border:none}
-.today-body .today-workouts + .metric{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}
-</style>
+<style src="./today.css"></style>

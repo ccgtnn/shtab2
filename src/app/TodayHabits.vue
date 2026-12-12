@@ -13,7 +13,14 @@ const score=ref(1)
 const saving=ref(false)
 const error=ref('')
 
+let lastTap:{id:string,date:string,time:number}|undefined
 function edit(day:HabitDay){
+  const now=performance.now()
+  if(saving.value)return
+  if(day.habit.markType==='check'){
+    if(lastTap?.id===day.habit.id && lastTap.date===day.date && now-lastTap.time<350)return
+    lastTap={id:day.habit.id,date:day.date,time:now}
+  }
   error.value=''
   draft.value={day,baseline:habitMarkBaseline(),opened:today.value}
   if(day.habit.markType==='check')return save(day.mark?.value ? null : true)
@@ -35,27 +42,32 @@ async function save(value:number|boolean|null){
 }
 </script>
 <template>
-  <section aria-label="Привычки за день">
-    <RouterLink class="back" to="/activity/habits">Привычки ›</RouterLink>
-    <p v-if="!habitOverview.cards.length">На эту дату нет активных привычек</p>
+  <section class="today-habits" aria-label="Привычки за день">
+    <RouterLink v-if="!habitOverview.cards.length" to="/activity/habits">На эту дату нет активных привычек ›</RouterLink>
     <p v-if="error && !dialog?.open" role="alert">{{ error }}</p>
     <div v-for="{habit,current,days} in habitOverview.cards" :key="habit.id" class="metric"
-      :style="{'--tone':habit.direction==='harmful'?'#963550':habit.color}">
-      <div class="line">
-        <span class="icon"><UiIcon :name="habit.direction==='harmful'?'repeat':'habit'"/></span>
-        <div class="caption">{{ habit.name }}<p>{{ habitDayLabel(current) }}</p></div>
-        <button v-if="canEditHabitStatDay(current,today)" :aria-label="habit.name" :aria-pressed="!!current.mark?.value"
-          :disabled="failed || saving" @click="edit(current)">
-          <UiIcon :name="habit.markType==='check'?(current.mark?.value?'check':'circle'):'rate'"/>
-        </button>
-      </div>
-      <div class="heat">
-        <span v-for="d in days" :key="d.date" :aria-label="d.date+' · '+habitDayLabel(d)"
-          :class="{filled:!!d.mark?.value,active:d.date===current.date,binary:habit.markType==='check'}"
-          :style="{'--intensity':typeof d.mark?.value==='number'?25+6.5*d.mark.value+'%':'85%'}">
-          {{ typeof d.mark?.value==='number'?d.mark.value:d.mark?.value===false?'×':d.scheduled||d.mark?Number(d.date.slice(-2)):'–' }}
-        </span>
-      </div>
+      :class="{harmful:habit.direction==='harmful'}">
+      <RouterLink :to="{name:'habit-stats',params:{id:habit.id}}" :aria-label="'Статистика · '+habit.name">
+        <UiIcon name="habit"/>
+        <div class="copy">
+          {{habit.name}}
+          <div class="heat">
+            <span v-for="d in days" :key="d.date" :aria-label="d.date+' · '+habitDayLabel(d)"
+              :class="{filled:!!d.mark?.value,active:d.date===current.date,binary:habit.markType==='check',
+                high:typeof d.mark?.value==='number'&&d.mark.value>=8}">
+              {{ typeof d.mark?.value==='number'?d.mark.value:d.mark?.value===false?'×':d.scheduled||d.mark?Number(d.date.slice(-2)):'–' }}
+            </span>
+          </div>
+        </div>
+      </RouterLink>
+      <button v-if="canEditHabitStatDay(current,today)" :aria-label="habit.name" :aria-pressed="!!current.mark?.value"
+        :title="habitDayLabel(current)" :disabled="failed || saving" @click="edit(current)">
+        <UiIcon v-if="habit.markType==='check'" :name="current.mark?.value?'check':'circle'"/>
+        <template v-else>
+          <UiIcon name="rate"/>
+          <span class="rating">{{current.mark?.value??'—'}}</span>
+        </template>
+      </button>
     </div>
     <dialog ref="dialog" aria-labelledby="rating-title" @close="error=''">
       <form v-if="draft" @submit.prevent="save(score)">
@@ -70,6 +82,18 @@ async function save(value:number|boolean|null){
   </section>
 </template>
 <style scoped>
-.caption,h2{overflow-wrap:anywhere;min-width:0}
-.heat .filled.binary{background:color-mix(in srgb,var(--tone) 60%,#141929)}
+.metric,a{display:flex;gap:10px;align-items:center}
+a{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:21px;color:#f6f6fa}
+svg{flex:none}
+.copy{flex:1;min-width:0}
+.heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;max-width:185px}
+.heat span{text-align:center;background:#202532;border-radius:5px;font-size:11px;line-height:22px}
+.heat .filled{background:#7364b7}
+.heat .filled:not(.binary){background:#61519b}
+.heat .filled.high{background:#8871d6}
+.harmful .heat .filled{background:#963550}
+.heat .active{outline:1px solid var(--purple);outline-offset:-1px}
+.rating{font-size:11px;line-height:14px;font-weight:700}
+.metric button[aria-pressed=true]{background:#29483f}
+@media(max-width:359px){.heat{gap:3px}.heat span{font-size:9px}}
 </style>

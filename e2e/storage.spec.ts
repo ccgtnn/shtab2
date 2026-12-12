@@ -1,3 +1,4 @@
+import {checkDataStatus} from './data-status'
 import {test,expect,type Page} from '@playwright/test'
 
 async function addReading(page:Page){
@@ -13,7 +14,7 @@ async function addReading(page:Page){
 
 test('Чистый старт, офлайн, перезапуск и восстановление',async({page,context})=>{
   await page.goto('./')
-  await page.getByText('Доступно офлайн').waitFor()
+  await checkDataStatus(page,'Доступно офлайн')
   const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
   const close=()=>page.getByRole('button',{name:'Закрыть данные'}).click()
   await open()
@@ -24,7 +25,7 @@ test('Чистый старт, офлайн, перезапуск и восст�
   const mark=page.getByRole('button',{name:'Чтение'})
   await mark.click()
   await expect(mark).toHaveAttribute("aria-pressed","true")
-  await page.getByText('Сохранено на телефоне').waitFor()
+  await checkDataStatus(page)
   await page.reload()
   await expect(mark).toHaveAttribute('aria-pressed','true')
   await open()
@@ -34,7 +35,7 @@ test('Чистый старт, офлайн, перезапуск и восст�
   await close()
   await mark.click()
   await expect(mark).toHaveAttribute("aria-pressed","false")
-  await page.getByText('Сохранено на телефоне').waitFor()
+  await checkDataStatus(page)
   await open()
   const input=page.locator('input[type=file]')
   await input.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')})
@@ -204,7 +205,7 @@ test('Лекарства · демо, старый флаг и журнал сх
   await expect(page.getByText(/Отметка из старой версии/)).toBeVisible()
   await pill.click()
   await expect(pill).toHaveAttribute('aria-pressed','true')
-  await page.getByText('Сохранено на телефоне').waitFor()
+  await checkDataStatus(page)
   await page.reload()
   await expect(pill).toHaveAttribute('aria-pressed','true')
   await open()
@@ -215,7 +216,7 @@ test('Лекарства · демо, старый флаг и журнал сх
   await expect(page.getByText(/Отметка из старой версии/)).toBeVisible()
   await pill.click()
   await expect(pill).toHaveAttribute('aria-pressed','false')
-  await page.getByText('Сохранено на телефоне').waitFor()
+  await checkDataStatus(page)
   await open()
   const cleared=await download()
   expect(cleared.medicine).toEqual(data.medicine)

@@ -1,3 +1,4 @@
+import {checkDataStatus} from './data-status'
 import { test, expect, type Page } from '@playwright/test'
 
 test.use({ locale: 'ru-RU', timezoneId: 'UTC' })
@@ -6,7 +7,7 @@ async function clean(page: Page) {
   await page.goto('./')
   await button(page, 'Данные').click()
   await page.getByText('Начать с чистого листа').click()
-  await expect(page.getByText('Сохранено на телефоне')).toBeVisible()
+  await checkDataStatus(page)
 }
 
 for (const width of [320, 360, 390, 480]) {

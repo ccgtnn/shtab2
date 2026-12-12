@@ -17,22 +17,20 @@ const editing=ref(false)
     <button @click="editing=true">Записать</button>
   </section>
   <div v-else class="metric today-practice">
-    <div class="line">
+    <div class="today-row">
       <RouterLink to="/body/meditation"><span class="icon"><UiIcon name="lotus"/></span>
-        <div class="caption">Медитация<p>{{practiceDay?practiceDay+' мин':'Нет записи'}}</p></div>
+        <div class="copy">Медитация<p class="detail">Сегодня · {{practiceDay?practiceDay+' мин':'Нет записи'}}</p></div>
       </RouterLink>
-      <button aria-label="Записать медитацию" @click="editing=true"><UiIcon name="plus"/></button>
+      <button class="today-action" aria-label="Записать медитацию" @click="editing=true"><UiIcon name="plus"/></button>
     </div>
-    <div class="trend"><MeditationStrip/><p>За 7 дн. · {{practiceWeek.minutes}} мин</p></div>
+    <div class="trend"><MeditationStrip/><span>За 7 дн. · {{practiceWeek.minutes}} мин</span></div>
   </div>
   <MeditationEditor v-if="editing" @close="editing=false"/>
 </template>
 <style scoped>
 .today-practice{--tone:var(--blue)}
 .today-practice a{display:flex;align-items:center;gap:10px;flex:1}
-.trend{display:flex;align-items:center;gap:8px;margin-top:8px;--cell-gap:4px;--cell-font:10px}
-.trend span{flex:1}.trend p{font-size:11px}
 .practice-card{--cell-font:10px}
 .practice-card .practice-strip{margin-top:auto}
-@media(max-width:375px){.trend{display:grid}.practice-card{--cell-font:8px}}
+@media(max-width:375px){.practice-card{--cell-font:8px}}
 </style>

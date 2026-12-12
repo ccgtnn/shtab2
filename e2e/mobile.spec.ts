@@ -81,3 +81,76 @@ test('Шапка и активная плитка сохраняют геоме�
   await bar.getByLabel('Данные').click()
   await expect(page.locator('dialog[open]')).toContainText('Данные и копии')
 })
+
+test('Сегодня · плотность, быстрые отметки и переходы',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-10T12:00:00'))
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('./')
+  await page.evaluate(()=>document.fonts.ready)
+  for(const [selector,height] of [['.rings',138],['.focus',82],['.today-body',370],['.today-habits',221]] as const){
+    await expect(page.locator(selector)).toHaveCSS('height',height+'px')
+  }
+  await expect(page.locator('.today-body .intake-toggle')).toHaveCount(1)
+  await expect(page.locator('.today-habits .heat').first()).toHaveCSS('width','185px')
+  await expect(page.locator('footer,.weight-card,.today-workouts')).toHaveCount(0)
+  await expect(page.locator('.rings a').nth(2).locator('.arc')).toHaveCount(0)
+  const check=page.getByRole('button',{name:'Чтение',exact:true})
+  await check.dblclick()
+  await expect(check).toHaveAttribute('aria-pressed','true')
+  await page.waitForTimeout(400)
+  await check.click()
+  await expect(check).toHaveAttribute('aria-pressed','false')
+  await page.locator('.today-habits a').first().click()
+  await expect(page).toHaveURL(/habits\/[^/]+\/stats$/)
+})
+
+test('Сегодня · полное кольцо и длинные названия в локальном режиме',async({page})=>{
+  const date='2026-12-10'
+  await page.clock.setFixedTime(new Date(date+'T12:00:00'))
+  await page.goto('./')
+  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  const habits=Array.from({length:100},(_,i)=>({
+    id:'13dce1c0-1011-4000-8000-'+String(i+1).padStart(12,'0'),name:'Привычка'.repeat(6)+i,
+    markType:'check',direction:'helpful',startsOn:date,archivedOn:null,
+    scheduleVersions:[{effectiveFrom:date,schedule:{kind:'daily'}}],color:'#c5b7ff',iconId:'check'
+  }))
+  const marks=habits.map(h=>({habitId:h.id,date,value:true}))
+  const backup={app:'shtab2',schemaVersion:3,trackingFrom:date,days:{},habitData:{habits,marks}}
+  await page.locator('input[type=file]').setInputFiles({
+    name:'ring.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))
+  })
+  await page.getByText('Заменить данные').click()
+  const ring=page.locator('.rings a').nth(2)
+  await expect(ring).toContainText('100/100')
+  await expect(ring.locator('.arc')).toHaveCSS('stroke-dasharray','none')
+  await page.locator('.rings a').last().click()
+  const btn=(name:string)=>page.getByRole('button',{name,exact:true})
+  await btn('+ Добавить').click()
+  const name='Название'.repeat(6)
+  await page.getByLabel('Название').fill(name)
+  await page.getByLabel('Дозировка').fill('Тестовая дозировка')
+  await btn('Добавить').click()
+  await expect(page.locator('.intake-toggle')).toHaveCount(1)
+  await page.getByRole('navigation').getByText('Сегодня').click()
+  await expect(page.locator('.compact')).toContainText(name)
+  await expect(page.locator('.compact')).toContainText('09:30 · Тестовая дозировка')
+  await expect(page.locator('.compact .more')).toHaveCount(0)
+  await page.locator('.rings a').nth(1).click()
+  const task='Длинное название '.repeat(5).trim()
+  await btn('Добавить дело').click()
+  await page.getByRole('dialog').getByLabel('Название').fill(task)
+  await page.getByRole('dialog').getByText('Сохранить').click()
+  await page.getByRole('switch').click()
+  await page.getByLabel('Сделать главным '+task).click()
+  await expect(page.getByRole('region',{name:'Дело дня'})).toContainText(task)
+  await page.getByRole('navigation').getByText('Сегодня').click()
+  await expect(page.locator('.focus')).toContainText(task)
+  for(const width of [320,360,390,480]){
+    await page.setViewportSize({width,height:844})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
+    expect(await ring.locator('b').evaluate(e=>e.scrollWidth<=48&&e.scrollHeight<=36)).toBe(true)
+    await page.evaluate(()=>scrollTo(0,document.body.scrollHeight))
+    expect(await page.evaluate(()=>document.querySelector('.today-habits')!.getBoundingClientRect().bottom
+      <=document.querySelector('nav')!.getBoundingClientRect().top)).toBe(true)
+  }
+})

@@ -1,0 +1,33 @@
+.card.focus{background:#29233e;border-color:#443761;font-size:20px;font-weight:700;line-height:26px;color:#f6f6fa}
+.focus small{display:flex;align-items:center;gap:6px;color:#ccbfff;font-size:12px;line-height:15px;margin-bottom:6px}
+.today-actions{display:grid;gap:8px}
+.today-actions h2{font-size:18px;line-height:22px;margin:0;color:#f6f6fa}
+.today-actions :is(button,.calendar){font-size:13px;line-height:16px}
+.today-actions .shortcuts{display:grid;grid-template-columns:145fr 195fr}
+.today-actions .shortcuts>:only-child{grid-column:1/-1}
+.today-actions .shortcuts>*{min-height:52px;border-radius:13px;padding-inline:4px}
+.today-actions .shortcuts button{line-height:18px}
+.today-actions :is(.calendar,button:first-child,.shortcuts button){color:#c6b8ff}
+.today-actions .actions button:not(:first-child){font-weight:700}
+.today-body,.today-habits{display:flex;flex-direction:column}
+.today-body>.metric,.today-habits>.metric+.metric{border-top:1px solid var(--edge);margin-top:8px;padding-top:8px}
+.today-body .well-card{padding:0;border:none;border-radius:0}
+.today-body .today-row{display:flex;align-items:center;gap:10px;color:#f6f6fa;font-size:14px;font-weight:600;line-height:18px}
+.today-row>a,.today-row .copy{flex:1;min-width:0}
+.today-row .detail{display:block;margin:4px 0 0;color:var(--soft);font-size:12px;line-height:15px;font-weight:400}
+.today-row .score{font-size:12px;color:var(--soft)}
+.today-body .today-action,.today-habits .metric button{padding:0;width:44px;flex:none;display:grid;place-items:center;background:#29233e;border-radius:12px}
+.today-body .today-action{background:#29243e}
+.today-body .trend{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 0 0 46px;color:var(--soft);font-weight:600;font-size:10px;line-height:13px;text-align:right}
+.today-body .trend>:first-child{flex:none;display:grid;grid-template-columns:repeat(7,21px);gap:4px;width:171px}
+.today-body .trend>:first-child>*{height:21px;line-height:21px;aspect-ratio:auto;font-size:9px;font-weight:600}
+.today-body .trend .strip i{font-family:inherit;font-size:8px}
+.today-body .med-strip span{border-radius:5px}
+.today-body .med-strip .full{background:#7364b7}
+.today-body .practice-strip [data-wide=true]{font-size:7px}
+.today-body .practice-strip .short{background:#2a5348}
+.today-body .trend :is(.practice-strip,.ocd-strip) .empty{background:#202532}
+@media(max-width:379px){
+  .today-body .trend{margin-left:0}
+  .today-body .trend>:first-child{grid-template-columns:repeat(7,minmax(0,1fr));width:min(171px,64%)}
+}

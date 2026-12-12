@@ -5,9 +5,12 @@ import { series } from '../shared/daily'
 
 export type HeatDay = { date: string; value: number | null; record: boolean }
 
-export function heat(score: number | null, record: boolean) {
-  if (score === null) return record ? '#35394c' : '#202432'
-  return score < 5 ? '#593640' : score < 7 ? '#5e4e33' : score < 9 ? '#3d5949' : '#286556'
+export function heat(score: number | null, record: boolean, compact=false) {
+  if (score === null) return record ? '#35394c' : compact ? '#292e3b' : '#202432'
+  if (score < 5) return '#593640'
+  if (score < 7) return compact ? '#52402d' : '#5e4e33'
+  if (score < 9) return compact ? '#33594d' : '#3d5949'
+  return compact ? '#80d6b8' : '#286556'
 }
 
 export function sleepSummary(rows: readonly Night[], date: string) {

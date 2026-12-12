@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {local,saving,failed as saveFailed} from './history'
-import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 
+defineProps<{home:boolean}>()
 interface InstallEvent extends Event {
   prompt(): Promise<unknown>
 }
@@ -75,6 +76,8 @@ onUnmounted(()=>{
   navigator.serviceWorker?.removeEventListener('controllerchange',activated)
   registration?.removeEventListener('updatefound',found)
 })
+const connection=computed(()=>failed.value ? 'Офлайн-запуск недоступен' : !online.value ? 'Без сети' : ready.value ? 'Доступно офлайн' : 'Подготовка офлайн-запуска…')
+defineExpose({connection})
 </script>
 <template>
   <aside v-if="update" class="card">
@@ -85,7 +88,7 @@ onUnmounted(()=>{
   <aside v-if="!standalone && installer && ready">
     <button @click="install">Установить «Штаб 2»</button>
   </aside>
-  <div role="status">{{ failed ? 'Офлайн-запуск недоступен' : !online ? 'Без сети' : ready ? 'Доступно офлайн' : 'Подготовка офлайн-запуска…' }}</div>
+  <div v-if="!home||failed" role="status">{{connection}}</div>
 </template>
 <style scoped>
 aside{margin-bottom:12px}
