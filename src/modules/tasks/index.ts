@@ -4,3 +4,6 @@ export { archiveTask, createTask, editTask, setCompleted, setMainTask, setTaskDa
 export { getDayPlan, getDayProgress, getMainTask, getPile, getUnfinished, getUpcoming } from './domain/selectors'
 export { taskRepository } from './storage/repository'
 export { taskDataSchema } from './storage/schema'
+export { activeTimer, applyTimer, dayWindow, elapsed, reconcileTimer, timerIssue, validTimers,
+  type Segment, type TimerCommand } from './domain/timers'
+export { timerSchema } from './storage/schema'

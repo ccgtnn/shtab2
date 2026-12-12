@@ -2,18 +2,23 @@ import type { localStore } from '../../../shared/storage/local'
 import { archiveTask, createTask, editTask, setCompleted, setMainTask, setTaskDate, type NewTask } from '../domain/actions'
 import type { LocalDate, OccurrenceKey, TaskData, TaskId } from '../domain/model'
 
+import { reconcileTimer, type Segment } from '../domain/timers'
+
 interface Write {
+  now?: number
   version: number
   mutation: string
 }
 
-export function taskRepository<T extends { taskData: TaskData }>(
+export function taskRepository<T extends { taskData: TaskData, timers?: Segment[] }>(
   store: Pick<ReturnType<typeof localStore<T>>, 'read' | 'update'>, empty: () => T,
 ) {
-  function update(transform: (data: TaskData) => TaskData, { version, mutation }: Write) {
+  function update(transform: (data: TaskData) => TaskData, { version, mutation, now }: Write) {
     return store.update(raw => {
       const snapshot = raw ?? empty()
-      return { ...snapshot, taskData: transform(snapshot.taskData) }
+      const taskData = transform(snapshot.taskData)
+      if (!snapshot.timers) return { ...snapshot, taskData }
+      return { ...snapshot, taskData, timers:reconcileTimer(taskData,snapshot.timers,now ?? Date.now()) }
     }, version, mutation)
   }
 
