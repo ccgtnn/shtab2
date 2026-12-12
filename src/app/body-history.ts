@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sleep, targetWindow, type Night, type SleepInput } from '../modules/sleep'
+import { sleep, overlappingNights, defaultTarget, targetWindow, type Night, type SleepInput } from '../modules/sleep'
 import { wellbeing, type Wellbeing } from '../modules/wellbeing'
 import { weight, type Weight } from '../modules/weight'
 
@@ -34,7 +34,7 @@ function records<T extends Fact, I>(api: Operations<T,I>) {
   })
 }
 
-export const bodySchema = z.strictObject({
+export const previousBodySchema = z.strictObject({
   sleep: records<Night,SleepInput>(sleep),
   wellbeing: records<Wellbeing,Wellbeing>(wellbeing),
   weight: records<Weight,Weight>(weight),
@@ -46,6 +46,30 @@ export const bodySchema = z.strictObject({
     }
   }).nullable(),
 })
+// Разрешение из схемы 7 привязано к UUID и обеим границам UTC.
+// После удаления или исправления конфликта оно исчезает и не переносится на новую ночь.
+export function legacySleepKeys(rows: readonly Night[]) {
+  const conflicts = overlappingNights(rows)
+  return rows.flatMap(row => row.kind === 'interval' && conflicts.has(row.id)
+    ? [row.id + '/' + row.start + '/' + row.end] : [])
+}
+
+export const bodySchema = previousBodySchema.extend({
+  legacySleep: z.array(z.string()).optional(),
+}).transform(({legacySleep, ...body},ctx)=>{
+  const allowed = new Set(legacySleep)
+  const keys = legacySleepKeys(body.sleep)
+  if (keys.some(key=>!allowed.has(key)) || body.sleep.some(row=>row.kind==='interval'&&!row.target)) {
+    ctx.addIssue({code:'custom',message:'Проверьте пересечения сна и режим ночи'})
+    return z.NEVER
+  }
+  return keys.length ? {...body,legacySleep:keys} : body
+})
+
+export function freezeTarget(input:SleepInput,body:BodyData):SleepInput {
+  return input.kind==='duration'?input:{...input,target:input.target??body.target??defaultTarget}
+}
+
 export type BodyData = z.output<typeof bodySchema>
 export function emptyBody(): BodyData {
   return {sleep:[],wellbeing:[],weight:[],target:null}
@@ -81,12 +105,12 @@ export function bodyRepository<S extends {body:BodyData}>(store:Store<S>, empty:
   }
 
   function repository<T extends Fact & I,I>(api:Operations<T,I>, select:(body:BodyData)=>T[],
-    patch:(rows:T[])=>Partial<BodyData>) {
+    patch:(rows:T[])=>Partial<BodyData>, prepare:(value:I,b:BodyData)=>I=value=>value) {
     return {
-      create:(value:I,w:Write)=>update(b=>patch(api.create(select(b),value)),w),
-      edit:(id:string,value:I,w:Write)=>update(b=>patch(api.edit(select(b),id,value)),w),
+      create:(value:I,w:Write)=>update(b=>patch(api.create(select(b),prepare(value,b))),w),
+      edit:(id:string,value:I,w:Write)=>update(b=>patch(api.edit(select(b),id,prepare(value,b))),w),
       remove:(id:string,w:Write)=>update(b=>patch(api.remove(select(b),id)),w),
-      restore:(value:T,w:Write)=>update(b=>patch(api.restore(select(b),value)),w),
+      restore:(value:T,w:Write)=>update(b=>patch(api.restore(select(b),prepare(value,b))),w),
     }
   }
 
@@ -95,7 +119,7 @@ export function bodyRepository<S extends {body:BodyData}>(store:Store<S>, empty:
       const record=await store.read()
       return {version:record?.version ?? 0,...(record?.data.body ?? emptyBody())}
     },
-    sleep:repository<Night,SleepInput>(sleep,b=>b.sleep,sleep=>({sleep})),
+    sleep:repository<Night,SleepInput>(sleep,b=>b.sleep,sleep=>({sleep}),freezeTarget),
     wellbeing:repository<Wellbeing,Wellbeing>(wellbeing,b=>b.wellbeing,wellbeing=>({wellbeing})),
     weight:repository<Weight,Weight>(weight,b=>b.weight,weight=>({weight})),
     setTarget:(bed:string,wake:string,w:Write)=>update(()=>({target:targetWindow(bed,wake)}),w),

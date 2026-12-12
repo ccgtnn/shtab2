@@ -37,7 +37,7 @@ const samples=[
 ]
 function sample(i:number) {
   return {
-    sleep:[515,370,430,395,420,485,460][i] ?? 0,
+    sleep:0,
     values:(samples[i] || Array<number|null>(7).fill(null)).slice(),
     tasks:i===6?['Разобрать план на неделю','Заняться TypeScript','Ответить на письмо'].map((name,j)=>({name,done:j===2,main:j===0})):[],
     expenses:i===6?[{title:'Продукты',amount:86000}]:[] as {title:string,amount:number}[]
