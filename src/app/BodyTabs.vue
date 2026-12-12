@@ -1,5 +1,5 @@
 <template>
-  <div class="tabs">
+  <div class="tabs" role="group" aria-label="Разделы тела">
     <RouterLink to="/body">Сводка</RouterLink>
     <RouterLink to="/body/sleep">Сон</RouterLink>
     <RouterLink to="/body/wellbeing">Самочувствие</RouterLink>

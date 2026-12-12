@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { goalProgress, goalState, type GoalAction } from '../modules/goals'
 import UiIcon from '../shared/ui/UiIcon.vue'
+import EditSwitch from './EditSwitch.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import GoalEditor from './GoalEditor.vue'
 import GoalSummary from './GoalSummary.vue'
@@ -45,7 +46,7 @@ async function run(action:GoalAction){
       <div class="bar">
         <RouterLink v-if="route.params.id" class="back" to="/activity/goals">‹  К целям</RouterLink>
         <h1 v-else>Цели</h1>
-        <button v-if="goal && !archived" role="switch" :aria-checked="editing" @click="editing=!editing">Правка <span/></button>
+        <EditSwitch v-if="goal && !archived" v-model="editing"/>
         <button v-if="!route.params.id" class="primary" aria-label="Добавить цель" @click="editor?.open('goal')"><UiIcon name="plus"/></button>
         <button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
       </div>
@@ -126,17 +127,12 @@ async function run(action:GoalAction){
 
 <style scoped>
 .goals{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-family:Inter,system-ui,sans-serif;--purple:#c5b7ff}
-header{position:sticky;top:0;z-index:2;display:grid;gap:10px;padding:calc(16px + env(safe-area-inset-top,0px)) 0 3px;background:#101219}
+header{position:var(--header-position,sticky);top:0;z-index:2;display:grid;gap:10px;padding:var(--header-top) 0 3px;background:#101219}
 h1,h2,.back,.copy{margin:0 auto 0 0}
 h1{font-size:24px}h2{font-size:16px}
 .bar{display:flex;align-items:center;gap:6px}
 .bar button{padding:0 10px;border-radius:11px;flex-shrink:0}
-.bar button:not(.primary){background:#202532}
-button[role=switch]{display:flex;gap:6px;align-items:center;font-size:12px;color:inherit}
-[role=switch] span{width:32px;height:18px;padding:3px;border-radius:9px;background:#373c4b}
-[role=switch] span:before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:#aeb6c9}
-[aria-checked=true] span{background:var(--purple)}
-[aria-checked=true] span:before{transform:translateX(14px);background:#29233e}
+.bar button:not(.primary,[role=switch]){background:#202532}
 .stage{border-top:1px solid var(--edge);padding-top:9px;margin-top:9px}
 .copy{font-size:14px;font-weight:600}
 small,p{font-size:12px;color:#aeb6c9;font-weight:400;display:block;margin:5px 0}

@@ -69,7 +69,7 @@ function show(id:string){
   </div>
 </template>
 <style scoped>
-.archive{padding-top:12px;min-width:0}
+.archive{padding-top:calc(12px + env(safe-area-inset-top,0px));min-width:0}
 a{display:inline-flex;min-height:44px;align-items:center;color:var(--mint);font-size:14px}
 h1{font-size:clamp(23px,7vw,30px);margin:9px 0 4px}
 h2{font-size:16px}

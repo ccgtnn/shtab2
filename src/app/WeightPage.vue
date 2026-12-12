@@ -2,16 +2,15 @@
 import {lazy} from './chunks'
 import {computed,ref,watch} from 'vue'
 import {historyWithChanges,type Weight} from '../modules/weight'
-import { selected, title, today } from './calendar'
-import { shift } from '../shared/calendar'
+import { selected, today } from './calendar'
 import {local,measurements} from './history'
 import { label } from '../shared/format'
 import {deltaText,kilograms} from './weight-view'
+import BodyDayPicker from './BodyDayPicker.vue'
 import BodyTabs from './BodyTabs.vue'
 import WeightUndo from './WeightUndo.vue'
 const WeightEditor=lazy(()=>import('./WeightEditor.vue'))
 import WeightChart from './WeightChart.vue'
-import UiIcon from '../shared/ui/UiIcon.vue'
 
 const period=ref<7|30>(30)
 const all=ref(false)
@@ -40,16 +39,12 @@ watch(local,()=>{editing.value=undefined})
 </script>
 <template>
   <div class="weight-page">
-    <header>
+    <header class="body-header sticky">
       <div v-if="all" class="line">
         <button class="back-weight" @click="showAll(false)">‹ К весу</button>
         <b>Все измерения</b>
       </div>
-      <div v-else class="line">
-        <label>{{title}}<input aria-label="Дата просмотра" type="date" :value="selected" min="0001-01-01" :max="today" @change="choose(($event.target as HTMLInputElement).value)"></label>
-        <button aria-label="Предыдущий день" @click="choose(shift(selected,-1))"><UiIcon name="left"/></button>
-        <button aria-label="Следующий день" :disabled="selected>=today" @click="choose(shift(selected,1))"><UiIcon name="right"/></button>
-      </div>
+      <BodyDayPicker v-else :max="today" @choose="choose"/>
       <BodyTabs/>
     </header>
     <section v-if="!all" class="latest">
@@ -88,13 +83,8 @@ watch(local,()=>{editing.value=undefined})
 </template>
 <style scoped>
 .weight-page{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;font-variant-numeric:tabular-nums}
-header{position:sticky;top:0;background:var(--bg);z-index:1;padding-top:16px}
 .line{min-height:44px;gap:6px}
-header label{position:relative;flex:1;display:flex;align-items:center;min-height:44px;color:var(--mint);font-weight:650}
-header input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 button{background:#222634;color:inherit;font-size:12px}
-header button{background:var(--panel);color:var(--soft)}
 header .back-weight{color:var(--purple);background:#222634;padding:0 18px}
 b{color:var(--mint);font-size:14px;font-weight:600}
 .latest{padding-block:14px}

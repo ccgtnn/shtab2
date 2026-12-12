@@ -3,9 +3,10 @@ import {lazy} from './chunks'
 import {computed,ref} from 'vue'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import {getCourses,getMedicineVersion,type Medicine} from '../modules/medicine'
-import { selected, title, today } from './calendar'
+import { selected, today } from './calendar'
 import { shift } from '../shared/calendar'
 import {medicineData} from './history'
+import BodyDayPicker from './BodyDayPicker.vue'
 import BodyTabs from './BodyTabs.vue'
 import MedicineIntakes from './MedicineIntakes.vue'
 const MedicineEditor=lazy(()=>import('./MedicineEditor.vue'))
@@ -27,12 +28,8 @@ function choose(date:string){
 }
 </script>
 <template>
-  <header>
-    <div class="line">
-      <label class="calendar">{{title}}<input type="date" aria-label="Дата просмотра" :value="selected" min="0001-04-01" max="9999-12-24" @change="choose(($event.target as HTMLInputElement).value)"></label>
-      <button aria-label="Предыдущий день" @click="choose(shift(selected,-1))"><UiIcon name="left"/></button>
-      <button aria-label="Следующий день" @click="choose(shift(selected,1))"><UiIcon name="right"/></button>
-    </div>
+  <header class="body-header">
+    <BodyDayPicker min="0001-04-01" max="9999-12-24" @choose="choose"/>
     <BodyTabs/>
   </header>
   <div class="line"><h2>Расписание приёма</h2><button class="green" @click="editing=null">+ Добавить</button></div>
@@ -50,8 +47,7 @@ function choose(date:string){
   <MedicineHistory v-if="history&&medicineData.medicines.some(m=>m.id===history)" :id="history" @close="history=''"/>
 </template>
 <style scoped>
-header{padding-top:12px}.calendar{background:none;color:var(--mint);padding:0;font-size:16px;margin-right:auto}
-header button,details button:not(.green){color:var(--soft);background:var(--panel)}
+details button:not(.green){color:var(--soft);background:var(--panel)}
 summary{cursor:pointer;color:var(--mint);padding:12px 0}
 details{border-top:1px solid var(--edge)}details .line>div{flex:1}
 @media(max-width:360px){h2{font-size:16px}}

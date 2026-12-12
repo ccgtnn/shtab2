@@ -4,6 +4,7 @@ import {pack,unpack} from '../shared/storage/backup'
 import {lastExport,busy,failed,local,parseBackup,restore,showData,snapshot,status,type Backup} from './history'
 const dialog=ref<HTMLDialogElement>()
 const password=ref(''),message=ref(''),working=ref(false)
+const fileName=ref('')
 const candidate=ref<ReturnType<typeof parseBackup>>()
 const dayCount=computed(()=>candidate.value?new Set([
   ...Object.keys(candidate.value.days),
@@ -23,13 +24,18 @@ const canShare=!!navigator.canShare?.({files:[new File(['{}'],'backup.json',{typ
 onMounted(()=>dialog.value?.showModal())
 function close(){if(!working.value)showData.value=false}
 async function apply(data:Backup){
-  if(await restore(data)){
+  if(working.value || busy.value)return
+  working.value=true
+  const restored=await restore(data)
+  working.value=false
+  if(restored){
     navigator.storage?.persist?.().catch(()=>{})
     last.value=0;localStorage.removeItem('shtab2-export')
     close()
   }
 }
 async function exportFile(share:boolean){
+  if(working.value || busy.value)return
   working.value=true
   try{
     const bytes=await pack(snapshot(),password.value)
@@ -51,6 +57,7 @@ async function read(event:Event){
   const input=event.target as HTMLInputElement
   const file=input.files?.[0]
   if(!file)return
+  fileName.value=file.name
   input.value=''
   working.value=true
   candidate.value=undefined
@@ -63,8 +70,8 @@ async function read(event:Event){
 </script>
 <template>
   <dialog ref="dialog" aria-label="Данные и копии" @cancel.prevent="close">
-    <div class="line"><h2>Данные и копии</h2><button aria-label="Закрыть данные" @click="close">✕</button></div>
-    <p v-if="failed">{{status}}</p>
+    <div class="line heading"><h2>Данные и копии</h2><button :disabled="working" aria-label="Закрыть данные" @click="close">✕</button></div>
+    <p v-if="failed" role="alert">{{status}}</p>
     <p>Данные хранятся в браузере. Другие проекты на этом же домене могут иметь к ним доступ. До выделения отдельного домена используйте тестовые записи.</p>
     <template v-if="!local">
       <p>В локальном режиме примеры исчезнут. Изменения в демо не переносятся.</p>
@@ -72,13 +79,17 @@ async function read(event:Event){
     </template>
     <p v-else>Очистка браузера удалит историю. {{last?'Последний экспорт · '+new Date(last).toLocaleDateString('ru-RU'):'Создайте первую копию.'}}</p>
     <form @submit.prevent>
-      <label>Пароль копии<input v-model="password" type="password" autocomplete="off" placeholder="Без пароля — открытый JSON"></label>
+      <label>Пароль копии<input :disabled="working" v-model="password" type="password" autocomplete="off" placeholder="Без пароля — открытый JSON"></label>
       <p>Пароль защищает только файл. Восстановить забытый пароль нельзя.</p>
       <template v-if="local">
         <button type="button" :disabled="busy||working" @click="exportFile(false)">Скачать копию</button>
         <button v-if="canShare" type="button" :disabled="busy||working" @click="exportFile(true)">Поделиться</button>
       </template>
-      <label>Восстановить из файла<input type="file" accept=".json,application/json" :disabled="working||busy||failed" @change="read"></label>
+      <label class="file">
+        Восстановить из файла
+        <input type="file" accept=".json,application/json" :disabled="working||busy||failed" @change="read">
+      </label>
+      <p v-if="fileName">{{ fileName }}</p>
       <p role="status">{{message}}</p>
       <template v-if="candidate">
         <p>В копии дней с записями — {{dayCount}}. Текущие данные будут полностью заменены. Сначала сохраните их копию.</p>
@@ -88,5 +99,18 @@ async function read(event:Event){
   </dialog>
 </template>
 <style scoped>
-dialog{max-height:85dvh}p,button{margin-bottom:12px}button.primary{width:100%}form{margin-top:14px}
+dialog{max-height:85dvh;scroll-padding-top:68px}
+.heading{position:sticky;top:-16px;z-index:1;margin:-16px -16px 14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--edge)}
+.heading button{color:var(--soft);background:#222735}
+dialog>p{margin-bottom:12px}
+button.primary{width:100%}
+form{margin-top:16px;border-top:1px solid var(--edge);padding-top:16px;gap:10px;grid-template-columns:minmax(0,1fr)}
+form p{margin:0}
+.file{position:relative;display:grid;place-items:center;min-height:46px;border-radius:12px;border:1px solid var(--edge);background:#222735;color:var(--purple);font-size:14px;font-weight:600}
+.file:focus-within{outline:2px solid var(--purple)}
+.file:has(:disabled){opacity:.45}
+.file input{position:absolute;inset:0;height:100%;opacity:0;margin:0;cursor:pointer}
+[role=status]:empty{display:none}
+[role=status]{color:var(--purple)}
+[role=alert]{color:#ffb9bf}
 </style>

@@ -29,6 +29,6 @@ function later(){
 <style scoped>
 .line button{background:none;color:var(--mint);padding:0}
 .grid{display:grid;grid-template-rows:repeat(7,1fr);grid-template-columns:20px repeat(12,minmax(0,1fr));grid-auto-flow:column;gap:4px;align-items:center;color:var(--soft);font-size:11px}
-.grid button{padding:0;color:inherit;width:100%;min-width:0;min-height:0;aspect-ratio:1;border-radius:4px}
+.grid button{padding:0;color:inherit;width:100%;min-width:0;min-height:24px;aspect-ratio:1;border-radius:4px}
 .grid .chosen{outline:1px solid var(--mint);outline-offset:-1px}
 </style>

@@ -132,7 +132,7 @@ async function save() {
 
 <style scoped>
 dialog{width:min(100%,480px);height:100dvh;max-height:100dvh;max-width:100%;margin:0 auto;border:none;border-radius:0;background:#101219;padding:calc(20px + env(safe-area-inset-top,0px)) clamp(16px,5.13vw,22px) calc(24px + var(--inset));overflow:auto;overscroll-behavior:contain}
-select{width:100%;min-height:44px;background:#202532;color:#f6f6fa;border:none;border-radius:10px;padding:0 10px;font-size:15px}
+select{width:100%;min-height:44px;background:#202532;color:#f6f6fa;border:none;border-radius:10px;padding:0 10px;font-size:16px}
 form{overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr);font-family:Inter,system-ui,sans-serif}
 .new{gap:12px}
 h1{font-size:clamp(25px,8.2vw,32px);letter-spacing:-.8px;margin:0;line-height:1.25}

@@ -7,11 +7,10 @@ import MedicineStrip from './MedicineStrip.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
 import {ref,watch} from 'vue'
 import type {Weight} from '../modules/weight'
-import UiIcon from '../shared/ui/UiIcon.vue'
-import { selected, title, today } from './calendar'
-import { shift } from '../shared/calendar'
+import { selected, today } from './calendar'
 import { label } from '../shared/format'
 import {local} from './history'
+import BodyDayPicker from './BodyDayPicker.vue'
 import BodyTabs from './BodyTabs.vue'
 import SleepEditor from './SleepEditor.vue'
 import SleepSummary from './SleepSummary.vue'
@@ -30,14 +29,8 @@ function choose(date:string){
 </script>
 <template>
   <div class="body-summary">
-    <header>
-      <div class="line">
-        <label>{{title}}
-          <input aria-label="Дата сводки" type="date" :value="selected" min="0001-01-30" :max="today" @change="choose(($event.target as HTMLInputElement).value)">
-        </label>
-        <button aria-label="Предыдущий день" @click="choose(shift(selected,-1))"><UiIcon name="left"/></button>
-        <button aria-label="Следующий день" :disabled="selected>=today" @click="choose(shift(selected,1))"><UiIcon name="right"/></button>
-      </div>
+    <header class="body-header sticky">
+      <BodyDayPicker label="Дата сводки" min="0001-01-30" :max="today" @choose="choose"/>
       <BodyTabs/>
     </header>
     <button v-if="selected>today" class="return" @click="selected=today">Будущий день · Вернуться к сегодняшнему</button>
@@ -63,12 +56,6 @@ function choose(date:string){
   </div>
 </template>
 <style scoped>
-header{position:sticky;top:0;z-index:1;background:var(--bg);padding-top:16px}
-.line{min-height:44px;gap:6px}
-label{position:relative;display:flex;align-items:center;flex:1;min-height:44px;color:var(--mint);font-weight:650}
-input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
-input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-header button{background:var(--panel);color:var(--soft)}
 .legend,p{font-size:12px;color:var(--soft);font-weight:400}
 .legend{display:flex;align-items:center;justify-content:space-between}
 .legend button{color:inherit;background:none;font:inherit;padding:0;min-height:38px}

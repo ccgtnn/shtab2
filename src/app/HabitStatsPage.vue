@@ -123,7 +123,7 @@ function cellClass(day:HabitDay) {
       <section aria-labelledby="heatmap-heading">
         <div class="heatmap-heading"><h2 id="heatmap-heading">Тепловая карта</h2><span>12 недель</span></div>
         <div class="heatmap-months" aria-hidden="true">
-          <span v-for="[column, label] in months" :key="column" :style="{gridColumn:column}" :class="{'last-month':column===13}">{{ label }}</span>
+          <span v-for="[column, label] in months" :key="column" :style="{gridColumn:column===13?'12 / 14':column+' / span 2'}" :class="{'last-month':column===13}">{{ label }}</span>
         </div>
         <div role="table" aria-label="Календарь отметок">
           <div v-for="row in rows" :key="row.label" class="heatmap-row" role="row">
@@ -175,7 +175,7 @@ function cellClass(day:HabitDay) {
 </template>
 
 <style scoped>
-.habit-stats{display:grid;gap:13px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.habit-stats{display:grid;gap:13px;padding-top:var(--header-top)}
 .stats-back{display:flex;align-items:center;justify-self:start;min-height:44px;color:var(--purple);font-weight:600;font-size:14px}
 header{display:grid;gap:2px}
 h1{margin:0;font-size:31px;line-height:1.23;letter-spacing:-.6px}
@@ -194,9 +194,9 @@ h2{margin:0;font-size:18px;line-height:22px}
 .heatmap-months .last-month{justify-self:end}
 .heatmap-months,.heatmap-row [role="rowheader"]{font-size:10px;color:var(--soft)}
 .heatmap-row{align-items:center;margin-bottom:4px}
-.heatmap-cell,.legend i{display:block;background:#202532;border:1px solid transparent;border-radius:4px}
-.heatmap-cell{height:16px;width:100%;min-width:0;min-height:0;padding:0}
-.heatmap-cell.future{background:transparent}
+.heatmap-cell,.legend i{display:block;background:var(--edge);border:1px solid transparent;border-radius:4px}
+.heatmap-cell{height:24px;width:100%;min-width:0;min-height:0;padding:0}
+.heatmap-cell.future{background:transparent;border:1px dashed #596176}
 .heatmap-cell.current{border-color:var(--purple)}
 .heatmap-cell.explicit-skip{border-color:#746783}
 .heatmap-cell.explicit-skip.current{border-color:var(--purple)}
@@ -208,7 +208,7 @@ h2{margin:0;font-size:18px;line-height:22px}
 .heatmap-cell.harmful-low,.legend .harmful-low{background:#603043}
 .heatmap-cell.mid{background:#61519b}
 .heatmap-cell.low,.legend .low{background:#554572}
-.legend{display:flex;justify-content:space-between;gap:5px;margin-top:10px;color:var(--soft);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;color:var(--soft);font-size:12px}
 .legend span{display:flex;align-items:center;gap:4px}
 .legend i{width:9px;height:9px;border-radius:2px;flex:none}
 section>p{margin:10px 0 0;font-size:12px}
@@ -223,6 +223,6 @@ section>p{margin:10px 0 0;font-size:12px}
 .close-day{background:#202532;color:inherit}
 @media(max-width:350px){
   .heatmap-months,.heatmap-row{grid-template-columns:19px repeat(12,minmax(0,1fr));gap:3px}
-  .legend{font-size:10px}
+  .legend{column-gap:10px}
 }
 </style>

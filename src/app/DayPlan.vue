@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { dateText, usePlanLists } from './plan-lists'
 import UiIcon from '../shared/ui/UiIcon.vue'
+import EditSwitch from './EditSwitch.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import TaskTimer from './TaskTimer.vue'
 import { usePlanClock } from './timer-view'
@@ -40,7 +41,7 @@ async function run(edit: PlanEdit) {
           <input aria-label="Календарь" type="date" min="0001-01-01" :value="selected" max="9999-12-31"
             @change="selected=($event.target as HTMLInputElement).value || selected">
         </label>
-        <button role="switch" :aria-checked="editing" @click="editing=!editing">Правка <span/></button>
+        <EditSwitch v-model="editing"/>
         <button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
       </div>
       <ActivityTabs v-if="!inPile"/>
@@ -105,7 +106,7 @@ async function run(edit: PlanEdit) {
 
 <style scoped>
 .plan{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;font-family:Inter,system-ui,sans-serif;--purple:#c5b7ff}
-header{position:sticky;top:0;z-index:2;display:grid;gap:10px;padding-top:calc(16px + env(safe-area-inset-top,0px));background:#101219}
+header{position:var(--header-position,sticky);top:0;z-index:2;display:grid;gap:10px;padding-top:var(--header-top);background:#101219}
 .tools,.summary,.task{display:flex;align-items:center;gap:4px}
 .tools{gap:8px}
 .tools .back,h1{margin:0 auto 0 0}
@@ -116,11 +117,6 @@ h2 b{float:right}
 .copy{overflow-wrap:anywhere}
 button{display:grid;place-items:center;padding:0;border-radius:11px;flex-shrink:0;background:#202532}
 .tools button{background:var(--panel);color:#aeb6c9}
-.tools button[role=switch]{display:flex;justify-content:center;gap:7px;width:105px;font-size:12px;color:inherit}
-[role=switch] span{width:32px;height:18px;padding:3px;border-radius:9px;background:#373c4b}
-[role=switch] span:before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:#aeb6c9}
-[aria-checked=true] span{background:var(--purple)}
-[aria-checked=true] span:before{transform:translateX(14px);background:#29233e}
 .calendar{margin-right:auto;justify-items:start;padding:0;background:none;font-size:15px;font-weight:700}
 .summary button:not(.primary){background:none;font-size:13px}
 .summary b{margin-left:auto;margin-right:8px;font-size:14px}
@@ -143,5 +139,5 @@ h2{color:var(--purple);font-size:12px;margin:0 0 8px}
 .circle,.done{border-radius:50%;width:20px;height:20px;border:2px solid var(--purple)}
 .done{display:grid;place-items:center;background:var(--mint);border:none;color:#191d27}
 .done svg{width:14px;height:14px;stroke-width:3.5}
-@media(max-width:360px){.tools button[role=switch]{width:91px}.tools{gap:5px}.calendar{font-size:14px}}
+@media(max-width:360px){.tools{gap:5px}.calendar{font-size:14px}}
 </style>

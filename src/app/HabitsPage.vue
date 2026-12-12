@@ -4,6 +4,7 @@ import {computed, ref} from 'vue'
 import {useRoute} from 'vue-router'
 import {getHabitDay, type HabitDay} from '../modules/habits'
 import UiIcon from '../shared/ui/UiIcon.vue'
+import EditSwitch from './EditSwitch.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import HabitDisciplineCard from './HabitDisciplineCard.vue'
 import { refreshToday, today } from './calendar'
@@ -85,9 +86,7 @@ function chipLabel(day: HabitDay) {
           <RouterLink class="add-habit" :to="{name:'habit-new',query:editing ? {edit:'1'} : {}}" aria-label="Добавить привычку">
             <UiIcon name="plus"/>
           </RouterLink>
-          <button type="button" class="edit-habits" role="switch" :aria-checked="editing" @click="editing=!editing">
-            Правка <span aria-hidden="true"/>
-          </button>
+          <EditSwitch v-model="editing"/>
           <button class="habit-settings" aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
         </div>
       </div>
@@ -157,11 +156,11 @@ function chipLabel(day: HabitDay) {
 
 <style scoped>
 .habits-screen{--habits-accent-panel:#29233e;display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
-.habits-header{position:sticky;top:0;z-index:2;display:grid;gap:10px;padding:calc(16px + env(safe-area-inset-top,0px)) 0 0;background:#101219;margin-bottom:-1px}
+.habits-header{position:var(--header-position,sticky);top:0;z-index:2;display:grid;gap:10px;padding:var(--header-top) 0 0;background:#101219;margin-bottom:-1px}
 .habits-top,.habits-tools,.habit-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.habits-top time{font-size:15px;font-weight:700;color:var(--purple);white-space:nowrap}
+.habits-top time{font-size:15px;font-weight:700;color:var(--purple);overflow-wrap:normal}
 .habits-tools{flex-shrink:0}
-.habits-tools button,.add-habit,.habit-pencil,.habit-chart{display:grid;place-items:center;flex-shrink:0;width:44px;min-height:44px;padding:0;border-radius:11px}
+.habit-settings,.add-habit,.habit-pencil,.habit-chart{display:grid;place-items:center;flex-shrink:0;width:44px;min-height:44px;padding:0;border-radius:11px}
 .add-habit{background:var(--purple);color:var(--bg)}
 .add-habit svg{width:24px;height:24px}
 .habit-pencil{background:#202532;color:var(--purple)}
@@ -169,12 +168,7 @@ function chipLabel(day: HabitDay) {
 .habit-card-actions{display:flex;gap:4px}
 .habit-chart{background:var(--habits-accent-panel);color:var(--purple)}
 .habit-chart svg{width:20px;height:20px}
-.habits-tools .habit-settings,.habits-tools .edit-habits{background:var(--panel)}
-.habits-tools .edit-habits{display:flex;justify-content:center;gap:7px;width:105px;color:inherit;font-size:12px}
-.edit-habits span{width:32px;height:18px;padding:3px;border-radius:9px;background:#373c4b}
-.edit-habits span::before{content:'';display:block;width:12px;height:12px;border-radius:50%;background:#aeb6c9}
-.edit-habits[aria-checked=true] span{background:#c5b7ff}
-.edit-habits[aria-checked=true] span::before{transform:translateX(14px);background:#29233e}
+.habit-settings{background:var(--panel)}
 .mark-error{color:inherit;border-inline-start:2px solid var(--purple);padding-inline-start:8px}
 .habits-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .habit-card{display:grid;gap:12px}
@@ -191,10 +185,9 @@ function chipLabel(day: HabitDay) {
 .mark-habit{width:clamp(80px,30vw,116px);padding:0 4px;border-radius:11px;font-size:13px}
 .habit-card .habit-unscheduled{margin:0}
 @media(max-width:360px){
-  .habits-tools .edit-habits{width:auto;padding:0 8px}
   .habits-top time{font-size:14px}
   .habit-week ul{gap:3px}
 }
 
-@media(max-width:340px){.habits-weekday{display:none}.habits-tools{gap:5px}}
+@media(max-width:340px){.habits-weekday{display:none}.habits-top{gap:4px}.habits-top time{font-size:13px}.habits-tools{gap:5px}}
 </style>
