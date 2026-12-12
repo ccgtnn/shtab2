@@ -31,6 +31,13 @@ for (const width of [320, 360, 390, 480]) {
     }
     await page.locator('#calendar').evaluate((e) => e.scrollIntoView())
     await shot('sleep-calendar')
+    await page.locator('#calendar [aria-label^="2026-12-10"]').click()
+    const detail=page.getByRole('dialog')
+    const edit=detail.getByRole('button',{name:'Изменить запись'})
+    await expect(edit).toBeVisible()
+    expect(await edit.evaluate(el=>el.scrollWidth<=el.clientWidth && el.offsetHeight===44)).toBe(true)
+    expect(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+    await detail.getByText('Закрыть',{exact:true}).click()
     await button(page, 'Предыдущий месяц').click()
     await expect(page.locator('#calendar')).toContainText('ноябрь')
     await button(page, 'Следующий месяц').click()

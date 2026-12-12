@@ -62,7 +62,7 @@ async function mark({date,slotId,medicineId,taken}:IntakeKey&{taken:boolean}){
       <div v-if="!compact"><p>{{shift(selected,-6).slice(8)}}.{{shift(selected,-6).slice(5,7)}} – {{selected.slice(8)}}.{{selected.slice(5,7)}}</p><MedicineStrip :id="r.medicineId"/></div>
       <button class="intake-toggle green" :disabled="future||busy||pending" :aria-pressed="!future&&r.taken" :aria-label="r.name+' · '+r.time+' · '+r.dosage" @click="mark(r)">
         <UiIcon v-if="compact" :name="r.taken?'check':'ring'"/>
-        <template v-else>{{future?'По плану':r.taken?'✓ Принято':'Отметить'}}</template>
+        <template v-else><UiIcon v-if="r.taken && !future" name="check"/>{{future?'По плану':r.taken?'Принято':'Отметить'}}</template>
       </button>
     </article>
     <div v-if="compact" class="trend"><MedicineStrip/><span>{{week.planned?week.taken+' из '+week.planned:'—'}}</span></div>
@@ -70,7 +70,8 @@ async function mark({date,slotId,medicineId,taken}:IntakeKey&{taken:boolean}){
 </template>
 <style scoped>
 article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px}
-.info{font-size:16px}.tools{display:flex;gap:4px;justify-self:end}
+article.card{gap:12px;margin-top:0}article.card+article.card{margin-top:13px}
+.info{font-size:16px}.info p{font-size:12px;margin:2px 0}.tools{display:flex;gap:4px;justify-self:end}
 button{padding:0;font-size:13px;border-radius:11px}
 .tools button:first-child:not(.green){background:#222735;color:var(--soft)}
 .intake-toggle{min-width:108px}

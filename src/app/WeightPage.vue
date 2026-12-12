@@ -85,10 +85,10 @@ watch(local,()=>{editing.value=undefined})
 .weight-page{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;font-variant-numeric:tabular-nums}
 .line{min-height:44px;gap:6px}
 button{background:#222634;color:inherit;font-size:12px}
-header .back-weight{color:var(--purple);background:#222634;padding:0 18px}
+header .back-weight{color:var(--mint);background:#222634;padding:0 18px}
 b{color:var(--mint);font-size:14px;font-weight:600}
-.latest{padding-block:14px}
-.latest .line+.line{margin-top:14px;font-size:14px}
+.latest{padding-block:14px;min-height:131px}
+.latest .line+.line{margin-top:12px;font-size:14px}
 strong{font-size:clamp(26px,8.7vw,34px);line-height:1.15}
 .comparison{text-align:right;flex-shrink:0}
 span,p{display:block;color:var(--soft);font-size:12px;font-weight:400;margin:2px 0}
@@ -96,7 +96,7 @@ span,p{display:block;color:var(--soft);font-size:12px;font-weight:400;margin:2px
 .latest button{min-width:41%}
 .records{scroll-margin-top:168px}
 .heading{min-height:22px;margin-bottom:12px}
-h2{font-size:17px}
+h2{font-size:18px;line-height:22px}
 .measurement{display:grid;grid-template-columns:1.2fr 1fr 27%;align-items:center;gap:6px;font-size:14px;font-weight:600}
 time{color:var(--soft);font-size:13px;font-weight:400}
 .measurement+.measurement,.more{margin-top:12px}
@@ -106,7 +106,7 @@ time{color:var(--soft);font-size:13px;font-weight:400}
 .full .measurement{display:flex;flex-wrap:wrap;position:relative;border:1px solid var(--edge);border-radius:18px;background:var(--panel);padding:14px 72px 14px 16px}
 .full time{order:1;width:100%;color:var(--mint)}
 .full .measurement div{display:flex;align-items:center;gap:14px;font-size:16px}
-.full .measurement button{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:#2a2440;color:var(--purple)}
+.full .measurement button{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:#19312e;color:var(--mint)}
 .full h2{font-size:21px}
 .plus{font-size:22px;background:var(--mint);color:var(--bg)}
 @media(max-width:360px){.records:not(.full),.latest{padding-inline:12px}time,.measurement button,.latest span{font-size:11px}.measurement{font-size:13px}}

@@ -47,6 +47,7 @@ function choose(date:string){
   <MedicineHistory v-if="history&&medicineData.medicines.some(m=>m.id===history)" :id="history" @close="history=''"/>
 </template>
 <style scoped>
+.line{min-height:44px}.line button.green{font-size:13px}
 details button:not(.green){color:var(--soft);background:var(--panel)}
 summary{cursor:pointer;color:var(--mint);padding:12px 0}
 details{border-top:1px solid var(--edge)}details .line>div{flex:1}

@@ -22,5 +22,6 @@ const history=ref(false)
 <style scoped>
 header b{display:flex;align-items:center;height:44px;color:var(--mint);font-size:15px;justify-content:space-between}
 header button{padding:0;background:var(--panel)}
-h2{font-size:20px}
+.line{min-height:44px}
+h2{font-size:18px;line-height:22px}
 </style>

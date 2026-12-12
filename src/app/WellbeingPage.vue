@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiIcon from '../shared/ui/UiIcon.vue'
 import {lazy} from './chunks'
 import {computed,ref,watch} from 'vue'
 import {wellbeing,score,type Wellbeing} from '../modules/wellbeing'
@@ -47,7 +48,7 @@ async function restore(){
         <div><h2>Вечерняя запись</h2><b>{{dayStatus(row,ready)}}</b></div>
         <button :disabled="!ready" :aria-label="score(row)===null?'Оценить':'Изменить оценки'" @click="mode='scores'">{{score(row)===null?'Оценить':'Изменить'}}</button>
         <button aria-label="Динамика самочувствия" @click="stats">
-          <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6"><path d="M4 16V9M10 16V2M16 16V6"/></svg>
+          <UiIcon name="activity"/>
         </button>
       </div>
       <div v-for="item in indicators" :key="item.key" class="field">
@@ -86,7 +87,7 @@ async function restore(){
   </div>
 </template>
 <style scoped>
-.wellbeing-page{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-variant-numeric:tabular-nums}
+.wellbeing-page{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;font-variant-numeric:tabular-nums}
 h2,h3,p{margin:0}h2{font-size:clamp(16px,4.6vw,18px)}
 .evening{background:#19312e;border-color:#34564f}
 .line{gap:5px;min-height:44px}.line button{font-size:12px}
