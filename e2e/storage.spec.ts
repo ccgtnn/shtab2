@@ -133,3 +133,35 @@ test('Сон и самочувствие из демо изолированы, �
   await page.getByText('Итоги за 7 дней').click()
   await expect(page.getByRole('dialog')).toContainText('7:40')
 })
+
+test('Тренировки из копии переживают перезапуск и изменения других разделов',async({page})=>{
+  await page.goto('./')
+  const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
+  async function download(){
+    const event=page.waitForEvent('download')
+    await page.getByText('Скачать копию').click()
+    const file=await (await event).createReadStream()
+    const chunks:Buffer[]=[]
+    for await(const chunk of file) chunks.push(chunk)
+    return JSON.parse(Buffer.concat(chunks).toString())
+  }
+  await open()
+  await page.getByText('Начать с чистого листа').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await open()
+  const data=await download()
+  expect(data.workouts).toEqual({home:[],sessions:[]})
+  expect(data.schemaVersion).toBe(9)
+  data.workouts.home.push({id:'abcdef00-0000-4000-8000-000000000001',date:'2026-01-01',exercise:'squats',reps:31})
+  await page.locator('input[type=file]').setInputFiles({
+    name:'training.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
+  })
+  await expect(page.getByText(/В копии дней с записями — 1\./)).toBeVisible()
+  await page.getByText('Заменить данные').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await addReading(page)
+  await page.reload()
+  await expect(page.getByRole('button',{name:'Чтение'})).toBeVisible()
+  await open()
+  expect((await download()).workouts).toEqual(data.workouts)
+})
