@@ -98,17 +98,17 @@ const scaleLabels = [100, 75, 50, 25, 0]
 .graph-button{padding:0;color:var(--purple);background:none;flex-shrink:0}
 .graph-button svg{width:20px;height:20px}
 .periods{display:flex;gap:6px;margin-left:auto}
-.periods button{padding:0 6px;width:73px;border:1px solid transparent;border-radius:11px;background:#202532;color:inherit;font-size:12px;white-space:nowrap}
+.periods button{padding:0 6px;width:73px;border:1px solid #65577f;border-radius:11px;background:#171329;color:inherit;font-size:12px;white-space:nowrap}
 .periods button[aria-pressed=true]{border-color:#ad9af5}
 .discipline-score output{font-size:33px;font-weight:700;letter-spacing:-1.155px;line-height:41px}
 .discipline-score span,.calculation{color:var(--purple);font-size:13px;font-weight:600}
-.discipline-track{height:6px;overflow:hidden;border-radius:4px;background:#202532}
+.discipline-track{height:6px;overflow:hidden;border-radius:4px;background:#554972}
 .discipline-track span{display:block;height:100%;background:var(--purple);border-radius:inherit}
 .daily p{margin:0 0 5px;color:#d2cce2;font-size:11px;line-height:15px}
 .daily ul{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;list-style:none;margin:0;padding:0}
-.daily li{display:grid;place-items:center;min-height:31px;border:1px solid transparent;border-radius:5px;background:color-mix(in srgb,var(--cell-tint,#222836) var(--intensity,0%),#222836);font-size:11px}
+.daily li{display:grid;place-items:center;min-height:31px;border:1px solid #63567d;border-radius:5px;background:color-mix(in srgb,var(--cell-tint,#151226) var(--intensity,0%),#151226);font-size:11px}
 .daily li.current{border-color:var(--purple)}
-.calculation{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#202532}
+.calculation{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#171329;border:1px solid #65577f}
 .discipline-chart{width:min(calc(100% - 20px),370px);padding:19px}
 .discipline-chart header{align-items:flex-start}
 .discipline-chart h2{margin:0;font-size:25px}

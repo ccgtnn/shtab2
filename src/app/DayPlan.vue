@@ -108,7 +108,6 @@ async function run(edit: PlanEdit) {
     </template>
     <PlanEditor ref="editor"/>
   </div>
-  <RouterLink v-if="!inPile" class="back" to="/activity/habits/discipline">Расчёт дисциплины  ›</RouterLink>
 </template>
 
 <style scoped>

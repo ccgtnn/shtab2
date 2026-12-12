@@ -3,16 +3,17 @@ import {ref} from 'vue'
 import {id,result,type DraftRow,type Exercise} from './strength-view'
 
 const row=defineModel<DraftRow>({required:true})
-defineProps<{previous?:Exercise,first:boolean}>()
+const props=defineProps<{previous?:Exercise,first:boolean}>()
 defineEmits<{remove:[],up:[]}>()
 const editing=ref(false)
+const sliding=ref(false)
 function adjust(i:number,n:number){
   const set=row.value.sets[i]!
   set.reps=Math.max(1,Math.min(999,(Number(set.reps)||0)+n))
 }
 function append(){
   const sets=row.value.sets
-  sets.push({id:id(),reps:sets.at(-1)?.reps||8})
+  sets.push({id:id(),reps:sets.at(-1)?.reps||props.previous?.sets[0]?.reps||8})
 }
 function up(i:number){
   const sets=row.value.sets
@@ -38,7 +39,14 @@ function up(i:number){
       <input v-model="row.weight" inputmode="decimal" placeholder="0,00" @focus="($event.target as HTMLInputElement).select()">
     </label>
     <p v-else>Без веса</p>
-    <div class="sets">
+    <template v-if="row.weight!==null">
+      <button class="slider-toggle" :aria-expanded="sliding" @click="sliding=!sliding">{{sliding?'Скрыть ползунок':'Настроить вес'}}</button>
+      <input v-if="sliding" class="slider" aria-label="Вес на штанге, кг" type="range" min="0.5" step="0.5"
+        :max="Math.max(200,Math.ceil(Number(row.weight.replace(',','.'))||0))"
+        :value="Number(row.weight.replace(',','.'))||0.5"
+        @input="row.weight=($event.target as HTMLInputElement).value.replace('.',',')">
+    </template>
+    <div class="sets" v-if="row.sets.length">
       <div v-for="(set,i) in row.sets" :key="set.id">
         <p>Подход {{i+1}}</p>
         <div class="step">
@@ -71,4 +79,6 @@ input{display:block;width:100%;border:0;background:#19312e;color:var(--mint);bor
 .actions button{font-size:12px}
 p{font-size:12px}
 .add{width:100%}
+button.slider-toggle{background:none;color:var(--mint);font-size:12px;padding:0;min-height:32px;margin-bottom:6px}
+.slider{accent-color:var(--mint)}
 </style>

@@ -20,4 +20,6 @@ a{border-radius:10px;flex:1;background:#202532;display:grid;place-items:center;h
 a:last-child{box-shadow:inset 0 0 0 1px var(--mint)}
 .compact{position:relative;flex:1;max-width:170px;gap:4px;margin:0}
 .compact a{height:21px;min-height:21px;line-height:16px;border-radius:5px;font-size:11px}
+.compact a:not(.done){background:#0d201f;color:#d0f3e9;border:1px solid #4b756c}
+.compact a:last-child{border-color:var(--mint)}
 </style>
