@@ -3,7 +3,9 @@ import TodayRings from './TodayRings.vue'
 import OcdQuick from './OcdQuick.vue'
 import MeditationQuick from './MeditationQuick.vue'
 import MedicineIntakes from './MedicineIntakes.vue'
-import {local,plan} from './history'
+import {sleep,duration} from '../modules/sleep'
+import {times} from './sleep-view'
+import {local,plan,nights} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
@@ -24,6 +26,13 @@ const month=computed(()=>{
   return name.charAt(0).toUpperCase()+name.slice(1)+' '+selected.value.slice(0,4)
 })
 const future=computed(()=>selected.value>today.value)
+const night=computed(()=>sleep.on(nights.value,selected.value))
+const interval=computed(()=>times(night.value))
+const sleepLength=computed(()=>{
+  const minutes=Math.round(duration(night.value)??0)
+  return Math.floor(minutes/60)+' ч '+String(minutes%60).padStart(2,'0')+' мин'
+})
+const spent=computed(()=>day.value.expenses.reduce((s,e)=>s+e.amount,0))
 const popup=ref<InstanceType<typeof QuickDialog>>()
 </script>
 <template>
@@ -49,11 +58,15 @@ const popup=ref<InstanceType<typeof QuickDialog>>()
         <label class="calendar">Календарь  ›<input aria-label="Календарь" type="date" :value="selected" @change="selected=($event.target as HTMLInputElement).value||selected"></label>
         <button v-if="!future" @click="popup?.open('Итоги за 7 дней')">Итоги за 7 дней  ›<br>{{ Number(week[0]?.slice(-2)) }}{{ week[0]?.slice(5,7)!==selected.slice(5,7)?'.'+week[0]?.slice(5,7):'' }}–{{ title.split(', ')[1] }}</button>
       </div>
-      <h2>Быстрые действия</h2>
       <div class="actions">
         <button @click="popup?.open('Дело')">+ Дело</button>
-        <button v-if="!future" class="green" @click="editor?.open(selected)">+ Сон</button>
+        <button v-if="!future && night" class="sleep-action" aria-label="Изменить сон" @click="editor?.open(selected)">
+          <span v-if="night.kind==='interval'">{{interval.bed}} → {{interval.wake}}</span>
+          {{sleepLength}}
+        </button>
+        <button v-else-if="!future" class="green" @click="editor?.open(selected)">+ Сон</button>
         <button v-if="!future" class="gold" @click="popup?.open('Трата')">+ Трата</button>
+        <span v-if="!future && spent" class="daily-expense">−{{money(spent)}}</span>
       </div>
     </div>
     <p v-if="future">Будущий день · Доступно планирование дел</p>
@@ -61,9 +74,10 @@ const popup=ref<InstanceType<typeof QuickDialog>>()
   <SleepEditor v-if="home" ref="editor"/>
   <template v-if="route.name==='finance'">
     <section v-if="!future">
-      <h2>Траты за день</h2><strong>{{ money(day.expenses.reduce((s,e)=>s+e.amount,0)) }}</strong>
+      <h2>Траты за день</h2><strong>{{ money(spent) }}</strong>
       <div v-for="(expense,i) in day.expenses" :key="i" class="line"><span>{{ expense.title }}</span><b>{{ money(expense.amount) }}</b></div>
       <button class="gold" @click="popup?.open('Трата')">+ Трата</button>
+        <span v-if="!future && spent" class="daily-expense">−{{money(spent)}}</span>
     </section>
   </template>
   <p v-if="future && route.name==='finance'">Записи станут доступны в этот день.</p>

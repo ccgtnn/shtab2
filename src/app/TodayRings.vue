@@ -3,20 +3,20 @@ import {computed} from 'vue'
 import {progress} from './medicine-view'
 import {plan,nights} from './history'
 import {habitOverview} from './today-habits'
-import {sleep,duration as sleepMinutes} from '../modules/sleep'
-import { duration } from '../shared/format'
+import {sleep,sleepScore} from '../modules/sleep'
+import { points } from '../shared/format'
 import {selected} from './calendar'
 const complete=computed(()=>plan.value.filter(t=>t.row.completed).length)
 const rings=computed(()=>{
   const n=plan.value.length
   const {done,total}=habitOverview.value
-  const minutes=sleepMinutes(sleep.on(nights.value,selected.value))
+  const score=sleepScore(sleep.on(nights.value,selected.value))
   const {taken,planned}=progress.value
   return [
-    ['сон',minutes===null?'—':duration(minutes),(minutes??0)/480,'#78b5f6','sleep'],
-    ['дела',complete.value+'/'+n,complete.value/(n||1),'#f9d365','activity'],
-    ['трекеры',done+'/'+total,done/(total||1),'#bf97ff','habits'],
-    ['таблетки',planned?taken+'/'+planned:'—',taken/(planned||1),'#62d7a5','medicine']
+    ['сон',points(score),(score??0)/10,'var(--mint)','sleep'],
+    ['таблетки',planned?taken+'/'+planned:'—',taken/(planned||1),'var(--mint)','medicine'],
+    ['дела',complete.value+'/'+n,complete.value/(n||1),'var(--purple)','activity'],
+    ['привычки',done+'/'+total,done/(total||1),'var(--purple)','habits']
   ] as const
 })
 </script>

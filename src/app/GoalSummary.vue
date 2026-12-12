@@ -36,11 +36,11 @@ b{font-size:16px;color:#f6f6fa}
 .detail b{font-size:21px}
 .description{white-space:pre-wrap;color:#d9dbe6;line-height:1.5}
 .row{display:flex;align-items:center;justify-content:space-between;gap:6px}
-strong{color:var(--mint);font-size:14px}
+strong{color:var(--purple);font-size:14px}
 .overdue{border-color:#814550}
 .overdue .deadline,.overdue .deadline strong{color:#ffadbc}
 progress{appearance:none;border:0;width:100%;height:6px;overflow:hidden;border-radius:4px;background:#373b49}
 progress::-webkit-progress-bar{background:#373b49}
-progress::-webkit-progress-value{background:var(--mint)}
-progress::-moz-progress-bar{background:var(--mint)}
+progress::-webkit-progress-value{background:var(--purple)}
+progress::-moz-progress-bar{background:var(--purple)}
 </style>

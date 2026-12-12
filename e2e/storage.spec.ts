@@ -4,13 +4,13 @@ import {test,expect,type Page} from '@playwright/test'
 
 async function addReading(page:Page){
   await expect(page.getByRole('button',{name:'Чтение'})).toHaveCount(0)
-  await page.getByRole('link',{name:/трекеры/}).click()
+  await page.getByRole('link',{name:/привычки/}).click()
   await page.getByRole('link',{name:'Добавить привычку'}).click()
   await page.getByLabel('Название',{exact:true}).fill('Чтение')
   await page.getByRole('button',{name:'Сохранить привычку'}).click()
   await expect(page.getByRole('region',{name:'Чтение'})).toBeVisible()
   await page.getByRole('navigation').getByText('Сегодня').click()
-  await expect(page.getByRole('link',{name:/трекеры/})).toContainText('0/1')
+  await expect(page.getByRole('link',{name:/привычки/})).toContainText('0/1')
 }
 
 test('Чистый старт, офлайн, перезапуск и восстановление',async({page,context})=>{
@@ -86,7 +86,7 @@ test('Дела на Сегодня и в Активности после пер�
 test('Сон и самочувствие из демо изолированы, подробная копия защищена от быстрого ввода',async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-10T20:00:00'))
   await page.goto('./')
-  const sleep=page.getByRole('button',{name:'+ Сон'})
+  const sleep=page.getByRole('button',{name:/^(\+ Сон|Изменить сон)$/})
   const save=page.getByRole('button',{name:'Сохранить',exact:true})
   const data={click:()=>openData(page)}
   await sleep.click()

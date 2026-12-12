@@ -81,7 +81,8 @@ test('Сводка тела · миграция, пропуски, наблюд�
   await btn(page,'Предыдущий день').click()
   await expect(page.locator('.well-card')).toContainText('0 / 10')
   await nav(page,'Сегодня')
-  await expect(page.locator('.rings a').first()).toContainText('6:30')
+  await expect(page.locator('.rings a').first()).toContainText('—')
+  await expect(page.getByLabel('Изменить сон')).toHaveText('6 ч 30 мин')
   await expect(page.locator('.well-card')).toContainText('0 / 10')
 })
 

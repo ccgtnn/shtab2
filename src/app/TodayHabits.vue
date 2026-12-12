@@ -94,6 +94,6 @@ svg{flex:none}
 .harmful .heat .filled{background:#963550}
 .heat .active{outline:1px solid var(--purple);outline-offset:-1px}
 .rating{font-size:11px;line-height:14px;font-weight:700}
-.metric button[aria-pressed=true]{background:#29483f}
+.metric button[aria-pressed=true]{background:#443761;color:var(--purple)}
 @media(max-width:359px){.heat{gap:3px}.heat span{font-size:9px}}
 </style>

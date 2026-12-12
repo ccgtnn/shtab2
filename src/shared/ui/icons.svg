@@ -193,7 +193,7 @@
 </symbol>
 <!-- 199:125 -->
 <symbol id="check" viewBox="0 0 24 24" fill="none">
-<path d="M12 21.4C17.1915 21.4 21.4 17.1915 21.4 12C21.4 6.8085 17.1915 2.59998 12 2.59998C6.80853 2.59998 2.60001 6.8085 2.60001 12C2.60001 17.1915 6.80853 21.4 12 21.4Z" fill="#83E2CB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="#83E2CB"/>
+<path d="M12 21.4C17.1915 21.4 21.4 17.1915 21.4 12C21.4 6.8085 17.1915 2.59998 12 2.59998C6.80853 2.59998 2.60001 6.8085 2.60001 12C2.60001 17.1915 6.80853 21.4 12 21.4Z" fill="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
 <path d="M7.79999 12L10.7 14.9L16.4 8.90002" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#172D2B"/>
 </symbol>
 <!-- 199:134 -->

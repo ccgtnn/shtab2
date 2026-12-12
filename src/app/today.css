@@ -1,7 +1,13 @@
 .card.focus{background:#29233e;border-color:#443761;font-size:20px;font-weight:700;line-height:26px;color:#f6f6fa}
 .focus small{display:flex;align-items:center;gap:6px;color:#ccbfff;font-size:12px;line-height:15px;margin-bottom:6px}
 .today-actions{display:grid;gap:8px}
-.today-actions h2{font-size:18px;line-height:22px;margin:0;color:#f6f6fa}
+.today-actions .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px}
+.today-actions .actions button{padding:0}
+.today-actions .actions button:only-child{grid-column:1/-1}
+.today-actions .actions .sleep-action{background:none;color:var(--soft);font:500 12px/17px Inter}
+.sleep-action span{display:block;color:var(--mint);font-weight:600;white-space:nowrap}
+.daily-expense{grid-column:3;color:#dc929e;font:500 12px/15px Inter;text-align:center;overflow-wrap:anywhere}
+@media(max-width:369px){.today-actions .actions .sleep-action,.daily-expense{font-size:11px}}
 .today-actions :is(button,.calendar){font-size:13px;line-height:16px}
 .today-actions .shortcuts{display:grid;grid-template-columns:145fr 195fr}
 .today-actions .shortcuts>:only-child{grid-column:1/-1}
