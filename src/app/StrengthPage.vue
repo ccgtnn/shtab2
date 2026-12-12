@@ -5,8 +5,8 @@ import {history,type Session} from '../modules/workouts'
 import {commitStrength,exercises,planBaseline} from './history'
 import { selected } from './calendar'
 import { label } from '../shared/format'
-import {catalog,previousResults,draft,finish,id,type DraftRow} from './strength-view'
-import StrengthStrip from './StrengthStrip.vue'
+import {catalog,previousResults,draft,kg,finish,id,type DraftRow} from './strength-view'
+import StrengthWeek from './StrengthWeek.vue'
 import StrengthRow from './StrengthRow.vue'
 import StrengthPicker from './StrengthPicker.vue'
 
@@ -18,21 +18,32 @@ const previous=computed(()=>previousResults(exercises.value,props.date))
 const original=ref(current.value)
 const deleted=ref<Session>()
 let baseline=planBaseline()
-const blank=()=>({id:id(),date:props.date,exercises:[]})
-const form=ref(draft(original.value??blank()))
+function initialDraft(){
+  if(original.value)return draft(original.value)
+  // Identifiers are shared across dates. Only earlier results can supply a weight.
+  const rows:DraftRow[]=[]
+  for(const item of options.value.values()){
+    const prior=previous.value.get(item.exerciseId)?.row
+    rows.push({exerciseId:item.exerciseId,name:item.name,
+      weight:item.weighted?(prior?.grams?kg(prior.grams):''):null,sets:[]})
+  }
+  return {id:id(),date:props.date,exercises:rows}
+}
+const form=ref(initialDraft())
 const initial=ref(JSON.stringify(form.value))
 const dirty=computed(()=>JSON.stringify(form.value)!==initial.value)
+const hasSets=computed(()=>form.value.exercises.some(e=>e.sets.length))
 const picker=ref(false),waiting=ref(false),error=ref(''),conflict=ref(false)
 const confirmDelete=ref<HTMLDialogElement>()
 function load(){
   original.value=current.value
-  form.value=draft(original.value??blank())
+  form.value=initialDraft()
   initial.value=JSON.stringify(form.value)
   baseline=planBaseline()
   conflict.value=false
   error.value=''
 }
-watch(current,()=>{
+watch(exercises,()=>{
   if(!waiting.value&&!dirty.value&&!picker.value&&!deleted.value&&!confirmDelete.value?.open)load()
 })
 function leave(){
@@ -74,7 +85,7 @@ async function save(action:'save'|'remove'|'restore'){
   waiting.value=true
   error.value=''
   try{
-    const row=action==='remove'?original.value!:action==='restore'?deleted.value!:finish(form.value)
+    const row=action==='remove'?original.value!:action==='restore'?deleted.value!:finish({...form.value,exercises:form.value.exercises.filter(e=>e.sets.length)})
     await commitStrength(action==='save'?(original.value?'edit':'create'):action,row,baseline)
     deleted.value=action==='remove'?row:undefined
     load()
@@ -92,20 +103,20 @@ async function save(action:'save'|'remove'|'restore'){
     <button v-if="route.query.records" @click="$router.back()">‹  Тренировки</button>
     <RouterLink v-else to="/body/workouts" >‹ &nbsp;Тренировки</RouterLink>
     <h1>Силовая тренировка</h1>
-    <p>{{label(date,{day:'numeric',month:'long',year:'numeric'})}}</p>
-    <StrengthStrip :date="date"/>
+    <StrengthWeek :date="date"/>
     <fieldset :disabled="waiting">
       <p v-if="!form.exercises.length">Добавьте упражнение из истории или создайте своё.</p>
       <StrengthRow v-for="(row,i) in form.exercises" :key="row.exerciseId" :model-value="row" @update:model-value="form.exercises[i]=$event"
         :previous="previous.get(row.exerciseId)?.row" :first="i===0" @up="up(i)" @remove="remove(i)"/>
-      <button class="green" v-if="form.exercises.length<50" @click="picker=true">+ Упражнение</button>
+      <button class="green" v-if="form.exercises.filter(e=>e.sets.length).length<50" @click="picker=true">+ Упражнение</button>
       <button v-if="original" class="danger" @click="confirmDelete?.showModal()">Удалить тренировку</button>
       <button v-if="deleted&&!dirty" class="green" @click="save('restore')">Восстановить тренировку</button>
     </fieldset>
     <div class="save" :class="{fixed:dirty||!!error}">
       <p v-if="error" role="alert">{{error}}</p>
       <button v-if="conflict" @click="leave()&&load()">Загрузить изменения другой вкладки</button>
-      <button v-else-if="dirty" class="green" :disabled="waiting" @click="save('save')">Сохранить тренировку</button>
+      <button v-else-if="dirty && hasSets" class="green" :disabled="waiting" @click="save('save')">Сохранить тренировку</button>
+      <p v-else-if="dirty">Добавьте хотя бы один подход</p>
       <p v-else-if="original" role="status">Тренировка сохранена</p>
     </div>
     <StrengthPicker v-if="picker" :options="options" :previous="previous" :used="form.exercises" @close="picker=false" @add="add"/>
