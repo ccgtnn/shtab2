@@ -1,6 +1,7 @@
 import {demoNights} from './sleep-view'
 import { sleep, defaultTarget, duration, targetWindow, type Night, type Target } from '../modules/sleep'
-import { wellbeing } from '../modules/wellbeing'
+import { applyEntry,type EntryAction } from './wellbeing-entry'
+import { wellbeing,score,type Wellbeing } from '../modules/wellbeing'
 import { applyGoal, type Goal, type GoalAction } from '../modules/goals'
 import {computed,ref,shallowRef,watch} from 'vue'
 import {applyTimer,reconcileTimer,type TaskData,type Segment,type TimerCommand} from '../modules/tasks'
@@ -130,10 +131,32 @@ async function commitActivity(transform:(snapshot:Snapshot)=>Partial<Snapshot>,
   }finally{busy.value=false}
 }
 export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
-export function detailedEntry(){
-  if(!local.value)return false
-  const row=wellbeing.on(localBody.value.wellbeing,selected.value)
-  return row?.kind==='metrics' || !!row?.notes || !!row?.symptoms?.length
+const demoEntries=shallowRef<Wellbeing[]>([])
+for(let i=0;i<30;i++){
+  if(i%11===8)continue
+  const date=shift(today.value,-i)
+  const base={date,id:crypto.randomUUID(),kind:'metrics' as const}
+  const row:Wellbeing=i===0&&new Date().getHours()<19?{...base,notes:'Прогулка утром'}:i===5?{...base,notes:'Спокойная прогулка'}:{
+    ...base,mood:[7,8,6,9,7,5,8][i%7],energy:[5,7,8,8,4,7,9][i%7],
+    physical:8-i%4,effectiveness:i%6===3?null:9-i%5,
+    ...(i===0?{symptoms:['Усталость','Сонливость'],notes:'Утром было много сил.\nПосле обеда вышел на прогулку.'}:{}),
+  }
+  demoEntries.value.push(row)
+  dayAt(date).values[0]=score(row)
+}
+export const entries=computed(()=>local.value?localBody.value.wellbeing:demoEntries.value)
+export async function commitEntry(action:EntryAction,baseline:ReturnType<typeof planBaseline>){
+  const conflict='Данные изменились в другой вкладке. Черновик сохранён в форме. Скопируйте его и откройте запись заново.'
+  if(baseline.isLocal!==local.value||baseline.version!==version)throw Error(conflict)
+  const now=new Date()
+  const change=(rows:readonly Wellbeing[])=>applyEntry(rows,action,dateKey(now),now.toTimeString().slice(0,5))
+  if(!local.value){
+    const date=action.kind==='remove'?entries.value.find(r=>r.id===action.id)?.date:action.row.date
+    demoEntries.value=change(entries.value)
+    if(date)dayAt(date).values[0]=score(wellbeing.on(demoEntries.value,date))
+    return
+  }
+  return commitActivity(({body})=>({body:{...body,wellbeing:change(body.wellbeing)}}),baseline,conflict)
 }
 
 const demoSleep=shallowRef(demoNights(today.value,shift))
@@ -173,18 +196,7 @@ export async function commitSleep(action:SleepAction,baseline:ReturnType<typeof 
 }
 
 export function setMetric(index:number,value:number|null){
-  if(local.value && index===0){
-    if(detailedEntry())return
-    const rows=localBody.value.wellbeing
-    const date=selected.value
-    const old=wellbeing.on(rows,date)
-    if(value===null){
-      if(old)localBody.value={...localBody.value,wellbeing:wellbeing.remove(rows,old.id)}
-    }else{
-      const row={...old,kind:'overall' as const,id:old?.id??crypto.randomUUID(),date,rating:value}
-      localBody.value={...localBody.value,wellbeing:old?wellbeing.edit(rows,old.id,row):wellbeing.create(rows,row)}
-    }
-  }
+  if(index===0)return
   if(local.value && index>=4 && index<=6){
     if(current.value.values[index]===value)return
     try{

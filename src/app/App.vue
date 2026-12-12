@@ -22,7 +22,7 @@ onUnmounted(()=>clearInterval(timer))
   <nav v-if="!$route.meta.habitEditor" aria-label="Разделы" :class="{'habits-nav':$route.name==='activity' || $route.name==='goals' || $route.name==='habits' || $route.name==='habit-stats'}">
     <RouterLink v-for="[key,title] in tabs" :key="key" :to="{name:key}" custom v-slot="{href,navigate,isExactActive}">
       <a :href="href" :class="key" @click="navigate"
-        :aria-current="isExactActive || (key==='body' && $route.name==='sleep') || (key==='activity' && ($route.name==='goals' || $route.name==='habits' || $route.name==='habit-stats' || $route.name==='habit-discipline')) ? 'page' : undefined">
+        :aria-current="isExactActive || (key==='body' && ($route.name==='sleep'||$route.name==='wellbeing')) || (key==='activity' && ($route.name==='goals' || $route.name==='habits' || $route.name==='habit-stats' || $route.name==='habit-discipline')) ? 'page' : undefined">
         <UiIcon :name="key"/>{{ title }}
       </a>
     </RouterLink>
