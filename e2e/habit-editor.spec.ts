@@ -197,3 +197,21 @@ for (const width of [320,360,390,480]) {
     await expect(b.getByRole('button', {name:'Оценить'})).toBeVisible()
   })
 }
+
+test('двойное нажатие снимает отметку до завершения первой записи',async({page})=>{
+  await openEmptyHabits(page)
+  await createHabit(page,'Первая')
+  await createHabit(page,'Вторая')
+  const first=page.getByRole('region',{name:'Первая',exact:true})
+  const second=page.getByRole('region',{name:'Вторая',exact:true})
+  await first.getByRole('button',{name:'Отметить',exact:true}).evaluate(button=>{
+    if(!(button instanceof HTMLButtonElement))throw Error('Ожидалась кнопка отметки')
+    button.click()
+    button.click()
+  })
+  await second.getByRole('button',{name:'Отметить',exact:true}).click()
+  await expect(second.getByRole('button',{name:'Отмечено',exact:true})).toBeVisible()
+  await page.reload()
+  await expect(first.getByRole('button',{name:'Отметить',exact:true})).toBeVisible()
+  await expect(second.getByRole('button',{name:'Отмечено',exact:true})).toBeVisible()
+})

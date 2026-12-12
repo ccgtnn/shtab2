@@ -9,17 +9,17 @@ import {
 import { current, dayAt, days } from './legacy-days'
 import { refreshToday, selected, today } from './calendar'
 
-export function habitCommands(context: Pick<JournalContext, 'local'> & {
+export function habitCommands(context: Pick<JournalContext, 'local' | 'commitActivity'> & {
   habits: ReturnType<typeof openHistory>['habits']
   habitData: Ref<HabitData>
   demoStart: string
   failed: Readonly<Ref<boolean>>
   status: Ref<string>
-  enqueueEdit: () => void
+  enqueueQuick: (action:(base:Baseline)=>Promise<void>)=>Promise<void>
   queued: () => Promise<void>
   saveHabit: (isLocal: boolean, write: () => Promise<void>) => Promise<void>
 }) {
-  const { local, habits, habitData, demoStart, failed, status, enqueueEdit, queued, saveHabit } = context
+  const { local, habits, habitData, demoStart, failed, status, enqueueQuick, commitActivity, queued, saveHabit } = context
   const demoHabits=shallowRef<readonly Habit[]>()
   const demoMarks=shallowRef<readonly HabitMark[]>([])
   let demoVersion=0
@@ -44,27 +44,41 @@ export function habitCommands(context: Pick<JournalContext, 'local'> & {
   },emptyBackup)
   const habitsForDisplay=computed<HabitData>(()=>local.value ? habitData.value : demoData.value)
 
+  // The old tracker can create a missing habit and backdate its first schedule.
+  // Batch same-turn edits as before, but publish them through the revision guard.
+  type Metric = {index:number,date:string,value:number|null,today:string}
+  let batch:Metric[]|undefined
   function setMetric(index:number,value:number|null){
-    if(index<=3)return
-    if(local.value && index>=4 && index<=6){
-      if(current.value.values[index]===value)return
-      try{
-        habitData.value=setLegacyHabitValue(habitData.value,index,selected.value,value,today.value)
-      }catch(e){
-        status.value=e instanceof Error?e.message:'Ошибка отметки'
-        return
-      }
-    }
-    if(!local.value && index>=4 && index<=6){
+    if(index<4 || index>6)return
+    if(!local.value){
       demoMarks.value=demoMarks.value.filter(mark=>legacyHabitIndex(mark.habitId)!==index || mark.date!==selected.value)
+      current.value.values[index]=value
+      return
     }
-    current.value.values[index]=value
-    enqueueEdit()
+    const edit={index,value,date:selected.value,today:today.value}
+    if(batch){batch.push(edit);return}
+    if(current.value.values[index]===value)return
+    const edits=[edit]
+    batch=edits
+    queueMicrotask(()=>{batch=undefined})
+    void enqueueQuick(base=>commitActivity(data=>({
+      habitData:edits.reduce((habits,e)=>setLegacyHabitValue(habits,e.index,e.date,e.value,e.today),data.habitData),
+    }),base,'Данные изменились в другой вкладке. Повторите отметку.')).catch(markFailure)
   }
-  function markHabitToday(day:HabitDay,value:boolean|number|null){
+
+  function markFailure(e:unknown){
+    status.value=e instanceof Error?e.message:'Ошибка отметки'
+    return 'failed' as const
+  }
+
+  async function markHabitToday(day:HabitDay,value:boolean|number|null,mutation:string=crypto.randomUUID()){
     const now=refreshToday()
     if(day.date!==now)return 'date-changed'
-    return writeHabitMark(day,now,value)
+    if(!local.value)return writeDemoMark(day,now,value)
+    try{
+      await enqueueQuick(base=>commitHabitEditor({kind:'mark',id:day.habit.id,date:day.date,value},base,now,mutation))
+      return 'saved'
+    }catch(e){return markFailure(e)}
   }
 
   async function markHabitStatDay(day:HabitDay,value:boolean|number|null,baseline:Baseline){
@@ -77,10 +91,10 @@ export function habitCommands(context: Pick<JournalContext, 'local'> & {
       await commitHabitEditor({kind:'mark',id:habit.id,date:day.date,value},baseline,now)
       return 'saved'
     }
-    return writeHabitMark(day,now,value)
+    return writeDemoMark(day,now,value)
   }
 
-  function writeHabitMark(day:HabitDay,now:LocalDate,value:boolean|number|null){
+  function writeDemoMark(day:HabitDay,now:LocalDate,value:boolean|number|null){
     if(failed.value)return 'failed'
     const date=day.date
     try{
@@ -90,15 +104,11 @@ export function habitCommands(context: Pick<JournalContext, 'local'> & {
       const marks=value===null
         ?clearHabitMark(habit,data.marks,date,now)
         :setHabitMark(habit,data.marks,date,value,now)
-      if(local.value){habitData.value={...data,marks};enqueueEdit()}
       const index=legacyHabitIndex(habit.id)
       if(index!==undefined)dayAt(date).values[index]=value===true?1:value===false?null:value
-      if(!local.value)demoMarks.value=marks.filter(mark=>mark.value===false || legacyHabitIndex(mark.habitId)===undefined)
+      demoMarks.value=marks.filter(mark=>mark.value===false || legacyHabitIndex(mark.habitId)===undefined)
       return 'saved'
-    }catch(e){
-      status.value=e instanceof Error?e.message:'Ошибка отметки'
-      return 'failed'
-    }
+    }catch(e){return markFailure(e)}
   }
 
   async function readHabitEditor(){
@@ -115,11 +125,11 @@ export function habitCommands(context: Pick<JournalContext, 'local'> & {
     | {kind:'edit'; id:HabitId; patch:Pick<Habit,'name'|'color'|'iconId'>; schedule?:HabitScheduleVersion}
 
   async function commitHabitEditor(
-    edit:HabitEdit, baseline:Baseline, date:LocalDate,
+    edit:HabitEdit, baseline:Baseline, date:LocalDate, mutation:string=crypto.randomUUID(),
   ){
     if(baseline.isLocal!==local.value)throw Error('Данные изменились в другой вкладке. Откройте форму заново.')
     const repository=baseline.isLocal?habits:demoRepository
-    const write={version:baseline.version,mutation:crypto.randomUUID()}
+    const write={version:baseline.version,mutation}
     return saveHabit(baseline.isLocal, async () => {
       switch(edit.kind){
         case 'mark':

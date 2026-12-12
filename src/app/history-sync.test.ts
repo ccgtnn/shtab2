@@ -24,8 +24,8 @@ async function setup(channel=false){
   const other=open(name,()=>date)
   connections.push(other.storage)
   let connection!: typeof other
-  const spy=vi.spyOn(api,'openHistory').mockImplementation((_,now,publish)=>{
-    connection=open(name,now,publish)
+  const spy=vi.spyOn(api,'openHistory').mockImplementation((_,now,publish,journals)=>{
+    connection=open(name,now,publish,journals)
     return connection
   })
   const ui=await import('./history')
@@ -211,4 +211,81 @@ it('очередь сохраняет старую отметку и траты,
   ui.addExpense({title:'Ошибка',amount:-1})
   await vi.waitFor(()=>expect(ui.failed.value).toBe(true))
   expect(await other.storage.read()).toEqual(saved)
+})
+
+async function setupMarks(){
+  const context=await setup()
+  const {ui,data}=context
+  const {today}=await import('./calendar')
+  const {legacyHabitData}=await import('./history-data')
+  const {getHabitDay}=await import('../modules/habits')
+  data.habitData=legacyHabitData({},today.value)
+  expect(await ui.restore(data)).toBe(true)
+  const days=data.habitData.habits.map(h=>getHabitDay(h,[],today.value,today.value))
+  return {...context,check:days[0]!,rating:days[2]!}
+}
+
+it('последовательность быстрых отметок, снятие и оценка во время записи подхода',async()=>{
+  const {ui,check,rating,other,read}=await setupMarks()
+  const saving=ui.commitHome('create',row,ui.planBaseline())
+  const results=await Promise.all([ui.markHabitToday(check,true),ui.markHabitToday(rating,4),
+    ui.markHabitToday(check,null),ui.markHabitToday(rating,9)])
+  await saving
+  expect(results).toEqual(['saved','saved','saved','saved'])
+  expect(read).not.toHaveBeenCalled()
+  expect(ui.habitsForDisplay.value.marks.map(mark=>mark.value)).toEqual([9])
+  expect(ui.exercises.value.home).toEqual([row])
+  expect((await other.storage.read())?.data).toEqual(ui.snapshot())
+})
+
+it('быстрая отметка не публикуется до коммита и после отмены транзакции',async()=>{
+  const {ui,check,other}=await setupMarks()
+  const put=IDBObjectStore.prototype.put
+  vi.spyOn(IDBObjectStore.prototype,'put').mockImplementationOnce(function(this:IDBObjectStore,value){
+    const request=put.call(this,value)
+    request.addEventListener('success',()=>this.transaction.abort())
+    return request
+  })
+  const action=ui.markHabitToday(check,true)
+  expect(ui.habitsForDisplay.value.marks).toEqual([])
+  expect(await action).toBe('failed')
+  expect(ui.habitsForDisplay.value.marks).toEqual([])
+  expect((await other.storage.read())?.version).toBe(2)
+})
+
+it('конфликт не переносит ожидающие отметки на чужую ревизию',async()=>{
+  const {ui,check,rating,other,data}=await setupMarks()
+  await other.storage.replace({...data,ocd:[]},2,'foreign')
+  expect(await Promise.all([ui.markHabitToday(check,true),ui.markHabitToday(rating,9)])).toEqual(['failed','failed'])
+  expect(ui.habitsForDisplay.value.marks).toEqual([])
+  expect(ui.ratings.value).toEqual([])
+  expect((await other.storage.read())?.version).toBe(3)
+})
+
+it.each([true,false])('очередь расходов и отметок не блокируется, первая трата — %s',async(expenseFirst)=>{
+  const {ui,check,other}=await setupMarks()
+  const {selected}=await import('./calendar')
+  const expense={title:'Метро',amount:5000}
+  if(expenseFirst)ui.addExpense(expense)
+  const action=ui.markHabitToday(check,true)
+  if(!expenseFirst)ui.addExpense(expense)
+  expect(await action).toBe('saved')
+  await vi.waitFor(()=>expect(ui.planBaseline().version).toBe(4))
+  const record=await other.storage.read()
+  expect(record?.data.days[selected.value]?.expenses).toEqual([expense])
+  expect(record?.data.habitData.marks).toHaveLength(1)
+  expect(ui.snapshot()).toEqual(record?.data)
+})
+
+it('повтор mutation быстрой отметки не создаёт следующую ревизию',async()=>{
+  const {ui,check,other}=await setupMarks()
+  const mutation=crypto.randomUUID()
+  const get=vi.spyOn(IDBObjectStore.prototype,'get')
+  const put=vi.spyOn(IDBObjectStore.prototype,'put')
+  expect(await ui.markHabitToday(check,true,mutation)).toBe('saved')
+  expect(get).toHaveBeenCalledTimes(1)
+  expect(await ui.markHabitToday(check,true,mutation)).toBe('saved')
+  expect(put).toHaveBeenCalledTimes(1)
+  expect((await other.storage.read())?.version).toBe(3)
+  expect(ui.habitsForDisplay.value.marks).toHaveLength(1)
 })
