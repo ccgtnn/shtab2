@@ -19,13 +19,15 @@ const plot=computed(()=>{
   // Две равные секции с шагом 1, 2 или 5 единиц выбранного порядка.
   const extent=max-min
   const base=10**Math.floor(Math.log10(Math.max(1,extent/2)))
-  const step=extent===0?100:[1,2,5,10].map(n=>n*base)
-    .find(n=>Math.floor(min/n)*n+2*n>=max)!
-  const low=extent===0?Math.max(0,min-step):Math.floor(min/step)*step
+  const lower=(step:number)=>min-min%step
+  // 20 × base покрывает весь размах и оставляет ещё один шаг на сдвиг нижней границы.
+  const step=extent===0?100:([1,2,5,10].map(n=>n*base)
+    .find(n=>max-lower(n)<=2*n) ?? 20*base)
+  const low=extent===0?Math.max(0,min-step):lower(step)
   const labels=[low+2*step,low+step,low].map(kilograms)
   const left=Math.max(33,...labels.map(t=>t.length*6+9))
   const xy=points.map(({row,position})=>({
-    x:left+position*(307-left),y:148-(row.grams-low)*70/step,row,
+    x:left+position*(307-left),y:148-(row.grams-low)/step*70,row,
   }))
   return {labels,left,xy,line:xy.map(p=>p.x+','+p.y).join(' ')}
 })
