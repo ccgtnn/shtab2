@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {readFile} from 'node:fs/promises'
 import {expect, test, type Page} from '@playwright/test'
 
@@ -8,7 +9,7 @@ const setDate = (page:Page, date = day) => page.clock.setFixedTime(new Date(date
 async function openEmptyHabits(page:Page) {
   await setDate(page)
   await page.goto('./#/activity/habits')
-  await page.getByRole('button', {name:'Настройки'}).click()
+  await openData(page)
   await page.getByRole('button', {name:'Начать с чистого листа'}).click()
   await expect(page.getByRole('heading', {name:'Нет активных привычек'})).toBeVisible()
 }
@@ -28,7 +29,7 @@ async function openEditor(page:Page, name:string) {
 }
 
 async function downloadSnapshot(page:Page) {
-  await page.getByRole('button', {name:'Настройки'}).click()
+  await openData(page)
   const download = page.waitForEvent('download')
   await page.getByRole('button', {name:'Скачать копию'}).click()
   const file = await download
@@ -157,7 +158,7 @@ test('Создание и отметка в демо не переходят в 
   const habit = page.getByRole('region', {name:'Демо-привычка',exact:true})
   await habit.getByRole('button', {name:'Отметить',exact:true}).click()
   await expect(habit.getByRole('button', {name:'Отмечено',exact:true})).toBeVisible()
-  await page.getByRole('button', {name:'Настройки'}).click()
+  await openData(page)
   await page.getByRole('button', {name:'Начать с чистого листа'}).click()
   await expect(page.getByRole('heading', {name:'Нет активных привычек'})).toBeVisible()
   await expect(habit).toHaveCount(0)

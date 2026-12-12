@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import { expect, test, type Page } from '@playwright/test'
 
 test.use({timezoneId:'UTC',locale:'ru-RU'})
@@ -44,7 +45,7 @@ for(const width of [320,360,390,480]){
     await expect(weight).toContainText('74,4 кг')
     await nav(page,'Сегодня')
     await btn(page,'Сегодня').click()
-    await btn(page,'Данные').click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await expect(weight).toHaveCount(0)
     await nav(page,'Тело')
@@ -59,7 +60,7 @@ for(const width of [320,360,390,480]){
 test('Сводка тела · миграция, пропуски, наблюдения и ноль',async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
   await page.goto('./')
-  await btn(page,'Данные').click()
+  await openData(page)
   const record={sleep:390,values:[0,null,null,null,null,null,null],tasks:[],expenses:[]}
   const old={app:'shtab2',schemaVersion:1,days:{'2026-12-09':record}}
   await page.locator('input[type=file]').setInputFiles({name:'v1.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))})

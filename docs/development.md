@@ -17,6 +17,8 @@
 | Лекарства · MedicinePage | medicine | medicine-commands | medicine | Старый флаг отдельно от журнала |
 | Медитация · MeditationPage | meditation | practice-commands | meditation | Сумма за день из журнала |
 | ОКР · OcdPage | ocd | practice-commands | ocd | 0 и 100 допустимы |
+| Настройки · SettingsPage, ApplicationPage, InstallStatus | sleep, habits, PWA | /settings, /settings/app | settings, offline, sleep | Общая шестерёнка, без фоновых опросов, блокировка при записи и открытой форме |
+| Управление записями · RecordCategories, RecordList, ActivityRecords, BodyRecords | модули выбранной категории | /settings/records/:category, действующие редакторы и команды history | settings, countdowns, storage | 20 строк на страницу, фильтр и страница в маршруте, ревизия редактора |
 | Копии · BackupPanel | shared/storage/backup | history.restore | storage | Проверка до замены, публикация после коммита |
 | Обновление · InstallStatus | scripts/worker.js | Cache Storage | offline | Полный набор чанков, защита открытых форм |
 

@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import { test, expect } from '@playwright/test'
 for(const width of [320,360,390,480]){
   test('Оболочка '+width, async({page})=>{
@@ -68,8 +69,8 @@ test('Шапка и активная плитка сохраняют геоме�
   await page.reload()
   const bar=page.locator('.datebar')
   await expect(bar.locator('b')).toHaveText('Чт, 10 декабря')
-  await expect(bar.getByLabel('Данные')).toHaveCSS('width','44px')
-  await expect(bar.getByLabel('Данные')).toHaveText('Демо')
+  await expect(bar.getByLabel('Настройки')).toHaveCSS('width','44px')
+  await expect(bar.getByLabel('Настройки')).toHaveText('Демо')
   await expect(page.locator('nav [aria-current]')).toHaveCSS('width','88px')
   await expect(page.locator('nav [aria-current]')).toHaveCSS('background-color','rgb(41, 35, 62)')
   await expect.poll(()=>page.locator('nav use').evaluateAll(nodes=>
@@ -78,7 +79,7 @@ test('Шапка и активная плитка сохраняют геоме�
   await expect(bar.locator('b')).toHaveText('Ср, 9 декабря')
   await bar.getByText('Сегодня').click()
   await expect(bar.locator('b')).toHaveText('Чт, 10 декабря')
-  await bar.getByLabel('Данные').click()
+  await openData(page)
   await expect(page.locator('dialog[open]')).toContainText('Данные и копии')
 })
 
@@ -108,7 +109,7 @@ test('Сегодня · полное кольцо и длинные назван
   const date='2026-12-10'
   await page.clock.setFixedTime(new Date(date+'T12:00:00'))
   await page.goto('./')
-  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  await openData(page)
   const habits=Array.from({length:100},(_,i)=>({
     id:'13dce1c0-1011-4000-8000-'+String(i+1).padStart(12,'0'),name:'Привычка'.repeat(6)+i,
     markType:'check',direction:'helpful',startsOn:date,archivedOn:null,

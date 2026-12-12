@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import { expect, test, type Page } from '@playwright/test'
 
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
@@ -9,7 +10,7 @@ async function start(page:Page,width:number,local=true){
   await page.clock.setFixedTime(new Date('2026-12-12T12:00:00'))
   await page.goto('./')
   if(local){
-    await button(page,'Данные').click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await expect(dialog(page)).toHaveCount(0)
   }
@@ -76,7 +77,7 @@ for(const width of [320,360,390,480]){
     await capture(page,'overdue',width)
     await list(page)
     await capture(page,'list',width)
-    await button(page,'Настройки').click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await expect(page.getByText('Активных целей пока нет')).toBeVisible()
     await page.reload()

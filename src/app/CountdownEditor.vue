@@ -3,8 +3,9 @@ import {computed,nextTick,onUnmounted,ref,shallowRef,watch} from 'vue'
 import {resolveClock} from '../shared/wall-time'
 import {palette,type Countdown,type Command} from '../modules/countdowns'
 import {fields,displayDate} from './countdown-view'
-import {commitCountdown,countdowns,planBaseline} from './history'
+import {local,commitCountdown,countdowns,planBaseline} from './history'
 
+const props=defineProps<{managed?:boolean}>()
 const deviceZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone
 const visible=ref(false)
 const dialog=ref<HTMLDialogElement>()
@@ -28,7 +29,7 @@ watch(matches,list=>{
 function fitKeyboard(){
   const panel=dialog.value
   if(!panel?.open || !window.visualViewport)return
-  panel.style.maxHeight=window.visualViewport.height*0.9+'px'
+  panel.style.maxHeight=window.visualViewport.height*(props.managed?1:0.9)+'px'
   if(panel.contains(document.activeElement))document.activeElement?.scrollIntoView({block:'nearest'})
 }
 function detach(){window.visualViewport?.removeEventListener('resize',fitKeyboard)}
@@ -89,12 +90,19 @@ async function submit(action:Command){
 }
 </script>
 <template>
-  <dialog v-if="visible" ref="dialog" class="count-editor" data-revision-guard aria-labelledby="count-title" @close="visible=false;detach()" @cancel="pending && $event.preventDefault()">
+  <dialog v-if="visible" ref="dialog" class="count-editor" :class="{managed}" data-revision-guard aria-labelledby="count-title" @close="visible=false;detach()" @cancel="pending && $event.preventDefault()">
     <form @submit.prevent="save">
-      <h2 id="count-title">{{event?'Изменить таймер':'Создать таймер'}}</h2>
+      <div v-if="managed" class="record-head">
+        <button type="button" :disabled="pending" @click="dialog?.close()">‹  К списку</button>
+        {{local?'Локально':'Демо'}}
+      </div>
+      <h2 v-if="managed" id="count-title">{{event?'Изменить запись':'Новая запись'}}</h2>
+      <h2 v-else id="count-title">{{event?'Изменить таймер':'Создать таймер'}}</h2>
       <label>Название <b class="preview">{{title}}</b><input v-model="title" type="text" maxlength="200" required></label>
+      <div class="time-fields">
       <label>Дата <b>{{displayDate(date)}}</b><input v-model="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
       <label>Время <b>{{time}}</b><input v-model="time" type="time" required></label>
+      </div>
       <p v-if="zone!==deviceZone() || matches.length!==1">{{zone}}</p>
       <select v-if="matches.length>1" v-model="choice" aria-label="Повторяющийся час" required>
         <option :value="undefined" disabled>Выберите момент</option>
@@ -145,4 +153,15 @@ input{margin-top:12px;text-align:center;font-size:16px}
 .pair button{flex:1;padding:0}
 button.primary{background:#c6b8ff;color:#171926}
 [role=alert]{color:var(--gold)}
+
+.time-fields{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.managed{background:var(--bg);border:none;border-radius:0;width:100%;max-width:480px;height:100dvh;padding:calc(20px + env(safe-area-inset-top,0px)) clamp(12px,calc(10vw - 19px),22px) calc(20px + var(--inset))}
+.managed::backdrop{background:var(--bg)}
+.record-head{display:flex;align-items:center;justify-content:space-between;color:#adb5c7;text-transform:uppercase;font:600 11px/13px Inter}
+.record-head button{width:135px}
+.managed h2{font:700 25px/30px Inter}
+.managed form>label,.managed .time-fields,.managed .colors{background:var(--panel);border-radius:20px;border:1px solid var(--edge);padding:16px}
+.managed .pair{gap:10px}
+.managed .pair button:first-child{flex:0 0 33%}
+.managed input{color:#f4f5fa}
 </style>

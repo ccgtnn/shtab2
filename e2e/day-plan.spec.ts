@@ -1,9 +1,10 @@
+import {openData} from './data-status'
 import { test, expect, type Page } from '@playwright/test'
 
 async function start(page: Page, local = true) {
   await page.goto('./')
   if (local) {
-    await page.getByRole('button', { name: 'Данные', exact: true }).click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }
@@ -98,7 +99,7 @@ for(const width of [320,360,390,480]){
     const form=page.getByRole('dialog')
     expect(await form.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy()
     await form.getByText('Отмена',{exact:true}).click()
-    await page.getByLabel('Настройки').click()
+    await openData(page)
     await page.getByText('Начать с чистого листа').click()
     await expect(page.getByText('На эту дату дел пока нет')).toBeVisible()
     await page.reload()

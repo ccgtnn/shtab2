@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import {showData} from './history'
 import {ref} from 'vue'
+import {onBeforeRouteLeave} from 'vue-router'
+const editor=ref<InstanceType<typeof OcdEditor>>()
+onBeforeRouteLeave(to=>to.name!=='settings'||!editor.value?.dirty||confirm('Выйти без сохранения оценки?'))
 import { selected, title, today } from './calendar'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import BodyTabs from './BodyTabs.vue'
@@ -9,11 +11,11 @@ import OcdMap from './OcdMap.vue'
 const history=ref(false)
 </script>
 <template>
-  <header class="ocd-page body-header"><b>{{title}}<button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button></b><BodyTabs/></header>
+  <header class="ocd-page body-header"><b>{{title}}<button aria-label="Настройки" @click="$router.push('/settings')"><UiIcon name="settings"/></button></b><BodyTabs/></header>
   <button v-if="selected>today" @click="selected=today">Будущий день · Вернуться к сегодняшнему</button>
   <template v-else>
     <div class="line"><h2>Отметка за день</h2><button class="green" aria-label="История ОКР" @click="history=true"><UiIcon name="activity"/></button></div>
-    <OcdEditor/>
+    <OcdEditor ref="editor"/>
     <OcdMap v-if="history" @close="history=false"/>
   </template>
 </template>

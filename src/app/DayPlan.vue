@@ -10,7 +10,7 @@ import { usePlanClock } from './timer-view'
 import PlanEditor from './PlanEditor.vue'
 import { selected, today, title } from './calendar'
 import { shift } from '../shared/calendar'
-import { busy, commitPlan, plan, showData } from './history'
+import { busy, commitPlan, plan } from './history'
 import type { PlanEdit } from './plan-actions'
 
 usePlanClock()
@@ -42,7 +42,7 @@ async function run(edit: PlanEdit) {
             @change="selected=($event.target as HTMLInputElement).value || selected">
         </label>
         <EditSwitch v-model="editing"/>
-        <button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
+        <button aria-label="Настройки" @click="$router.push('/settings')"><UiIcon name="settings"/></button>
       </div>
       <ActivityTabs v-if="!inPile"/>
       <p v-if="error" role="alert">{{ error }}</p>

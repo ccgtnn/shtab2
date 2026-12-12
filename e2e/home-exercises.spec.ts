@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import {test,expect,type Page} from '@playwright/test'
 
 test.use({timezoneId:'UTC',locale:'ru-RU'})
@@ -7,7 +8,7 @@ async function open(p:Page,clean=false){
   await p.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
   await p.goto('./')
   if(clean){
-    await button(p,'Данные').click()
+    await openData(p)
     await p.getByText('Начать с чистого листа').click()
     await expect(p.getByRole('dialog')).toHaveCount(0)
   }
@@ -90,7 +91,7 @@ test('Локальная история, прошлый ориентир, кон
 test('Пять лет ежедневных записей без роста числа элементов графика',async({page})=>{
   await page.setViewportSize({width:320,height:720})
   await open(page,true)
-  await button(page,'Данные и копии').click()
+  await openData(page)
   const download=page.waitForEvent('download')
   await button(page,'Скачать копию').click()
   const file=await (await download).createReadStream()

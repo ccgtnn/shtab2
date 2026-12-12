@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {computed,ref,onMounted} from 'vue'
+import {useRouter} from 'vue-router'
 import {pack,unpack} from '../shared/storage/backup'
 import {lastExport,saving,failed,local,parseBackup,restore,showData,snapshot,status,type Backup} from './history'
+const router=useRouter()
 const dialog=ref<HTMLDialogElement>()
 const password=ref(''),message=ref(''),working=ref(false)
 const fileName=ref('')
@@ -22,7 +24,11 @@ const dayCount=computed(()=>candidate.value?new Set([
 const last=lastExport
 const canShare=!!navigator.canShare?.({files:[new File(['{}'],'backup.json',{type:'application/json'})]})
 onMounted(()=>dialog.value?.showModal())
-function close(){if(!working.value)showData.value=false}
+function close(){
+  if(working.value)return
+  showData.value=false
+  if(window.history.state?.back)router.back()
+}
 function rememberExport(time:number){
   last.value=time
   try{
@@ -101,7 +107,7 @@ async function read(event:Event){
       <p v-if="fileName">{{ fileName }}</p>
       <p role="status">{{message}}</p>
       <template v-if="candidate">
-        <p>В копии дней с записями — {{dayCount}}. Текущие данные будут полностью заменены. Сначала сохраните их копию.</p>
+        <p>В копии дней с записями — {{dayCount}}. Дел — {{candidate.taskData.tasks.length}}, привычек — {{candidate.habitData.habits.length}}, целей — {{candidate.goals.length}}, таймеров событий — {{candidate.countdowns.length}}. Текущие данные будут полностью заменены. Сначала сохраните их копию.</p>
         <button type="button" :disabled="working||saving||failed" @click="apply(candidate)">Заменить данные</button>
       </template>
     </form>

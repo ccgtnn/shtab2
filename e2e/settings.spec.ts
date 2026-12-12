@@ -1,0 +1,126 @@
+import {readFile} from 'node:fs/promises'
+import {randomUUID} from 'node:crypto'
+import {openData} from './data-status'
+import {test,expect} from '@playwright/test'
+
+for(const width of [320,360,390,480]){
+  test('Настройки и записи · '+width,async({page})=>{
+    await page.setViewportSize({width,height:740})
+    await page.goto('./')
+    await page.getByLabel('Предыдущий день').click()
+    const date=await page.locator('.datebar b').innerText()
+    await page.getByRole('button',{name:'Настройки'}).click()
+    await page.getByText(/Управление записями/).click()
+    await page.getByText('Таймеры ›').click()
+    await page.getByLabel('Изменить · Поездка').click()
+    await page.locator('.count-editor input[type=text]').fill('Черновик')
+    await page.goBack()
+    await expect(page.locator('.count-editor input[type=text]')).toHaveValue('Черновик')
+    await page.locator('.count-editor').getByText('Отмена',{exact:true}).click()
+    for(let i=0;i<3;i++){
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
+      await page.locator('.settings-back').click()
+    }
+    await expect(page.locator('.datebar b')).toHaveText(date)
+    await page.goto('./#/activity')
+    await page.getByLabel('Настройки').click()
+    await page.getByText('Цели сна').click()
+    await expect(page.getByLabel('Отбой',{exact:true})).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.goBack()
+    await expect(page).toHaveURL(/#\/activity$/)
+  })
+}
+test('Категории и автономный запуск',async({page,context})=>{
+  await page.goto('./#/settings/records')
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready})
+  await context.setOffline(true)
+  await page.reload()
+  const categories=page.locator('.category')
+  await expect(categories).toHaveCount(12)
+  for(let i=0;i<12;i++){
+    await categories.nth(i).click()
+    await expect(page.locator('.record-list')).toBeVisible()
+    await page.goBack()
+  }
+})
+
+test('Пять лет измерений, правка одной даты, восстановление и пароль копии',async({page})=>{
+  await page.goto('./')
+  await openData(page)
+  await page.getByText('Начать с чистого листа').click()
+  const download=async()=>{
+    const file=page.waitForEvent('download')
+    await page.getByText('Скачать копию').click()
+    return (await file).path()
+  }
+  await openData(page)
+  const snapshot=JSON.parse(await readFile(await download(),'utf8'))
+  snapshot.body.weight=Array.from({length:1826},(_,i)=>({
+    id:randomUUID(),date:new Date(Date.UTC(2020,0,i+1)).toISOString().slice(0,10),grams:70000+i,
+  }))
+  snapshot.countdowns=[{id:randomUUID(),title:'Событие'.repeat(27),target:0,zone:'UTC',archived:false,color:'mint'}]
+  await page.locator('[type=file]').setInputFiles({name:'history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(snapshot))})
+  await page.getByText('Заменить данные').click()
+  await expect(page.locator('.datebar')).toBeVisible()
+  await page.goto('./#/settings/records/weight')
+  await expect(page.locator('article')).toHaveCount(20)
+  await page.getByText('Период',{exact:true}).click()
+  await page.getByLabel('По',{exact:true}).fill('2020-01-01')
+  await expect(page.locator('article')).toHaveCount(1)
+  await page.locator('article button').click()
+  await page.getByLabel('Вес, кг').fill('73,5')
+  await page.getByText('Сохранить',{exact:true}).click()
+  await expect(page.locator('article')).toContainText('73,5')
+  await page.locator('article button').click()
+  await page.getByText('Удалить измерение',{exact:true}).click()
+  await page.getByText('Да, удалить').click()
+  await page.getByText('Восстановить',{exact:true}).click()
+  await expect(page.locator('article')).toContainText('73,5')
+  await page.goto('./#/settings/records/timers')
+  await page.setViewportSize({width:320,height:640})
+  await expect(page.locator('article')).toContainText(snapshot.countdowns[0].title)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
+  await page.goto('./#/')
+  await openData(page)
+  const result=JSON.parse(await readFile(await download(),'utf8'))
+  snapshot.body.weight[0].grams=73500
+  snapshot.body.weight.push(snapshot.body.weight.shift()) // восстановление добавляет запись в конец
+  expect(result).toEqual(snapshot)
+  const password=page.getByLabel('Пароль копии')
+  await password.fill('example-123')
+  const encrypted=await download()
+  await password.fill('wrong')
+  await page.locator('[type=file]').setInputFiles(encrypted)
+  await expect(page.getByText(/Файл не принят/)).toBeVisible()
+  await expect(page.getByText('Заменить данные')).toHaveCount(0)
+  await password.fill('example-123')
+  await page.locator('[type=file]').setInputFiles(encrypted)
+  await expect(page.getByText(/В копии дней с записями — 1826/)).toBeVisible()
+  await page.getByText('Заменить данные').click()
+  await expect(page.locator('.datebar')).toBeVisible()
+})
+
+test('Правка из менеджера сохраняет черновик при конфликте вкладок',async({page,context})=>{
+  await page.goto('./')
+  await openData(page)
+  await page.getByText('Начать с чистого листа').click()
+  await expect(page.locator('.datebar')).toBeVisible()
+  await page.goto('./#/settings/records/timers')
+  await page.getByLabel('Добавить запись').click()
+  const editor=page.locator('.count-editor')
+  await editor.locator('[type=text]').fill('Завтрак')
+  await editor.getByText('Сохранить').click()
+  await page.getByLabel('Изменить · Завтрак').click()
+  await editor.locator('[type=text]').fill('Черновик')
+  const other=await context.newPage()
+  await other.goto('./#/settings/records/timers')
+  await other.getByLabel('Изменить · Завтрак').click()
+  await other.locator('.count-editor [type=date]').fill('2033-03-03')
+  await other.getByText('Сохранить',{exact:true}).click()
+  await expect(other.locator('article')).toContainText('2033')
+  await editor.getByText('Сохранить').click()
+  await expect(editor.getByRole('alert')).toContainText('другой вкладке')
+  await expect(editor.locator('[type=text]')).toHaveValue('Черновик')
+  await expect(editor.getByText('Сохранить')).toBeDisabled()
+})

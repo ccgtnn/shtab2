@@ -8,7 +8,7 @@ import ActivityTabs from './ActivityTabs.vue'
 import GoalEditor from './GoalEditor.vue'
 import GoalSummary from './GoalSummary.vue'
 import { today } from './calendar'
-import { activeTasks, busy, commitGoal, goals, habitsForDisplay, local, showData } from './history'
+import { activeTasks, busy, commitGoal, goals, habitsForDisplay, local } from './history'
 
 const route=useRoute()
 const router=useRouter()
@@ -48,7 +48,7 @@ async function run(action:GoalAction){
         <h1 v-else>Цели</h1>
         <EditSwitch v-if="goal && !archived" v-model="editing"/>
         <button v-if="!route.params.id" class="primary" aria-label="Добавить цель" @click="editor?.open('goal')"><UiIcon name="add"/></button>
-        <button aria-label="Настройки" @click="showData=true"><UiIcon name="settings"/></button>
+        <button aria-label="Настройки" @click="$router.push('/settings')"><UiIcon name="settings"/></button>
       </div>
       <ActivityTabs/>
       <p v-if="error" role="alert">{{ error }}</p>

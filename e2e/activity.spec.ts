@@ -1,3 +1,4 @@
+import {openData} from './data-status'
 import { expect, test, type Page } from '@playwright/test'
 
 const taskRing=(page:Page)=>page.getByRole('link',{name:/дела/})
@@ -67,7 +68,7 @@ for(const width of [320,360,390,480]){
 
 test('Пустая база, ноль выполненных и конфликт быстрого добавления',async({page,context})=>{
   await page.goto('./')
-  await page.getByLabel('Данные',{exact:true}).click()
+  await openData(page)
   await page.getByText('Начать с чистого листа').click()
   await expect(taskRing(page)).toContainText('0/0')
   await report(page)

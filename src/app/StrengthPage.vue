@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,onMounted,onUnmounted,ref,watch,nextTick} from 'vue'
-import {onBeforeRouteLeave,onBeforeRouteUpdate} from 'vue-router'
+import {useRoute,onBeforeRouteLeave,onBeforeRouteUpdate} from 'vue-router'
 import {history,type Session} from '../modules/workouts'
 import {commitStrength,exercises,planBaseline} from './history'
 import { selected } from './calendar'
@@ -10,6 +10,7 @@ import StrengthStrip from './StrengthStrip.vue'
 import StrengthRow from './StrengthRow.vue'
 import StrengthPicker from './StrengthPicker.vue'
 
+const route=useRoute()
 const props=defineProps<{date:string}>()
 const current=computed(()=>history(exercises.value,props.date,props.date)[0])
 const options=computed(()=>catalog(exercises.value))
@@ -47,7 +48,7 @@ function reveal(){
   if(field instanceof HTMLInputElement)field.scrollIntoView({block:'center'})
 }
 onMounted(()=>{
-  selected.value=props.date
+  if(!route.query.records)selected.value=props.date
   window.addEventListener('beforeunload',warn)
   window.visualViewport?.addEventListener('resize',reveal)
 })
@@ -88,7 +89,8 @@ async function save(action:'save'|'remove'|'restore'){
 </script>
 <template>
   <div class="strength-editor">
-    <RouterLink to="/body/workouts">‹ &nbsp;Тренировки</RouterLink>
+    <button v-if="route.query.records" @click="$router.back()">‹  Тренировки</button>
+    <RouterLink v-else to="/body/workouts" >‹ &nbsp;Тренировки</RouterLink>
     <h1>Силовая тренировка</h1>
     <p>{{label(date,{day:'numeric',month:'long',year:'numeric'})}}</p>
     <StrengthStrip :date="date"/>

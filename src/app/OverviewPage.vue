@@ -3,7 +3,7 @@ import TodayRings from './TodayRings.vue'
 import OcdQuick from './OcdQuick.vue'
 import MeditationQuick from './MeditationQuick.vue'
 import MedicineIntakes from './MedicineIntakes.vue'
-import {local,showData,plan} from './history'
+import {local,plan} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
@@ -34,7 +34,7 @@ const popup=ref<InstanceType<typeof QuickDialog>>()
     <time v-else :datetime="selected" :aria-label="title">{{ Number(selected.slice(-2)) }}</time>
     <button aria-label="Следующий день" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
     <button class="now" @click="selected=today">Сегодня</button>
-    <button class="gear" aria-label="Данные" title="Настройки · Данные и копии" @click="showData=true">
+    <button class="gear" aria-label="Настройки" title="Настройки · Данные и копии" @click="$router.push('/settings')">
       <UiIcon name="settings"/>
       <span v-if="!local" class="demo">Демо</span>
     </button>

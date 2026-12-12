@@ -173,6 +173,7 @@ it('редактор привычек сохраняет без перечиты
 it('принимает сообщение во время записи и не применяет одну ревизию повторно',async()=>{
   const {ui,read,other,data,store}=await setup(true)
   const saving=ui.commitHome('create',row,ui.planBaseline())
+  expect(await ui.restore(data)).toBe(false)
   store.channel!.dispatchEvent(new MessageEvent('message',{data:2}))
   expect(read).not.toHaveBeenCalled()
   await saving
