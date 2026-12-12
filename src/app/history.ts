@@ -1,3 +1,5 @@
+import {home,type HomeSet} from '../modules/workouts'
+import {demoExercises} from './home-view'
 import {applyWeight,type WeightAction} from '../modules/weight'
 import {demoWeights} from './weight-view'
 import {demoNights} from './sleep-view'
@@ -23,7 +25,7 @@ import {canEditHabitStatDay} from './habit-stats'
 
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
-const {storage,habits}=openHistory('shtab2-local',localDate)
+const {storage,habits,workouts}=openHistory('shtab2-local',localDate)
 const localWorkouts=shallowRef(emptyBackup().workouts)
 const localBody=shallowRef(emptyBackup().body)
 const localGoals=shallowRef<Goal[]>([])
@@ -109,15 +111,37 @@ export async function commitGoal(action:GoalAction,baseline=planBaseline()){
 type Snapshot=ReturnType<typeof emptyBackup>
 async function commitActivity(transform:(snapshot:Snapshot)=>Partial<Snapshot>,
   baseline:ReturnType<typeof planBaseline>,conflict:string){
+  return commitRevision(()=>storage.update(raw=>{
+    const snapshot=raw??emptyBackup()
+    return {...snapshot,...transform(snapshot)}
+  },baseline.version,crypto.randomUUID()),conflict)
+}
+
+const demoWorkouts=shallowRef(demoExercises(today.value))
+export const exercises=computed(()=>local.value?localWorkouts.value:demoWorkouts.value)
+export async function commitHome(kind:'create'|'edit'|'remove'|'restore',row:HomeSet,baseline:ReturnType<typeof planBaseline>,mutation:string=crypto.randomUUID()){
+  const conflict='Данные изменились в другой вкладке. Проверьте подходы и повторите.'
+  if(row.date>localDate())throw RangeError('Выберите прошедшую дату или сегодня.')
+  if(baseline.isLocal!==local.value)throw Error(conflict)
+  if(!local.value){
+    const data=demoWorkouts.value
+    demoWorkouts.value=kind==='edit'?home.edit(data,row.id,row)
+      :kind==='remove'?home.remove(data,row.id):home[kind](data,row)
+    return
+  }
+  const write={version:baseline.version,mutation}
+  const api=workouts.home
+  return commitRevision(()=>kind==='edit'?api.edit(row.id,row,write)
+    :kind==='remove'?api.remove(row.id,write):api[kind](row,write),conflict)
+}
+
+async function commitRevision(save:()=>Promise<number>,conflict:string){
   if(failed.value)throw Error(status.value)
   if(busy.value)throw Error('Дождитесь сохранения и повторите действие.')
   busy.value=true
   status.value='Сохранение…'
   try{
-    await storage.update(raw=>{
-      const snapshot=raw??emptyBackup()
-      return {...snapshot,...transform(snapshot)}
-    },baseline.version,crypto.randomUUID())
+    await save()
     const record=await storage.read()
     if(!record)throw Error('Не удалось прочитать план.')
     display(record.data,record.version)

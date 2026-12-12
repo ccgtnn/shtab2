@@ -64,5 +64,5 @@ footer button{margin-bottom:10px}
 .habits-nav svg{width:19px;height:19px}
 
 body:has(.habit-editor){padding-bottom:0;background:#101219}
-body:has(.body-summary,.sleep-page,.wellbeing-page,.weight-page) nav a[aria-current=page]{background:#19312e;color:var(--mint);border-radius:18px}
-body:has(.body-summary,.sleep-page,.wellbeing-page,.weight-page) nav{padding-inline:14px}
+body:has(.body-summary,.sleep-page,.wellbeing-page,.weight-page,.workouts-page) nav a[aria-current=page]{background:#19312e;color:var(--mint);border-radius:18px}
+body:has(.body-summary,.sleep-page,.wellbeing-page,.weight-page,.workouts-page) nav{padding-inline:14px}

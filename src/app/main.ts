@@ -1,3 +1,4 @@
+import WorkoutsPage from './WorkoutsPage.vue'
 import BodySummary from './BodySummary.vue'
 import WeightPage from './WeightPage.vue'
 import WellbeingPage from './WellbeingPage.vue'
@@ -25,6 +26,7 @@ const router = createRouter({
     {path:'/activity/habits/:id/stats',name:'habit-stats',component:HabitStatsPage},
     {path:'/activity/habits/new',name:'habit-new',component:HabitEditorPage,meta:{habitEditor:true}},
     {path:'/activity/habits/:id/edit',name:'habit-edit',component:HabitEditorPage,meta:{habitEditor:true}},
+    {path:'/body/workouts',name:'workouts',component:WorkoutsPage},
     {path:'/body/weight',name:'weight',component:WeightPage},
     {path:'/body/wellbeing',name:'wellbeing',component:WellbeingPage},
     {path:'/body/sleep',name:'sleep',component:SleepPage},
