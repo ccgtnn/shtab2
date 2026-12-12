@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import {local,setMetric,showData,tasksForDisplay,toggleTask} from './history'
+import {local,setMetric,showData,plan} from './history'
 import {computed,ref} from 'vue'
 import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import TodayHabits from './TodayHabits.vue'
 import {habitOverview} from './today-habits'
-import ActivityTabs from './ActivityTabs.vue'
+import DayPlan from './DayPlan.vue'
 import QuickDialog from './QuickDialog.vue'
 import {current as day,selected,today,title,shift,metrics,week,duration,money} from './demo'
 const route=useRoute()
 const home=computed(()=>route.name==='today')
 const future=computed(()=>selected.value>today.value)
 const popup=ref<InstanceType<typeof QuickDialog>>()
-const complete=computed(()=>tasksForDisplay.value.filter(t=>t.done).length)
+const complete=computed(()=>plan.value.filter(t=>t.row.completed).length)
 const rings=computed(()=>{
-  const n=tasksForDisplay.value.length
+  const n=plan.value.length
   const {done,total}=habitOverview.value
   const pills=Number(!!day.value.values[1])
   return [
@@ -31,7 +31,7 @@ function mark(i:number){
 }
 </script>
 <template>
-  <header class="datebar">
+  <header v-if="route.name!=='activity'" class="datebar">
     <button aria-label="Предыдущий день" @click="selected=shift(selected,-1)"><UiIcon name="left"/></button>
     <b>{{ title }}</b><button class="badge" aria-label="Данные" @click="showData=true">{{ local ? "Данные" : "Демо" }}</button>
     <button aria-label="Следующий день" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
@@ -43,7 +43,7 @@ function mark(i:number){
         <span :style="{'--tint':color,'--fill':Math.min(100,progress*100)+'%'}"><b>{{ value }}</b></span>{{ label }}
       </RouterLink>
     </section>
-    <RouterLink v-if="tasksForDisplay[0]?.main" class="card focus" to="/activity"><small>★  Главное дело дня</small>{{ tasksForDisplay[0]?.name }}</RouterLink>
+    <RouterLink v-if="plan[0]?.row.main" class="card focus" to="/activity"><small>★  Главное дело дня</small>{{ plan[0]?.task.title }}</RouterLink>
     <div class="shortcuts">
       <label class="calendar">Календарь  ›<input aria-label="Календарь" type="date" :value="selected" @change="selected=($event.target as HTMLInputElement).value||selected"></label>
       <button v-if="!future" @click="popup?.open('Итоги за 7 дней')">Итоги за 7 дней  ›<br>{{ Number(week[0]?.key.slice(-2)) }}{{ week[0]?.key.slice(5,7)!==selected.slice(5,7)?'.'+week[0]?.key.slice(5,7):'' }}–{{ title.split(', ')[1] }}</button>
@@ -58,13 +58,7 @@ function mark(i:number){
     <p v-if="future">Будущий день · Доступно планирование дел</p>
   </template>
   <template v-if="route.name==='activity'">
-    <ActivityTabs/>
-    <section><div class="line"><h2>План дня · {{ complete }}/{{ tasksForDisplay.length }}</h2><button @click="popup?.open('Дело')">+ Дело</button></div>
-      <p v-if="!tasksForDisplay.length">На эту дату дел пока нет</p>
-      <div v-for="(task,i) in tasksForDisplay" :key="i" class="line"><div><small v-if="task.main">★ Главное дело дня</small>{{ task.name }}</div>
-        <button v-if="!future" :aria-label="task.name" :aria-pressed="task.done" :disabled="task.archived" @click="toggleTask(i)"><UiIcon :name="task.done?'check':'plus'"/></button>
-      </div>
-    </section>
+    <DayPlan/>
     <RouterLink class="back" to="/discipline">Расчёт дисциплины  ›</RouterLink>
   </template>
   <section v-if="route.name==='body'&&!future" class="line"><h2>Сон · {{ duration(day.sleep) }}</h2><button class="green" @click="popup?.open('Сон')">{{ day.sleep?'Изменить':'+ Сон' }}</button></section>
@@ -91,7 +85,7 @@ function mark(i:number){
         </div>
       </template>
     </section>
-    <TodayHabits v-if="home || route.name==='activity'"/>
+    <TodayHabits v-if="home"/>
   </template>
-  <QuickDialog ref="popup"/>
+  <QuickDialog v-if="route.name!=='activity'" ref="popup"/>
 </template>

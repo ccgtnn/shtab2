@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {habitOverview} from './today-habits'
-import {addTask,local,setMetric} from './history'
+import {addTask,completedThisWeek,local,setMetric} from './history'
 import {ref,computed} from 'vue'
 import {current,selected,metrics,totals,week,money,duration,title} from './demo'
 const popup=ref<HTMLDialogElement>()
@@ -36,7 +36,7 @@ defineExpose({open})
       <p>{{ title }} · {{ local ? 'На телефоне' : 'Демо без сохранения' }}</p>
       <template v-if="kind==='Итоги за 7 дней'">
         <p>{{ week[0]?.key.split('-').reverse().join('.') }} — {{ selected.split('-').reverse().join('.') }}</p>
-        <div v-for="(v,k) in {'Средний сон':duration(totals.sleep),'Выполнено дел':totals.tasks,'Отметки привычек':habitOverview.recorded,'Медитация':totals.meditation+' мин','Траты':money(totals.cost)}" :key="k" class="line">{{ k }}<b>{{ v }}</b></div>
+        <div v-for="(v,k) in {'Средний сон':duration(totals.sleep),'Выполнено дел':completedThisWeek,'Отметки привычек':habitOverview.recorded,'Медитация':totals.meditation+' мин','Траты':money(totals.cost)}" :key="k" class="line">{{ k }}<b>{{ v }}</b></div>
       </template>
       <template v-else>
         <label v-if="kind==='Дело'||kind==='Трата'">Название<input v-model="name" required maxlength="60" pattern=".*\S.*" autocomplete="off"></label>
