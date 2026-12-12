@@ -70,7 +70,7 @@ test('Дела на Сегодня и в Активности после пер�
   const ring=page.getByRole('link',{name:/дела/})
   await expect(ring).toContainText('0/1')
   await ring.click()
-  const task=page.getByRole('button',{name:'Проверить план'})
+  const task=page.getByRole('button',{name:'Проверить план',exact:true})
   await task.click()
   await page.getByText('Сохранено на телефоне').waitFor()
   await page.reload()

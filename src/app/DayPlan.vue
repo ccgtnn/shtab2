@@ -4,11 +4,14 @@ import { useRoute } from 'vue-router'
 import { dateText, usePlanLists } from './plan-lists'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import ActivityTabs from './ActivityTabs.vue'
+import TaskTimer from './TaskTimer.vue'
+import { usePlanClock } from './timer-view'
 import PlanEditor from './PlanEditor.vue'
 import { selected, shift, today, title } from './demo'
 import { busy, commitPlan, plan, showData } from './history'
 import type { PlanEdit } from './plan-actions'
 
+usePlanClock()
 const editing = ref(false)
 const editor = ref<InstanceType<typeof PlanEditor>>()
 const error = ref('')
@@ -57,6 +60,7 @@ async function run(edit: PlanEdit) {
         <button class="primary" aria-label="Добавить дело" @click="editor?.open()"><UiIcon name="plus"/></button>
       </div>
       <progress aria-label="План дня" :max="plan.length || 1" :value="complete"/>
+      <TaskTimer :editing="editing" @error="error=$event"/>
       <section v-if="!plan.length">На эту дату дел пока нет</section>
     </template>
     <template v-for="(group,index) in groups" :key="group.kind+group.label">
@@ -77,6 +81,7 @@ async function run(edit: PlanEdit) {
             </p>
           </div>
           <button v-if="group.kind!=='day' && group.kind!=='main' && !editing" :disabled="busy" :aria-label="'На сегодня '+task.title" @click="run({kind:'date',row,date:today})"><UiIcon name="calendarArrow"/></button>
+          <TaskTimer v-if="!editing && (group.kind==='day' || group.kind==='main')" :row="row" :title="task.title" @error="error=$event"/>
           <template v-if="editing && !task.archived">
             <button v-if="group.kind==='day' && !row.main" :aria-label="'Сделать главным '+task.title" :disabled="busy" @click="run({kind:'main',row})">☆</button>
             <button :aria-label="'Редактировать '+task.title" @click="editor?.open({row,task})"><UiIcon name="pencil"/></button>

@@ -1,5 +1,5 @@
 import {computed,ref,shallowRef,watch} from 'vue'
-import {createTask,parseTaskId} from '../modules/tasks'
+import {applyTimer,createTask,parseTaskId,reconcileTimer,type TaskData,type Segment,type TimerCommand} from '../modules/tasks'
 import {applyPlanEdit,type PlanEdit} from './plan-actions'
 import {displayPlan,migrateTasks} from './task-history'
 import {calculateDiscipline} from '../modules/discipline'
@@ -17,6 +17,8 @@ import {canEditHabitStatDay} from './habit-stats'
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
 const {storage,habits}=openHistory('shtab2-local',localDate)
+const localTimers=shallowRef<Segment[]>([])
+const demoTimers=shallowRef<Segment[]>([])
 const taskData=shallowRef(emptyBackup().taskData)
 const habitData=shallowRef(emptyBackup().habitData)
 const trackingFrom=ref(emptyBackup().trackingFrom)
@@ -51,10 +53,11 @@ export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisp
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value)
+  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localTimers.value)
 }
 
 const demoTasks=shallowRef(migrateTasks(days))
+export const timers=computed(()=>local.value?localTimers.value:demoTimers.value)
 export const activeTasks=computed(()=>local.value?taskData.value:demoTasks.value)
 export const plan=computed(()=>displayPlan(activeTasks.value,selected.value))
 export const completedThisWeek=computed(()=>{
@@ -69,12 +72,22 @@ export function addTask(name:string){
 
 export const planBaseline=()=>({version,isLocal:local.value})
 
-export async function commitPlan(edit:PlanEdit, baseline=planBaseline()){
+export async function commitPlan(edit:PlanEdit | TimerCommand, baseline=planBaseline()){
   const conflict='План изменился в другой вкладке. Закройте форму и откройте её заново.'
   if(baseline.isLocal!==local.value || baseline.version!==version)throw Error(conflict)
-  const now=localDate()
+  const stamp=Date.now()
+  const now=dateKey(new Date(stamp))
+  function change(data:TaskData, log:Segment[]){
+    if(edit.kind==='start'||edit.kind==='stop'){
+      return {taskData:data,timers:applyTimer(data,log,edit,stamp)}
+    }
+    const updated=applyPlanEdit(data,edit,now)
+    return {taskData:updated,timers:reconcileTimer(updated,log,stamp)}
+  }
   if(!local.value){
-    demoTasks.value=applyPlanEdit(demoTasks.value,edit,now)
+    const result=change(demoTasks.value,demoTimers.value)
+    demoTasks.value=result.taskData
+    demoTimers.value=result.timers
     return
   }
   if(failed.value)throw Error(status.value)
@@ -84,7 +97,7 @@ export async function commitPlan(edit:PlanEdit, baseline=planBaseline()){
   try{
     await storage.update(raw=>{
       const snapshot=raw??emptyBackup()
-      return {...snapshot,taskData:applyPlanEdit(snapshot.taskData,edit,now)}
+      return {...snapshot,...change(snapshot.taskData,snapshot.timers)}
     },baseline.version,crypto.randomUUID())
     const record=await storage.read()
     if(!record)throw Error('Не удалось прочитать план.')
@@ -165,6 +178,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   for(const k of Object.keys(days))delete days[k]
   Object.assign(days,projectDays(data))
   version=revision
+  localTimers.value=data.timers
   taskData.value=data.taskData
   habitData.value=data.habitData
   trackingFrom.value=data.trackingFrom
@@ -270,6 +284,7 @@ export async function start(){
   }
   storage.channel?.addEventListener('message',refresh)
   window.addEventListener('focus',refresh)
+  window.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()})
   window.addEventListener('beforeunload',event=>{
     if(busy.value||failed.value){event.preventDefault();event.returnValue=true}
   })

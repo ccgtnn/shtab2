@@ -52,3 +52,8 @@ function consistent(data: TaskData) {
 export const taskDataSchema = z.strictObject({
   tasks: z.array(task), occurrences: z.array(occurrence),
 }).refine(consistent, 'Нарушена целостность дел или вхождений')
+
+const stamp = z.int().min(-62135596800000).max(253402300799999)
+export const timerSchema = z.array(z.strictObject({
+  id, taskId:id, origin:date.nullable(), start:stamp, end:stamp.nullable(), zone:z.string().min(1),
+}))

@@ -71,7 +71,7 @@ it('фиксирует начало дисциплины при миграции
   expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
   expect((await migrated.habits.read()).marks).toHaveLength(3)
   const record = (await migrated.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 4, trackingFrom: '2024-03-03' })
+  expect(record.data).toMatchObject({ schemaVersion: 5, trackingFrom: '2024-03-03' })
   migrated.storage.close()
 
   const restarted = openHistory(id, () => '2024-03-04')
@@ -113,7 +113,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 4, trackingFrom: today } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 5, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -231,7 +231,7 @@ it('отклоняет повреждённые копии без замены �
     { habits: [{ ...example, archivedOn: earlier }], marks: [{ ...mark, date: today }] },
   ]
   for (const habitData of corrupt) {
-    const candidate = { app: 'shtab2', schemaVersion: 4, days: {}, habitData, trackingFrom: null, taskData: { tasks: [], occurrences: [] } } as const
+    const candidate = { ...before!.data, habitData }
     const contents = await unpack(await pack(candidate, ''), '')
     expect(() => parseBackup(contents, today)).toThrow()
     await expect(storage.replace(candidate, 1, 'restore-corrupt')).rejects.toThrow()
@@ -423,7 +423,7 @@ it('мигрирует схему 3 один раз, сохраняя поряд
   old.close()
   const first = open(id)
   const record = (await first.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 4, habitData, trackingFrom: earlier })
+  expect(record.data).toMatchObject({ schemaVersion: 5, habitData, trackingFrom: earlier })
   expect(record.data.days[today]).not.toHaveProperty('tasks')
   expect(projectDays(record.data)).toEqual(sourceDays)
   expect(getDayPlan(record.data.taskData, today).map(row => row.taskId))
@@ -504,4 +504,31 @@ it('откатывает обновление Dexie при повреждённ�
   const reopened = localStore(id, options)
   connections.push(reopened)
   expect(await reopened.read()).toEqual(before)
+})
+
+it('4 → 5, один запуск из двух вкладок, перезапуск и обе формы копии', async()=>{
+  const id = name()
+  const old = localStore(id,{migrationVersion:4,migrate:x=>x})
+  const initial = parseBackup(legacy,today)
+  initial.taskData = {...initial.taskData,occurrences:initial.taskData.occurrences.map(row=>({...row,completed:false}))}
+  const {app,days,trackingFrom,habitData,taskData} = initial
+  await old.replace({app,days,trackingFrom,habitData,taskData,schemaVersion:4},0,'old')
+  old.close()
+  const one = open(id), two = open(id)
+  const record = (await one.storage.read())!
+  expect(record.data).toEqual({...initial,schemaVersion:5,timers:[]})
+  const taskId = taskData.tasks[0]!.id
+  const segment = {taskId,origin:null,id:taskId,start:Date.parse('2024-02-28T10:00Z'),end:null,zone:'UTC'}
+  const data = {...record.data,timers:[segment]}
+  const results = await Promise.allSettled([one,two].map((db,i)=>db.storage.replace(data,record.version,'tab'+i)))
+  expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1)
+  one.storage.close()
+  two.storage.close()
+  const saved = (await open(id).storage.read())!.data
+  expect(saved.timers).toEqual([segment])
+  for(const password of ['','test']) expect(parseBackup(await unpack(await pack(saved,password),password),today)).toEqual(saved)
+  for(const timers of [[segment,segment],[{...segment,end:0}],[{...segment,zone:'bad'}],
+    [{...segment,end:segment.start+100},{...segment,id:parseTaskId('cccccccc-cccc-4ccc-8ccc-cccccccccccc')}]]){
+    expect(()=>parseBackup({...saved,timers},today)).toThrow()
+  }
 })
