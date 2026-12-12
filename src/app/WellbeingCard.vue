@@ -28,24 +28,15 @@ const status=computed(()=>data.value.row&&data.value.rating===null
         <BodyStrip :days="data.days"/>
       </template>
       <template v-else>
-        <div class="heading">
+        <div class="today-row">
           <span class="icon" style="--tone:#ff729d"><UiIcon name="heart"/></span>
-          <div>Самочувствие<span>{{status}}</span></div>
-          <b>{{data.rating===null&&!ready?'В 19:00':points(data.rating)+' / 10'}}</b>
+          <div class="copy">Самочувствие<span class="detail">Оценки и симптомы</span></div>
+          <span class="score">{{data.rating===null&&!ready?'В 19:00':points(data.rating)+' / 10'}}</span>
         </div>
-        <div class="week"><BodyStrip :days="data.days"/><span>Ср. {{points(data.average)}} / 10</span></div>
+        <div class="trend"><BodyStrip compact :days="data.days"/><span>Ср. {{points(data.average)}} / 10</span></div>
       </template>
     </RouterLink>
     <button v-if="summary" @click="mode=ready?'scores':'notes'">{{!ready?'Наблюдения':data.rating===null?'Оценить':'Изменить'}}</button>
     <WellbeingEditor v-if="mode" :mode="mode" :available="ready" @close="mode=null"/>
   </section>
 </template>
-<style scoped>
-.heading,.week{display:flex;align-items:center;gap:10px}
-.heading div{flex:1;font-size:14px;font-weight:600}
-.heading span:not(.icon),.heading b,.week span{display:block;color:var(--soft);font-size:12px;font-weight:500}
-.heading b,.week span{white-space:nowrap}
-.week{margin:9px 0 0 46px;justify-content:space-between;--cell-font:10px;--cell-height:21px;--cell-gap:4px}
-.week .strip{flex:1;max-width:171px}
-@media(max-width:375px){.week{margin-left:0}}
-</style>

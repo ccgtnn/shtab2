@@ -1,3 +1,4 @@
+import {checkDataStatus} from './data-status'
 import { expect, test, type Page } from '@playwright/test'
 
 test.use({ timezoneId:'UTC', locale:'ru-RU' })
@@ -11,7 +12,7 @@ async function open(page:Page, clean=false) {
   if(clean){
     await button(page,'Данные').click()
     await page.getByText('Начать с чистого листа').click()
-    await expect(page.getByText('Сохранено на телефоне')).toBeVisible()
+    await checkDataStatus(page)
   }
   await page.getByRole('navigation').getByText('Тело').click()
   await page.getByRole('link',{name:'Вес',exact:true}).click()
