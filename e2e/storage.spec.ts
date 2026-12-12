@@ -221,3 +221,30 @@ test('Лекарства · демо, старый флаг и журнал сх
   expect(cleared.medicine).toEqual(data.medicine)
   expect(cleared.days).toEqual(data.days)
 })
+
+test('Недоступный localStorage не мешает запуску локальной базы и скачиванию копии',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}})
+  })
+  await page.goto('./')
+  const open=()=>page.getByRole('button',{name:'Данные',exact:true}).click()
+  await open()
+  await page.getByText('Начать с чистого листа').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await open()
+  const download=page.waitForEvent('download')
+  await page.getByText('Скачать копию').click()
+  expect(await (await download).failure()).toBeNull()
+  await expect(page.getByText('Проверьте, что файл сохранён вне приложения.')).toBeVisible()
+})
+
+test('При отказе IndexedDB запуск не разрешает замену данных',async({page})=>{
+  await page.addInitScript(()=>{
+    IDBFactory.prototype.open=()=>{throw new DOMException('blocked','SecurityError')}
+  })
+  await page.goto('./')
+  await page.getByRole('button',{name:'Данные',exact:true}).click()
+  const panel=page.getByRole('dialog',{name:'Данные и копии'})
+  await expect(panel.getByRole('alert')).toContainText('Ошибка хранилища')
+  await expect(panel.getByText('Начать с чистого листа')).toBeDisabled()
+})
