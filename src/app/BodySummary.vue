@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MeditationQuick from './MeditationQuick.vue'
 import {progress,legacy} from './medicine-view'
 import MedicineStrip from './MedicineStrip.vue'
 import WorkoutSummary from './WorkoutSummary.vue'
@@ -48,6 +49,7 @@ function choose(date:string){
         <WeightSummary summary @edit="editing=$event"/>
         <WorkoutSummary/>
         <section class="summary-card"><RouterLink to="/body/medicine"><b>Лекарства</b><strong>{{progress.planned?progress.taken+"/"+progress.planned:"—"}}</strong>{{progress.planned?"Принято за день":"Нет приёмов"}}<MedicineStrip/><span v-if="legacy">Отметка из старой версии</span><b>Расписание ›</b></RouterLink></section>
+        <MeditationQuick summary/>
       </div>
       <p>· Без оценки　— Нет записи</p>
       <SleepEditor ref="editor"/>

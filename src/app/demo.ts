@@ -31,9 +31,9 @@ export const metrics=[
   {label:'Концентрация',icon:'check',color:'#c0a3ff',max:10,unit:' / 10'}
 ] as const
 const samples=[
-  [null,1,null,0,1,null,8],[null,1,null,20,null,1,5],[null,null,5,64,1,null,7],
-  [null,1,null,12,1,1,null],[null,null,10,82,null,null,8],[null,1,null,null,1,null,6],
-  [null,1,5,35,null,null,null]
+  [null,1,null,0,1,null,8],[null,1,null,20,null,1,5],[null,null,null,64,1,null,7],
+  [null,1,null,12,1,1,null],[null,null,null,82,null,null,8],[null,1,null,null,1,null,6],
+  [null,1,null,35,null,null,null]
 ]
 function sample(i:number) {
   return {
@@ -54,8 +54,7 @@ export const week=computed(()=>Array.from({length:7},(_,i)=>{
 export const totals=computed(()=>{
   const records=week.value.flatMap(r=>r.day?[r.day]:[])
   return {
-    cost:records.flatMap(d=>d.expenses).reduce((s,e)=>s+e.amount,0),
-    meditation:records.reduce((s,d)=>s+(d.values[2]??0),0)}
+    cost:records.flatMap(d=>d.expenses).reduce((s,e)=>s+e.amount,0)}
 })
 export const money=(v:number)=>(v/100).toLocaleString('ru-RU',{minimumFractionDigits:v%100 ? 2 : 0})+' ₽'
 export const duration=(v:number)=>{

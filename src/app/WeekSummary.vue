@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {practiceWeek} from './meditation-view'
 import {getMedicineTotals} from '../modules/medicine'
 import {medicineData} from './history'
 import {weeklyWorkouts} from './workout-summary'
@@ -45,7 +46,7 @@ const change=computed(()=>{
     <div class="line">Затрачено времени<b>{{ worked===null?'—':formatTime(worked) }}</b></div>
     <div class="line">Отметки привычек<b>{{ marks ?? '—' }}</b></div>
     <div class="line">Изменение дисциплины<b>{{ points(change) }}</b></div>
-    <div class="line">Медитация<b>{{ totals.meditation }} мин</b></div>
+    <div class="line">Медитация<b>{{ practiceWeek.minutes }} мин</b></div>
     <div class="line">Силовые тренировки<b>{{ sport.workouts || "—" }}</b></div>
     <div class="line">Отжимания<b>{{ sport.pushups ?? "—" }}</b></div>
     <div class="line">Приседания<b>{{ sport.squats ?? "—" }}</b></div>

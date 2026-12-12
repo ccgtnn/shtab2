@@ -13,6 +13,7 @@ const dayCount=computed(()=>candidate.value?new Set([
   ...candidate.value.workouts.home.map(row=>row.date),
   ...candidate.value.workouts.sessions.map(row=>row.date),
   ...candidate.value.medicine.marks.map(mark=>mark.date),
+  ...candidate.value.meditation.map(row=>row.date),
   ...candidate.value.taskData.occurrences.flatMap(row=>row.date?[row.date]:[]),
   ...candidate.value.habitData.marks.map(mark=>mark.date),
 ]).size:0)
