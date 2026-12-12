@@ -1,9 +1,9 @@
 import {applyWeight,type WeightAction} from '../modules/weight'
 import {demoWeights} from './weight-view'
 import {demoNights} from './sleep-view'
-import { sleep, defaultTarget, duration, targetWindow, type Night, type Target } from '../modules/sleep'
+import { sleep, defaultTarget, targetWindow, type Night, type Target } from '../modules/sleep'
 import { applyEntry,type EntryAction } from './wellbeing-entry'
-import { wellbeing,score,type Wellbeing } from '../modules/wellbeing'
+import { type Wellbeing } from '../modules/wellbeing'
 import { applyGoal, type Goal, type GoalAction } from '../modules/goals'
 import {computed,ref,shallowRef,watch} from 'vue'
 import {applyTimer,reconcileTimer,type TaskData,type Segment,type TimerCommand} from '../modules/tasks'
@@ -144,7 +144,6 @@ for(let i=0;i<30;i++){
     ...(i===0?{symptoms:['Усталость','Сонливость'],notes:'Утром было много сил.\nПосле обеда вышел на прогулку.'}:{}),
   }
   demoEntries.value.push(row)
-  dayAt(date).values[0]=score(row)
 }
 export const entries=computed(()=>local.value?localBody.value.wellbeing:demoEntries.value)
 export async function commitEntry(action:EntryAction,baseline:ReturnType<typeof planBaseline>){
@@ -153,9 +152,7 @@ export async function commitEntry(action:EntryAction,baseline:ReturnType<typeof 
   const now=new Date()
   const change=(rows:readonly Wellbeing[])=>applyEntry(rows,action,dateKey(now),now.toTimeString().slice(0,5))
   if(!local.value){
-    const date=action.kind==='remove'?entries.value.find(r=>r.id===action.id)?.date:action.row.date
     demoEntries.value=change(entries.value)
-    if(date)dayAt(date).values[0]=score(wellbeing.on(demoEntries.value,date))
     return
   }
   return commitActivity(({body})=>({body:{...body,wellbeing:change(body.wellbeing)}}),baseline,conflict)
@@ -178,12 +175,6 @@ const demoSleep=shallowRef(demoNights(today.value,shift))
 const demoWindow=shallowRef<Target>(defaultTarget)
 export const nights=computed(()=>local.value?localBody.value.sleep:demoSleep.value)
 export const sleepWindow=computed(()=>local.value?localBody.value.target??defaultTarget:demoWindow.value)
-function projectDemo(){
-  for(const day of Object.values(days))day.sleep=0
-  for(const row of demoSleep.value)dayAt(row.date).sleep=duration(row)!
-}
-projectDemo()
-
 type SleepAction =
   | {kind:'target',target:Target}
   | {kind:'add'|'restore',row:Night}
@@ -204,7 +195,6 @@ export async function commitSleep(action:SleepAction,baseline:ReturnType<typeof 
     const result=apply(demoSleep.value)
     demoSleep.value=result.sleep
     if(result.target)demoWindow.value=result.target
-    projectDemo()
     return
   }
   return commitActivity(({body})=>({body:{...body,...apply(body.sleep)}}),baseline,conflict)

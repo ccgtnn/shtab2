@@ -2,22 +2,22 @@
 import {computed,ref,watch} from 'vue'
 import {historyWithChanges,type Weight} from '../modules/weight'
 import {selected,shift,title,today} from './demo'
-import {busy,commitWeight,local,measurements,planBaseline} from './history'
+import {local,measurements} from './history'
 import {label} from './sleep-view'
 import {deltaText,kilograms} from './weight-view'
 import BodyTabs from './BodyTabs.vue'
+import WeightUndo from './WeightUndo.vue'
 import WeightEditor from './WeightEditor.vue'
 import WeightChart from './WeightChart.vue'
 import UiIcon from '../shared/ui/UiIcon.vue'
 
 const period=ref<7|30>(30)
 const all=ref(false)
-const end=computed(()=>all.value||selected.value>today.value?today.value:selected.value)
+const end=computed(()=>selected.value>today.value?today.value:selected.value)
 const records=computed(()=>historyWithChanges(measurements.value).filter(item=>item.row.date<=end.value))
 const latest=computed(()=>records.value[0])
 const editing=ref<Weight|null|undefined>()
-const undo=ref<Weight|null>(null)
-const error=ref('')
+const notice=ref<InstanceType<typeof WeightUndo>>()
 function choose(date:string){
   if(date.length!==10||date.startsWith('0000'))return
   selected.value=date
@@ -31,21 +31,10 @@ function showAll(value:boolean){
 function saved(date:string){
   if(!all.value && date>selected.value)selected.value=date
 }
-function removed(row:Weight){
-  undo.value=row
-  error.value=''
-}
-async function restore(){
-  if(!undo.value)return
-  try{
-    await commitWeight({kind:'restore',row:undo.value},planBaseline())
-    undo.value=null
-  }catch(e){error.value=(e as Error).message}
-}
 function stamp(date:string){
   return label(date,{day:'numeric',month:'long',year:all.value||date.slice(0,4)!==today.value.slice(0,4)?'numeric':undefined})
 }
-watch(local,()=>{undo.value=null;editing.value=undefined})
+watch(local,()=>{editing.value=undefined})
 </script>
 <template>
   <div class="weight-page">
@@ -90,14 +79,9 @@ watch(local,()=>{undo.value=null;editing.value=undefined})
       </div>
       <button class="more" v-if="!all" @click="showAll(true)">Вся история</button>
     </section>
-    <section v-if="undo" class="undo" role="status">
-      <div class="line">Измерение удалено<button :disabled="busy" @click="restore">Восстановить</button>
-        <button aria-label="Закрыть уведомление" @click="undo=null">×</button>
-      </div>
-      <span v-if="error">{{error}}</span>
-    </section>
+    <WeightUndo ref="notice"/>
     <WeightEditor v-if="editing!==undefined" :initial="editing" :day="end" @close="editing=undefined"
-      @removed="removed" @saved="saved"/>
+      @removed="notice?.removed($event)" @saved="saved"/>
   </div>
 </template>
 <style scoped>
@@ -133,7 +117,5 @@ time{color:var(--soft);font-size:13px;font-weight:400}
 .full .measurement button{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:#2a2440;color:var(--purple)}
 .full h2{font-size:21px}
 .plus{font-size:22px;background:var(--mint);color:var(--bg)}
-.undo{position:fixed;bottom:calc(86px + var(--inset));left:50%;transform:translateX(-50%);width:min(96%,400px);box-shadow:0 6px 32px #000a;z-index:3;padding:10px;font-size:14px}
-.undo button:last-child{padding:0;background:none;font-size:18px}
 @media(max-width:360px){.records:not(.full),.latest{padding-inline:12px}time,.measurement button,.latest span{font-size:11px}.measurement{font-size:13px}}
 </style>
