@@ -72,7 +72,7 @@ it('фиксирует начало дисциплины при миграции
   expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
   expect((await migrated.habits.read()).marks).toHaveLength(3)
   const record = (await migrated.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 8, trackingFrom: '2024-03-03' })
+  expect(record.data).toMatchObject({ schemaVersion: 9, trackingFrom: '2024-03-03' })
   migrated.storage.close()
 
   const restarted = openHistory(id, () => '2024-03-04')
@@ -114,7 +114,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 8, trackingFrom: today } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 9, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -424,7 +424,7 @@ it('мигрирует схему 3 один раз, сохраняя поряд
   old.close()
   const first = open(id)
   const record = (await first.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 8, habitData, trackingFrom: earlier })
+  expect(record.data).toMatchObject({ schemaVersion: 9, habitData, trackingFrom: earlier })
   expect(record.data.days[today]).not.toHaveProperty('tasks')
   expect(projectDays(record.data)).toEqual(sourceDays)
   expect(getDayPlan(record.data.taskData, today).map(row => row.taskId))
@@ -523,7 +523,7 @@ it('4 → 8, один запуск из двух вкладок, перезап�
   old.close()
   const one = open(id), two = open(id)
   const record = (await one.storage.read())!
-  expect(record.data).toEqual({...initial,schemaVersion:8,timers:[]})
+  expect(record.data).toEqual({...initial,schemaVersion: 9,timers:[]})
   const taskId = taskData.tasks[0]!.id
   const segment = {taskId,origin:null,id:taskId,start:Date.parse('2024-02-28T10:00Z'),end:null,zone:'UTC'}
   const data = {...record.data,timers:[segment]}
@@ -664,7 +664,7 @@ it('6 → 8 переносит отдельные дни, ноль, активн
   const data = (await db.storage.read())!.data
   expect(data).toEqual(parseBackup(v6,today))
   expect(parseBackup(data,today)).toEqual(data)
-  expect(data).toMatchObject({schemaVersion:8, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
+  expect(data).toMatchObject({schemaVersion: 9, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
   expect(data.body.sleep).toHaveLength(3)
   expect(data.body.wellbeing).toHaveLength(2)
   expect(data.body.weight).toEqual([])
@@ -745,7 +745,7 @@ it('7 → 8 фиксирует режим, сохраняет прежнюю о�
   const target={bed:'00:15',wake:'08:00'}
   const row={kind:'interval' as const,id:crypto.randomUUID(),date:today,zone:'UTC',rating:6.2,
     start:Date.parse(today+'T00:30Z'),end:Date.parse(today+'T08:00Z')}
-  const before={...parseBackup(legacy,today),schemaVersion:7,body:{target,weight:[],wellbeing:[],sleep:[row]}}
+  const before={...v7Base(),schemaVersion:7,body:{target,weight:[],wellbeing:[],sleep:[row]}}
   await old.replace(before,0,'old')
   old.close()
   const db=open(id)
@@ -768,7 +768,7 @@ it.each([false,true])('7 → 8 сохраняет пересечения, отк
     start:Date.parse(earlier+'T00:00Z'),end:Date.parse(earlier+'T07:00Z')}
   const overlap={...row,id:crypto.randomUUID(),date:today,rating:6.5,start:row.end-1,
     end:broken?row.start:Date.parse(today+'T07:00Z')}
-  const source={...parseBackup(legacy,today),schemaVersion:7,body:{target:null,weight:[],wellbeing:[],sleep:[row,overlap]}}
+  const source={...v7Base(),schemaVersion:7,body:{target:null,weight:[],wellbeing:[],sleep:[row,overlap]}}
   await old.replace(source,0,'seed')
   old.close()
   const db=open(id)
@@ -803,3 +803,9 @@ it.each([false,true])('7 → 8 сохраняет пересечения, отк
   connections.push(again)
   expect(await again.read()).toMatchObject({version:1,data:source})
 })
+
+function v7Base() {
+  const {workouts, ...base} = parseBackup(legacy,today)
+  expect(workouts).toEqual({home:[],sessions:[]})
+  return base
+}
