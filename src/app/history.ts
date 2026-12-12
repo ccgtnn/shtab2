@@ -1,3 +1,5 @@
+import {applyWeight,type WeightAction} from '../modules/weight'
+import {demoWeights} from './weight-view'
 import {demoNights} from './sleep-view'
 import { sleep, defaultTarget, duration, targetWindow, type Night, type Target } from '../modules/sleep'
 import { applyEntry,type EntryAction } from './wellbeing-entry'
@@ -157,6 +159,19 @@ export async function commitEntry(action:EntryAction,baseline:ReturnType<typeof 
     return
   }
   return commitActivity(({body})=>({body:{...body,wellbeing:change(body.wellbeing)}}),baseline,conflict)
+}
+
+const demoMass=shallowRef(demoWeights(today.value))
+export const measurements=computed(()=>local.value?localBody.value.weight:demoMass.value)
+export async function commitWeight(action:WeightAction,baseline:ReturnType<typeof planBaseline>){
+  const conflict='Данные изменились в другой вкладке. Ввод остался в форме. Сверьте запись перед повторной правкой.'
+  if(baseline.isLocal!==local.value || baseline.version!==version)throw Error(conflict)
+  const date=localDate()
+  if(!local.value){
+    demoMass.value=applyWeight(demoMass.value,action,date)
+    return
+  }
+  return commitActivity(({body})=>({body:{...body,weight:applyWeight(body.weight,action,date)}}),baseline,conflict)
 }
 
 const demoSleep=shallowRef(demoNights(today.value,shift))

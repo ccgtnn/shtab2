@@ -3,7 +3,8 @@
     <RouterLink to="/body">Сводка</RouterLink>
     <RouterLink to="/body/sleep">Сон</RouterLink>
     <RouterLink to="/body/wellbeing">Самочувствие</RouterLink>
-    <span v-for="name in ['Вес','Тренировки','Лекарства','Медитация','ОКР']" :key="name" aria-disabled="true">{{name}}</span>
+    <RouterLink to="/body/weight">Вес</RouterLink>
+    <span v-for="name in ['Тренировки','Лекарства','Медитация','ОКР']" :key="name" aria-disabled="true">{{name}}</span>
   </div>
 </template>
 <style scoped>
