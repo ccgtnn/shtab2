@@ -60,4 +60,7 @@ export const totals=computed(()=>{
     meditation:records.reduce((s,d)=>s+(d.values[2]??0),0)}
 })
 export const money=(v:number)=>(v/100).toLocaleString('ru-RU',{minimumFractionDigits:v%100 ? 2 : 0})+' ₽'
-export const duration=(v:number)=>v?Math.floor(v/60)+':'+String(v%60).padStart(2,'0'):'—'
+export const duration=(v:number)=>{
+  const minutes=Math.round(v)
+  return v?Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0'):'—'
+}
