@@ -760,17 +760,43 @@ it('7 → 8 фиксирует режим, сохраняет прежнюю о�
   expect(()=>parseBackup({...saved,body:{...saved.body,sleep:[row]}},today)).toThrow()
 })
 
-it('7 → 8 откатывает пересечения, исходная копия остаётся доступна',async()=>{
+it.each([false,true])('7 → 8 сохраняет пересечения, откат только при повреждении (%s)',async broken=>{
   const id=name()
   const options={migrationVersion:7,migrate:(x:unknown)=>x}
   const old=localStore(id,options)
-  const row={kind:'interval',id:crypto.randomUUID(),date:earlier,zone:'UTC',
+  const row={kind:'interval' as const,id:crypto.randomUUID(),date:earlier,zone:'UTC',
     start:Date.parse(earlier+'T00:00Z'),end:Date.parse(earlier+'T07:00Z')}
-  const overlap={...row,id:crypto.randomUUID(),date:today,start:row.end-1,end:Date.parse(today+'T07:00Z')}
+  const overlap={...row,id:crypto.randomUUID(),date:today,rating:6.5,start:row.end-1,
+    end:broken?row.start:Date.parse(today+'T07:00Z')}
   const source={...parseBackup(legacy,today),schemaVersion:7,body:{target:null,weight:[],wellbeing:[],sleep:[row,overlap]}}
   await old.replace(source,0,'seed')
   old.close()
   const db=open(id)
+  if(!broken){
+    const migrated=(await db.storage.read())!.data
+    expect(migrated.body.sleep).toMatchObject([row,overlap])
+    expect(migrated).toEqual(parseBackup(source,today))
+    for(const password of ['','test']){
+      const restored=parseBackup(await unpack(await pack(migrated,password),password),today)
+      const dest=open(name())
+      await dest.storage.replace(restored,0,'restore')
+      expect((await dest.storage.read())!.data).toEqual(migrated)
+    }
+    const extra={...row,id:crypto.randomUUID(),date:'2024-03-02',start:overlap.end,end:Date.parse('2024-03-02T06:00Z')}
+    await db.body.sleep.create(extra,write(2,'unrelated'))
+    const conflict={...extra,start:extra.start-1}
+    await expect(db.body.sleep.edit(extra.id,conflict,write(3,'bad'))).rejects.toThrow()
+    expect(()=>parseBackup({...migrated,body:{...migrated.body,sleep:[
+      ...migrated.body.sleep,{...conflict,target:{bed:'23:00',wake:'09:00'}}]}},today)).toThrow()
+    await db.body.sleep.edit(overlap.id,{...overlap,start:row.end},write(3,'fix'))
+    const fixed=(await db.storage.read())!.data
+    expect(fixed.body).not.toHaveProperty("legacySleep")
+    expect(fixed.body.sleep.find(r=>r.id===overlap.id)).toMatchObject({...overlap,start:row.end})
+    await expect(db.body.sleep.edit(overlap.id,overlap,write(4,'reintroduce'))).rejects.toThrow()
+    db.storage.close()
+    expect((await open(id).storage.read())!.data).toEqual(fixed)
+    return
+  }
   await expect(db.storage.read()).rejects.toThrow()
   db.storage.close()
   const again=localStore(id,options)

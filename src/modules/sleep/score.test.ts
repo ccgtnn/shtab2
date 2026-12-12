@@ -61,3 +61,20 @@ it('запрещает пересечения при создании и вос�
   expect(() => sleep.create([old], other)).toThrow()
   expect(() => sleep.restore([old], other)).toThrow()
 })
+
+it('исправляет независимые старые пересечения по одному, не разрешает новые', () => {
+  function interval(day: number, hour: number) {
+    const start = Date.UTC(2025, 0, day, hour)
+    return sleep.create([], {
+      kind: 'interval', id: crypto.randomUUID(), start,
+      end: Date.UTC(2025, 0, day + 1, 7), zone: 'UTC',
+    })[0]!
+  }
+  const rows = [interval(1, 23), interval(2, 6), interval(3, 23), interval(4, 6)]
+  const next = interval(2, 7)
+  const fixed = sleep.edit(rows, rows[1]!.id, { ...next, id: rows[1]!.id })
+  expect(fixed).toHaveLength(4)
+  expect(() => sleep.create(fixed, interval(5, 6))).toThrow()
+  expect(() => sleep.restore(fixed, interval(5, 6))).toThrow()
+  expect(sleep.create(fixed, interval(5, 7))).toHaveLength(5)
+})

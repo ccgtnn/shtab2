@@ -1,4 +1,4 @@
-import { bodyRepository, bodySchema, previousBodySchema, emptyBody, migrateBody, type BodyData } from './body-history'
+import { bodyRepository, legacySleepKeys, bodySchema, previousBodySchema, emptyBody, migrateBody, type BodyData } from './body-history'
 import { duration, defaultTarget } from '../modules/sleep'
 import { score } from '../modules/wellbeing'
 import { goalsSchema, type Goal } from '../modules/goals'
@@ -133,7 +133,7 @@ export function parseBackup(data: unknown, today: LocalDate): CurrentBackup {
     const body=parsed.body
     const sleep=body.sleep.map(row=>row.kind==='interval'
       ? {...row,target:row.target??body.target??defaultTarget} : row)
-    return canonicalBackup(currentSchema.parse({...parsed,schemaVersion:8,body:{...body,sleep}}))
+    return canonicalBackup(currentSchema.parse({...parsed,schemaVersion:8,body:{...body,sleep,legacySleep:legacySleepKeys(sleep)}}))
   }
   if (parsed.schemaVersion === 6) return upgrade(parsed)
   if (parsed.schemaVersion === 5) return upgrade({...parsed,schemaVersion:6,goals:[]})

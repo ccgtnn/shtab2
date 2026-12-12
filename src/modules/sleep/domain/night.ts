@@ -73,16 +73,34 @@ export function lastNight(rows: readonly Night[], end: string) {
 export type Target = ReturnType<typeof targetWindow>
 export const defaultTarget = Object.freeze(targetWindow('23:00', '09:00'))
 
-export function assertSeparate(rows: readonly Night[]) {
+// Самый поздний конец нужен и для вложенных интервалов.
+export function overlappingNights(rows: readonly Night[]) {
   const sorted = rows.filter((row) => row.kind === 'interval').sort((a, b) => a.start - b.start)
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i]!.start < sorted[i - 1]!.end) throw new RangeError('Время пересекается с другой ночью.')
+  const conflicts = new Set<string>()
+  let longest: typeof sorted[number] | undefined
+  for (const row of sorted) {
+    if (longest && row.start < longest.end) {
+      conflicts.add(longest.id)
+      conflicts.add(row.id)
+    }
+    if (!longest || row.end > longest.end) longest = row
   }
+  return conflicts
+}
+
+export function assertSeparate(rows: readonly Night[]) {
+  if (overlappingNights(rows).size) throw new RangeError('Время пересекается с другой ночью.')
   return rows
 }
 
+// daily добавляет созданную или изменённую запись в конец.
+// Старые конфликты между остальными ночами не мешают исправлять их по одной.
 function checked(rows: Night[]) {
-  assertSeparate(rows)
+  const next = rows.at(-1)!
+  if (next.kind === 'interval' && rows.some(row => row !== next && row.kind === 'interval' &&
+    next.start < row.end && row.start < next.end)) {
+    throw new RangeError('Время пересекается с другой ночью.')
+  }
   return rows
 }
 
