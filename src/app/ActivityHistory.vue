@@ -7,7 +7,7 @@ import UiIcon from '../shared/ui/UiIcon.vue'
 import ActivityTabs from './ActivityTabs.vue'
 import {activeTasks,timers} from './history'
 import {selected,title,today} from './calendar'
-import {clock,duration,formatTime,keyOf,usePlanClock} from './timer-view'
+import {clock,formatTime,keyOf,usePlanClock} from './timer-view'
 import {weeklyTime} from './activity-week'
 
 usePlanClock()
@@ -34,6 +34,9 @@ const completed=computed(()=>days.value.slice().reverse().flatMap(d=>d.done))
 const rhythm=computed(()=>days.value.map(d=>({date:d.date,ms:d.time(clock.value)??0})))
 const peak=computed(()=>Math.max(1,...rhythm.value.map(d=>d.ms)))
 const total=computed(()=>rhythm.value.reduce((sum,d)=>sum+d.ms,0))
+function weekDuration(row:typeof completed.value[number]){
+  return days.value.reduce((sum,d)=>sum+d.time(clock.value,row),0)
+}
 function time(ms:number){
   if(!ms)return '—'
   if(ms<60000)return formatTime(ms)
@@ -79,7 +82,7 @@ function time(ms:number){
       <p v-if="!completed.length">За неделю нет завершённых дел</p>
       <div v-for="row in completed" :key="keyOf(row)" class="line entry">
         <div>{{ names.get(row.taskId) }}<small>{{ row.date===today?'Сегодня':label(row.date) }}{{ row.main?' · главное дело':'' }}</small></div>
-        <strong :class="{main:row.main}">{{ time(duration(row)) }}</strong>
+        <strong :class="{main:row.main}">{{ time(weekDuration(row)) }}</strong>
       </div>
     </section>
   </div>
