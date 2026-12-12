@@ -289,7 +289,7 @@ function updatePause(index:number, key:keyof HabitPause, value:string) {
 <style scoped>
 .habit-editor{display:grid;gap:11px;padding-top:calc(20px + env(safe-area-inset-top,0px))}
 .back{justify-self:start;min-width:117px;background:var(--panel);border-radius:11px;font-size:12px}
-h1{font-size:31px;line-height:1.23;letter-spacing:-1px;margin:0}
+h1{font-size:30px;line-height:38px;letter-spacing:-1px;margin:0}
 form{gap:11px;min-width:0}
 section,.editor-options{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid var(--edge);border-radius:17px;background:var(--panel)}
 label,.section-head,summary{font-size:13px;font-weight:600}

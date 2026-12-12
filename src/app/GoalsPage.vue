@@ -44,7 +44,8 @@ async function run(action:GoalAction){
   <div class="goals">
     <header>
       <div class="bar">
-        <RouterLink v-if="route.params.id" class="back" to="/activity/goals">‹  К целям</RouterLink>
+        <RouterLink v-if="route.query.from==='plan'" class="back" to="/activity">‹  К плану</RouterLink>
+        <RouterLink v-else-if="route.params.id" class="back" to="/activity/goals">‹  К целям</RouterLink>
         <h1 v-else>Цели</h1>
         <EditSwitch v-if="goal && !archived" v-model="editing"/>
         <button v-if="!route.params.id" class="primary" aria-label="Добавить цель" @click="editor?.open('goal')"><UiIcon name="add"/></button>
@@ -81,6 +82,23 @@ async function run(action:GoalAction){
           class="primary" @click="editor?.open('finish',goal)">Завершить цель</button>
         <button v-if="editing || goalState(goal,today)==='overdue'" @click="editor?.open('archive',goal)">В архив</button>
       </template>
+      <details class="links">
+        <summary>Дела и привычки ({{ goal.tasks.length+goal.habits.length }})</summary>
+        <p>На прогресс влияют только веса выполненных этапов.</p>
+        <template v-for="group in links" :key="group.target">
+          <h2>{{ group.label }}</h2>
+          <p v-if="!goal[group.target].length && !editing">Нет связей</p>
+          <p v-if="editing && !group.items.length">Нет доступных записей</p>
+          <template v-for="item in group.items" :key="item.id">
+            <label v-if="goal[group.target].includes(item.id) || (editing && !item.archived)">
+              <input v-if="editing" type="checkbox" :checked="goal[group.target].includes(item.id)" :disabled="busy"
+                @change="run({kind:'link',id:goal.id,target:group.target,object:item.id,linked:($event.target as HTMLInputElement).checked})">
+              {{ item.title }}{{ item.archived?' · В архиве':'' }}
+            </label>
+          </template>
+        </template>
+        <button v-if="!editing && !archived" @click="editing=true">Изменить связи</button>
+      </details>
       <section>
         <div class="bar">
           <h2>Этапы</h2>
@@ -102,23 +120,6 @@ async function run(action:GoalAction){
           </div>
         </div>
       </section>
-      <details class="links">
-        <summary>Дела и привычки ({{ goal.tasks.length+goal.habits.length }})</summary>
-        <p>На прогресс влияют только веса выполненных этапов.</p>
-        <template v-for="group in links" :key="group.target">
-          <h2>{{ group.label }}</h2>
-          <p v-if="!goal[group.target].length && !editing">Нет связей</p>
-          <p v-if="editing && !group.items.length">Нет доступных записей</p>
-          <template v-for="item in group.items" :key="item.id">
-            <label v-if="goal[group.target].includes(item.id) || (editing && !item.archived)">
-              <input v-if="editing" type="checkbox" :checked="goal[group.target].includes(item.id)" :disabled="busy"
-                @change="run({kind:'link',id:goal.id,target:group.target,object:item.id,linked:($event.target as HTMLInputElement).checked})">
-              {{ item.title }}{{ item.archived?' · В архиве':'' }}
-            </label>
-          </template>
-        </template>
-        <button v-if="!editing && !archived" @click="editing=true">Изменить связи</button>
-      </details>
     </template>
     <section v-else>Цель недоступна</section>
     <GoalEditor ref="editor" @created="id=>router.push('/activity/goals/'+id)"/>

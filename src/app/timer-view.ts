@@ -2,10 +2,11 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { activeTimer, dayWindow, elapsed, type OccurrenceKey } from '../modules/tasks'
 import { refreshToday, selected } from './calendar'
 import { timers } from './history'
+import { keyOf } from './activity-week'
 
 export const running = computed(()=>activeTimer(timers.value))
 export const clock = ref(Date.now())
-export const keyOf = (key:OccurrenceKey)=>key.taskId+key.origin
+export { keyOf }
 
 export function usePlanClock() {
   let interval:number | undefined

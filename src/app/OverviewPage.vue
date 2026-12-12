@@ -77,7 +77,6 @@ const popup=ref<InstanceType<typeof QuickDialog>>()
       <h2>Траты за день</h2><strong>{{ money(spent) }}</strong>
       <div v-for="(expense,i) in day.expenses" :key="i" class="line"><span>{{ expense.title }}</span><b>{{ money(expense.amount) }}</b></div>
       <button class="gold" @click="popup?.open('Трата')">+ Трата</button>
-        <span v-if="!future && spent" class="daily-expense">−{{money(spent)}}</span>
     </section>
   </template>
   <p v-if="future && route.name==='finance'">Записи станут доступны в этот день.</p>

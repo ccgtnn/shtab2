@@ -179,13 +179,13 @@ function cellClass(day:HabitDay) {
 .habit-stats{display:grid;gap:13px;padding-top:var(--header-top)}
 .stats-back{display:flex;align-items:center;justify-self:start;min-height:44px;color:var(--purple);font-weight:600;font-size:14px}
 header{display:grid;gap:2px}
-h1{margin:0;font-size:31px;line-height:1.23;letter-spacing:-.6px}
+h1{margin:0;font-size:30px;line-height:37px;letter-spacing:-.6px}
 header p{margin:0;line-height:18px}
 .next-date{color:var(--purple)}
 h2{margin:0;font-size:18px;line-height:22px}
 .recorded{display:grid;grid-template-columns:31% 31% minmax(0,1fr);margin:12px 0 0}
 .recorded dt{color:var(--soft);font-size:12px}
-.recorded dd{margin:4px 0 0;font-size:25px;font-weight:700;line-height:32px}
+.recorded dd{margin:4px 0 0;font-size:25px;font-weight:700;line-height:33px}
 .recorded div:last-child dd{font-size:14px;line-height:20px;color:var(--purple)}
 .heatmap-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .heatmap-heading span{font-size:12px;color:var(--purple);white-space:nowrap}

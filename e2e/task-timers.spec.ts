@@ -132,3 +132,22 @@ test('Смена зоны через полночь сохраняет акти�
     await expect(p.getByText('Смена зоны',{exact:true}).first()).toBeVisible()
   }finally{await next.close()}
 })
+
+test('На границе недели план сохраняет час, история делит его пополам',async({page})=>{
+  await setup(page,390,new Date('2026-12-13T23:30:00Z'))
+  await create(page,'Ночное дело')
+  await page.getByLabel('Запустить Ночное дело').click()
+  await expect(page.getByLabel('Пауза Ночное дело')).toBeVisible()
+  await jump(page,new Date('2026-12-14T00:30:00Z'))
+  await page.getByLabel('Остановить активный таймер').click()
+  await expect(page.getByLabel('Остановить активный таймер')).toHaveCount(0)
+  await page.getByLabel('Предыдущий день').click()
+  await page.getByRole('button',{name:'Ночное дело',exact:true}).click()
+  await expect(page.locator('.task small')).toHaveText('1:00:00')
+  await page.getByRole('link',{name:'История',exact:true}).click()
+  await expect(page.locator('.completed .entry strong')).toHaveText('30 мин')
+  await expect(page.locator('.metrics')).toContainText('30 мин')
+  await page.getByLabel('Следующая неделя').click()
+  await expect(page.locator('.metrics')).toContainText('30 мин')
+  await expect(page.locator('.completed .entry')).toHaveCount(0)
+})

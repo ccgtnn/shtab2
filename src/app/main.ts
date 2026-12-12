@@ -32,6 +32,7 @@ const router = createRouter({
     {path:'/settings/records/:category',name:'record-list',meta:{records:true},component:()=>import('./RecordList.vue')},
     {path:'/',name:'today',component:OverviewPage},
     {path:'/activity',name:'activity',component:()=>import('./DayPlan.vue')},
+    {path:'/activity/history',name:'activity-history',component:()=>import('./ActivityHistory.vue')},
     {path:'/activity/goals/:id?',name:'goals',component:GoalsPage},
     {path:'/activity/habits',name:'habits',component:HabitsPage},
     {path:'/activity/habits/discipline',name:'habit-discipline',component:HabitDisciplinePage},

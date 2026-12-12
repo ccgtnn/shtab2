@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiIcon from '../shared/ui/UiIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { parseTaskId, timerIssue, type TaskOccurrence } from '../modules/tasks'
 import { selected, today } from './calendar'
@@ -66,9 +67,9 @@ async function confirm(full:boolean) {
 
 <template>
   <template v-if="row">
-    <button v-if="row.date===today && !row.completed" :class="{active:current}" :disabled="busy"
+    <button class="toggle" v-if="row.date===today && !row.completed" :class="{active:current}" :disabled="busy"
       :aria-label="(current?'Пауза ':'Запустить ')+title" @click="toggle">
-      <span>{{ current?'Ⅱ':'▶' }}</span>{{ formatTime(ms) }}
+      <UiIcon :name="current?'pause':'play'"/><small v-if="ms || current">{{ formatTime(ms) }}</small>
     </button>
     <small v-else-if="ms">{{ formatTime(ms) }}</small>
   </template>
@@ -78,7 +79,7 @@ async function confirm(full:boolean) {
     </div>
     <div v-if="running && (selected!==today || editing || issue || !inPlan)" class="line">
       <span>Таймер идёт · {{ activeTitle }}</span>
-      <button v-if="!issue" class="active" aria-label="Остановить активный таймер" :disabled="busy" @click="toggle">Ⅱ {{ formatTime(duration(running)) }}</button>
+      <button v-if="!issue" class="active" aria-label="Остановить активный таймер" :disabled="busy" @click="toggle"><UiIcon name="pause"/> {{ formatTime(duration(running)) }}</button>
     </div>
     <button v-if="issue" class="review" @click="review">{{ issue==='clock'?'Проверьте часы':'Таймер всё ещё идёт?' }} · Уточнить окончание</button>
     <dialog ref="dialog" data-revision-guard aria-labelledby="review-title">
@@ -113,8 +114,9 @@ button,small,strong{font-variant-numeric:tabular-nums}
 button,small{font-size:12px;flex-shrink:0}
 button{border-radius:11px;padding:0 9px}
 button:not(.primary){background:#29233e;color:var(--purple)}
-button span{margin-right:5px;font-size:14px}
-button.active{background:#28443f;color:var(--mint)}
+button.toggle{display:grid;place-items:center;padding:0 3px;background:#202532;min-width:44px;min-height:44px}
+.toggle small{font-size:11px}
+button.toggle.active{background:#443761}
 .total{padding:10px 15px}
 .line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#aeb6c9}
 .line+.line,.review{margin-top:8px}

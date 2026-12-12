@@ -40,7 +40,7 @@ test('Даты, изменение кольца и отчёт',async({page})=>{
   await page.getByLabel('Сумма, ₽').fill('10,50')
   await page.getByText('Сохранить').click()
   await page.getByText('Итоги за 7 дней').click()
-  await expect(page.getByText('870,50 ₽')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('870,50 ₽',{exact:true})).toBeVisible()
 })
 
 test('Оценка общая для Сегодня, итогов и Привычек',async({page})=>{
@@ -172,6 +172,7 @@ test('Оценка сна и сумма за выбранный день',async(
   await save.click()
   await expect(ring.locator('b')).toHaveText('8,7')
   expect(parseFloat((await ring.locator('.arc').getAttribute('stroke-dasharray'))!)).toBeCloseTo(0.87,6)
+  await expect(page.locator(".sleep-action")).toHaveCSS("border-top-width","1px")
   await page.getByLabel('Изменить сон').click()
   await page.getByLabel('Отбой',{exact:true}).fill('04:00')
   await page.getByLabel('Подъём',{exact:true}).fill('05:00')
@@ -188,6 +189,10 @@ test('Оценка сна и сумма за выбранный день',async(
     await page.setViewportSize({width,height:740})
     expect(await page.locator('.today-actions .actions').evaluate(el=>el.scrollWidth<=el.clientWidth && [...el.children].every(c=>c.scrollWidth<=c.clientWidth))).toBe(true)
   }
+  await page.getByRole("navigation").getByText("Финансы").click()
+  await expect(page.getByText("Пример")).toBeVisible()
+  await expect(page.locator(".daily-expense")).toHaveCount(0)
+  await page.getByRole("navigation").getByText("Сегодня").click()
   await page.getByLabel('Предыдущий день').click()
   await expect(ring.locator('b')).toHaveText('—')
   await expect(page.getByText('+ Сон')).toBeVisible()
