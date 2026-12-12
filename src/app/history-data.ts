@@ -33,11 +33,10 @@ const storedDay = day.omit({ tasks: true })
 const v4Schema = v3Schema.extend({
   schemaVersion: z.literal(4), days: z.record(z.iso.date(), storedDay), taskData: taskDataSchema,
 })
-const timed = v4Schema.extend({timers:timerSchema})
-const v5Schema = timed.extend({schemaVersion:z.literal(5)})
+const timed = v4Schema.omit({schemaVersion:true}).extend({timers:timerSchema})
   .refine(data=>validTimers(data.taskData,data.timers),'Нарушена история таймеров')
-const currentSchema = timed.extend({schemaVersion:z.literal(6), goals:goalsSchema})
-  .refine(data=>validTimers(data.taskData,data.timers),'Нарушена история таймеров')
+const v5Schema = timed.safeExtend({schemaVersion:z.literal(5)})
+const currentSchema = timed.safeExtend({schemaVersion:z.literal(6), goals:goalsSchema})
   .refine(data=>{
     const tasks=new Set<string>(data.taskData.tasks.map(t=>t.id))
     const habits=new Set<string>(data.habitData.habits.map(h=>h.id))

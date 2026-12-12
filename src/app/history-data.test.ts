@@ -565,3 +565,53 @@ it('5 → 6 сохраняет таймеры, защищает ревизию �
   }
   expect((await reopened.storage.read())?.data).toEqual(data)
 })
+
+function timerBackupV5() {
+  const { app, days, habitData, taskData, trackingFrom } = parseBackup(legacy, today)
+  const taskId = taskData.tasks[0]!.id
+  const row = { ...taskData.occurrences[0]!, completed: false }
+  const start = Date.parse('2024-02-28T10:00Z')
+  const first = { id: crypto.randomUUID(), taskId, origin: null, zone: 'UTC', start, end: start + 1000 }
+  const active = { ...first, id: crypto.randomUUID(), start: first.end, end: null }
+  return {
+    app, days, habitData, trackingFrom, schemaVersion: 5,
+    taskData: { ...taskData, occurrences: [row] }, timers: [first, active] as const,
+  }
+}
+
+it('5 → 6 сохраняет завершённый и активный отрезки на общей границе', async () => {
+  const id = name()
+  const v5 = timerBackupV5()
+  const old = localStore(id, { migrationVersion: 5, migrate: data => data })
+  await old.replace(v5, 0, 'original')
+  old.close()
+  const expected = { ...v5, schemaVersion: 6, goals: [] }
+  expect(parseBackup(v5, today)).toEqual(expected)
+  expect((await open(id).storage.read())?.data).toEqual(expected)
+})
+
+it.each(['два активных таймера', 'пересечение отрезков', 'отсутствующее дело'])(
+  'схема 5 отклоняет копию и откатывает миграцию — %s', async reason => {
+    const v5 = timerBackupV5()
+    const [first, active] = v5.timers
+    const broken = { ...v5, timers: [
+      reason === 'два активных таймера' ? { ...first, end: null } :
+      reason === 'пересечение отрезков' ? { ...first, end: active.start + 1 } :
+      { ...first, taskId: crypto.randomUUID() },
+      active,
+    ] }
+    expect(() => parseBackup(broken, today)).toThrow(/Нарушена история таймеров/)
+    const id = name()
+    const options = { migrationVersion: 5, migrate: (data: unknown) => data }
+    const old = localStore(id, options)
+    await old.replace(broken, 0, 'original')
+    const before = await old.read()
+    old.close()
+    const attempt = open(id)
+    await expect(attempt.storage.read()).rejects.toThrow(/Нарушена история таймеров/)
+    attempt.storage.close()
+    const reopened = localStore(id, options)
+    connections.push(reopened)
+    expect(await reopened.read()).toEqual(before)
+  },
+)
