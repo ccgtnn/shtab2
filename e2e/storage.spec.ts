@@ -85,13 +85,13 @@ test('Сон и самочувствие из демо изолированы, �
   const save=page.getByRole('button',{name:'Сохранить',exact:true})
   const data=page.getByRole('button',{name:'Данные',exact:true})
   await sleep.click()
-  await page.getByPlaceholder('7:40').fill('9:01')
+  await page.getByLabel('Подъём',{exact:true}).fill('09:01')
   await save.click()
   await data.click()
   await page.getByText('Начать с чистого листа').click()
   await sleep.click()
-  await expect(page.getByPlaceholder('7:40')).toHaveValue('8:00')
-  await page.getByPlaceholder('7:40').fill('7:20')
+  await expect(page.getByLabel('Подъём',{exact:true})).toHaveValue('09:00')
+  await page.getByLabel('Подъём',{exact:true}).fill('06:20')
   await save.click()
   const mood=page.getByRole('button',{name:'Самочувствие'})
   await mood.click()
@@ -106,15 +106,19 @@ test('Сон и самочувствие из демо изолированы, �
   const {readFile}=await import('node:fs/promises')
   const copy=JSON.parse(await readFile(await (await download).path(),'utf8'))
   expect(copy.body.sleep).toHaveLength(1)
-  const [{date,id,minutes}]=copy.body.sleep
-  expect(minutes).toBe(440)
+  const [{date,id,start,end:finish}]=copy.body.sleep
+  expect((finish-start)/60000).toBe(440)
   const end=Date.parse(date+'T07:00Z')
-  copy.body.sleep=[{kind:'interval',date,id,start:end-460*60000,end,zone:'UTC'}]
+  copy.body.sleep=[{kind:'interval',date,id,start:end-460*60000,end,zone:'UTC',target:{bed:'23:00',wake:'09:00'}}]
   copy.body.wellbeing=[{kind:'metrics',date,id:copy.body.wellbeing[0].id,energy:0,notes:'Тест'}]
   await page.locator('input[type=file]').setInputFiles({name:'body.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(copy))})
   await page.getByText('Заменить данные').click()
-  for(const button of [sleep,mood]){
-    await button.click()
+  await sleep.click()
+  await expect(page.getByLabel('Отбой',{exact:true})).toHaveValue('23:20')
+  await expect(page.getByLabel('Подъём',{exact:true})).toHaveValue('07:00')
+  await page.getByRole('button',{name:'Отмена'}).click()
+  {
+    await mood.click()
     await expect(page.getByRole('dialog')).toContainText('подробн')
     await expect(save).toHaveCount(0)
     await page.getByRole('button',{name:'Закрыть',exact:true}).click()

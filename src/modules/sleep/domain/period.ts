@@ -1,3 +1,4 @@
+import { nightRating } from './score'
 import { dayMs, fromCalendarDay, toCalendarDay } from '../../../shared/calendar'
 import { mean, series, type Period } from '../../../shared/daily'
 import { duration, localTime, type Night } from './night'
@@ -34,7 +35,7 @@ export function sleepPeriod(rows: readonly Night[], end: string, period: Period)
     const night = row?.kind === 'interval' ? row : null
     return {
       minutes: duration(row),
-      rating: row?.rating ?? null,
+      rating: nightRating(row),
       bed: bed(night ? localTime(night.start, night.zone).minutes : null),
       wake: wake(night ? localTime(night.end, night.zone).minutes : null),
     }

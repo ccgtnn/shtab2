@@ -6,6 +6,9 @@ import UiIcon from '../shared/ui/UiIcon.vue'
 import TodayHabits from './TodayHabits.vue'
 import {habitOverview} from './today-habits'
 import DayPlan from './DayPlan.vue'
+import SleepEditor from './SleepEditor.vue'
+import SleepSummary from './SleepSummary.vue'
+const editor=ref<InstanceType<typeof SleepEditor>>()
 import QuickDialog from './QuickDialog.vue'
 import {current as day,selected,today,title,shift,metrics,week,duration,money} from './demo'
 const route=useRoute()
@@ -18,7 +21,7 @@ const rings=computed(()=>{
   const {done,total}=habitOverview.value
   const pills=Number(!!day.value.values[1])
   return [
-    ['сон',duration(day.value.sleep),day.value.sleep/480,'#75b8ff','body'],
+    ['сон',duration(day.value.sleep),day.value.sleep/480,'#75b8ff','sleep'],
     ['дела',complete.value+'/'+n,complete.value/(n||1),'#ffda70','activity'],
     ['трекеры',done+'/'+total,done/(total||1),'#c49aff','habits'],
     ['таблетки',pills+'/1',pills,'#67dbae','body']
@@ -51,7 +54,7 @@ function mark(i:number){
     <div><h2>Быстрые действия</h2>
       <div class="actions">
         <button @click="popup?.open('Дело')">+ Дело</button>
-        <button v-if="!future" class="green" @click="popup?.open('Сон')">+ Сон</button>
+        <button v-if="!future" class="green" @click="editor?.open(selected)">+ Сон</button>
         <button v-if="!future" class="gold" @click="popup?.open('Трата')">+ Трата</button>
       </div>
     </div>
@@ -61,7 +64,8 @@ function mark(i:number){
     <DayPlan/>
     <RouterLink v-if="route.query.list!=='pile'" class="back" to="/activity/habits/discipline">Расчёт дисциплины  ›</RouterLink>
   </template>
-  <section v-if="route.name==='body'&&!future" class="line"><h2>Сон · {{ duration(day.sleep) }}</h2><button class="green" @click="popup?.open('Сон')">{{ day.sleep?'Изменить':'+ Сон' }}</button></section>
+  <SleepEditor v-if="home||route.name==='body'" ref="editor"/>
+  <SleepSummary v-if="route.name==='body'&&!future" @edit="editor?.open(selected)"/>
   <template v-if="route.name==='finance'">
     <section v-if="!future">
       <h2>Траты за день</h2><strong>{{ money(day.expenses.reduce((s,e)=>s+e.amount,0)) }}</strong>

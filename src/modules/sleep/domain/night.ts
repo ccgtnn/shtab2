@@ -6,6 +6,7 @@ const base = { id: uuid, rating: rating.nullish() }
 const interval = z.strictObject({
   ...base,
   kind: z.literal('interval'),
+  target: z.strictObject({ bed: clock, wake: clock }).optional(),
   start: instant,
   end: instant,
   zone: z
@@ -42,7 +43,7 @@ export function localTime(ms: number, zone: string) {
   return { date, minutes: Number(get('hour')) * 60 + Number(get('minute')) + Number(get('second')) / 60 }
 }
 
-export const sleep = daily<Night, SleepInput>((value) => {
+const entries = daily<Night, SleepInput>((value) => {
   const row = schema.parse(value)
   if (row.kind === 'duration') return row
   if (row.start >= row.end) throw new RangeError('Пробуждение должно быть позже отбоя')
@@ -67,4 +68,37 @@ export function lastNight(rows: readonly Night[], end: string) {
     (last, row) => (row.date <= end && (!last || row.date > last.date) ? row : last),
     null,
   )
+}
+
+export type Target = ReturnType<typeof targetWindow>
+export const defaultTarget = Object.freeze(targetWindow('23:00', '09:00'))
+
+export function assertSeparate(rows: readonly Night[]) {
+  const sorted = rows.filter((row) => row.kind === 'interval').sort((a, b) => a.start - b.start)
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i]!.start < sorted[i - 1]!.end) throw new RangeError('Время пересекается с другой ночью.')
+  }
+  return rows
+}
+
+function checked(rows: Night[]) {
+  assertSeparate(rows)
+  return rows
+}
+
+export const sleep = {
+  on: entries.on,
+  remove: entries.remove,
+  create: (rows: readonly Night[], value: SleepInput) => checked(entries.create(rows, value)),
+  restore: (rows: readonly Night[], value: SleepInput) => checked(entries.restore(rows, value)),
+  edit(rows: readonly Night[], id: string, value: SleepInput) {
+    const old = rows.find((row) => row.id === id.toLowerCase())
+    if (old?.kind === 'interval' && value.kind === 'duration')
+      throw new RangeError('Нельзя потерять интервал сна.')
+    const input =
+      old?.kind === 'interval' && value.kind === 'interval'
+        ? { ...value, target: old.target ?? value.target, rating: old.rating ?? value.rating }
+        : value
+    return checked(entries.edit(rows, id, input))
+  },
 }

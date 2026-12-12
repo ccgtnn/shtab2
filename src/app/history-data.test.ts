@@ -72,7 +72,7 @@ it('фиксирует начало дисциплины при миграции
   expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
   expect((await migrated.habits.read()).marks).toHaveLength(3)
   const record = (await migrated.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 7, trackingFrom: '2024-03-03' })
+  expect(record.data).toMatchObject({ schemaVersion: 8, trackingFrom: '2024-03-03' })
   migrated.storage.close()
 
   const restarted = openHistory(id, () => '2024-03-04')
@@ -114,7 +114,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 7, trackingFrom: today } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 8, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -424,7 +424,7 @@ it('мигрирует схему 3 один раз, сохраняя поряд
   old.close()
   const first = open(id)
   const record = (await first.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 7, habitData, trackingFrom: earlier })
+  expect(record.data).toMatchObject({ schemaVersion: 8, habitData, trackingFrom: earlier })
   expect(record.data.days[today]).not.toHaveProperty('tasks')
   expect(projectDays(record.data)).toEqual(sourceDays)
   expect(getDayPlan(record.data.taskData, today).map(row => row.taskId))
@@ -512,7 +512,7 @@ function oldDays() {
     [date,{sleep,values:[...values.slice(0,4),null,null,null],expenses}]))
 }
 
-it('4 → 7, один запуск из двух вкладок, перезапуск и обе формы копии', async()=>{
+it('4 → 8, один запуск из двух вкладок, перезапуск и обе формы копии', async()=>{
   const id = name()
   const old = localStore(id,{migrationVersion:4,migrate:x=>x})
   const initial = parseBackup(legacy,today)
@@ -523,7 +523,7 @@ it('4 → 7, один запуск из двух вкладок, перезап�
   old.close()
   const one = open(id), two = open(id)
   const record = (await one.storage.read())!
-  expect(record.data).toEqual({...initial,schemaVersion:7,timers:[]})
+  expect(record.data).toEqual({...initial,schemaVersion:8,timers:[]})
   const taskId = taskData.tasks[0]!.id
   const segment = {taskId,origin:null,id:taskId,start:Date.parse('2024-02-28T10:00Z'),end:null,zone:'UTC'}
   const data = {...record.data,timers:[segment]}
@@ -540,7 +540,7 @@ it('4 → 7, один запуск из двух вкладок, перезап�
   }
 })
 
-it('5 → 7 сохраняет таймеры, защищает ревизию целей и проверяет связи в копиях',async()=>{
+it('5 → 8 сохраняет таймеры, защищает ревизию целей и проверяет связи в копиях',async()=>{
   const dbName=name()
   const old=localStore(dbName,{migrationVersion:5,migrate:x=>x})
   const {app,habitData,taskData,trackingFrom}=parseBackup(legacy,today)
@@ -587,7 +587,7 @@ function timerBackupV5() {
   }
 }
 
-it('5 → 7 сохраняет завершённый и активный отрезки на общей границе', async () => {
+it('5 → 8 сохраняет завершённый и активный отрезки на общей границе', async () => {
   const id = name()
   const v5 = timerBackupV5()
   const old = localStore(id, { migrationVersion: 5, migrate: data => data })
@@ -646,7 +646,7 @@ it('архив связанных объектов сохраняет этапы
   expect(restored.habitData.habits[0]?.archivedOn).toBe('2024-03-02')
 })
 
-it('6 → 7 переносит отдельные дни, ноль, активный таймер и связи без дублей', async () => {
+it('6 → 8 переносит отдельные дни, ноль, активный таймер и связи без дублей', async () => {
   const id = name()
   const old = localStore(id, { migrationVersion: 6, migrate: x => x })
   const v5 = timerBackupV5()
@@ -664,7 +664,7 @@ it('6 → 7 переносит отдельные дни, ноль, активн
   const data = (await db.storage.read())!.data
   expect(data).toEqual(parseBackup(v6,today))
   expect(parseBackup(data,today)).toEqual(data)
-  expect(data).toMatchObject({schemaVersion:7, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
+  expect(data).toMatchObject({schemaVersion:8, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
   expect(data.body.sleep).toHaveLength(3)
   expect(data.body.wellbeing).toHaveLength(2)
   expect(data.body.weight).toEqual([])
@@ -678,7 +678,7 @@ it('6 → 7 переносит отдельные дни, ноль, активн
   expect((await db.storage.read())!.data).toMatchObject({goals,timers:v5.timers})
 })
 
-it('ошибка перехода 6 → 7 не изменяет старую базу', async()=>{
+it('ошибка перехода 6 → 8 не изменяет старую базу', async()=>{
   const id=name()
   const options={migrationVersion:6,migrate:(x:unknown)=>x}
   const old=localStore(id,options)
@@ -714,7 +714,7 @@ it('тело использует общую ревизию, сохраняет 
     await expect(a.body.weight.restore(row,write(6,'collision'))).rejects.toThrow()
   await a.body.setTarget('23:00','07:30',write(6,'window'))
   const source=(await a.storage.read())!.data
-  expect(source.body).toEqual({sleep:[{...night,date:today}],wellbeing:[metrics],weight:[mass],target:{bed:'23:00',wake:'07:30'}})
+  expect(source.body).toEqual({sleep:[{...night,date:today,target:{bed:"23:00",wake:"09:00"}}],wellbeing:[metrics],weight:[mass],target:{bed:'23:00',wake:'07:30'}})
   const view=projectDays(source)
   expect(view[today]).toMatchObject({sleep:460,values:[4.25,null,null,null,null,null,null]})
   view[today]!.values[2]=20
@@ -737,4 +737,43 @@ it('тело использует общую ревизию, сохраняет 
     db.storage.close()
     expect((await open(dest).storage.read())!.data).toEqual(next)
   }
+})
+
+it('7 → 8 фиксирует режим, сохраняет прежнюю оценку и не пересчитывает прошлое',async()=>{
+  const id=name()
+  const old=localStore(id,{migrationVersion:7,migrate:x=>x})
+  const target={bed:'00:15',wake:'08:00'}
+  const row={kind:'interval' as const,id:crypto.randomUUID(),date:today,zone:'UTC',rating:6.2,
+    start:Date.parse(today+'T00:30Z'),end:Date.parse(today+'T08:00Z')}
+  const before={...parseBackup(legacy,today),schemaVersion:7,body:{target,weight:[],wellbeing:[],sleep:[row]}}
+  await old.replace(before,0,'old')
+  old.close()
+  const db=open(id)
+  const migrated=parseBackup(before,today)
+  expect(migrated.body.sleep).toEqual([{...row,target}])
+  expect((await db.storage.read())!.data).toEqual(migrated)
+  await db.body.setTarget('22:00','06:00',write(2,'target'))
+  await db.body.sleep.edit(row.id,{...row,end:row.end+60000},write(3,'edit'))
+  const saved=(await db.storage.read())!.data
+  expect(saved.body.sleep[0]).toMatchObject({rating:6.2,target,end:row.end+60000})
+  for(const password of ['','test']) expect(parseBackup(await unpack(await pack(saved,password),password),today)).toEqual(saved)
+  expect(()=>parseBackup({...saved,body:{...saved.body,sleep:[row]}},today)).toThrow()
+})
+
+it('7 → 8 откатывает пересечения, исходная копия остаётся доступна',async()=>{
+  const id=name()
+  const options={migrationVersion:7,migrate:(x:unknown)=>x}
+  const old=localStore(id,options)
+  const row={kind:'interval',id:crypto.randomUUID(),date:earlier,zone:'UTC',
+    start:Date.parse(earlier+'T00:00Z'),end:Date.parse(earlier+'T07:00Z')}
+  const overlap={...row,id:crypto.randomUUID(),date:today,start:row.end-1,end:Date.parse(today+'T07:00Z')}
+  const source={...parseBackup(legacy,today),schemaVersion:7,body:{target:null,weight:[],wellbeing:[],sleep:[row,overlap]}}
+  await old.replace(source,0,'seed')
+  old.close()
+  const db=open(id)
+  await expect(db.storage.read()).rejects.toThrow()
+  db.storage.close()
+  const again=localStore(id,options)
+  connections.push(again)
+  expect(await again.read()).toMatchObject({version:1,data:source})
 })

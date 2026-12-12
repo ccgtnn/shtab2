@@ -1,4 +1,5 @@
-import { sleep } from '../modules/sleep'
+import {demoNights} from './sleep-view'
+import { sleep, defaultTarget, duration, targetWindow, type Night, type Target } from '../modules/sleep'
 import { wellbeing } from '../modules/wellbeing'
 import { applyGoal, type Goal, type GoalAction } from '../modules/goals'
 import {computed,ref,shallowRef,watch} from 'vue'
@@ -129,28 +130,51 @@ async function commitActivity(transform:(snapshot:Snapshot)=>Partial<Snapshot>,
   }finally{busy.value=false}
 }
 export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
-export function detailedEntry(kind:'sleep'|'wellbeing'){
+export function detailedEntry(){
   if(!local.value)return false
-  if(kind==='sleep')return sleep.on(localBody.value.sleep,selected.value)?.kind==='interval'
   const row=wellbeing.on(localBody.value.wellbeing,selected.value)
   return row?.kind==='metrics' || !!row?.notes || !!row?.symptoms?.length
 }
 
-export function setSleep(minutes:number){
-  if(detailedEntry('sleep'))return
-  if(local.value){
-    const rows=localBody.value.sleep
-    const date=selected.value
-    const old=sleep.on(rows,date)
-    const value={...old,kind:'duration' as const,id:old?.id??crypto.randomUUID(),date,minutes}
-    localBody.value={...localBody.value,sleep:old?sleep.edit(rows,old.id,value):sleep.create(rows,value)}
+const demoSleep=shallowRef(demoNights(today.value,shift))
+const demoWindow=shallowRef<Target>(defaultTarget)
+export const nights=computed(()=>local.value?localBody.value.sleep:demoSleep.value)
+export const sleepWindow=computed(()=>local.value?localBody.value.target??defaultTarget:demoWindow.value)
+function projectDemo(){
+  for(const day of Object.values(days))day.sleep=0
+  for(const row of demoSleep.value)dayAt(row.date).sleep=duration(row)!
+}
+projectDemo()
+
+type SleepAction =
+  | {kind:'target',target:Target}
+  | {kind:'add'|'restore',row:Night}
+  | {kind:'edit',row:Night}
+  | {kind:'remove',id:string}
+
+export async function commitSleep(action:SleepAction,baseline:ReturnType<typeof planBaseline>){
+  const conflict='Данные изменились в другой вкладке. Откройте форму заново.'
+  if(baseline.isLocal!==local.value||baseline.version!==version)throw Error(conflict)
+  function apply(rows:Night[]){
+    if(action.kind==='target')return {sleep:rows,target:targetWindow(action.target.bed,action.target.wake)}
+    if(action.kind==='remove')return {sleep:sleep.remove(rows,action.id)}
+    if(action.row.date>localDate())throw RangeError('Выберите прошедшую дату или сегодня.')
+    return {sleep:action.kind==='edit'?sleep.edit(rows,action.row.id,action.row):
+      action.kind==='restore'?sleep.restore(rows,action.row):sleep.create(rows,action.row)}
   }
-  current.value.sleep=minutes
+  if(!local.value){
+    const result=apply(demoSleep.value)
+    demoSleep.value=result.sleep
+    if(result.target)demoWindow.value=result.target
+    projectDemo()
+    return
+  }
+  return commitActivity(({body})=>({body:{...body,...apply(body.sleep)}}),baseline,conflict)
 }
 
 export function setMetric(index:number,value:number|null){
   if(local.value && index===0){
-    if(detailedEntry('wellbeing'))return
+    if(detailedEntry())return
     const rows=localBody.value.wellbeing
     const date=selected.value
     const old=wellbeing.on(rows,date)

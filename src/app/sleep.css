@@ -1,0 +1,273 @@
+.sleep-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  font-variant-numeric: tabular-nums;
+  --green: #19312e;
+  --muted: #abb5ca;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 16px 0 3px;
+}
+.between,
+.tabs,
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+b,
+.mint {
+  color: var(--mint);
+  font-weight: 600;
+}
+header button,
+.tabs > * {
+  background: var(--panel);
+  color: var(--muted);
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+}
+.tabs {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  font-size: clamp(10px, 3.1vw, 12px);
+  font-weight: 600;
+}
+.tabs > * {
+  flex: 1 0 18%;
+  min-height: 40px;
+  padding-inline: 0;
+}
+.tabs > *:nth-child(1) {
+  flex-basis: 21%;
+}
+.tabs > *:nth-child(2) {
+  flex-basis: 15%;
+}
+.tabs > *:nth-child(3) {
+  flex-basis: 35%;
+}
+.tabs > *:nth-child(5) {
+  flex-basis: 26%;
+}
+.tabs > *:nth-child(6),
+.tabs > *:nth-child(7) {
+  flex-basis: 24%;
+}
+.tabs b,
+.mint {
+  background: var(--green);
+  color: var(--mint);
+}
+.tabs span {
+  color: #98a1b4;
+}
+h2 {
+  margin: 0;
+  line-height: 1.25;
+  font-size: clamp(16px, 4.65vw, 18px);
+}
+section {
+  scroll-margin-top: 168px;
+}
+.hero {
+  background: var(--green);
+  border-color: #34564f;
+}
+span,
+.keys,
+dialog p {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 10px 0 12px;
+}
+.hero .pair {
+  grid-template-columns: 57% 43%;
+}
+.pair strong {
+  display: block;
+  font-size: clamp(19px, 6.1vw, 24px);
+  color: #f5f6fb;
+  margin-top: 2px;
+  line-height: 1.25;
+}
+.track {
+  height: 8px;
+  position: relative;
+  background: #202432;
+  border-radius: 6px;
+  margin-top: 14px;
+}
+.track i {
+  position: absolute;
+  background: #46634e;
+  border-radius: 5px;
+  height: 100%;
+}
+.track i + i {
+  background: #84bfff;
+  top: 1.5px;
+  height: 5px;
+}
+.ticks {
+  margin-top: 5px;
+}
+.ticks span {
+  font-size: 10px;
+}
+.caption-sleep {
+  margin: 14px 0 10px;
+  color: #c6d6d6;
+  font-size: 13px;
+}
+.keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.keys i {
+  height: 5px;
+  width: 13px;
+  background: #84bfff;
+  border-radius: 2px;
+}
+.keys i + i {
+  background: #46634e;
+  margin-left: 4px;
+}
+.averages h2 {
+  font-weight: 600;
+  flex: 1;
+  font-size: clamp(14px, 4.5vw, 18px);
+}
+.averages button,
+.calendar-grid button,
+#calendar button,
+.buttons button:not(.mint) {
+  padding: 0 2px;
+  background: #222634;
+  color: inherit;
+  font-size: 12px;
+  border-radius: 10px;
+}
+.averages button {
+  width: 21.5%;
+  font-size: clamp(10px, 3vw, 12px);
+}
+.averages button[aria-pressed='true'] {
+  outline: 1px solid var(--mint);
+  outline-offset: -1px;
+}
+.averages strong {
+  font-size: clamp(18px, 5.9vw, 24px);
+}
+.averages .pair span + span strong {
+  color: var(--mint);
+  font-size: clamp(15px, 5vw, 20px);
+  margin-top: 5px;
+}
+#calendar b {
+  text-transform: capitalize;
+  font-size: 12px;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  margin: 6px 0;
+}
+.calendar-grid span {
+  font-size: 11px;
+}
+#calendar .calendar-grid button {
+  min-width: 0;
+  min-height: 42px;
+  border-radius: 8px;
+}
+#calendar button[aria-current] {
+  outline: 1px solid #fff;
+  outline-offset: -1px;
+}
+#calendar .between:last-child button {
+  background: transparent;
+  color: var(--mint);
+}
+.night {
+  background: transparent;
+  color: inherit;
+  border-top: 1px solid var(--edge);
+  width: 100%;
+  border-radius: 0;
+  padding: 13px 0;
+}
+.night:first-of-type {
+  margin-top: 14px;
+}
+.night div + div {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+dialog {
+  width: min(95%, 370px);
+}
+dialog h2 {
+  font-size: 23px;
+}
+dialog p {
+  font-size: 14px;
+}
+dialog strong {
+  float: right;
+  color: white;
+}
+.buttons button {
+  flex: 2;
+}
+.buttons button + button {
+  flex: 3;
+}
+.delete {
+  background: none;
+  color: #ffa1ab;
+  width: 100%;
+  margin-top: 5px;
+}
+.undo {
+  position: fixed;
+  bottom: calc(86px + var(--inset));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 400px);
+  box-shadow: 0 6px 32px #000a;
+  z-index: 3;
+  padding: 10px;
+}
+@media (max-width: 360px) {
+  section {
+    padding: 12px;
+  }
+  .averages .between {
+    gap: 4px;
+  }
+  .averages button {
+    min-width: 0;
+  }
+  .hero .between span {
+    font-size: 11px;
+  }
+}
