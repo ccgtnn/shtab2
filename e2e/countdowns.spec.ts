@@ -95,3 +95,51 @@ test.describe('Повторяющийся час',()=>{
     await expect(page.locator('.count-top').first()).toContainText('Встреча 2')
   })
 })
+
+for(const change of ['дата','архив','удаление']){
+  test('Повторное сохранение устаревшего черновика · '+change,async({page,context})=>{
+    await page.goto('./')
+    await page.getByRole('button',{name:'Данные',exact:true}).click()
+    await page.getByText('Начать с чистого листа').click()
+    await page.getByRole('button',{name:'Создать таймер'}).click()
+    const draft=page.locator('.count-editor')
+    await draft.locator('[type=text]').fill('Поездка в отпуск')
+    await draft.locator('[type=date]').fill('2040-01-01')
+    await draft.getByText('Сохранить').click()
+    await page.locator('.count-edit').click()
+
+    const other=await context.newPage()
+    await other.goto('./')
+    await other.getByRole('button',{name:'Изменить таймер Поездка в отпуск'}).click()
+    const editor=other.locator('.count-editor')
+    if(change==='дата'){
+      await editor.locator('[type=date]').fill('2040-02-02')
+      await editor.getByText('Сохранить').click()
+    }else if(change==='архив'){
+      await editor.getByText('В архив').click()
+    }else{
+      await editor.getByText('Удалить',{exact:true}).click()
+      await editor.getByText('Да, удалить').click()
+    }
+    await expect(editor).toHaveCount(0)
+    await draft.locator('[type=text]').fill('Черновик')
+    await draft.getByText('Сохранить').click()
+    await expect(draft.getByRole('alert')).toContainText('другой вкладке')
+    await draft.locator('form').evaluate(form=>(form as HTMLFormElement).requestSubmit())
+    await expect(draft.getByText('Сохранить')).toBeDisabled()
+    await expect(draft.locator('[type=text]')).toHaveValue('Черновик')
+    await expect(draft.locator('[type=date]')).toHaveValue('2040-01-01')
+    if(change==='удаление'){
+      await expect(draft.getByRole('alert')).toContainText('удалён')
+      await expect(draft.getByText('Загрузить актуальную версию')).toHaveCount(0)
+    }else{
+      await draft.getByText('Загрузить актуальную версию').click()
+      await expect(draft.locator('[type=text]')).toHaveValue('Поездка в отпуск')
+      if(change==='архив')await expect(draft.getByText('Восстановить')).toBeVisible()
+      else await expect(draft.locator('[type=date]')).toHaveValue('2040-02-02')
+    }
+    await other.reload()
+    if(change==='дата')await expect(other.locator('.stamp')).toContainText('2 февр. 2040')
+    else await expect(other.getByText('+ Таймер',{exact:true})).toBeVisible()
+  })
+}

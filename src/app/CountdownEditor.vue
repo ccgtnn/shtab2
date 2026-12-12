@@ -3,12 +3,14 @@ import {computed,nextTick,onUnmounted,ref,shallowRef,watch} from 'vue'
 import {resolveClock} from '../shared/wall-time'
 import {palette,type Countdown,type Command} from '../modules/countdowns'
 import {fields,displayDate} from './countdown-view'
-import {commitCountdown,planBaseline} from './history'
+import {commitCountdown,countdowns,planBaseline} from './history'
 
 const deviceZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone
 const visible=ref(false)
 const dialog=ref<HTMLDialogElement>()
 const event=shallowRef<Countdown>()
+const stale=ref(false)
+const latest=computed(()=>countdowns.value.find(row=>row.id===event.value?.id))
 const title=ref(''),date=ref(''),time=ref(''),zone=ref('')
 const color=ref<Countdown['color']>('purple')
 const error=ref(''),pending=ref(false),confirming=ref(false)
@@ -32,6 +34,7 @@ function fitKeyboard(){
 function detach(){window.visualViewport?.removeEventListener('resize',fitKeyboard)}
 onUnmounted(detach)
 async function open(row?:Countdown){
+  stale.value=false
   event.value=row
   base=planBaseline()
   id=row?.id??crypto.randomUUID()
@@ -64,14 +67,24 @@ function save(){
   }})
 }
 async function submit(action:Command){
-  if(pending.value)return
+  if(pending.value || stale.value)return
   pending.value=true
   try{
     await commitCountdown(action,base)
     dialog.value?.close()
   }catch(e){
     error.value=e instanceof Error?e.message:'Ошибка сохранения'
-    if(base.isLocal===planBaseline().isLocal)base=planBaseline()
+    const current=planBaseline()
+    if(base.isLocal===current.isLocal && base.version!==current.version){
+      const original=event.value
+      const row=latest.value
+      // Only unrelated writes can safely advance the draft's revision.
+      if(original && (!row || original.target!==row.target || original.zone!==row.zone ||
+          original.title!==row.title || original.color!==row.color || original.archived!==row.archived)){
+        stale.value=true
+        confirming.value=false
+      }else base=current
+    }
   }finally{pending.value=false}
 }
 </script>
@@ -91,7 +104,11 @@ async function submit(action:Command){
         <button v-for="(hex,key) in palette" :key="key" type="button" :aria-pressed="key===color"
           :aria-label="key==='purple'?'Сиреневый':'Мятный'" :style="{color:hex}" @click="color=key">●</button>
       </div>
-      <p v-if="error" role="alert">{{error}}</p>
+      <template v-if="stale">
+        <p role="alert">Таймер {{latest?'изменён':'удалён'}} в другой вкладке. Черновик остался в форме.{{latest?' Загрузка заменит черновик.':''}}</p>
+        <button v-if="latest" type="button" @click="open(latest)">Загрузить актуальную версию</button>
+      </template>
+      <p v-else-if="error" role="alert">{{error}}</p>
       <template v-if="confirming">
         <p>Удалить таймер «{{event?.title}}» навсегда?</p>
         <div class="pair">
@@ -102,9 +119,9 @@ async function submit(action:Command){
       <template v-else>
         <div class="pair">
           <button type="button" :disabled="pending" @click="dialog?.close()">Отмена</button>
-          <button class="primary" :disabled="pending">Сохранить</button>
+          <button class="primary" :disabled="pending || stale">Сохранить</button>
         </div>
-        <div v-if="event" class="pair">
+        <div v-if="event && !stale" class="pair">
           <button type="button" :disabled="pending" @click="submit({kind:event.archived?'restore':'archive',id})">{{event.archived?'Восстановить':'В архив'}}</button>
           <button type="button" :disabled="pending" @click="confirming=true">Удалить</button>
         </div>
