@@ -57,3 +57,12 @@ export function progress(data: Workouts, exerciseId: string, start: string, end:
 export function summary(data: Workouts, start: string, end: string) {
   return analyze(data, start, end).totals
 }
+
+export function sessionVolume(session: Session) {
+  let total: number | null = null
+  for (const row of session.exercises) {
+    const {volumeGrams} = measure(row, session.date)
+    if (volumeGrams !== null) total = (total ?? 0) + volumeGrams
+  }
+  return total
+}

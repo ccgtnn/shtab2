@@ -1,3 +1,7 @@
+import StrengthPage from './StrengthPage.vue'
+import StrengthHistory from './StrengthHistory.vue'
+import {localDate} from '../shared/daily'
+import {today} from './demo'
 import WorkoutsPage from './WorkoutsPage.vue'
 import BodySummary from './BodySummary.vue'
 import WeightPage from './WeightPage.vue'
@@ -26,6 +30,8 @@ const router = createRouter({
     {path:'/activity/habits/:id/stats',name:'habit-stats',component:HabitStatsPage},
     {path:'/activity/habits/new',name:'habit-new',component:HabitEditorPage,meta:{habitEditor:true}},
     {path:'/activity/habits/:id/edit',name:'habit-edit',component:HabitEditorPage,meta:{habitEditor:true}},
+    {path:'/body/workouts/session/:date',name:'session',component:StrengthPage,props:true,meta:{strength:true,session:true}},
+    {path:'/body/workouts/history/:date',name:'strength-history',component:StrengthHistory,props:true,meta:{strength:true}},
     {path:'/body/workouts',name:'workouts',component:WorkoutsPage},
     {path:'/body/weight',name:'weight',component:WeightPage},
     {path:'/body/wellbeing',name:'wellbeing',component:WellbeingPage},
@@ -36,5 +42,11 @@ const router = createRouter({
     {path:'/:pathMatch(.*)*',redirect:'/'}
   ],
   scrollBehavior: (_to,_from,saved) => saved ?? {top:0}
+})
+router.beforeEach(to=>{
+  if(to.meta.strength){
+    const value=localDate.safeParse(to.params.date)
+    if(!value.success||value.data>today.value)return {name:"workouts"}
+  }
 })
 void start().then(()=>createApp(App).use(router).mount('#app'))

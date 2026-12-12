@@ -1,3 +1,4 @@
+import {exampleSessions} from './strength-view'
 import {fromCalendarDay,toCalendarDay} from '../shared/calendar'
 import {homeDay,homeSeries,homeTotal,homeWeek,type HomeSet,type Workouts} from '../modules/workouts'
 
@@ -15,7 +16,7 @@ export function demoExercises(today:string):Workouts {
       if(reps) home.push({id:crypto.randomUUID(),exercise,reps,date:fromCalendarDay(toCalendarDay(today)-[0,0,2,4,6,8,15][i]!)})
     })
   }
-  return {home,sessions:[]}
+  return {home,sessions:exampleSessions(today)}
 }
 
 export function stats(data:Workouts,kind:Kind,date:string){

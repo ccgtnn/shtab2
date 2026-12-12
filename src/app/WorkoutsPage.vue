@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StrengthCard from './StrengthCard.vue'
 import {computed,ref,watch} from 'vue'
 import type {HomeSet} from '../modules/workouts'
 import UiIcon from '../shared/ui/UiIcon.vue'
@@ -70,6 +71,7 @@ async function add(exercise:Kind){
     </article>
     <p v-if="error" role="alert">{{error}}</p>
   </section>
+  <StrengthCard/>
   <ExerciseChart v-if="chart" :kind="chart" :date="selected" @close="chart=undefined"/>
   <HomeEditor v-if="editor" :kind="editor" :date="selected" @close="editor=undefined"/>
 </template>
