@@ -1,3 +1,5 @@
+import { sleep } from '../modules/sleep'
+import { wellbeing } from '../modules/wellbeing'
 import { applyGoal, type Goal, type GoalAction } from '../modules/goals'
 import {computed,ref,shallowRef,watch} from 'vue'
 import {applyTimer,reconcileTimer,type TaskData,type Segment,type TimerCommand} from '../modules/tasks'
@@ -18,6 +20,7 @@ import {canEditHabitStatDay} from './habit-stats'
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
 const {storage,habits}=openHistory('shtab2-local',localDate)
+const localBody=shallowRef(emptyBackup().body)
 const localGoals=shallowRef<Goal[]>([])
 const demoGoals=shallowRef<Goal[]>([])
 const localTimers=shallowRef<Segment[]>([])
@@ -56,7 +59,7 @@ export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisp
 let version=0, loading=false, saved=''
 let queue=Promise.resolve()
 export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localTimers.value,localGoals.value)
+  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value)
 }
 
 const demoTasks=shallowRef(migrateTasks(days))
@@ -126,7 +129,38 @@ async function commitActivity(transform:(snapshot:Snapshot)=>Partial<Snapshot>,
   }finally{busy.value=false}
 }
 export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
+export function detailedEntry(kind:'sleep'|'wellbeing'){
+  if(!local.value)return false
+  if(kind==='sleep')return sleep.on(localBody.value.sleep,selected.value)?.kind==='interval'
+  const row=wellbeing.on(localBody.value.wellbeing,selected.value)
+  return row?.kind==='metrics' || !!row?.notes || !!row?.symptoms?.length
+}
+
+export function setSleep(minutes:number){
+  if(detailedEntry('sleep'))return
+  if(local.value){
+    const rows=localBody.value.sleep
+    const date=selected.value
+    const old=sleep.on(rows,date)
+    const value={...old,kind:'duration' as const,id:old?.id??crypto.randomUUID(),date,minutes}
+    localBody.value={...localBody.value,sleep:old?sleep.edit(rows,old.id,value):sleep.create(rows,value)}
+  }
+  current.value.sleep=minutes
+}
+
 export function setMetric(index:number,value:number|null){
+  if(local.value && index===0){
+    if(detailedEntry('wellbeing'))return
+    const rows=localBody.value.wellbeing
+    const date=selected.value
+    const old=wellbeing.on(rows,date)
+    if(value===null){
+      if(old)localBody.value={...localBody.value,wellbeing:wellbeing.remove(rows,old.id)}
+    }else{
+      const row={...old,kind:'overall' as const,id:old?.id??crypto.randomUUID(),date,rating:value}
+      localBody.value={...localBody.value,wellbeing:old?wellbeing.edit(rows,old.id,row):wellbeing.create(rows,row)}
+    }
+  }
   if(local.value && index>=4 && index<=6){
     if(current.value.values[index]===value)return
     try{
@@ -189,6 +223,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   for(const k of Object.keys(days))delete days[k]
   Object.assign(days,projectDays(data))
   version=revision
+  localBody.value=data.body
   localGoals.value=data.goals
   localTimers.value=data.timers
   taskData.value=data.taskData
@@ -268,7 +303,7 @@ export async function start(){
     if(old)display(parseBackup(old.data),old.version)
   }catch(e){error(e)}
   let pending=0
-  watch([days,habitData,taskData],()=>{
+  watch([days,habitData,taskData,localBody],()=>{
     if(!local.value||loading||failed.value)return
     status.value='Сохранение…'
     busy.value=true

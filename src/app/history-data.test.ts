@@ -72,7 +72,7 @@ it('фиксирует начало дисциплины при миграции
   expect(now.history(today, '2024-03-03').map(({ date }) => date)).toEqual(['2024-03-03'])
   expect((await migrated.habits.read()).marks).toHaveLength(3)
   const record = (await migrated.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 6, trackingFrom: '2024-03-03' })
+  expect(record.data).toMatchObject({ schemaVersion: 7, trackingFrom: '2024-03-03' })
   migrated.storage.close()
 
   const restarted = openHistory(id, () => '2024-03-04')
@@ -114,7 +114,7 @@ it('мигрирует V2 один раз и переносит только с�
 
   const first = open(id)
   const record = await first.storage.read()
-  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 6, trackingFrom: today } })
+  expect(record).toMatchObject({ version: 2, data: { schemaVersion: 7, trackingFrom: today } })
   expect(projectDays(record!.data)).toEqual(legacy.days)
   const state = await first.habits.read()
   expect(state.habits.map(habit => [habit.name, habit.startsOn, habit.markType])).toEqual([
@@ -177,14 +177,14 @@ it('сохраняет создание, изменение и снятие от
   })
   expect(demo.days).toEqual(days)
   const changed = ui.snapshot()
-  expect(changed.days[today]?.values).toEqual([7, 1, 3, 0, null, null, null])
+  expect(changed.days[today]?.values).toEqual([1, 3, 0])
   expect(projectDays(changed)).toEqual(days)
   first.storage.close()
 
   const reopened = open(id)
   const reloaded = (await reopened.storage.read())!.data
   expect(reloaded).toEqual(changed)
-  const exported = snapshotBackup(projectDays(reloaded), reloaded.habitData, reloaded.trackingFrom, reloaded.taskData)
+  const exported = snapshotBackup(projectDays(reloaded), reloaded.habitData, reloaded.trackingFrom, reloaded.taskData, reloaded.body)
   const restored = parseBackup(await unpack(await pack(exported, ''), ''), today)
   const fresh = open(name())
   await fresh.storage.replace(restored, 0, 'restore-edited')
@@ -201,7 +201,7 @@ it('создаёт отсутствующий трекер и принимает
     scheduleVersions: [{ effectiveFrom: earlier, schedule: { kind: 'daily' } }],
   }])
   expect(edited.marks.map(mark => mark.date)).toEqual([today, earlier])
-  expect(snapshotBackup({}, edited, null, { tasks: [], occurrences: [] }).habitData).toEqual(edited)
+  expect(snapshotBackup({}, edited, null, { tasks: [], occurrences: [] }, parseBackup(legacy,today).body).habitData).toEqual(edited)
 })
 
 it('в копии новой схемы проецирует только habitData, включая дни без прочих записей', () => {
@@ -424,7 +424,7 @@ it('мигрирует схему 3 один раз, сохраняя поряд
   old.close()
   const first = open(id)
   const record = (await first.storage.read())!
-  expect(record.data).toMatchObject({ schemaVersion: 6, habitData, trackingFrom: earlier })
+  expect(record.data).toMatchObject({ schemaVersion: 7, habitData, trackingFrom: earlier })
   expect(record.data.days[today]).not.toHaveProperty('tasks')
   expect(projectDays(record.data)).toEqual(sourceDays)
   expect(getDayPlan(record.data.taskData, today).map(row => row.taskId))
@@ -507,17 +507,23 @@ it('откатывает обновление Dexie при повреждённ�
   expect(await reopened.read()).toEqual(before)
 })
 
-it('4 → 5, один запуск из двух вкладок, перезапуск и обе формы копии', async()=>{
+function oldDays() {
+  return Object.fromEntries(Object.entries(legacy.days).map(([date,{sleep,values,expenses}]) =>
+    [date,{sleep,values:[...values.slice(0,4),null,null,null],expenses}]))
+}
+
+it('4 → 7, один запуск из двух вкладок, перезапуск и обе формы копии', async()=>{
   const id = name()
   const old = localStore(id,{migrationVersion:4,migrate:x=>x})
   const initial = parseBackup(legacy,today)
   initial.taskData = {...initial.taskData,occurrences:initial.taskData.occurrences.map(row=>({...row,completed:false}))}
-  const {app,days,trackingFrom,habitData,taskData} = initial
+  const {app,trackingFrom,habitData,taskData} = initial
+  const days=oldDays()
   await old.replace({app,days,trackingFrom,habitData,taskData,schemaVersion:4},0,'old')
   old.close()
   const one = open(id), two = open(id)
   const record = (await one.storage.read())!
-  expect(record.data).toEqual({...initial,schemaVersion:6,timers:[]})
+  expect(record.data).toEqual({...initial,schemaVersion:7,timers:[]})
   const taskId = taskData.tasks[0]!.id
   const segment = {taskId,origin:null,id:taskId,start:Date.parse('2024-02-28T10:00Z'),end:null,zone:'UTC'}
   const data = {...record.data,timers:[segment]}
@@ -534,10 +540,11 @@ it('4 → 5, один запуск из двух вкладок, перезап�
   }
 })
 
-it('5 → 6 сохраняет таймеры, защищает ревизию целей и проверяет связи в копиях',async()=>{
+it('5 → 7 сохраняет таймеры, защищает ревизию целей и проверяет связи в копиях',async()=>{
   const dbName=name()
   const old=localStore(dbName,{migrationVersion:5,migrate:x=>x})
-  const {app,days,habitData,taskData,trackingFrom}=parseBackup(legacy,today)
+  const {app,habitData,taskData,trackingFrom}=parseBackup(legacy,today)
+  const days=oldDays()
   const taskId=taskData.tasks[0]!.id
   const timers=[{id:crypto.randomUUID(),taskId,origin:null,start:100,end:200,zone:'UTC'}]
   const v5={app,days,habitData,taskData,trackingFrom,timers,schemaVersion:5}
@@ -545,7 +552,7 @@ it('5 → 6 сохраняет таймеры, защищает ревизию �
   old.close()
   const a=open(dbName), b=open(dbName)
   const record=(await a.storage.read())!
-  expect(record.data).toEqual({...v5,schemaVersion:6,goals:[]})
+  expect(record.data).toEqual({...parseBackup(legacy,today), timers})
   const id=crypto.randomUUID()
   let goals=applyGoal([],{kind:'create',id,title:'Курс',due:null},today)
   goals=applyGoal(goals,{kind:'link',id,target:'tasks',object:taskId,linked:true},today)
@@ -567,7 +574,8 @@ it('5 → 6 сохраняет таймеры, защищает ревизию �
 })
 
 function timerBackupV5() {
-  const { app, days, habitData, taskData, trackingFrom } = parseBackup(legacy, today)
+  const { app, habitData, taskData, trackingFrom } = parseBackup(legacy, today)
+  const days=oldDays()
   const taskId = taskData.tasks[0]!.id
   const row = { ...taskData.occurrences[0]!, completed: false }
   const start = Date.parse('2024-02-28T10:00Z')
@@ -579,13 +587,13 @@ function timerBackupV5() {
   }
 }
 
-it('5 → 6 сохраняет завершённый и активный отрезки на общей границе', async () => {
+it('5 → 7 сохраняет завершённый и активный отрезки на общей границе', async () => {
   const id = name()
   const v5 = timerBackupV5()
   const old = localStore(id, { migrationVersion: 5, migrate: data => data })
   await old.replace(v5, 0, 'original')
   old.close()
-  const expected = { ...v5, schemaVersion: 6, goals: [] }
+  const expected = { ...parseBackup(legacy,today), timers:v5.timers, taskData:v5.taskData }
   expect(parseBackup(v5, today)).toEqual(expected)
   expect((await open(id).storage.read())?.data).toEqual(expected)
 })
@@ -636,4 +644,97 @@ it('архив связанных объектов сохраняет этапы
   expect(restored).toMatchObject({goals,timers:data.timers})
   expect(restored.taskData.tasks[0]?.archived).toBe(true)
   expect(restored.habitData.habits[0]?.archivedOn).toBe('2024-03-02')
+})
+
+it('6 → 7 переносит отдельные дни, ноль, активный таймер и связи без дублей', async () => {
+  const id = name()
+  const old = localStore(id, { migrationVersion: 6, migrate: x => x })
+  const v5 = timerBackupV5()
+  const goal = crypto.randomUUID()
+  let goals = applyGoal([], {kind:'create',id:goal,title:'Тест',due:null}, today)
+  goals = applyGoal(goals,{kind:'link',id:goal,target:'tasks',object:v5.taskData.tasks[0]!.id,linked:true},today)
+  goals = applyGoal(goals,{kind:'link',id:goal,target:'habits',object:v5.habitData.habits[0]!.id,linked:true},today)
+  const only = (sleep:number, rating:number|null) =>
+    ({sleep, values:[rating,null,null,null,null,null,null],expenses:[]})
+  const v6 = {...v5, schemaVersion:6, goals, days:{...v5.days,
+    '2024-02-24':only(0,0), '2024-02-25':only(321,null), '2024-02-26':only(0,null)}}
+  await old.replace(v6,0,'old')
+  old.close()
+  const db = open(id)
+  const data = (await db.storage.read())!.data
+  expect(data).toEqual(parseBackup(v6,today))
+  expect(parseBackup(data,today)).toEqual(data)
+  expect(data).toMatchObject({schemaVersion:7, goals,timers:v5.timers, taskData:v5.taskData, habitData:v5.habitData})
+  expect(data.body.sleep).toHaveLength(3)
+  expect(data.body.wellbeing).toHaveLength(2)
+  expect(data.body.weight).toEqual([])
+  expect(data.body.sleep[2]).toEqual({kind:'duration',minutes:321,date:'2024-02-25',id:expect.any(String)})
+  expect(data.body.wellbeing[1]).toEqual({kind:'overall',rating:0,date:'2024-02-24',id:expect.any(String)})
+  expect(new Set([...data.body.sleep,...data.body.wellbeing].map(r=>r.id)).size).toBe(5)
+  expect(Object.keys(data.days)).toEqual(Object.keys(legacy.days))
+  expect(projectDays(data)['2024-02-24']?.values[0]).toBe(0)
+  expect(projectDays(data)['2024-02-26']).toBeUndefined()
+  await db.body.weight.create({id:crypto.randomUUID(),date:today,grams:70100},write(2,'weight'))
+  expect((await db.storage.read())!.data).toMatchObject({goals,timers:v5.timers})
+})
+
+it('ошибка перехода 6 → 7 не изменяет старую базу', async()=>{
+  const id=name()
+  const options={migrationVersion:6,migrate:(x:unknown)=>x}
+  const old=localStore(id,options)
+  const broken={...timerBackupV5(),schemaVersion:6,goals:[],days:{...oldDays(),[today]:{...oldDays()[today],sleep:-1}}}
+  await old.replace(broken,0,'seed')
+  old.close()
+  const db=open(id)
+  await expect(db.storage.read()).rejects.toThrow()
+  db.storage.close()
+  const again=localStore(id,options)
+  connections.push(again)
+  expect(await again.read()).toMatchObject({version:1,data:broken})
+})
+
+it('тело использует общую ревизию, сохраняет детали и отклоняет повреждённые копии', async()=>{
+  const id=name()
+  const a=open(id), b=open(id)
+  const night={kind:'interval' as const,id:crypto.randomUUID(),zone:'UTC',rating:7.5,
+    start:Date.parse('2024-02-29T23:40Z'),end:Date.parse('2024-03-01T07:20Z')}
+  const metrics={kind:'metrics' as const,id:crypto.randomUUID(),date:today,energy:0,mood:8.5,
+    symptoms:['A'],notes:'Тест'}
+  const mass={date:today,id:crypto.randomUUID(),grams:70123}
+  await a.body.sleep.create(night,write(0,'sleep'))
+  expect(await b.body.sleep.create(night,write(0,'sleep'))).toBe(1)
+  await expect(b.body.weight.create(mass,write(0,'other'))).rejects.toThrow('conflict')
+  await a.body.wellbeing.create(metrics,write(1,'metrics'))
+  await a.body.weight.create(mass,write(2,'mass'))
+  await a.body.weight.edit(mass.id,{...mass,grams:70500},write(3,'edit'))
+  expect((await a.body.read()).weight[0]?.grams).toBe(70500)
+  await a.body.weight.remove(mass.id,write(4,'delete'))
+  await a.body.weight.restore(mass,write(5,'restore'))
+  for(const row of [{...mass,date:earlier},{...mass,id:crypto.randomUUID()}])
+    await expect(a.body.weight.restore(row,write(6,'collision'))).rejects.toThrow()
+  await a.body.setTarget('23:00','07:30',write(6,'window'))
+  const source=(await a.storage.read())!.data
+  expect(source.body).toEqual({sleep:[{...night,date:today}],wellbeing:[metrics],weight:[mass],target:{bed:'23:00',wake:'07:30'}})
+  const view=projectDays(source)
+  expect(view[today]).toMatchObject({sleep:460,values:[4.25,null,null,null,null,null,null]})
+  view[today]!.values[2]=20
+  const next=snapshotBackup(view,source.habitData,null,source.taskData,source.body)
+  expect(next.body).toEqual(source.body)
+  await a.storage.replace(next,7,'meditation')
+  for(const bad of [{sleep:[night]}, {sleep:[{...night,date:earlier}]},{sleep:[{...night,date:today,zone:'bad'}]},
+    {sleep:[{...night,date:today,start:night.end}]},{weight:[mass,mass]}, {weight:[{...mass,grams:1.1}]},
+    {target:{bed:'25:00',wake:'07:30'}},{wellbeing:[{...metrics,energy:null,mood:null,notes:' ',symptoms:[]}]}]){
+    const broken={...next,body:{...next.body,...bad}}
+    expect(()=>parseBackup(broken,today)).toThrow()
+    await expect(a.storage.replace(broken as typeof next,8,'invalid')).rejects.toThrow()
+  }
+  expect((await b.storage.read())!.data).toEqual(next)
+  for(const password of ['', 'example']){
+    const copy=parseBackup(await unpack(await pack(next,password),password),today)
+    const dest=name()
+    const db=open(dest)
+    await db.storage.replace(copy,0,'import')
+    db.storage.close()
+    expect((await open(dest).storage.read())!.data).toEqual(next)
+  }
 })
