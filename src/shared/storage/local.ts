@@ -28,18 +28,22 @@ export function localStore<T>(name: string, { migrate, migrationVersion = 2, val
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null
   const read = () => table.get('active')
 
-  async function update(transform: (data: T | undefined) => T, version: number, mutation: string) {
+  async function updateRecord(transform: (data: T | undefined) => T, version: number, mutation: string) {
     const result = await db.transaction('rw', table, async () => {
       const old = await read()
-      if (old?.mutation === mutation) return { version: old.version, changed: false }
+      if (old?.mutation === mutation) return { version: old.version, data: old.data, changed: false }
       if ((old?.version ?? 0) !== version) throw Error('conflict')
       const next = transform(old?.data)
       const data = validate ? validate(next, old?.data) : next
       await table.put({ id: 'active', version: version + 1, updatedAt: new Date().toISOString(), mutation, data })
-      return { version: version + 1, changed: true }
+      return { version: version + 1, data, changed: true }
     })
     if (result.changed) channel?.postMessage(result.version)
-    return result.version
+    return result
+  }
+
+  async function update(transform: (data: T | undefined) => T, version: number, mutation: string) {
+    return (await updateRecord(transform, version, mutation)).version
   }
 
   function replace(data: T, version: number, mutation: string) {
@@ -51,5 +55,5 @@ export function localStore<T>(name: string, { migrate, migrationVersion = 2, val
     db.close()
   }
 
-  return { read, replace, update, channel, close }
+  return { read, replace, update, updateRecord, channel, close }
 }
