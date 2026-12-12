@@ -110,3 +110,24 @@ test.describe('Ручная коррекция в Берлине',()=>{
     await expect(page.getByRole('region',{name:'Время дня'})).toContainText('2:31:00')
   })
 })
+
+test('Смена зоны через полночь сохраняет активный таймер и его единственный сегмент',async({page,context,browser,baseURL})=>{
+  await setup(page,390,at('22:55:00'))
+  await create(page,'Смена зоны')
+  await page.getByLabel('Запустить Смена зоны').click()
+  await expect(page.getByLabel('Пауза Смена зоны')).toBeVisible()
+  const storageState=await context.storageState({indexedDB:true})
+  const next=await browser.newContext({baseURL,storageState,timezoneId:'Asia/Yekaterinburg'})
+  try{
+    const p=await next.newPage()
+    await p.clock.setFixedTime(at('23:05:00'))
+    await p.goto('./#/activity')
+    await expect(p.getByLabel('Календарь')).toHaveValue('2026-12-13')
+    await expect(p.getByLabel('Остановить активный таймер')).toBeVisible()
+    await p.getByLabel('Остановить активный таймер').click()
+    await expect(p.getByLabel('Остановить активный таймер')).toHaveCount(0)
+    await p.getByLabel('Предыдущий день').click()
+    await expect(p.getByRole('region',{name:'Время дня'}).locator('strong')).toHaveText('10:00')
+    await expect(p.getByText('Смена зоны',{exact:true}).first()).toBeVisible()
+  }finally{await next.close()}
+})

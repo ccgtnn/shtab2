@@ -22,6 +22,9 @@ export function applyMeditation(rows:readonly Session[],action:Action,today:stri
   if(action.kind==='remove')return rows.filter(r=>r.id!==id)
   const row=session.parse(action.row)
   if(row.date>today)throw RangeError('Выберите сегодня или прошедший день.')
+  const before=rows.reduce((sum,r)=>r.date===row.date?sum+r.minutes:sum,0)
+  const after=before+row.minutes-(existing?.date===row.date?existing.minutes:0)
+  if(after>1440&&after>=before)throw RangeError('За день можно записать до 1440 минут. Уменьшите длительность.')
   return existing?rows.map(r=>r.id===id?row:r):[...rows,row]
 }
 export function sessionsOn(rows:readonly Session[],date:string){

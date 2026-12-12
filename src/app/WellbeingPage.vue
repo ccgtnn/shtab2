@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {lazy} from './chunks'
 import {computed,ref,watch} from 'vue'
 import {wellbeing,score,type Wellbeing} from '../modules/wellbeing'
 import {selected,today,title,shift} from './demo'
@@ -7,7 +8,7 @@ import {points,label} from './sleep-view'
 import {indicators} from './wellbeing-entry'
 import {useEvening,dayStatus} from './wellbeing-view'
 import BodyTabs from './BodyTabs.vue'
-import WellbeingEditor from './WellbeingEditor.vue'
+const WellbeingEditor=lazy(()=>import('./WellbeingEditor.vue'))
 import WellbeingStats from './WellbeingStats.vue'
 import UiIcon from '../shared/ui/UiIcon.vue'
 

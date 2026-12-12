@@ -175,6 +175,9 @@ it('сохраняет создание, изменение и снятие от
   await vi.waitFor(async () => {
     expect((await first.storage.read())?.version).toBe(migrated.version + 1)
   })
+  ui.addExpense({title:'Билет',amount:100})
+  Object.assign(days[today],{expenses:[{title:'Билет',amount:100}]})
+  await vi.waitFor(async()=>expect((await first.storage.read())?.version).toBe(migrated.version+2))
   expect(demo.days).toEqual(days)
   const changed = ui.snapshot()
   expect(changed.days[today]?.values).toEqual([1, null, null])
@@ -814,3 +817,28 @@ function v7Base() {
   expect(workouts).toEqual({home:[],sessions:[]})
   return base
 }
+
+it('схема 12 восстанавливает все журналы и активный таймер из обеих копий при смене дня',async()=>{
+  const data=parseBackup(timerBackupV5(),today)
+  const medicineId=crypto.randomUUID(),slotId=crypto.randomUUID()
+  const full=parseBackup({...data,
+    goals:applyGoal([],{kind:'create',id:crypto.randomUUID(),title:'Пример',due:null},today),
+    body:{...data.body,weight:[{date:today,id:crypto.randomUUID(),grams:70000}]},
+    workouts:{sessions:[],home:[{id:crypto.randomUUID(),exercise:'pushups',date:today,reps:15}]},
+    medicine:{medicines:[{id:medicineId,startsOn:today,endsOn:null,archivedOn:null,
+      versions:[{effectiveFrom:today,name:'Пример',dosage:'А',weekdays:null,slots:[{id:slotId,time:'10:00'}]}]}],
+      marks:[{medicineId,slotId,date:today}]},
+  },today)
+  expect(full.meditation).toHaveLength(1)
+  expect(full.ocd).toContainEqual(expect.objectContaining({score:0}))
+  for(const pass of ['','test-password']){
+    const db=open(name())
+    const copy=parseBackup(await unpack(await pack(full,pass),pass),earlier)
+    await db.storage.replace(copy,0,'restore')
+    const saved=(await db.storage.read())!
+    expect(saved.data).toEqual(full)
+    expect(saved.data.timers.at(-1)?.end).toBeNull()
+    await expect(db.storage.replace({...copy,ocd:[...copy.ocd,...copy.ocd]},1,'broken')).rejects.toThrow()
+    expect(await db.storage.read()).toEqual(saved)
+  }
+})

@@ -1,32 +1,33 @@
-import OcdPage from './OcdPage.vue'
-import MeditationPage from './MeditationPage.vue'
-import MedicinePage from './MedicinePage.vue'
-import StrengthPage from './StrengthPage.vue'
-import StrengthHistory from './StrengthHistory.vue'
+import {routeFailed} from './chunks'
 import {localDate} from '../shared/daily'
 import {today} from './demo'
-import WorkoutsPage from './WorkoutsPage.vue'
-import BodySummary from './BodySummary.vue'
-import WeightPage from './WeightPage.vue'
-import WellbeingPage from './WellbeingPage.vue'
-import SleepPage from './SleepPage.vue'
-import GoalsPage from './GoalsPage.vue'
 import {start} from "./history"
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
 import OverviewPage from './OverviewPage.vue'
-import HabitsPage from './HabitsPage.vue'
-import HabitStatsPage from './HabitStatsPage.vue'
-import HabitEditorPage from './HabitEditorPage.vue'
-import HabitDisciplinePage from './HabitDisciplinePage.vue'
 import './theme.css'
+const OcdPage=()=>import('./OcdPage.vue')
+const MeditationPage=()=>import('./MeditationPage.vue')
+const MedicinePage=()=>import('./MedicinePage.vue')
+const StrengthPage=()=>import('./StrengthPage.vue')
+const StrengthHistory=()=>import('./StrengthHistory.vue')
+const WorkoutsPage=()=>import('./WorkoutsPage.vue')
+const BodySummary=()=>import('./BodySummary.vue')
+const WeightPage=()=>import('./WeightPage.vue')
+const WellbeingPage=()=>import('./WellbeingPage.vue')
+const SleepPage=()=>import('./SleepPage.vue')
+const GoalsPage=()=>import('./GoalsPage.vue')
+const HabitsPage=()=>import('./HabitsPage.vue')
+const HabitStatsPage=()=>import('./HabitStatsPage.vue')
+const HabitEditorPage=()=>import('./HabitEditorPage.vue')
+const HabitDisciplinePage=()=>import('./HabitDisciplinePage.vue')
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
     {path:'/',name:'today',component:OverviewPage},
-    {path:'/activity',name:'activity',component:OverviewPage},
+    {path:'/activity',name:'activity',component:()=>import('./DayPlan.vue')},
     {path:'/activity/goals/:id?',name:'goals',component:GoalsPage},
     {path:'/activity/habits',name:'habits',component:HabitsPage},
     {path:'/activity/habits/discipline',name:'habit-discipline',component:HabitDisciplinePage},
@@ -49,6 +50,8 @@ const router = createRouter({
   ],
   scrollBehavior: (_to,_from,saved) => saved ?? {top:0}
 })
+router.onError(()=>{routeFailed.value=true})
+router.afterEach((_to,_from,failure)=>{if(!failure)routeFailed.value=false})
 router.beforeEach(to=>{
   if(to.meta.strength){
     const value=localDate.safeParse(to.params.date)

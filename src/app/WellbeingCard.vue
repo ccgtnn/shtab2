@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {lazy} from './chunks'
 import {computed,ref} from 'vue'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import {selected} from './demo'
@@ -7,7 +8,7 @@ import {points} from './sleep-view'
 import {useEvening,dayStatus} from './wellbeing-view'
 import {wellbeingSummary} from './body-summary'
 import BodyStrip from './BodyStrip.vue'
-import WellbeingEditor from './WellbeingEditor.vue'
+const WellbeingEditor=lazy(()=>import('./WellbeingEditor.vue'))
 
 defineProps<{summary?:boolean}>()
 const ready=useEvening()

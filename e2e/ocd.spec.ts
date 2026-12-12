@@ -41,6 +41,8 @@ for(const width of [320,360,390,480])test('ОКР '+width,async({page:p})=>{
   await p.locator('.ocd-card').evaluate(el=>el.scrollIntoView({block:'end'}))
   await p.evaluate(()=>window.scrollBy(0,90))
   await shot('summary')
+  expect(await p.locator('.ocd-card').evaluate(el=>el.clientWidth/el.parentElement!.clientWidth)).toBeGreaterThan(.95)
+  if(width===390&&process.env.TECH_SHOTS)await p.screenshot({path:process.env.TECH_SHOTS+'/summary.png'})
   await p.getByRole('navigation').getByText('Сегодня').click()
   await clean(p)
   await p.locator('.today-ocd a').click()

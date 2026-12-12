@@ -38,15 +38,23 @@ export function series(data:Workouts,kind:Kind,end:string){
   return homeSeries(data,kind,first,end)
 }
 
+export const windows=[7,14,30,90,365] as const
 export function chartData(points:ReturnType<typeof series>,end:string,scale:number){
   const last=toCalendarDay(end)
-  const start=scale===2?points[0]?.date??end:fromCalendarDay(Math.max(floor,last-(scale===0?6:13)))
+  const span=windows[scale]
+  const start=span?fromCalendarDay(Math.max(floor,last-span+1)):points[0]?.date??end
   const days=last-toCalendarDay(start)+1
   const rows=points.filter(p=>p.date>=start)
   const peak=rows.reduce((n,p)=>Math.max(n,p.reps),1)
   const step=270/days
   const width=Math.max(.85,step*.8)
   const bars=rows.map(p=>({...p,x:315-(last-toCalendarDay(p.date)+.5)*step,height:125*p.reps/peak}))
-  const path=bars.map(b=>`M${b.x-width/2} 146v-${b.height}h${width}v${b.height}Z`).join('')
+  // Draw the tallest bar per pixel on dense timelines. Picking still uses every observation.
+  const visible=new Map<number,typeof bars[number]>()
+  for(const bar of bars){
+    const column=Math.floor(bar.x)
+    if((visible.get(column)?.height??0)<bar.height)visible.set(column,bar)
+  }
+  const path=[...visible.values()].map(b=>`M${b.x-width/2} 146v-${b.height}h${width}v${b.height}Z`).join('')
   return {start,days,peak,bars,width,path}
 }

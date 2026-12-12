@@ -10,7 +10,6 @@ import {useRoute} from 'vue-router'
 import UiIcon from '../shared/ui/UiIcon.vue'
 import TodayHabits from './TodayHabits.vue'
 import {habitOverview} from './today-habits'
-import DayPlan from './DayPlan.vue'
 import {sleep,duration as sleepMinutes} from '../modules/sleep'
 import WeightSummary from './WeightSummary.vue'
 import WellbeingCard from './WellbeingCard.vue'
@@ -37,7 +36,7 @@ const rings=computed(()=>{
 })
 </script>
 <template>
-  <header v-if="route.name!=='activity'" class="datebar">
+  <header class="datebar">
     <button aria-label="Предыдущий день" @click="selected=shift(selected,-1)"><UiIcon name="left"/></button>
     <b>{{ title }}</b><button class="badge" aria-label="Данные" @click="showData=true">{{ local ? "Данные" : "Демо" }}</button>
     <button aria-label="Следующий день" @click="selected=shift(selected,1)"><UiIcon name="right"/></button>
@@ -63,10 +62,6 @@ const rings=computed(()=>{
     </div>
     <p v-if="future">Будущий день · Доступно планирование дел</p>
   </template>
-  <template v-if="route.name==='activity'">
-    <DayPlan/>
-    <RouterLink v-if="route.query.list!=='pile'" class="back" to="/activity/habits/discipline">Расчёт дисциплины  ›</RouterLink>
-  </template>
   <SleepEditor v-if="home" ref="editor"/>
   <template v-if="route.name==='finance'">
     <section v-if="!future">
@@ -87,7 +82,7 @@ const rings=computed(()=>{
     </section>
     <TodayHabits v-if="home"/>
   </template>
-  <QuickDialog v-if="route.name!=='activity'" ref="popup"/>
+  <QuickDialog ref="popup"/>
 </template>
 
 <style scoped>

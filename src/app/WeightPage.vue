@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {lazy} from './chunks'
 import {computed,ref,watch} from 'vue'
 import {historyWithChanges,type Weight} from '../modules/weight'
 import {selected,shift,title,today} from './demo'
@@ -7,7 +8,7 @@ import {label} from './sleep-view'
 import {deltaText,kilograms} from './weight-view'
 import BodyTabs from './BodyTabs.vue'
 import WeightUndo from './WeightUndo.vue'
-import WeightEditor from './WeightEditor.vue'
+const WeightEditor=lazy(()=>import('./WeightEditor.vue'))
 import WeightChart from './WeightChart.vue'
 import UiIcon from '../shared/ui/UiIcon.vue'
 

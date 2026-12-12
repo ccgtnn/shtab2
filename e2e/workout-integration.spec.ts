@@ -110,6 +110,7 @@ test('Записи из быстрых переходов синхронизир
   await button(page,'Сохранить тренировку').click()
   await expect(page.getByText('Тренировка сохранена')).toBeVisible()
   await nav(page,'Тело')
+  await expect(body(page).locator('strong')).toHaveText(['20','—'])
   await page.reload()
   await expect(body(page).locator('strong')).toHaveText(['20','—'])
   await expect(body(page).locator('.done')).toHaveCount(1)

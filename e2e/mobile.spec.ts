@@ -29,7 +29,8 @@ for(const width of [320,360,390,480]){
 test('Даты, изменение кольца и отчёт',async({page})=>{
   await page.goto('./')
   await page.getByRole('button',{name:'Чтение'}).click()
-  await expect(page.getByText('1/3',{exact:true})).toHaveCount(2)
+  await expect(page.getByRole('link',{name:'1/3 дела',exact:true})).toBeVisible()
+  await expect(page.getByRole('link',{name:'1/3 трекеры',exact:true})).toBeVisible()
   await page.getByLabel('Следующий день').click()
   await expect(page.getByText('+ Сон')).toHaveCount(0)
   await page.getByRole('button',{name:'Сегодня',exact:true}).click()

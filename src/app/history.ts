@@ -70,7 +70,14 @@ export const habitsForDisplay=computed<HabitData>(()=>local.value ? habitData.va
 export const disciplineForDisplay=computed(()=>calculateDiscipline(habitsForDisplay.value, {
   today:today.value, trackingFrom:local.value ? trackingFrom.value : demoStart,
 }))
-let version=0, loading=false, saved=''
+let version=0
+// Only direct habit and expense edits need the legacy write queue.
+// Projecting a committed revision must never enqueue another snapshot.
+const pendingEdits=ref(0)
+export function addExpense(expense:{title:string,amount:number}){
+  current.value.expenses.push(expense)
+  if(local.value)pendingEdits.value++
+}
 let queue=Promise.resolve()
 export function snapshot(){
   return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value,localOcd.value)
@@ -263,6 +270,7 @@ export function setMetric(index:number,value:number|null){
     demoMarks.value=demoMarks.value.filter(mark=>legacyHabitIndex(mark.habitId)!==index || mark.date!==selected.value)
   }
   current.value.values[index]=value
+  if(local.value)pendingEdits.value++
 }
 export function markHabitToday(day:HabitDay,value:boolean|number|null){
   const now=refreshToday()
@@ -297,7 +305,7 @@ function writeHabitMark(day:HabitDay,now:LocalDate,value:boolean|number|null){
     const marks=value===null
       ?clearHabitMark(habit,data.marks,date,now)
       :setHabitMark(habit,data.marks,date,value,now)
-    if(local.value)habitData.value={...data,marks}
+    if(local.value){habitData.value={...data,marks};pendingEdits.value++}
     const index=legacyHabitIndex(habit.id)
     if(index!==undefined)dayAt(date).values[index]=value===true?1:value===false?null:value
     if(!local.value)demoMarks.value=marks.filter(mark=>mark.value===false || legacyHabitIndex(mark.habitId)===undefined)
@@ -308,7 +316,6 @@ function writeHabitMark(day:HabitDay,now:LocalDate,value:boolean|number|null){
   }
 }
 function display(data:ReturnType<typeof parseBackup>,revision:number){
-  loading=true
   for(const k of Object.keys(days))delete days[k]
   Object.assign(days,projectDays(data))
   version=revision
@@ -322,9 +329,7 @@ function display(data:ReturnType<typeof parseBackup>,revision:number){
   taskData.value=data.taskData
   habitData.value=data.habitData
   trackingFrom.value=data.trackingFrom
-  saved=JSON.stringify(data)
   local.value=true
-  loading=false
 }
 function error(e:unknown){
   failed.value=true
@@ -396,19 +401,14 @@ export async function start(){
     if(old)display(parseBackup(old.data),old.version)
   }catch(e){error(e)}
   let pending=0
-  watch([days,habitData,taskData,localBody],()=>{
-    if(!local.value||loading||failed.value)return
+  watch(pendingEdits,()=>{
+    if(!local.value||failed.value)return
     status.value='Сохранение…'
     busy.value=true
     pending++
     queue=queue.then(async()=>{
       if(failed.value)return
-      const data=snapshot()
-      const serialized=JSON.stringify(data)
-      if(serialized!==saved){
-        version=await storage.replace(data,version,crypto.randomUUID())
-        saved=serialized
-      }
+      version=await storage.replace(snapshot(),version,crypto.randomUUID())
       status.value='Сохранено на телефоне'
     }).catch(error).finally(()=>{busy.value=--pending>0})
   })

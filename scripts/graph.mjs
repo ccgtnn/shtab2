@@ -18,7 +18,7 @@ export function graph() {
   const nodes = new Map()
   for (const file of files) {
     const name = zone(file)
-    if (!nodes.has(name)) nodes.set(name,{files:[],deps:new Set(),api:[]})
+    if (!nodes.has(name)) nodes.set(name,{files:[],deps:new Set(),api:[],lazy:new Set()})
     const node = nodes.get(name)
     node.files.push(file)
     let source = readFileSync(file,'utf8')
@@ -29,12 +29,20 @@ export function graph() {
     const tree = ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS)
     function visit(x) {
       if (file.endsWith('/index.ts') && ts.isExportDeclaration(x)) node.api.push(x.getText(tree))
-      const spec = x.moduleSpecifier ?? (ts.isCallExpression(x) && x.expression.kind===ts.SyntaxKind.ImportKeyword ? x.arguments[0] : null)
+      const dynamic=ts.isCallExpression(x) && x.expression.kind===ts.SyntaxKind.ImportKeyword
+      const spec=x.moduleSpecifier ?? (dynamic ? x.arguments[0] : null)
+      const lazy=dynamic && !file.endsWith('.test.ts')
+      if(lazy && (!spec||!ts.isStringLiteral(spec)||!spec.text.startsWith('.')))
+        throw Error('Ожидается относительный путь к компоненту: '+file)
       if (spec && ts.isStringLiteral(spec) && spec.text.startsWith('.')) {
         const dest = path.join(path.dirname(file),spec.text)
         const target = [dest,dest+'.ts',dest+'/index.ts'].find(f=>files.includes(f))
         if (target) {
           edge(file,target)
+          if(lazy){
+            if(name!=='app'||zone(target)!=='app'||!target.endsWith('.vue'))throw Error('Динамический импорт вне UI: '+file)
+            node.lazy.add(target)
+          }
           if (zone(target)!==name) node.deps.add(zone(target))
         }
       }
