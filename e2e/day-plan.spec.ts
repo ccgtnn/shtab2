@@ -60,7 +60,7 @@ test('Замена главного, Куча и подтверждение ар
   await expect(page.getByRole('region',{name:'Дело дня'})).toContainText('Второе')
   await page.getByRole('switch').click()
   await page.getByLabel('Редактировать Первое').click()
-  await page.getByText('Без даты').click()
+  await page.getByRole('dialog').getByRole('button',{name:'Без даты',exact:true}).click()
   await page.getByRole('button',{name:'Сохранить',exact:true}).click()
   await page.getByLabel('Редактировать Второе').click()
   await page.getByText('В архив',{exact:true}).click()
@@ -109,7 +109,7 @@ for(const width of [320,360,390,480]){
 
 test('Куча → сегодня → завтра → Куча после перезагрузки',async({page})=>{
   await start(page)
-  await page.getByText('Куча (0)').click()
+  await page.getByRole('link',{name:'Куча (0)',exact:true}).click()
   await create(page,'Письмо')
   await page.getByLabel('На сегодня Письмо').click()
   await page.getByText('Куча пуста').waitFor()
@@ -122,7 +122,7 @@ test('Куча → сегодня → завтра → Куча после пе�
     await page.getByRole('dialog').getByText('Сохранить').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }
-  await page.getByText('Куча (1)').click()
+  await page.getByRole('link',{name:'Куча (1)',exact:true}).click()
   await page.reload()
   await expect(page.getByLabel('На сегодня Письмо')).toBeVisible()
   await expect(page.locator('[aria-pressed]')).toHaveCount(0)
@@ -150,7 +150,7 @@ for (const width of [320,360,390,480]) {
       await dialog.getByText('Сохранить').click()
       await expect(dialog).toHaveCount(0)
     }
-    await page.getByText('Куча (0)').click()
+    await page.getByRole('link',{name:'Куча (0)',exact:true}).click()
     await create(page,'Разобрать папку «Загрузки»')
     await create(page,'Проверить сроки подписок')
     await create(page,'Записаться на стрижку')
@@ -208,4 +208,31 @@ test('Незавершённые раскрываются по 20 независ
   await expect(rows).toHaveCount(32)
   await expect(more).toHaveCount(0)
   await expect(page.getByRole('button',{name:'Ещё',exact:true})).toBeVisible()
+})
+
+test('История · фактическое время, смена недели и возврат к дате', async ({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-10T09:00:00'))
+  await start(page)
+  await create(page,'Письмо')
+  await page.getByLabel('Запустить Письмо').click()
+  await expect(page.getByLabel('Пауза Письмо')).toBeVisible()
+  await page.clock.setFixedTime(new Date('2026-12-10T09:25:00'))
+  await page.getByLabel('Пауза Письмо').click()
+  await page.getByRole('button',{name:'Письмо',exact:true}).click()
+  await page.getByRole('link',{name:'История',exact:true}).click()
+  await expect(page.locator('.completed')).toContainText('25 мин')
+  for(const width of [320,360,390,480]){
+    await page.setViewportSize({width,height:844})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
+  }
+  await expect(page.locator('nav .activity')).toHaveAttribute('aria-current','page')
+  await page.getByLabel('Настройки').click()
+  await expect(page).toHaveURL(/settings/)
+  await page.goBack()
+  await page.getByLabel('Предыдущая неделя').click()
+  await expect(page.locator('.completed')).not.toContainText('Письмо')
+  await page.getByLabel('Следующая неделя').click()
+  await expect(page.locator('.completed')).toContainText('Письмо')
+  await page.getByRole('link',{name:'План',exact:true}).click()
+  await expect(page.getByLabel('Календарь')).toHaveValue('2026-12-10')
 })

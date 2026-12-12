@@ -1,8 +1,8 @@
 <template>
   <div class="activity-tabs" role="group" aria-label="Виды активности">
-    <RouterLink :to="{ name: 'activity' }">План</RouterLink>
+    <RouterLink :to="{ name: 'activity' }" :class="{current:$route.name==='goals'}">План</RouterLink>
     <RouterLink :to="{ name: 'habits' }">Привычки</RouterLink>
-    <RouterLink to="/activity/goals" :class="{current:$route.name==='goals'}">Цели</RouterLink>
+    <RouterLink to="/activity/history">История</RouterLink>
   </div>
 </template>
 

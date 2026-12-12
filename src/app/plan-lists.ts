@@ -33,22 +33,15 @@ export function usePlanLists() {
   const owners = computed(() => new Map(activeTasks.value.tasks.map(task => [task.id,task])))
   const items = (rows:TaskOccurrence[]) => rows.map(row => ({row, task:owners.value.get(row.taskId)!}))
   const lists = computed(() => {
-    const byDate = new Map<string,TaskOccurrence[]>()
     const {soon,later} = upcoming.value
-    for (const row of through.value ? [...soon,...later] : soon) {
-      if (!other(row)) continue
-      const group = byDate.get(row.date) ?? []
-      group.push(row)
-      byDate.set(row.date,group)
-    }
+    const future = (through.value ? [...soon,...later] : soon).filter(other)
     return [
       {kind:'main', label:'Дело дня', items:plan.value.filter(item => item.row.main)},
       {kind:'day', label:'Дела', items:plan.value.filter(item => !item.row.main)},
-      {kind:'link', label:'Куча', items:[]},
       {kind:'late', label:'Незавершённые', items:items(late.value.slice(0,lateLimit.value))},
-      ...Array.from(byDate, ([date,rows]) => ({kind:'future', label:date, items:items(rows)})),
-    ].filter(group => group.kind==='link' || group.items.length)
+      {kind:'future',label:'Дела с датой',items:items(future)},
+    ].filter(group => group.items.length || (group.kind==='future' && more.value))
   })
   const inbox = computed(() => [{kind:'pile',label:'Входящие',items:items(pile.value)}])
-  return {pile, lists, inbox, more, expand, moreLate, expandLate}
+  return {through, pile, lists, inbox, more, expand, moreLate, expandLate}
 }

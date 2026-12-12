@@ -217,4 +217,6 @@
 <symbol id="star" viewBox="0 0 16 16" fill="none">
 <path d="M8 1.33334L10 5.66668L14.6667 6.26668L11.3333 9.60001L12.1333 14.3333L8 12L3.86666 14.3333L4.66666 9.60001L1.33333 6.26668L6 5.66668L8 1.33334Z" fill="#FAD363" stroke-linejoin="round" stroke="#FAD363"/>
 </symbol>
+<symbol id="play" viewBox="0 0 15 20"><path d="M1.51811 16.3636V2.72727L13.3381 9.54545L1.51811 16.3636Z" fill="#C5B7FF"/></symbol>
+<symbol id="pause" viewBox="0 0 11 26"><path d="M4.0696 5.45455V20H1.43466V5.45455H4.0696ZM9.56676 5.45455V20H6.93182V5.45455H9.56676Z" fill="#C5B7FF"/></symbol>
 </svg>

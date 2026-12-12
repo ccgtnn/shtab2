@@ -131,3 +131,16 @@ test('Жизненный цикл, порядок, удаление и конф�
   await button(page,'Восстановить цель').click()
   await expect(button(page,'Финал')).toHaveAttribute('aria-pressed','true')
 })
+
+test('Из плана под Кучей доступны детали цели и возврат',async({page})=>{
+  await start(page,390)
+  await goal(page,'Запустить проект','2026-12-31')
+  await stage(page,'Проверка')
+  await page.getByRole('link',{name:'План',exact:true}).click()
+  const card=page.locator('.pile + .goals .goal')
+  await expect(card).toContainText('0 из 1')
+  await card.click()
+  await button(page,'Проверка').click()
+  await page.getByText('К плану').click()
+  await expect(card).toContainText('1 из 1')
+})

@@ -4,7 +4,8 @@
 .today-actions .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px}
 .today-actions .actions button{padding:0}
 .today-actions .actions button:only-child{grid-column:1/-1}
-.today-actions .actions .sleep-action{background:none;color:var(--soft);font:500 12px/17px Inter}
+.today-actions .actions .sleep-action{border:1px solid var(--mint);background:transparent;color:var(--soft);font:500 12px/17px Inter}
+.today-actions .actions .sleep-action:active{background:color-mix(in srgb,var(--mint) 12%,transparent)}
 .sleep-action span{display:block;color:var(--mint);font-weight:600;white-space:nowrap}
 .daily-expense{grid-column:3;color:#dc929e;font:500 12px/15px Inter;text-align:center;overflow-wrap:anywhere}
 @media(max-width:369px){.today-actions .actions .sleep-action,.daily-expense{font-size:11px}}

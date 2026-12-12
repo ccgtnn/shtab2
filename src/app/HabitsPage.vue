@@ -165,13 +165,14 @@ function chipLabel(day: HabitDay) {
 .add-habit svg{width:24px;height:24px}
 .habit-pencil{background:#202532;color:var(--purple)}
 .habit-pencil svg{width:18px;height:18px}
-.habit-card-actions{display:flex;gap:4px}
+.habit-card-actions{display:flex;gap:4px;flex:none}
 .habit-chart{background:var(--habits-accent-panel);color:var(--purple)}
 .habit-chart svg{width:20px;height:20px}
 .habit-settings{border-radius:12px;background:var(--panel)}
 .mark-error{color:inherit;border-inline-start:2px solid var(--purple);padding-inline-start:8px}
 .habits-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.habit-card{display:grid;gap:12px}
+.habit-card{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.habit-row>div:first-child{min-width:0;overflow-wrap:anywhere}
 .habit-card>.habit-row:first-child{min-height:44px}
 .habit-card h2{margin:0;font-size:16px;line-height:21px;font-weight:600}
 .habit-card p{margin:3px 0 0;font-size:12px;color:var(--soft);line-height:16px}
