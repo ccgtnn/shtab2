@@ -8,7 +8,6 @@ import HabitsPage from './HabitsPage.vue'
 import HabitStatsPage from './HabitStatsPage.vue'
 import HabitEditorPage from './HabitEditorPage.vue'
 import HabitDisciplinePage from './HabitDisciplinePage.vue'
-import DisciplineDemo from './DisciplineDemo.vue'
 import './theme.css'
 
 const router = createRouter({
@@ -24,7 +23,7 @@ const router = createRouter({
     {path:'/activity/habits/:id/edit',name:'habit-edit',component:HabitEditorPage,meta:{habitEditor:true}},
     {path:'/body',name:'body',component:OverviewPage},
     {path:'/finance',name:'finance',component:OverviewPage},
-    {path:'/discipline',name:'discipline',component:DisciplineDemo},
+    {path:'/discipline',redirect:'/activity/habits/discipline'},
     {path:'/:pathMatch(.*)*',redirect:'/'}
   ],
   scrollBehavior: (_to,_from,saved) => saved ?? {top:0}

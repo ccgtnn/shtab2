@@ -1,6 +1,6 @@
 import { applyGoal, type Goal, type GoalAction } from '../modules/goals'
 import {computed,ref,shallowRef,watch} from 'vue'
-import {applyTimer,createTask,parseTaskId,reconcileTimer,type TaskData,type Segment,type TimerCommand} from '../modules/tasks'
+import {applyTimer,reconcileTimer,type TaskData,type Segment,type TimerCommand} from '../modules/tasks'
 import {applyPlanEdit,type PlanEdit} from './plan-actions'
 import {displayPlan,migrateTasks} from './task-history'
 import {calculateDiscipline} from '../modules/discipline'
@@ -64,16 +64,6 @@ export const goals=computed(()=>local.value?localGoals.value:demoGoals.value)
 export const timers=computed(()=>local.value?localTimers.value:demoTimers.value)
 export const activeTasks=computed(()=>local.value?taskData.value:demoTasks.value)
 export const plan=computed(()=>displayPlan(activeTasks.value,selected.value))
-export const completedThisWeek=computed(()=>{
-  const from=shift(selected.value,-6)
-  return activeTasks.value.occurrences.filter(row=>row.completed && row.date && row.date>=from && row.date<=selected.value).length
-})
-
-export function addTask(name:string){
-  const target=local.value?taskData:demoTasks
-  target.value=createTask(target.value,{id:parseTaskId(crypto.randomUUID()),title:name,date:selected.value})
-}
-
 export const planBaseline=()=>({version,isLocal:local.value})
 
 export async function commitPlan(edit:PlanEdit | TimerCommand, baseline=planBaseline()){
