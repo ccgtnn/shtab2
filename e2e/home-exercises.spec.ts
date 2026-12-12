@@ -12,7 +12,7 @@ async function open(p:Page,clean=false){
     await expect(p.getByRole('dialog')).toHaveCount(0)
   }
   await p.getByRole('navigation').getByText('Тело').click()
-  await p.getByRole('link',{name:'Тренировки'}).click()
+  await p.getByRole('link',{name:'Тренировки',exact:true}).click()
   await expect(card(p)).toBeVisible()
 }
 for(const width of [320,360,390,480]){

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorkoutSummary from './WorkoutSummary.vue'
 import {ref,watch} from 'vue'
 import type {Weight} from '../modules/weight'
 import UiIcon from '../shared/ui/UiIcon.vue'
@@ -43,6 +44,7 @@ function choose(date:string){
         <SleepSummary @edit="editor?.open(selected)"/>
         <WellbeingCard summary/>
         <WeightSummary summary @edit="editing=$event"/>
+        <WorkoutSummary/>
       </div>
       <p>· Без оценки　— Нет записи</p>
       <SleepEditor ref="editor"/>
@@ -68,8 +70,6 @@ header button{background:var(--panel);color:var(--soft)}
 .cards :deep(.summary-card>a b){font-size:13px;font-weight:600;color:var(--mint)}
 .cards :deep(.summary-card>a strong){font-size:clamp(17px,5vw,20px);line-height:1.2;color:#f4f5fa}
 .cards :deep(.summary-card>button){background:#19312e;color:var(--mint);font-size:12px}
-.cards :deep(.weight-card){grid-column:1/-1;min-height:auto}
-.cards :deep(.weight-card>a b){font-size:15px}
 p{text-align:center}
 .return{margin-top:16px}
 @media(max-width:375px){
