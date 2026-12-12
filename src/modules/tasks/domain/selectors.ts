@@ -24,7 +24,7 @@ function range(data: TaskData, from: number, through: number): Dated[] {
       }
     }
   }
-  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.taskId.localeCompare(b.taskId))
+  return rows.sort((a, b) => a.date.localeCompare(b.date))
 }
 
 export function getDayPlan(data: TaskData, date: LocalDate) {
