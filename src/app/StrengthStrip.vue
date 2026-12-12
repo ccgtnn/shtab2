@@ -16,7 +16,7 @@ const days=computed(()=>strip(exercises.value,props.date))
 <style scoped>
 .days{display:flex;gap:6px;margin:12px 0}
 a{border-radius:10px;flex:1;background:#202532;display:grid;place-items:center;height:44px;font-weight:650;font-size:14px}
-.done{background:#7364b1;color:white}
+.done{background:var(--mint);color:#10352e;font-weight:800}
 a:last-child{box-shadow:inset 0 0 0 1px var(--mint)}
 .compact{position:relative;flex:1;max-width:170px;gap:4px;margin:0}
 .compact a{height:21px;min-height:21px;line-height:16px;border-radius:5px;font-size:11px}
