@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build && node scripts/pwa.mjs",
+    "build": "vue-tsc --noEmit && npm run bundle",
+    "bundle": "vite build && node scripts/pwa.mjs",
+    "verify": "npm run check && npm run bundle",
     "preview": "vite preview",
     "ctx": "node scripts/context.mjs",
     "lint": "eslint src scripts && node scripts/context.mjs --validate",

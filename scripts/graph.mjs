@@ -12,15 +12,24 @@ export function edge(from, to) {
     throw Error('Запрещённый импорт: '+from+' → '+to)
 }
 
+function typeOnly(x) {
+  if (x.isTypeOnly || x.importClause?.isTypeOnly) return true
+  if (x.importClause?.name) return false
+  const list = x.importClause?.namedBindings?.elements ?? x.exportClause?.elements
+  return list?.length > 0 && list.every(item=>item.isTypeOnly)
+}
+
 export function graph() {
   const files = readdirSync('src',{recursive:true}).filter(f=>/\.(vue|ts)$/.test(f))
     .map(f=>'src/'+f.replaceAll('\\','/')).sort()
+  const imports = new Map(files.map(file=>[file,new Set()]))
   const nodes = new Map()
   for (const file of files) {
     const name = zone(file)
-    if (!nodes.has(name)) nodes.set(name,{files:[],deps:new Set(),api:[],lazy:new Set()})
+    if (!nodes.has(name)) nodes.set(name,{files:[],imports:new Map(),deps:new Set(),api:[],lazy:new Set()})
     const node = nodes.get(name)
     node.files.push(file)
+    node.imports.set(file,imports.get(file))
     let source = readFileSync(file,'utf8')
     if (file.endsWith('.vue')) {
       const {descriptor:d} = parse(source)
@@ -36,9 +45,10 @@ export function graph() {
         throw Error('Ожидается относительный путь к компоненту: '+file)
       if (spec && ts.isStringLiteral(spec) && spec.text.startsWith('.')) {
         const dest = path.join(path.dirname(file),spec.text)
-        const target = [dest,dest+'.ts',dest+'/index.ts'].find(f=>files.includes(f))
+        const target = [dest,dest+'.ts',dest+'/index.ts'].find(f=>imports.has(f))
         if (target) {
           edge(file,target)
+          if (!typeOnly(x)) imports.get(file).add(target)
           if(lazy){
             if(name!=='app'||zone(target)!=='app'||!target.endsWith('.vue'))throw Error('Динамический импорт вне UI: '+file)
             node.lazy.add(target)
@@ -50,15 +60,20 @@ export function graph() {
     }
     visit(tree)
   }
+  checkCycles(imports)
+  checkCycles(new Map([...nodes].map(([name,node])=>[name,node.deps])))
+  return nodes
+}
+
+export function checkCycles(dependencies) {
   const visited = new Set()
   function check(key, stack=[]) {
     if (stack.includes(key)) throw Error('Цикл: '+[...stack,key].join(' → '))
     if (visited.has(key)) return
-    for (const dep of nodes.get(key).deps) check(dep,[...stack,key])
+    for (const dep of dependencies.get(key)) check(dep,[...stack,key])
     visited.add(key)
   }
-  for (const name of nodes.keys()) check(name)
-  return nodes
+  for (const name of dependencies.keys()) check(name)
 }
 
 export function affected(nodes, roots) {
