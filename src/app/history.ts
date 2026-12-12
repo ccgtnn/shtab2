@@ -3,20 +3,20 @@ import { workoutCommands } from './workout-commands'
 import { medicineCommands } from './medicine-commands'
 import { practiceCommands } from './practice-commands'
 import { activityCommands } from './activity-commands'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 import { migrateTasks } from './task-history'
 import {calculateDiscipline} from '../modules/discipline'
 import { habitCommands } from './habit-commands'
-import { current, days } from './legacy-days'
+import { applyDays, current, days } from './legacy-days'
 import { dateKey, shift } from '../shared/calendar'
 import { today } from './calendar'
 import {
-  emptyBackup,openHistory,parseBackup as parseHistoryBackup,projectDays,snapshotBackup,type Backup,
+  emptyBackup,openHistory,parseBackup as parseHistoryBackup,projectDays,snapshotDraft,type Backup,
 } from './history-data'
 
 export type {Backup} from './history-data'
 const localDate=()=>dateKey(new Date())
-const {storage,habits,workouts,medicine,meditation,ocd}=openHistory('shtab2-local',localDate)
+const {storage,habits,workouts,medicine,meditation,ocd}=openHistory('shtab2-local',localDate,display)
 const initial = emptyBackup()
 const localOcd=shallowRef(initial.ocd)
 const localMeditation=shallowRef(initial.meditation)
@@ -42,9 +42,12 @@ export function addExpense(expense:{title:string,amount:number}){
   enqueueEdit()
 }
 let queue=Promise.resolve()
-export function snapshot(){
-  return snapshotBackup(days,habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value,localOcd.value)
+// Capture mutable expenses now. The write transaction validates the whole draft.
+function draft(){
+  return snapshotDraft(toRaw(days),habitData.value,trackingFrom.value,taskData.value,localBody.value,localTimers.value,localGoals.value,localWorkouts.value,localMedicine.value,localMeditation.value,localOcd.value)
 }
+
+export const snapshot=()=>parseBackup(draft())
 
 export const planBaseline=()=>({version,isLocal:local.value})
 
@@ -57,6 +60,11 @@ async function commitActivity(transform:(snapshot:Snapshot)=>Partial<Snapshot>,
   },baseline.version,crypto.randomUUID()),conflict)
 }
 
+async function reloadConflict(){
+  const latest=await storage.read()
+  if(latest && latest.version>version)display(parseBackup(latest.data),latest.version)
+}
+
 async function commitRevision(save:()=>Promise<number>,conflict:string){
   if(failed.value)throw Error(status.value)
   if(busy.value)throw Error('Дождитесь сохранения и повторите действие.')
@@ -64,15 +72,11 @@ async function commitRevision(save:()=>Promise<number>,conflict:string){
   status.value='Сохранение…'
   try{
     await save()
-    const record=await storage.read()
-    if(!record)throw Error('Не удалось прочитать план.')
-    display(record.data,record.version)
     status.value='Сохранено на телефоне'
   }catch(e){
     status.value=''
     if(e instanceof Error && e.message==='conflict'){
-      const latest=await storage.read()
-      if(latest)display(latest.data,latest.version)
+      await reloadConflict()
       throw Error(conflict)
     }
     if(e instanceof RangeError)throw e
@@ -81,20 +85,24 @@ async function commitRevision(save:()=>Promise<number>,conflict:string){
 }
 export const parseBackup=(data:unknown)=>parseHistoryBackup(data,localDate())
 
-function display(data:ReturnType<typeof parseBackup>,revision:number){
-  for(const k of Object.keys(days))delete days[k]
-  Object.assign(days,projectDays(data))
+function display(data:Snapshot,revision:number,changed?:ReadonlySet<keyof Snapshot>){
+  if(local.value && revision<=version)return
+  const partial=local.value && revision===version+1 ? changed : undefined
+  const update=(key:keyof Snapshot)=>!partial || partial.has(key)
+  if(update('days') || update('ocd') || update('meditation') || update('body') || update('taskData') || update('habitData')){
+    applyDays(projectDays(data))
+  }
   version=revision
-  localMedicine.value=data.medicine
-  localMeditation.value=data.meditation
-  localOcd.value=data.ocd
-  localWorkouts.value=data.workouts
-  localBody.value=data.body
-  localGoals.value=data.goals
-  localTimers.value=data.timers
-  taskData.value=data.taskData
-  habitData.value=data.habitData
-  trackingFrom.value=data.trackingFrom
+  if(update('medicine'))localMedicine.value=data.medicine
+  if(update('meditation'))localMeditation.value=data.meditation
+  if(update('ocd'))localOcd.value=data.ocd
+  if(update('workouts'))localWorkouts.value=data.workouts
+  if(update('body'))localBody.value=data.body
+  if(update('goals'))localGoals.value=data.goals
+  if(update('timers'))localTimers.value=data.timers
+  if(update('taskData'))taskData.value=data.taskData
+  if(update('habitData'))habitData.value=data.habitData
+  if(update('trackingFrom'))trackingFrom.value=data.trackingFrom
   local.value=true
 }
 function error(e:unknown){
@@ -107,14 +115,10 @@ async function saveHabit(isLocal:boolean, write:()=>Promise<void>){
   busy.value=true
   try{
     await write()
-    if(isLocal){
-      const committed=await storage.read()
-      if(!committed)throw Error('Снимок не найден. Откройте форму заново.')
-      display(committed.data,committed.version)
-      status.value='Сохранено на телефоне'
-    }
+    if(isLocal)status.value='Сохранено на телефоне'
   }catch(e){
     if(e instanceof Error && e.message==='conflict'){
+      if(isLocal)await reloadConflict()
       throw Error('Данные изменились в другой вкладке. Закройте форму и откройте её снова.')
     }
     throw e
@@ -145,20 +149,34 @@ export async function start(){
     pending++
     queue=queue.then(async()=>{
       if(failed.value)return
-      version=await storage.replace(snapshot(),version,crypto.randomUUID())
+      version=await storage.replace(draft(),version,crypto.randomUUID())
       status.value='Сохранено на телефоне'
     }).catch(error).finally(()=>{busy.value=--pending>0})
   })
-  async function refresh(){
-    try{
-      const old=await storage.read()
-      if(old && old.version>version && !busy.value && !failed.value){
-        if(document.querySelector('dialog[open]:not([data-revision-guard])')){error(Error('conflict'));return}
-        display(parseBackup(old.data),old.version)
-        status.value='Обновлено из другой вкладки'
-      }
-    }catch(e){error(e)}
+  // Collapse a burst before the first get. A signal during get schedules one
+  // trailing read, including when a foreground write temporarily blocks it.
+  let requested=false, running=false
+  function refresh(){
+    if(failed.value)return
+    requested=true
+    if(running || busy.value)return
+    running=true
+    queueMicrotask(async()=>{
+      try{
+        while(requested && !busy.value && !failed.value){
+          requested=false
+          const old=await storage.read()
+          if(failed.value || !old || old.version<=version)continue
+          if(busy.value){requested=true;break}
+          if(document.querySelector('dialog[open]:not([data-revision-guard])')){error(Error('conflict'));return}
+          display(parseBackup(old.data),old.version)
+          status.value='Обновлено из другой вкладки'
+        }
+      }catch(e){error(e)}
+      finally{running=false}
+    })
   }
+  watch(busy,saving=>{if(!saving && requested)refresh()})
   storage.channel?.addEventListener('message',refresh)
   window.addEventListener('focus',refresh)
   window.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()})

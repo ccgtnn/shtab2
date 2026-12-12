@@ -193,15 +193,21 @@ export function parseBackup(data: unknown, today: LocalDate): CurrentBackup {
     migrateBody(migrated.days),[],[],emptyWorkouts(),emptyMedicine(),legacyMinutes(migrated.days,2),legacyRatings(migrated.days,3))
 }
 
-export function snapshotBackup(
-  projected: Record<string, { sleep: number, values: (number | null)[], expenses: unknown[] }>,
+export function snapshotDraft(
+  projected: Record<string, { sleep: number, values: (number | null)[], expenses: { title:string, amount:number }[] }>,
   habitData: HabitData, trackingFrom: LocalDate | null, taskData: TaskData, body: BodyData, timers:Segment[] = [], goals:Goal[] = [],
   workouts:Workouts = emptyWorkouts(), medicine:MedicineData = emptyMedicine(),
   meditation:readonly Meditation[] = [], ocd:readonly OcdEntry[] = [],
 ): CurrentBackup {
-  const days = Object.fromEntries(Object.entries(projected).map(([date, { values, expenses }]) =>
-    [date, { values:[values[1],null,null], expenses }]))
-  return canonicalBackup(currentSchema.parse({ app: 'shtab2', schemaVersion: 12, ocd, meditation, medicine, workouts, body, goals, timers, days, habitData, trackingFrom, taskData }))
+  const days: CurrentBackup['days'] = {}
+  for(const [date,{values,expenses}] of Object.entries(projected)){
+    days[date]={values:[values[1]!,null,null],expenses:expenses.map(item=>({...item}))}
+  }
+  return { app:'shtab2',schemaVersion:12,ocd,meditation,medicine,workouts,body,goals,timers,days,habitData,trackingFrom,taskData }
+}
+
+export function snapshotBackup(...args:Parameters<typeof snapshotDraft>):CurrentBackup {
+  return canonicalBackup(currentSchema.parse(snapshotDraft(...args)))
 }
 
 export function emptyLegacyDay(): LegacyBackup['days'][string] {
@@ -259,8 +265,10 @@ export function emptyBackup(): CurrentBackup {
   return { app: 'shtab2', schemaVersion: 12, ocd:[], meditation:[], medicine: emptyMedicine(), workouts: emptyWorkouts(), body: emptyBody(), goals: [], timers: [], days: {}, taskData: { tasks: [], occurrences: [] }, habitData: { habits: [], marks: [] }, trackingFrom: null }
 }
 
-export function openHistory(name: string, currentDate: () => LocalDate) {
-  const storage = localStore<CurrentBackup>(name, {
+type Publish = (data: CurrentBackup, revision: number, changed?: ReadonlySet<keyof CurrentBackup>) => void
+
+export function openHistory(name: string, currentDate: () => LocalDate, publish?: Publish) {
+  const db = localStore<CurrentBackup>(name, {
     migrationVersion: 12,
     migrate: data => parseBackup(data, currentDate()),
     validate(data, previous) {
@@ -269,6 +277,23 @@ export function openHistory(name: string, currentDate: () => LocalDate) {
       return parsed
     },
   })
+  // Repository commands replace branches immutably. Capture identities before
+  // validation clones them. Full replacements (restore and queue) publish separately.
+  async function update(transform: Parameters<typeof db.update>[0], version: number, mutation: string) {
+    if (!publish) return db.update(transform, version, mutation)
+    const changed = new Set<keyof CurrentBackup>()
+    const result = await db.updateRecord(previous => {
+      const next = transform(previous)
+      for (const key of Object.keys(next) as (keyof CurrentBackup)[]) {
+        if (next[key] !== previous?.[key]) changed.add(key)
+      }
+      return next
+    }, version, mutation)
+    if (result.changed) publish(result.data, result.version, changed)
+    else publish(parseBackup(result.data, currentDate()), result.version)
+    return result.version
+  }
+  const storage = { ...db, update }
   return {
     storage,
     ocd:(action:OcdAction,version:number,mutation:string)=>storage.update(raw=>{
