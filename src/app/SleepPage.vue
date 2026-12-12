@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BodyTabs from "./BodyTabs.vue"
 import { computed, ref, watch } from 'vue'
 import {
   duration,
@@ -101,15 +102,7 @@ async function restore() {
           </svg>
         </button>
       </div>
-      <div class="tabs">
-        <RouterLink to="/body">Сводка</RouterLink><b aria-current="page">Сон</b>
-        <span
-          v-for="name in ['Самочувствие', 'Вес', 'Тренировки', 'Лекарства', 'Медитация', 'ОКР']"
-          :key="name"
-          aria-disabled="true"
-          >{{ name }}</span
-        >
-      </div>
+      <BodyTabs/>
     </header>
     <section class="hero">
       <div class="between">

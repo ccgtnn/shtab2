@@ -6,6 +6,8 @@ import UiIcon from '../shared/ui/UiIcon.vue'
 import TodayHabits from './TodayHabits.vue'
 import {habitOverview} from './today-habits'
 import DayPlan from './DayPlan.vue'
+import BodyTabs from './BodyTabs.vue'
+import WellbeingCard from './WellbeingCard.vue'
 import SleepEditor from './SleepEditor.vue'
 import SleepSummary from './SleepSummary.vue'
 const editor=ref<InstanceType<typeof SleepEditor>>()
@@ -65,7 +67,11 @@ function mark(i:number){
     <RouterLink v-if="route.query.list!=='pile'" class="back" to="/activity/habits/discipline">Расчёт дисциплины  ›</RouterLink>
   </template>
   <SleepEditor v-if="home||route.name==='body'" ref="editor"/>
-  <SleepSummary v-if="route.name==='body'&&!future" @edit="editor?.open(selected)"/>
+  <BodyTabs v-if="route.name==='body'"/>
+  <div v-if="route.name==='body'&&!future" class="body-cards">
+    <SleepSummary @edit="editor?.open(selected)"/>
+    <WellbeingCard summary/>
+  </div>
   <template v-if="route.name==='finance'">
     <section v-if="!future">
       <h2>Траты за день</h2><strong>{{ money(day.expenses.reduce((s,e)=>s+e.amount,0)) }}</strong>
@@ -75,9 +81,10 @@ function mark(i:number){
   </template>
   <p v-if="future && ['finance','body'].includes(String(route.name))">Записи станут доступны в этот день.</p>
   <template v-if="!future">
+    <WellbeingCard v-if="home"/>
     <section v-if="home || route.name==='body'">
       <template v-for="(m,i) in metrics.slice(0,4)" :key="m.label">
-        <div class="metric" :style="{'--tone':m.color}">
+        <div v-if="i!==0" class="metric" :style="{'--tone':m.color}">
           <div class="line">
             <span class="icon" :class="m.icon"><UiIcon :name="m.icon"/></span>
             <div class="caption">{{ m.label }}<p>{{ i===1?'Утренний приём':day.values[i]!=null?day.values[i]+m.unit:'Нет записи' }}</p></div>
@@ -95,5 +102,13 @@ function mark(i:number){
 </template>
 
 <style scoped>
+.body-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.body-cards :deep(section){padding:12px;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between}
+.body-cards :deep(strong){font-size:clamp(16px,5vw,20px)}
+.body-cards :deep(span){font-size:11px}
+.body-cards :deep(a div){gap:2px}
+.body-cards :deep(i){font-size:9px;line-height:18px}
+@media(max-width:350px){.body-cards{grid-template-columns:1fr}}
+
 .rings .large{font-size:clamp(10px,2.8vw,13px);line-height:1.1;text-align:center}
 </style>
