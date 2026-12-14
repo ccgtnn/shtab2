@@ -1,3 +1,4 @@
+import { defaults, type ArrowStyle } from './scene/aim'
 import { presets, type Impact } from './animation/presets'
 
 const fields = [
@@ -16,24 +17,30 @@ export function tuning(){
   const settings=structuredClone(presets)
   const key=()=>weight.value as keyof typeof presets
   const current=()=>settings[key()]
-  const refresh=fields.map(([name,title,min,max,step,unit])=>{
-    const label=document.createElement('label')
-    const input=document.createElement('input')
-    const value=document.createElement('span')
-    Object.assign(input,{type:'range',min,max,step})
-    input.setAttribute('aria-label',title)
-    label.append(title,input,value)
-    sliders.append(label)
-    function update(){
-      input.value=String(current()[name])
-      value.textContent=input.value.replace('.',',')+unit
-    }
-    input.oninput=()=>{
-      current()[name]=input.valueAsNumber
-      update()
-    }
-    return update
-  })
+  const refresh=ranges(sliders,fields,current)
+  const style={...defaults}
+  const type=document.querySelector<HTMLSelectElement>('#arrow-style')!
+  const syncAim=ranges(document.querySelector<HTMLElement>('#aim-sliders')!,[
+    ['curve','Кривизна',0,.6,.02,''],
+    ['width','Толщина',3,12,1,' px'],
+    ['head','Наконечник',14,38,1,' px'],
+    ['glow','Свечение',0,2,.1,''],
+    ['speed','Скорость',.25,2.5,.25,'×'],
+  ],()=>style,name=>name==='curve'?style.style!=='classic':
+    name!=='speed'||style.style==='energy'||style.style==='segments')
+  function updateAim(){
+    type.value=style.style
+    syncAim.forEach(update=>update())
+  }
+  type.oninput=()=>{
+    style.style=type.value as ArrowStyle
+    updateAim()
+  }
+  document.querySelector<HTMLButtonElement>('#aim-reset')!.onclick=()=>{
+    Object.assign(style,defaults)
+    updateAim()
+  }
+  updateAim()
   const sync=()=>refresh.forEach(update=>update())
   weight.onchange=sync
   document.querySelector<HTMLButtonElement>('#defaults')!.onclick=()=>{
@@ -45,5 +52,29 @@ export function tuning(){
   })
   panel.onkeydown=e=>{if(e.key==='Escape')panel.open=false}
   sync()
-  return ():Impact=>current()
+  return {params:():Impact=>current(),style}
+}
+
+function ranges<K extends string>(sliders:HTMLElement,
+  fields:readonly (readonly [K,string,number,number,number,string])[],
+  current:()=>Record<K,number>,show:(name:K)=>boolean=()=>true){
+  return fields.map(([name,title,min,max,step,unit])=>{
+    const label=document.createElement('label')
+    const input=document.createElement('input')
+    const value=document.createElement('span')
+    Object.assign(input,{type:'range',min,max,step})
+    input.setAttribute('aria-label',title)
+    label.append(title,input,value)
+    sliders.append(label)
+    function update(){
+      label.hidden=!show(name)
+      input.value=String(current()[name])
+      value.textContent=input.value.replace('.',',')+unit
+    }
+    input.oninput=()=>{
+      current()[name]=input.valueAsNumber
+      update()
+    }
+    return update
+  })
 }

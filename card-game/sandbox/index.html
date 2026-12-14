@@ -11,8 +11,20 @@
   <option value="light">Лёгкий</option><option selected value="medium">Средний</option><option value="heavy">Тяжёлый</option>
 </select>
 <details id="tuning">
-  <summary aria-label="Настройки удара" title="Настройки удара">☷</summary>
-  <section><h2>Настройки удара</h2><div id="sliders"></div>
+  <summary aria-label="Настройки" title="Настройки">☷</summary>
+  <section>
+    <div id="aim-settings">
+      <h2>Прицеливание</h2>
+      <label>Тип стрелки<select id="arrow-style">
+        <option value="classic">A · Классическая</option>
+        <option value="arc" selected>B · Дуговая</option>
+        <option value="segments">C · Сегментированная</option>
+        <option value="energy">D · Энергетическая</option>
+      </select></label>
+      <div class="sliders" id="aim-sliders"></div>
+      <button id="aim-reset">Сбросить настройки стрелки</button>
+    </div>
+    <h2>Настройки удара</h2><div class="sliders" id="sliders"></div>
     <button id="defaults">Сбросить настройки пресета</button>
   </section>
 </details>
