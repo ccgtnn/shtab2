@@ -1,6 +1,7 @@
-import { aimAt, arrow, type Aim } from './scene/aim'
-import { Application, Graphics, Sprite, Text } from 'pixi.js'
+import { aimAt, type Aim } from './scene/aim'
+import { Application, Sprite, Text } from 'pixi.js'
 import { play, silence, unlock } from './audio'
+import { Guide } from './scene/guide'
 import { tuning } from './tuning'
 import { ImpactLayer } from './scene/impact'
 import { Arena } from './animation/arena'
@@ -13,7 +14,7 @@ const size=document.querySelector<HTMLSelectElement>('#size')!
 const speed=document.querySelector<HTMLSelectElement>('#speed')!
 const pause=document.querySelector<HTMLButtonElement>('#pause')!
 const sound=document.querySelector<HTMLButtonElement>('#sound')!
-const params=tuning()
+const {params,style}=tuning()
 let enabled=true
 async function start(){
   const app=new Application()
@@ -27,9 +28,8 @@ async function start(){
     resolution:Math.min(devicePixelRatio,2),antialias:true,autoStart:false})
   field.prepend(app.canvas)
   app.stage.sortableChildren=true
-  const guide=new Graphics()
+  const guide=new Guide()
   let aim:Aim|undefined
-  const marks=new Graphics()
   const effects=new ImpactLayer()
   const arena=new Arena(Number(size.value))
   let chosen=-1, pointer:number|undefined
@@ -61,12 +61,15 @@ async function start(){
     app.stage.removeChildren()
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
     labels.forEach(l=>l.destroy())
-    app.stage.addChild(marks,effects.trails)
+    guide.reset()
+    app.stage.addChild(guide.rings,guide.contour.graphics,guide.shaft,effects.trails)
     units=arena.shown.map((_,i)=>{
       const s=new Sprite(makeTexture(i))
       s.anchor.set(.5,152/320)
       return app.stage.addChild(s)
     })
+    guide.head.zIndex=1.5
+    app.stage.addChild(guide.head)
     effects.light.zIndex=2
     app.stage.addChild(effects.light)
     labels=arena.shown.map((_,i)=>{
@@ -76,13 +79,10 @@ async function start(){
       l.anchor.set(.5)
       return app.stage.addChild(l)
     })
-    guide.zIndex=4
-    app.stage.addChild(guide)
     message.textContent='Выберите бойца или проведите им к цели'
     resize()
   }
   function render(){
-    marks.clear()
     effects.clear()
     units.forEach((s,i)=>{
       const {x,y,r}=points[i]
@@ -93,36 +93,14 @@ async function start(){
       s.alpha=arena.spent.has(i)&&!arena.busy(i) ? .56 : 1
       s.visible=arena.shown[i]>0
       labels[i].visible=false
-      if(chosen===i || chosen>=0&&!friendly(i)&&arena.ready(i)){
-        marks.circle(x,y,r*.98).stroke({width:3,color:friendly(i)?0xffdb75:0xff8179})
-      }
     })
     for(const hit of arena.tracks){
       effects.draw(hit,points,units,labels,!arena.shown[hit.to])
     }
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
-    guide.clear()
-    message.hidden=arena.tracks.some(t=>t.elapsed<t.times.release)
-    if(chosen>=0 && aim){
-      const {id:i,cursor}=aim
-      const active=i>=arena.count && arena.ready(i)
-      const end=active?points[i]:cursor
-      const shape=arrow(points[chosen],end)
-      const color=active?0xff5535:0xffb443
-      if(active){
-        const {x,y,r}=points[i]
-        guide.circle(x,y,r+2).stroke({width:4,color})
-      }
-      if(shape){
-        message.hidden=true
-        const {start,tip,left,right,base}=shape
-        for(const [width,tint] of [[11,0x3c1421],[7,color],[2,0xffedb5]]){
-          guide.moveTo(start.x,start.y).lineTo(base.x,base.y).stroke({width,color:tint,cap:'round'})
-        }
-        guide.poly([tip,left,base,right]).fill(color).stroke({color:0xffe8a6,width:2,join:'round'})
-      }
-    }
+    const aiming=guide.draw(points,chosen,aim,i=>!friendly(i)&&arena.ready(i),style,app.screen.width,app.screen.height)
+    message.hidden=aiming||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -136,11 +114,13 @@ async function start(){
   }
   function sample(e:PointerEvent){
     const screen={x:e.clientX,y:e.clientY}
-    return aimAt(aim,screen,local(e),targetAt,e.pointerType==='mouse'?1:4)
+    return aimAt(aim,screen,local(e),targetAt,e.pointerType==='mouse'?1:4,points,chosen)
   }
   field.onpointermove=e=>{
     if(arena.paused||chosen<0||!(pointer===e.pointerId || (pointer===undefined&&e.pointerType==='mouse')))return
-    aim=sample(e)
+    const next=sample(e)
+    if(aim===next)return
+    aim=next
     render()
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
@@ -187,7 +167,12 @@ async function start(){
   }
   pause.onclick=()=>{
     arena.paused=!arena.paused
-    if(arena.paused)silence()
+    if(arena.paused){
+      silence()
+      guide.reset()
+      if(chosen>=0)message.textContent='Выберите бойца'
+      chosen=-1
+    }
     pointer=undefined
     aim=undefined
     render()
@@ -202,11 +187,15 @@ async function start(){
   }
   size.onchange=reset
   document.querySelector<HTMLButtonElement>('#reset')!.onclick=reset
+  document.querySelector('#aim-settings')!.addEventListener('input',()=>render())
+  document.querySelector('#aim-reset')!.addEventListener('click',()=>render())
   reset()
   new ResizeObserver(resize).observe(field)
   app.ticker.add(ticker=>{
-    if(arena.paused||document.hidden||!arena.tracks.length)return
+    if(arena.paused||document.hidden||(!arena.tracks.length&&!guide.animating))return
     const dt=ticker.deltaMS*Number(speed.value)
+    guide.advance(dt,style)
+    if(!arena.tracks.length){render();return}
     const contacts=arena.advance(dt,track=>{if(enabled)play(track,false)})
     for(const contact of contacts){
       if(enabled)play(contact,true)
