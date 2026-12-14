@@ -28,6 +28,7 @@ export function energy(g:Graphics,path:Path,s:Settings,width:number,phase:number
   stroke(line,width*2.7,c.halo,.16*glow)
   stroke(line,width*1.9,c.inner,.26*glow)
   stroke(line,width*1.38,c.inner,.4*glow)
+  if(s.palette==='pearl')stroke(line,width+2.5,0x292540,.9)
   stroke(line,width,c.inner,.95)
   stroke(line,width*.44,c.core,1)
   if(!power)return

@@ -22,10 +22,22 @@ export function tuning(){
   const style={...defaults}
   const type=document.querySelector<HTMLSelectElement>('#arrow-style')!
   const energy=document.querySelector<HTMLElement>('#energy-settings')!
-  const palette=document.querySelector<HTMLSelectElement>('#palette')!
+  const palette=document.querySelector<HTMLFieldSetElement>('#palette')!
   const particles=document.querySelector<HTMLInputElement>('#particles')!
-  for(const [key,value] of Object.entries(palettes))palette.add(new Option(value.name,key))
-  palette.oninput=()=>{style.palette=palette.value as Palette}
+  const colorName=document.querySelector<HTMLElement>('#palette-name')!
+  const swatches=(Object.keys(palettes) as Palette[]).map(key=>{
+    const color=palettes[key]
+    const input=document.createElement('input')
+    Object.assign(input,{type:'radio',name:'palette',value:key,title:color.name})
+    input.setAttribute('aria-label',color.name)
+    input.style.setProperty('--color','#'+color.tip.toString(16).padStart(6,'0'))
+    input.oninput=()=>{
+      style.palette=key
+      colorName.textContent=color.name
+    }
+    palette.append(input)
+    return input
+  })
   particles.oninput=()=>{style.particles=particles.checked}
   const dynamic=document.querySelector<HTMLInputElement>('#dynamic')!
   dynamic.oninput=()=>{
@@ -33,6 +45,7 @@ export function tuning(){
     updateAim()
   }
   const syncAim=ranges(document.querySelector<HTMLElement>('#aim-sliders')!,[
+    ['contour','Контур',0,150,5,'%'],
     ['intensity','Насыщенность',0,150,5,'%'],
     ['curve','Макс. изгиб',0,.6,.02,''],
     ['elasticity','Упругость',0,150,10,' мс'],
@@ -45,7 +58,8 @@ export function tuning(){
     name!=='speed'||style.style==='energy'||style.style==='segments')
   function updateAim(){
     energy.hidden=style.style!=='energy'
-    palette.value=style.palette
+    colorName.textContent=palettes[style.palette].name
+    for(const input of swatches)input.checked=input.value===style.palette
     particles.checked=style.particles
     dynamic.checked=style.dynamic
     dynamic.parentElement!.hidden=style.style==='classic'

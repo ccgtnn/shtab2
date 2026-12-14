@@ -67,7 +67,7 @@ test('zero elasticity snaps immediately even during settling',()=>{
 
 test('ending aim clears the previous gesture before the next draw',()=>{
   const guide=new Guide()
-  const draw=x=>guide.draw([start],0,x?{cursor:target(x),id:-1}:undefined,()=>false,defaults,360,540)
+  const draw=x=>guide.draw([start],0,x?{cursor:target(x),id:-1}:undefined,()=>false,{...defaults,contour:0},360,540)
   guide.reset()
   draw(40)
   guide.advance(100,defaults)

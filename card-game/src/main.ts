@@ -62,7 +62,7 @@ async function start(){
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
     labels.forEach(l=>l.destroy())
     guide.reset()
-    app.stage.addChild(guide.rings,guide.shaft,effects.trails)
+    app.stage.addChild(guide.rings,guide.contour.graphics,guide.shaft,effects.trails)
     units=arena.shown.map((_,i)=>{
       const s=new Sprite(makeTexture(i))
       s.anchor.set(.5,152/320)

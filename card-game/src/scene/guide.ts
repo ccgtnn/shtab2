@@ -1,3 +1,4 @@
+import { ContourLayer } from './contour.ts'
 import { cycle, palettes } from '../animation/energy.ts'
 import { energy } from './energy.ts'
 import { Graphics } from 'pixi.js'
@@ -13,17 +14,17 @@ function beam(g:Graphics,path:Path,width:number,color:number,alpha=1){
   g.stroke({width,color,alpha,cap:'round',join:'round'})
 }
 
-function ribbon(g:Graphics,path:Path,width:number,color:number){
+function ribbon(g:Graphics,path:Path,width:number,color:number,highlight:number){
   const edge=(side:number)=>Array.from({length:25},(_,i)=>{
     const t=i/24
     return offset(path.at(t*path.shaft),0,side*width*(.28+.53*t))
   })
   const top=edge(-1)
   g.poly([...top,...edge(1).reverse()]).fill(color).stroke({color:ink,width:2.6,join:'round'})
-  g.poly([...edge(-.63),...edge(-.16).reverse()]).fill({color:ivory,alpha:.83})
+  g.poly([...edge(-.63),...edge(-.16).reverse()]).fill({color:highlight,alpha:.83})
 }
 
-function chevrons(g:Graphics,path:Path,width:number,color:number,phase:number,glow:number){
+function chevrons(g:Graphics,path:Path,width:number,color:number,phase:number,glow:number,highlight:number){
   const step=path.shaft/path.count
   const size=Math.min(step*.68,width*1.8)
   for(let i=0;i<path.count;i++){
@@ -34,7 +35,7 @@ function chevrons(g:Graphics,path:Path,width:number,color:number,phase:number,gl
       offset(p,-size*.5,-size*.66),offset(p,-size*.12,-size*.66)]
     g.poly(polygon).stroke({width:6,color,alpha:(.1+.22*wave)*glow,join:'round'})
     g.poly(polygon).fill(color).stroke({width:1.5,color:ink,join:'round'})
-    g.poly(polygon).fill({color:ivory,alpha:.9*wave})
+    g.poly(polygon).fill({color:highlight,alpha:.9*wave})
   }
 }
 
@@ -42,37 +43,38 @@ function paint(g:Graphics,front:Graphics,p:Path,s:Settings,active:boolean,phase:
   const {tip,left,right,base,start,axis,head}=p
   const width=Math.min(s.width,p.head*.62)
   const glow=s.glow*(active?1.35:.7)
-  const palette=s.style==='energy'?palettes[s.palette]:undefined
-  const color=palette?.tip??(active?0xff5535:0xffb443)
-  const highlight=palette?.core??ivory
+  const palette=palettes[s.palette]
+  const color=active?palette.tip:palette.inner
+  const highlight=palette.core
   if(s.style==='classic'){
-    for(const [w,c,a] of [[width+10,color,.14*glow],[width+4,0x3c1421,1],[width,color,1],[2,0xffedb5,1]]){
+    for(const [w,c,a] of [[width+10,color,.14*glow],[width+4,0x3c1421,1],[width,color,1],[2,highlight,1]]){
       g.moveTo(start.x,start.y).lineTo(base.x,base.y).stroke({width:w,color:c,alpha:a,cap:'round'})
     }
-    front.poly([tip,left,base,right]).fill(color).stroke({color:0xffe8a6,width:2,join:'round'})
+    front.poly([tip,left,base,right]).fill(color).stroke({color:ink,width:3,join:'round'})
+    front.poly([tip,left,base,right]).stroke({color:highlight,width:1,join:'round'})
     return
   }
   if(s.style==='arc'){
     beam(g,p,width*2.9,color,.12*glow)
     beam(g,p,width*2.1,color,.18*glow)
-    ribbon(g,p,width,color)
-  }else if(s.style==='segments')chevrons(g,p,width,color,phase,glow)
+    ribbon(g,p,width,color,highlight)
+  }else if(s.style==='segments')chevrons(g,p,width,color,phase,glow,highlight)
   else energy(g,p,s,width,phase,active)
 
   // The head peaks when a crest arrives. Keep the approved 1.12 wing envelope.
-  const power=palette?s.intensity/100:0
-  const wave=palette?Math.cos(cycle(phase)*2*Math.PI):0
+  const power=s.style==='energy'?s.intensity/100:0
+  const wave=power?Math.cos(cycle(phase)*2*Math.PI):0
   const pulse=1+wave*(active ? .12:.05)*Math.min(power,1)
   const wing=(side:number)=>offset(axis,-head*pulse,side*head*.56*pulse)
   const shoulder=(side:number)=>offset(axis,-head*.56,side*head*.45*pulse)
   const blade=[tip,shoulder(-1),wing(-1),base,wing(1),shoulder(1)]
-  if(palette && power && glow){
+  if(power && glow){
     const halo=power*glow*(active ? .13+.06*wave:.07)
     front.poly(blade).stroke({width:head*.54,color:palette.halo,alpha:halo*.55,join:'round'})
     front.poly(blade).stroke({width:head*.27,color:palette.inner,alpha:halo,join:'round'})
   }
-  front.poly(blade).stroke({width:8*pulse,color,alpha:.18*glow*(palette?power:1),join:'round'})
-  front.poly(blade).fill(color).stroke({color:ink,width:2.3,join:'round'})
+  front.poly(blade).stroke({width:8*pulse,color,alpha:.18*glow*(s.style==='energy'?power:1),join:'round'})
+  front.poly(blade).fill(palette.tip).stroke({color:ink,width:2.3,join:'round'})
   front.poly([offset(axis,-head*.09,0),offset(axis,-head*.77,-head*.32),base])
     .fill({color:highlight,alpha:.9})
   front.poly(blade).stroke({width:1,color:highlight,alpha:.82,join:'round'})
@@ -93,6 +95,7 @@ function badgeOpacity(p:Path,slots:Circle[]){
 }
 
 export class Guide {
+  contour=new ContourLayer()
   rings=new Graphics()
   shaft=new Graphics()
   head=new Graphics()
@@ -108,6 +111,7 @@ export class Guide {
   private pulseTime=0
 
   reset(){
+    this.contour.reset()
     this.bend.reset()
     this.dirty=false
     this.rings.clear()
@@ -120,9 +124,10 @@ export class Guide {
     this.visible=this.moving=false
   }
   get animating(){
-    return this.bend.moving || this.moving || this.shaft.alpha!==(this.visible?1:0)
+    return this.contour.fade.visible || this.bend.moving || this.moving || this.shaft.alpha!==(this.visible?1:0)
   }
   advance(dt:number,s:Settings){
+    this.contour.advance(dt)
     this.dirty=this.bend.moving
     this.bend.advance(dt,s.elasticity)
     this.pulseTime+=dt/1000
@@ -136,9 +141,11 @@ export class Guide {
     const id=aim?.id??-1
     const locked=chosen>=0 && id>=0 && available(id)
     const pulse=.5+.5*Math.sin(this.pulseTime*6)
+    const path=this.updatePath(points,chosen,aim,settings,fieldWidth,fieldHeight,locked,id)
+    this.contour.draw(path?rim(points[chosen]):undefined,path?.start,settings,this.phase)
     if(chosen>=0)points.forEach((slot,i)=>{
       const selected=i===chosen
-      if(!selected&&!available(i))return
+      if(selected?path&&settings.contour:!available(i))return
       const {x,y,r}=rim(slot)
       const focus=locked&&id===i
       const color=selected?0xffdb75:0xff6048
@@ -151,6 +158,10 @@ export class Guide {
         g.circle(x,y,radius+2).stroke({width:1,color:ivory,alpha:.56})
       }else g.circle(x,y,r+2).stroke({width:2,color,alpha:.48})
     })
+    return !!path
+  }
+  private updatePath(points:Circle[],chosen:number,aim:Aim|undefined,settings:Settings,
+    fieldWidth:number,fieldHeight:number,locked:boolean,id:number){
     // Layout replaces slot objects on reflow. Reuse the sampled curve between changes.
     const start=points[chosen], end=locked?points[id]:aim?.cursor
     const last=this.last
@@ -186,8 +197,8 @@ export class Guide {
     }
     const path=this.shape
     const animated=settings.style==='segments'||(settings.style==='energy'&&settings.intensity>0)
-    const repaint=settings.style==='energy' && (last?.settings.palette!==settings.palette ||
-      last.settings.intensity!==settings.intensity || last.settings.particles!==settings.particles)
+    const repaint=last?.settings.palette!==settings.palette || (settings.style==='energy' &&
+      (last.settings.intensity!==settings.intensity || last.settings.particles!==settings.particles))
     this.visible=!!path
     this.moving=locked || (!!path && animated)
     if(path){
@@ -203,6 +214,6 @@ export class Guide {
       this.head.clear()
     }
     this.head.alpha=this.shaft.alpha*this.opacity
-    return !!path
+    return path
   }
 }
