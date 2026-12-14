@@ -21,21 +21,30 @@ export function tuning(){
   const style={...defaults}
   const type=document.querySelector<HTMLSelectElement>('#arrow-style')!
   const dynamic=document.querySelector<HTMLInputElement>('#dynamic')!
+  const wrap=document.querySelector<HTMLInputElement>('#wrap')!
+  wrap.oninput=()=>{
+    style.wrap=wrap.checked
+    updateAim()
+  }
   dynamic.oninput=()=>{
     style.dynamic=dynamic.checked
     updateAim()
   }
   const syncAim=ranges(document.querySelector<HTMLElement>('#aim-sliders')!,[
+    ['clearance','Сила огибания',0,1,.05,''],
     ['curve','Макс. изгиб',0,.6,.02,''],
     ['elasticity','Упругость',0,150,10,' мс'],
     ['width','Толщина',3,12,1,' px'],
     ['head','Наконечник',14,38,1,' px'],
     ['glow','Свечение',0,2,.1,''],
     ['speed','Скорость',.25,2.5,.25,'×'],
-  ],()=>style,name=>name==='elasticity'?style.dynamic&&style.style!=='classic':
+  ],()=>style,name=>name==='clearance'?style.wrap&&style.style!=='classic':
+    name==='elasticity'?(style.wrap||style.dynamic)&&style.style!=='classic':
     name==='curve'?style.style!=='classic':
     name!=='speed'||style.style==='energy'||style.style==='segments')
   function updateAim(){
+    wrap.checked=style.wrap
+    wrap.parentElement!.hidden=style.style==='classic'
     dynamic.checked=style.dynamic
     dynamic.parentElement!.hidden=style.style==='classic'
     type.value=style.style
