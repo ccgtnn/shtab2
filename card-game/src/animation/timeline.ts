@@ -1,4 +1,5 @@
 import type { Arena,Hit } from './arena.ts'
+import {Chains} from './chains.ts'
 import { Formation } from './reflow.ts'
 import {prepare,keepOutside,type Route,type RouteOptions,type Snapshot} from './route.ts'
 import { motion } from './motion.ts'
@@ -9,6 +10,7 @@ export function retainAim<T extends {id:number}>(aim:T|undefined,shown:number[])
   return aim && shown[aim.id]===0?undefined:aim
 }
 export class Timeline{
+  readonly chains:Chains
   private arena:Arena
   private settings:DeathSettings
   private field:Formation
@@ -21,6 +23,7 @@ export class Timeline{
     this.arena=arena
     this.settings=settings
     this.field=new Formation(arena)
+    this.chains=new Chains(arena,this.field)
   }
   get points(){return this.field.points}
   targetAt(pos:{x:number,y:number}){
@@ -30,8 +33,9 @@ export class Timeline{
       return Math.hypot(pos.x-x,pos.y-y)<=r
     })
   }
-  get active(){return !!(this.arena.tracks.length||this.deaths.length||this.field.moving)}
+  get active(){return !!(this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
   reset(w:number,h:number,seed=52){
+    this.chains.clear()
     this.seed=seed
     this.deaths=[]
     this.routes=new WeakMap()
@@ -46,7 +50,7 @@ export class Timeline{
     this.routes.set(hit,prepare(rim(this.points[hit.from]),rim(this.points[hit.to]),options,snapshot,this.bounds,hit.params.lift))
   }
   sample(hit:Hit){
-    const home=rim(this.points[hit.from]),slot=rim(this.points[hit.to])
+    const home=hit.pulse?.origin??rim(this.points[hit.from]),slot=rim(this.points[hit.to])
     const {a,b}=this.anchors.get(hit)??{a:home,b:slot}
     const m=motion(a,b,hit,this.routes.get(hit))
     // Freeze the impact point, blend only the return path toward the live home.
@@ -70,7 +74,7 @@ export class Timeline{
     if(this.arena.paused||!this.active)return contacts
     // Split at contacts so coalesced frames sample the same interrupted layout.
     while(dt>0){
-      let step=dt
+      let step=this.chains.active?this.chains.boundary(dt):dt
       for(const h of this.arena.tracks){
         const until=h.times.contact-h.elapsed
         if(until>0)step=Math.min(step,until)
@@ -85,6 +89,7 @@ export class Timeline{
       }
       if(this.deaths.length)this.deaths=this.deaths.filter(d=>d.age<d.duration)
       const hits=this.arena.advance(step,onDash)
+      if(this.chains.active)this.chains.advance(step)
       dt-=step
       if(!hits.length)continue
       const sides=new Set<0|1>()
@@ -95,7 +100,7 @@ export class Timeline{
         const {a,b,m}=this.sample(hit)
         this.anchors.set(hit,{a,b})
         for(const id of [from,to]){
-          if(id>=this.arena.enemyHero || this.arena.shown[id]>0)continue
+          if(id<0 || id>=this.arena.enemyHero || this.arena.shown[id]>0)continue
           const pose=id===from?m.attacker:m.target
           const kind=resolveKind(this.settings.kind,this.seed,id)
           const d={...this.settings,kind,seed:this.seed,id,x:pose.x,y:pose.y,angle:pose.angle,

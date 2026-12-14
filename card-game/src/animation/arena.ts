@@ -1,8 +1,13 @@
 // Synthetic training fixture only. Match rules will come from the engine adapter.
 import { presets, timing, type Impact } from './presets.ts'
 import { creatures, type Material } from './material.ts'
+import type {Circle} from '../scene/aim.ts'
+export type Pulse={
+  chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike',
+  origin:Circle,damage:number,neighbors:number[]
+}
 export type Demo='single'|'triple'|'sequence'|'seven'
-export type Hit = {material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
+export type Hit = {pulse?:Pulse,material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
 export class Arena {
   paused=false
   count=0
@@ -67,17 +72,36 @@ export class Arena {
     this.tracks.push({material,counter,from,to,elapsed:0,params:{...params},times:timing(params)})
     return true
   }
+  pulse(to:number,pulse:Pulse,settings:Impact,override?:Material){
+    if(to>=this.enemyHero||!this.canTarget(to))return
+    const material=override??creatures[to%creatures.length].material
+    const group=pulse.kind==='wave'||pulse.kind==='blast'
+    const params={...settings,windup:1,recovery:Math.min(165,settings.recovery),
+      sparks:Math.min(group?8:16,settings.sparks),shake:settings.shake*(group ? .12:.35)}
+    const contact=params.dash, bounce=contact+params.stop
+    const times={contact,bounce,release:bounce+params.recovery,end:contact+335}
+    const hit:Hit={from:-1,to,pulse,counter:0,elapsed:0,material,params,times}
+    this.tracks.push(hit)
+    return hit
+  }
   advance(dt:number,onDash?:(track:Hit)=>void){
     const contacts:Hit[]=[]
     if(this.paused||dt<=0)return contacts
+    // Capture one pre-contact row for simultaneous neighbor effects.
+    const row=this.tracks.some(h=>h.pulse && h.elapsed<h.times.contact &&
+      h.elapsed+dt>=h.times.contact)?this.row(1):[]
     for(const track of this.tracks){
       const before=track.elapsed
       track.elapsed+=dt
       const {contact}=track.times
-      if(before<track.params.windup && track.elapsed>=track.params.windup && track.elapsed<contact)
+      if(!track.pulse && before<track.params.windup && track.elapsed>=track.params.windup && track.elapsed<contact)
         onDash?.(track)
       if(before<contact && track.elapsed>=contact){
-        this.shown[track.from]=this.hp[track.from]
+        if(track.pulse){
+          const i=row.indexOf(track.to)
+          track.pulse.neighbors=[row[i-1],row[i+1]].filter(id=>id!==undefined)
+          this.hp[track.to]=Math.max(0,this.hp[track.to]-track.pulse.damage)
+        }else this.shown[track.from]=this.hp[track.from]
         this.shown[track.to]=this.hp[track.to]
         contacts.push(track)
       }

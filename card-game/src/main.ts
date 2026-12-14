@@ -1,6 +1,8 @@
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
 import { playDeath, play, silence, unlock } from './audio'
+import {chainPanel} from './chainPanel'
+import {wounded,type Scenario} from './animation/chains'
 import { Guide } from './scene/guide'
 import { tuning } from './tuning'
 import { ImpactLayer } from './scene/impact'
@@ -57,19 +59,27 @@ async function start(){
     timeline.resize(w,h)
     render()
   }
-  function reset(demo?:Demo){
+  const panel=chainPanel(mode=>reset(undefined,mode))
+  panel.debug.onchange=()=>panel.update(arena,timeline)
+  function reset(demo?:Demo,scenario?:Scenario){
     pointer=undefined
     aim=undefined
     chosen=-1
     silence()
     pause.textContent='Пауза'
-    if(demo){
+    if(scenario){
+      if(enabled)unlock()
+      size.value='7'
+      arena.reset(7,wounded(scenario))
+    }else if(demo){
       if(enabled)unlock()
       arena.demo(demo,params(),override())
       size.value=String(arena.count)
     }else arena.reset(Number(size.value))
     timeline.reset(field.clientWidth,field.clientHeight,visualSeed++)
     for(const hit of arena.tracks)timeline.launch(hit,routeOptions())
+    if(scenario)timeline.chains.start(scenario,panel.interval(),params(),override())
+    effects.chain.reset()
     remnants.sync([],units)
     app.stage.removeChildren()
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
@@ -87,7 +97,8 @@ async function start(){
     })
     app.stage.addChild(guide.head)
     effects.light.zIndex=2
-    app.stage.addChild(effects.light)
+    effects.chain.zIndex=2.5
+    app.stage.addChild(effects.light,effects.chain)
     labels=arena.shown.map((_,i)=>{
       const l=new Text({text:friendly(i)?'−1':'−2',style:{fontFamily:'Georgia',fontSize:34,
         fontWeight:'bold',fill:0xffebc0,stroke:{color:0x571629,width:5}}})
@@ -116,6 +127,8 @@ async function start(){
     for(const hit of arena.tracks){
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
+    effects.chain.mark(arena,units)
+    panel.update(arena,timeline)
     remnants.sync(timeline.deaths,units)
     badges.forEach((b,i)=>{
       const unit=units[i]
@@ -129,9 +142,9 @@ async function start(){
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
     const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),style,app.screen.width,app.screen.height)
-    round.hidden=!arena.roundOver||arena.paused
+    round.hidden=!arena.roundOver||arena.paused||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=!round.hidden||aiming||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=!round.hidden||aiming||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -233,12 +246,16 @@ async function start(){
   document.querySelector('#aim-reset')!.addEventListener('click',()=>render())
   reset()
   new ResizeObserver(resize).observe(field)
+  const accents=new Set<string>()
   app.ticker.add(ticker=>{
     if(arena.paused||document.hidden||(!timeline.active&&!guide.animating))return
     const dt=ticker.deltaMS*Number(speed.value)
     guide.advance(dt,style)
+    accents.clear()
     const contacts=timeline.advance(dt,track=>{if(enabled)play(track,false)},(d,accent)=>{
-      if(enabled)playDeath(d.kind,accent,d.duration/1000)
+      const cue=d.kind+accent
+      if(enabled&&!accents.has(cue))playDeath(d.kind,accent,d.duration/1000)
+      accents.add(cue)
     },track=>{if(enabled)play(track,true)})
     for(const contact of contacts){
       for(const i of contact.counter?[contact.from,contact.to]:[contact.to]){

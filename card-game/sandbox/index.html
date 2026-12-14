@@ -17,6 +17,7 @@
       <button role="tab" id="impact-tab" aria-controls="impact-settings" aria-selected="true">Удар</button>
       <button role="tab" id="aim-tab" aria-controls="aim-settings" aria-selected="false" tabindex="-1">Прицеливание</button>
       <button role="tab" id="death-tab" aria-controls="death-settings" aria-selected="false" tabindex="-1">Гибель</button>
+      <button role="tab" id="chain-tab" aria-controls="chain-settings" aria-selected="false" tabindex="-1">Цепочки</button>
     </div>
     <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab">
       <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
@@ -73,16 +74,33 @@
         <button data-demo="seven">7 → 6</button>
       </fieldset>
     </div>
+    <div id="chain-settings" role="tabpanel" aria-labelledby="chain-tab" hidden>
+      <label>Сценарий<select id="scenario">
+        <option value="wave">A · Волна</option>
+        <option value="lightning">B · Цепная молния</option>
+        <option value="explosion">C · Предсмертный взрыв</option>
+        <option value="domino">D · Домино</option>
+        <option value="parallel">E · Параллельные цепочки</option>
+        <option value="multi">F · Многократный удар</option>
+      </select></label>
+      <div class="sliders"><label>Интервал<input type="range" id="interval" min="0" max="500" step="10" value="120"><span id="delay"></span></label></div>
+      <label class="debug-toggle"><input type="checkbox" id="debug"> Показывать цепочки и занятых</label>
+      <div class="chain-actions">
+        <button id="run-chain">Запустить</button>
+        <button id="repeat-chain" disabled>Повторить</button>
+      </div>
+      <small>Новая серия 7 × 7. Во время цепочки можно атаковать свободные цели.</small>
+    </div>
   </section>
 </details>
 <button id="reset">↻ Сброс</button></header>
 <main>
-  <div id="field"><div id="status" role="status">Загрузка арены…</div></div>
+  <div id="field"><output id="chain-state" hidden></output><div id="status" role="status">Загрузка арены…</div></div>
   <button id="round" hidden>Следующий раунд</button>
 </main>
 <footer>
  <label>Состав<select id="size"><option value="2">2 × 2</option><option value="6">6 × 6</option><option value="7">7 × 7</option></select></label>
- <label>Скорость<select id="speed"><option value="1">×1</option><option value=".5">×0,5</option><option value=".25">×0,25</option></select></label>
+ <label>Скорость<select id="speed"><option value="1">×1</option><option value=".5">×0,5</option><option value=".25">×0,25</option><option value="1.5">×1,5</option><option value="2">×2</option></select></label>
  <button id="pause">Пауза</button><button id="sound" aria-pressed="true">Звук ✓</button>
 </footer>
 <script type="module" src="../src/main.ts"></script>
