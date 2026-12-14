@@ -1,5 +1,11 @@
 import type { Hit } from './arena.ts'
 
+const response={
+  flesh:{amplitude:.78,speed:1.22},
+  metal:{amplitude:1.24,speed:2.55},
+  stone:{amplitude:.62,speed:.86},
+  shield:{amplitude:1,speed:1.85},
+}
 type Circle = {x:number,y:number,r:number}
 const clamp=(t:number)=>Math.max(0,Math.min(1,t))
 function smooth(t:number){
@@ -37,7 +43,8 @@ export function motion(a:Circle,b:Circle,hit:Hit){
     scale=1+p.lift*.55*Math.sin(Math.PI*back)*(1-back)
     angle=p.tilt*lean*(1-1.35*retreat+.35*settle)
   }
-  const recoil=b.r*p.recoil*Math.sin(1.65*Math.PI*back)*(1-back)**2*1.95
+  const {amplitude,speed}=response[hit.material]
+  const recoil=b.r*p.recoil*amplitude*Math.sin(speed*Math.PI*back)*(1-back)**2*1.95
   const pulse=clamp(age/150)
   const shake=age<0?0:p.shake*Math.sin(pulse*5*Math.PI)*(1-pulse)**2
   return {

@@ -52,7 +52,7 @@ for(const [name,expected] of Object.entries({
     assert.equal(dashes.length,1)
     assert.equal(arena.shown[3],5)
     assert.equal(arena.advance(p.stop+2).length,1)
-    assert.deepEqual(arena.shown,[3,4,2,3])
+    assert.deepEqual(arena.shown,[3,4,2,3,30,30])
     assert.equal(arena.advance(end-contact).length,0)
     assert.equal(arena.tracks.length,0)
   })

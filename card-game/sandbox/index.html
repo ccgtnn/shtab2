@@ -13,6 +13,7 @@
 <details id="tuning">
   <summary aria-label="Настройки" title="Настройки">☷</summary>
   <section>
+    <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
     <div id="aim-settings">
       <h2>Прицеливание</h2>
       <label>Тип стрелки<select id="arrow-style">
@@ -35,9 +36,8 @@
 </details>
 <button id="reset">↻ Сброс</button></header>
 <main>
-  <div class="hero"><img src="%BASE_URL%art/irga.webp" alt="Противник"></div>
   <div id="field"><div id="status" role="status">Загрузка арены…</div></div>
-  <div class="hero bottom"><img src="%BASE_URL%art/serafina.webp" alt="Игрок"></div>
+  <button id="round" hidden>Следующий раунд</button>
 </main>
 <footer>
  <label>Состав<select id="size"><option value="2">2 × 2</option><option value="6">6 × 6</option><option value="7">7 × 7</option></select></label>

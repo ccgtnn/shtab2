@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { arrow, defaults } from '../src/scene/aim.ts'
 import { Guide } from '../src/scene/guide.ts'
-import { positions } from '../src/scene/layout.ts'
+import { heroes, positions } from '../src/scene/layout.ts'
 
 const origin={x:160,y:300,r:20}
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
@@ -66,5 +66,18 @@ test('chevron positions are equally spaced along a strongly bent path',()=>{
       prev=next
     }
     assert.ok(Math.abs(length-step)<step*.01)
+  }
+})
+
+test('all four styles lock onto the hero above each formation',()=>{
+  for(const [w,h] of [[320,475],[390,690],[1200,560]])for(let n=1;n<=7;n++){
+    const points=[...positions(w,h,n,0),...positions(w,h,n,1),...heroes(w,h)]
+    const id=2*n, cursor=points[id]
+    for(const p of points.slice(n,id))assert.ok(distance(cursor,p)>cursor.r+p.r)
+    for(const style of ['classic','arc','segments','energy']){
+      const guide=new Guide()
+      assert.ok(guide.draw(points,0,{id,cursor,screen:cursor},i=>i===id,{...defaults,style},w,h))
+      assert.ok(Number.isFinite(guide.shaft.bounds.width))
+    }
   }
 })

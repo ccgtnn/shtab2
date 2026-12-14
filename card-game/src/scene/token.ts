@@ -1,7 +1,7 @@
 import { Texture } from 'pixi.js'
 
 // Bake static artwork and numbers once per health change, never per frame.
-export function portrait(image:HTMLImageElement, ally:boolean, hp:number){
+export function portrait(image:HTMLImageElement, ally:boolean, hp:number, hero=false){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=320
   const c=canvas.getContext('2d')!
@@ -18,6 +18,7 @@ export function portrait(image:HTMLImageElement, ally:boolean, hp:number){
   c.font='bold 74px Georgia'
   c.textAlign='center'
   for(const [x,color,value] of [[62,'#a2520e',ally?2:1],[258,'#a8263b',hp]] as const){
+    if(hero && x===62)continue
     c.beginPath()
     c.arc(x,255,51,0,Math.PI*2)
     c.fillStyle=color

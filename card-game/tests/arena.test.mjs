@@ -58,3 +58,32 @@ test('aim starts outside attacker and ends at the edge of the target',()=>{
  const diagonal=arrow(origin,{x:90,y:20})
  assert.deepEqual(diagonal.tip,{x:90,y:20})
 })
+test('hero contact is simultaneous with independent combat and material never changes damage',()=>{
+ for(const material of ['flesh','metal','stone','shield']){
+  const a=new Arena(3), h=a.enemyHero
+  assert.deepEqual(a.shown.slice(h),[30,30])
+  assert.ok(!a.attack(0,a.ownHero))
+  assert.ok(a.attack(0,h,undefined,material))
+  assert.ok(!a.attack(2,h))
+  assert.ok(a.attack(1,3,undefined,material))
+  assert.equal(a.shown[h],30)
+  assert.deepEqual(a.advance(230).map(t=>t.material),[material,material])
+  assert.deepEqual(a.shown,[4,3,4,0,5,5,28,30])
+  assert.equal(a.advance(1000).length,0)
+  assert.ok(!a.canTarget(3))
+ }
+})
+test('lethal hero contact ends play even with unused allies',()=>{
+ const a=new Arena(2)
+ for(let i=0;i<15;i++){
+  assert.ok(a.attack(i%2,a.enemyHero))
+  a.advance(1000)
+  if(i%2)a.nextRound()
+ }
+ assert.equal(a.shown[a.enemyHero],0)
+ assert.ok(a.finished)
+ assert.ok(!a.attack(1,3))
+ assert.ok(!a.canTarget(a.enemyHero))
+ a.reset()
+ assert.ok(a.canTarget(a.enemyHero))
+})
