@@ -7,7 +7,16 @@
 <link rel="stylesheet" href="../src/style.css">
 </head>
 <body>
-<header><div><small>VOIDBREAKERS II</small><h1>Арена удара</h1></div><button id="reset">↻ Сброс</button></header>
+<header><div><small>VOIDBREAKERS II</small><h1>Арена удара</h1></div><select id="weight" aria-label="Сила удара">
+  <option value="light">Лёгкий</option><option selected value="medium">Средний</option><option value="heavy">Тяжёлый</option>
+</select>
+<details id="tuning">
+  <summary aria-label="Настройки удара" title="Настройки удара">☷</summary>
+  <section><h2>Настройки удара</h2><div id="sliders"></div>
+    <button id="defaults">Сбросить настройки пресета</button>
+  </section>
+</details>
+<button id="reset">↻ Сброс</button></header>
 <main>
   <div class="hero"><img src="%BASE_URL%art/irga.webp" alt="Противник"></div>
   <div id="field"><div id="status" role="status">Загрузка арены…</div></div>
