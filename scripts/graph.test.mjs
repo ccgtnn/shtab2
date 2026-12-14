@@ -1,3 +1,5 @@
+import ts from 'typescript'
+import { sourceImport } from './imports.mjs'
 import {it, expect} from 'vitest'
 import {edge,affected,checkCycles} from './graph.mjs'
 it('блокирует обход публичного API и обратную зависимость shared',()=>{
@@ -15,4 +17,18 @@ it('показывает путь цикла внутри одной зоны и
   expect(()=>checkCycles(deps)).not.toThrow()
   deps.set('c',['b'])
   expect(()=>checkCycles(deps)).toThrow('b → c → b')
+})
+
+it.each([
+  "import '../../card-game/src/main'",
+  "export * from '/card-game/src/main'",
+  "import(`../../card-game/src/main`)",
+  "type T = import('../../card-game/src/main').T",
+])('запрещает зависимость Штаба от игры %s', source => {
+  const tree = ts.createSourceFile('test.ts',source,ts.ScriptTarget.Latest)
+  function visit(node) {
+    sourceImport(ts,'src/app/test.ts',node)
+    ts.forEachChild(node,visit)
+  }
+  expect(()=>visit(tree)).toThrow('Запрещённый импорт')
 })

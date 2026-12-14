@@ -1,3 +1,4 @@
+import { sourceImport } from './imports.mjs'
 import { readFileSync, readdirSync } from 'node:fs'
 import { posix as path } from 'node:path'
 import { parse } from '@vue/compiler-sfc'
@@ -39,7 +40,7 @@ export function graph() {
     function visit(x) {
       if (file.endsWith('/index.ts') && ts.isExportDeclaration(x)) node.api.push(x.getText(tree))
       const dynamic=ts.isCallExpression(x) && x.expression.kind===ts.SyntaxKind.ImportKeyword
-      const spec=x.moduleSpecifier ?? (dynamic ? x.arguments[0] : null)
+      const spec=sourceImport(ts,file,x)
       const lazy=dynamic && !file.endsWith('.test.ts')
       if(lazy && (!spec||!ts.isStringLiteral(spec)||!spec.text.startsWith('.')))
         throw Error('Ожидается относительный путь к компоненту: '+file)

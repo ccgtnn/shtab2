@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VoidBreakers II · Удар</title>
+<link rel="stylesheet" href="../src/style.css">
+</head>
+<body>
+<header><div><small>VOIDBREAKERS II</small><h1>Арена удара</h1></div><button id="reset">↻ Сброс</button></header>
+<main>
+  <div class="hero"><img src="%BASE_URL%art/irga.webp" alt="Противник"></div>
+  <div id="field"><div id="status" role="status">Загрузка арены…</div></div>
+  <div class="hero bottom"><img src="%BASE_URL%art/serafina.webp" alt="Игрок"></div>
+</main>
+<footer>
+ <label>Состав<select id="size"><option value="2">2 × 2</option><option value="6">6 × 6</option><option value="7">7 × 7</option></select></label>
+ <label>Скорость<select id="speed"><option value="1">×1</option><option value=".5">×0,5</option><option value=".25">×0,25</option></select></label>
+ <button id="pause">Пауза</button><button id="sound" aria-pressed="true">Звук ✓</button>
+</footer>
+<script type="module" src="../src/main.ts"></script>
+</body></html>

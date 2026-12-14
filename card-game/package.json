@@ -1,0 +1,20 @@
+{
+  "name": "voidbreakers-sandbox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node --test tests/*.test.mjs",
+    "build": "tsc --noEmit && vite build",
+    "bundle": "vite build",
+    "verify": "npm test && npm run build",
+    "ctx": "node scripts/context.mjs"
+  },
+  "dependencies": {
+    "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
