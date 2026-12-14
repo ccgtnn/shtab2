@@ -13,9 +13,16 @@
 <details id="tuning">
   <summary aria-label="Настройки" title="Настройки">☷</summary>
   <section>
-    <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
-    <div id="aim-settings">
-      <h2>Прицеливание</h2>
+    <div class="tabs" role="tablist" aria-label="Настройки">
+      <button role="tab" id="impact-tab" aria-controls="impact-settings" aria-selected="true">Удар</button>
+      <button role="tab" id="aim-tab" aria-controls="aim-settings" aria-selected="false" tabindex="-1">Прицеливание</button>
+    </div>
+    <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab">
+      <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
+      <div class="sliders" id="sliders"></div>
+      <button id="defaults">Сбросить настройки пресета</button>
+    </div>
+    <div id="aim-settings" role="tabpanel" aria-labelledby="aim-tab" hidden>
       <label>Тип стрелки<select id="arrow-style">
         <option value="classic">A · Классическая</option>
         <option value="arc" selected>B · Дуговая</option>
@@ -23,15 +30,18 @@
         <option value="energy">D · Энергетическая</option>
       </select></label>
       <fieldset id="palette"><legend>Цвет стрелки · <span id="palette-name"></span></legend></fieldset>
+      <label>Слой стрелки<select id="arrow-layer">
+        <option value="under">Под существами</option>
+        <option value="above">Поверх существ</option>
+        <option value="portraits" selected>Поверх портретов</option>
+      </select></label>
       <div id="energy-settings" hidden>
-        <label id="spark-toggle"><input type="checkbox" id="particles" checked> Частицы</label>
+        <label id="spark-toggle"><input type="checkbox" id="particles" checked> Частицы стрелки</label>
       </div>
       <label id="bend-toggle"><input type="checkbox" id="dynamic" checked> Динамический изгиб</label>
       <div class="sliders" id="aim-sliders"></div>
       <button id="aim-reset">Сбросить настройки стрелки</button>
     </div>
-    <h2>Настройки удара</h2><div class="sliders" id="sliders"></div>
-    <button id="defaults">Сбросить настройки пресета</button>
   </section>
 </details>
 <button id="reset">↻ Сброс</button></header>

@@ -1,5 +1,6 @@
 import { Graphics, type Sprite, type Text } from 'pixi.js'
 import type { Hit } from '../animation/arena'
+import { particleCount } from '../animation/presets'
 import { motion } from '../animation/motion'
 
 type Slot={x:number,y:number,r:number}
@@ -22,13 +23,12 @@ function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,hit:Hit){
         .stroke({width:3*flash,color,alpha:flash})
     }
   }
-  if(material==='flesh')return
   if(material==='shield' && age<320){
     const u=age/320
     g.circle(x,y,r*(.2+2.4*u)).stroke({color,width:4-3*u,alpha:1-u})
   }
   // Fixed spread per spark, so pause and slow motion preserve each trajectory.
-  for(let k=0;k<count;k++){
+  for(let k=0,n=particleCount(count);k<n;k++){
     const t=age/(260+37*(k%6))
     if(t>=1)continue
     const angle=(k%2?1:-1)*(.58+((k*17)%23)/20)
@@ -37,6 +37,10 @@ function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,hit:Hit){
     const length=r*(1.1+(k%5)*.34)*t*(2-t)
     const tail=Math.min(length,(1-t)*r*.42)
     const px=x+vx*length, py=y+vy*length+r*t*t*.76
+    if(material==='flesh'){
+      g.circle(px,py,(1.1+k%3*.45)*(1-t)).fill({color:k%2?color:0xc93243,alpha:1-t})
+      continue
+    }
     if(material==='stone'){
       const size=r*.12*(1-t)
       if(k%2)g.circle(px,py,r*(.1+t*.3)).fill({color,alpha:.32*(1-t)})
@@ -44,6 +48,7 @@ function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,hit:Hit){
       continue
     }
     if(material==='shield'){
+      g.circle(px,py,5*(1-t)).fill({color,alpha:.22*(1-t)})
       g.circle(px,py,2.6*(1-t)).fill({color:k%2?color:0xe0ffff,alpha:1-t})
       continue
     }

@@ -5,7 +5,7 @@ const timbres={
   flesh:{start:1150,end:230,length:.072,body:.89,partials:[]},
   metal:{start:8100,end:3300,length:.042,body:1.15,partials:[1540,2490,4110]},
   stone:{start:2400,end:310,length:.145,body:.62,partials:[]},
-  shield:{start:4200,end:710,length:.09,body:1,partials:[490,735]},
+  shield:{start:5100,end:5100,length:.024,body:1.6,partials:[1340,2685,4080,5560]},
 }
 let bus:WaveShaperNode|undefined
 let audio:AudioContext|undefined
@@ -57,19 +57,18 @@ export function play(hit:Hit,impact:boolean){
   band.frequency.setValueAtTime(impact?tone.start*variation:pitch*4,t)
   const length=impact ? tone.length:dash/1000
   band.frequency.exponentialRampToValueAtTime(impact?tone.end*variation:pitch*17,t+length)
-  envelope(air,air.connect(band),impact ? .33:.12,impact ? .002:length*.62,length)
+  const attack=hit.material==='shield' ? .16:.33
+  envelope(air,air.connect(band),impact ? attack:.12,impact ? .002:length*.62,length)
   if(!impact)return
-  const energy=hit.material==='shield'
+  const glass=hit.material==='shield'
   tone.partials.forEach((hz,i)=>{
     const ring=ctx.createOscillator()
-    const duration=(energy ? .34:.17)+decay*.55
-    const frequency=hz*variation
+    // Fixed glass modes with faster damping of the upper partials.
+    const duration=glass?(.32+decay)/(1+i*.34):.17+decay*.55
+    const frequency=hz*variation*(glass?1+(pitch-135)*.001:1)
     ring.frequency.setValueAtTime(frequency,t)
-    if(energy){
-      ring.frequency.exponentialRampToValueAtTime(frequency*1.65,t+.045)
-      ring.frequency.exponentialRampToValueAtTime(frequency*.55,t+duration)
-    }
-    envelope(ring,ring,.135/(1+i*.65),.002,duration)
+    const gain=glass ? .095+decay*.31:.135
+    envelope(ring,ring,gain/(1+i*.65),glass ? .001:.002,duration)
   })
   if(hit.material==='stone'){
     const grit=ctx.createBufferSource()
@@ -82,6 +81,11 @@ export function play(hit:Hit,impact:boolean){
   }
   const base=pitch*tone.body
   const body=ctx.createOscillator()
+  if(glass){
+    body.frequency.setValueAtTime(base,t)
+    envelope(body,body,.035+decay*.1,.003,decay)
+    return
+  }
   body.type='triangle'
   body.frequency.setValueAtTime(base*3,t)
   body.frequency.exponentialRampToValueAtTime(base,t+.022)

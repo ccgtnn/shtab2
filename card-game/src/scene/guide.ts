@@ -135,8 +135,15 @@ export class Guide {
     const delta=this.visible?dt/75:-dt/100
     this.shaft.alpha=Math.min(1,Math.max(0,this.shaft.alpha+delta))
   }
+  // Portraits occupy .2 (resting) and 1 (attacking), contact light starts at 2.
+  statsDepth(unit:number,layer:Settings['layer']){
+    return layer==='portraits'?1.6+unit*.1:unit+.1
+  }
   draw(points:Circle[],chosen:number,aim:Aim|undefined,available:(i:number)=>boolean,
     settings:Settings,fieldWidth:number,fieldHeight=Infinity){
+    // Legacy mode keeps the locked head visible and fades it near digits.
+    this.shaft.zIndex=settings.layer==='under'?0:1.4
+    this.head.zIndex=1.5
     const g=this.rings.clear()
     const id=aim?.id??-1
     const locked=chosen>=0 && id>=0 && available(id)
@@ -211,7 +218,7 @@ export class Guide {
       this.shaft.clear()
       this.head.clear()
     }
-    this.head.alpha=this.shaft.alpha*this.opacity
+    this.head.alpha=this.shaft.alpha*(settings.layer==='under'?this.opacity:1)
     return path
   }
 }

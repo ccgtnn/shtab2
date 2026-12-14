@@ -2,7 +2,9 @@ import type { Palette } from '../animation/energy.ts'
 export type Point={x:number,y:number}
 export type Circle=Point & {r:number}
 export type ArrowStyle='classic'|'arc'|'segments'|'energy'
+export type ArrowLayer='under'|'portraits'|'above'
 export const defaults={
+  layer:'portraits' as ArrowLayer,
   palette:'scarlet' as Palette, contour:100, intensity:100, particles:true,
   style:'arc' as ArrowStyle, curve:.32, dynamic:true, elasticity:80, width:7, head:24, glow:1, speed:1,
 }
