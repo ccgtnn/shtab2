@@ -7,8 +7,15 @@ import {Mist} from './deaths/mist.ts'
 import {Singularity} from './deaths/void.ts'
 import {Ascension} from './deaths/rise.ts'
 import {Rift} from './deaths/rift.ts'
+import {Ice} from './deaths/ice.ts'
+import {BloodMist} from './deaths/blood.ts'
+import {Storm} from './deaths/storm.ts'
+import {Shadow} from './deaths/shadow.ts'
 
-const views={break:Shatter,burn:Burn,mist:Mist,void:Singularity,rise:Ascension,rift:Rift}
+const views={
+  break:Shatter,burn:Burn,mist:Mist,void:Singularity,rise:Ascension,rift:Rift,
+  ice:Ice,blood:BloodMist,storm:Storm,shadow:Shadow,
+}
 
 export class DeathLayer extends Container{
   private views=new Map<Death,DeathView>()

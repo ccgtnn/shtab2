@@ -107,7 +107,7 @@ const endings={
 export function playDeath(kind:DeathKind,accent:boolean,duration:number){
   if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,mix=bus,t=ctx.currentTime
-  if(kind==='void'||kind==='rise'||kind==='rift'){
+  if(kind!=='break'&&kind!=='burn'&&kind!=='mist'){
     resonances(ctx,mix,noiseBuffer(ctx),kind,accent,duration)
     return
   }
@@ -129,7 +129,7 @@ export function playDeath(kind:DeathKind,accent:boolean,duration:number){
 
 // The second accent is fired by the visual timeline, including after slow motion.
 function resonances(ctx:AudioContext,mix:AudioNode,buffer:AudioBuffer,
-  kind:'void'|'rise'|'rift',accent:boolean,duration:number){
+  kind:Exclude<DeathKind,keyof typeof endings>,accent:boolean,duration:number){
   const t=ctx.currentTime
   function tone(hz:number,endHz:number,volume:number,peak:number,end:number,pan=0){
     const osc=ctx.createOscillator()
@@ -149,7 +149,36 @@ function resonances(ctx:AudioContext,mix:AudioNode,buffer:AudioBuffer,
     filter.frequency.exponentialRampToValueAtTime(endHz,t+end)
     envelope(ctx,mix,t,source,source.connect(filter),volume,peak,end)
   }
-  if(kind==='void'){
+  if(kind==='ice'){
+    if(accent){
+      air(5900,1100,.32,.002,.115)
+      for(const hz of [1730,2670,3980])tone(hz,hz*.99,.044,.003,.31-hz*.00003)
+    }else{
+      const end=duration*.39
+      air(1350,6900,.14,end*.62,end)
+      tone(1220,1820,.023,end*.48,end,-.34)
+    }
+  }else if(kind==='blood'){
+    if(accent){
+      air(1050,195,.41,.012,.23)
+      tone(176,63,.068,.01,.15)
+    }else tone(104,42,.17,.012,.21)
+  }else if(kind==='storm'){
+    if(accent){
+      air(8800,730,.31,.002,.105)
+      tone(1040,92,.094,.002,.083)
+    }else{
+      // Two closely spaced noise peaks form a short crackle.
+      air(2900,7200,.16,.002,.053)
+      air(7300,3200,.14,.039,.095)
+      tone(395,885,.025,duration*.43,duration*.56)
+    }
+  }else if(kind==='shadow'){
+    if(accent){
+      tone(79,31,.19,.009,.26)
+      air(470,120,.36,.01,.19)
+    }else air(680,220,.31,duration*.41,duration*.68)
+  }else if(kind==='void'){
     if(accent){
       tone(138,34,.22,.004,.17)
       air(840,100,.24,.003,.115)

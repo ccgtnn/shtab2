@@ -41,7 +41,8 @@ test('ghost rises, halves wait then separate, all trajectories remain finite',()
   assert.ok(ghost(1).alpha<1e-8)
   assert.equal(split(1,1).alpha,0)
 })
-test('seeded selection covers six kinds and is fixed per dead ID across pause and replay',()=>{
+test('seeded selection covers ten kinds and is fixed per dead ID across pause and replay',()=>{
+  assert.equal(kinds.length,10)
   const kindsSeen=new Set(Array.from({length:150},(_,i)=>resolveKind('random',i,8)))
   assert.deepEqual(kindsSeen,new Set(kinds))
   const arena=new Arena(7),settings={...deathDefaults,kind:'random'}
@@ -54,7 +55,7 @@ test('seeded selection covers six kinds and is fixed per dead ID across pause an
     const step=ms=>timeline.advance(ms,undefined,(d,accent)=>sounds.push([d.kind,accent]))
     for(let i=0;i<300;i+=dt)step(dt)
     const selected=timeline.deaths.map(d=>d.kind)
-    assert.deepEqual(selected,['rise','burn','void'])
+    assert.deepEqual(selected,['storm','shadow','blood'])
     assert.deepEqual(sounds,selected.map(kind=>[kind,false]))
     settings.kind='rift'
     arena.paused=true
@@ -63,7 +64,7 @@ test('seeded selection covers six kinds and is fixed per dead ID across pause an
     arena.paused=false
     step(500)
     assert.deepEqual(timeline.deaths.map(d=>d.kind),selected)
-    assert.deepEqual(sounds.slice(3),[['rise',true],['void',true]])
+    assert.deepEqual(sounds.slice(3),selected.map(kind=>[kind,true]))
     step(500)
     assert.equal(timeline.active,false)
   }

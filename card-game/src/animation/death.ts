@@ -1,7 +1,7 @@
 import type { Hit } from './arena.ts'
 import { kick } from './motion.ts'
 
-export const kinds=['break','burn','mist','void','rise','rift'] as const
+export const kinds=['break','burn','mist','void','rise','rift','ice','blood','storm','shadow'] as const
 export type DeathKind=typeof kinds[number]
 export type Choice=DeathKind|'random'
 
@@ -12,7 +12,7 @@ export function resolveKind(choice:Choice,seed:number,id:number):DeathKind{
   h=Math.imul(h^(h>>>16),0x85ebca6b)
   return kinds[((h^(h>>>13))>>>0)%kinds.length]
 }
-export const accentAt:Partial<Record<DeathKind,number>>={void:.78,rise:.24,rift:.32}
+export const accentAt:Partial<Record<DeathKind,number>>={void:.78,rise:.24,rift:.32,ice:.5,blood:.28,storm:.56,shadow:.68}
 export const deathDefaults={kind:'break' as Choice,duration:620,density:100,reflow:340,inertia:65}
 export type DeathSettings=typeof deathDefaults
 export type Death=DeathSettings & {
