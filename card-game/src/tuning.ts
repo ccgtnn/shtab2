@@ -1,5 +1,6 @@
 import { palettes, type Palette } from './animation/energy'
 import { deathDefaults,type DeathKind } from './animation/death'
+import type { Mode } from './animation/route'
 import { createSettings } from './settings'
 import type { ArrowLayer, ArrowStyle } from './scene/aim'
 import { maxParticles, type presets, type Impact } from './animation/presets'
@@ -17,7 +18,7 @@ export function tuning(){
   const weight=document.querySelector<HTMLSelectElement>('#weight')!
   const panel=document.querySelector<HTMLDetailsElement>('#tuning')!
   const sliders=document.querySelector<HTMLElement>('#sliders')!
-  const {settings,style,resetImpact,resetAim}=createSettings()
+  const {settings,style,routes,resetImpact,resetAim}=createSettings()
   const tabs=Array.from(panel.querySelectorAll<HTMLButtonElement>('[role=tab]'))
   function activate(selected:HTMLButtonElement){
     for(const tab of tabs){
@@ -57,7 +58,18 @@ export function tuning(){
   resetDeath()
   const key=()=>weight.value as keyof typeof presets
   const current=()=>settings[key()]
+  const route=document.querySelector<HTMLSelectElement>('#route')!
+  const profile=()=>routes[key()]
   const refresh=ranges(sliders,fields,current)
+  const movement=ranges(document.querySelector<HTMLElement>('#route-sliders')!,[
+    ['bend','Выраженность дуги',0,150,5,'%'],
+    ['lean','Наклон существа',0,150,5,'%'],
+    ['trail','Интенсивность следа',0,150,5,'%'],
+  ],profile,name=>name!=='bend'||profile().mode==='arc')
+  route.oninput=()=>{
+    profile().mode=route.value as Mode
+    movement.forEach(update=>update())
+  }
   const layer=document.querySelector<HTMLSelectElement>('#arrow-layer')!
   layer.oninput=()=>{style.layer=layer.value as ArrowLayer}
   const type=document.querySelector<HTMLSelectElement>('#arrow-style')!
@@ -116,7 +128,11 @@ export function tuning(){
     updateAim()
   }
   updateAim()
-  const sync=()=>refresh.forEach(update=>update())
+  const sync=()=>{
+    route.value=profile().mode
+    movement.forEach(update=>update())
+    refresh.forEach(update=>update())
+  }
   weight.onchange=sync
   document.querySelector<HTMLButtonElement>('#defaults')!.onclick=()=>{
     resetImpact(key())
@@ -127,7 +143,8 @@ export function tuning(){
   })
   panel.onkeydown=e=>{if(e.key==='Escape')panel.open=false}
   sync()
-  return {params:():Impact=>current(),style,death}
+  const routeOptions=()=>({...profile(),color:palettes[style.palette].inner})
+  return {params:():Impact=>current(),style,death,routeOptions}
 }
 
 function ranges<K extends string>(sliders:HTMLElement,

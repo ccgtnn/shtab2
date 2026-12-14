@@ -82,7 +82,8 @@ export function arrow(origin:Circle,end:Point & {r?:number},
 }
 
 // Both paths use the same distance coordinate for the ribbon, chevrons and particles.
-function measure(frame:(t:number)=>Frame,start:Point,tip:Point,head:number,settings:Settings,steps:number){
+export type Cubic=readonly [Point,Point,Point]
+export function arcLength(frame:(t:number)=>Frame,start:Point,steps:number){
   const lengths=[0]
   let prev=start
   for(let i=1;i<=steps;i++){
@@ -101,12 +102,21 @@ function measure(frame:(t:number)=>Frame,start:Point,tip:Point,head:number,setti
     }
     return frame((i-1+(s-lengths[i-1])/(lengths[i]-lengths[i-1]))/steps)
   }
+  function distance(t:number){
+    const i=Math.min(steps-1,Math.floor(t*steps))
+    return lengths[i]+(t*steps-i)*(lengths[i+1]-lengths[i])
+  }
+  return {total,at,distance}
+}
+
+function measure(frame:(t:number)=>Frame,start:Point,tip:Point,head:number,settings:Settings,steps:number,cubic?:Cubic){
+  const {total,at}=arcLength(frame,start,steps)
   const axis=frame(1)
   const left=offset(axis,-head,-head*.56), right=offset(axis,-head,head*.56)
   const base=offset(axis,-head*.72,0)
   const shaft=total-head*.68
   const count=Math.max(1,Math.round(shaft/(settings.width*1.6+10)))
-  return {start,tip,left,right,base,axis,at,total,head,shaft,count}
+  return {start,tip,left,right,base,axis,at,total,head,shaft,count,cubic}
 }
 export type Path=ReturnType<typeof measure>
 
@@ -220,5 +230,6 @@ export function approach(source:Circle,target:Circle,n:Point,settings:Settings,
     if(Math.hypot(p.x-source.x,p.y-source.y)<source.r)lo=t
     else hi=t
   }
-  return measure(t=>frame(hi+(1-hi)*t),frame(hi),tip,head,settings,64)
+  return measure(t=>frame(hi+(1-hi)*t),frame(hi),tip,head,settings,64,
+    [{x:ax,y:ay},{x:bx,y:by},{x:vx,y:vy}])
 }

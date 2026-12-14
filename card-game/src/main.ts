@@ -16,7 +16,7 @@ const size=document.querySelector<HTMLSelectElement>('#size')!
 const speed=document.querySelector<HTMLSelectElement>('#speed')!
 const pause=document.querySelector<HTMLButtonElement>('#pause')!
 const sound=document.querySelector<HTMLButtonElement>('#sound')!
-const {params,style,death}=tuning()
+const {params,style,death,routeOptions}=tuning()
 const round=document.querySelector<HTMLButtonElement>('#round')!
 const material=document.querySelector<HTMLSelectElement>('#material')!
 for(const [id,name] of Object.entries(materials))material.add(new Option(name,id))
@@ -68,6 +68,7 @@ async function start(){
       size.value=String(arena.count)
     }else arena.reset(Number(size.value))
     timeline.reset(field.clientWidth,field.clientHeight)
+    for(const hit of arena.tracks)timeline.launch(hit,routeOptions())
     remnants.sync([],units)
     app.stage.removeChildren()
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
@@ -180,6 +181,7 @@ async function start(){
       return
     }
     if(arena.attack(chosen,i,params(),override())){
+      timeline.launch(arena.tracks.at(-1)!,routeOptions(),guide.snapshot(chosen,i))
       chosen=-1
       message.textContent='Выберите следующего бойца'
     }else message.textContent='Цель занята · Выберите другую'

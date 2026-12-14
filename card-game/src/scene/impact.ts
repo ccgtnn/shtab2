@@ -75,12 +75,25 @@ export class ImpactLayer {
       attacker.scale.set(a.r/140.5*u.scale)
       target.position.set(v.x,v.y)
       target.rotation=v.angle
-      if(trail>.001){
+      if(trail>.001 && m.flight){
+        // Sample backwards from the visible rear rim, never ahead of the dash.
+        const radius=a.r*u.scale
+        const head=m.offset-radius
+        const length=Math.min(head+a.r*hit.params.pull,radius*(1+2*trail))
+        let last=m.flight.at(head)
+        for(let i=1;i<=10 && length>0;i++){
+          const next=m.flight.at(head-length*i/10)
+          const fade=1-(i-1)/10
+          this.trails.moveTo(last.x,last.y).lineTo(next.x,next.y)
+            .stroke({color:m.color,alpha:trail*.31*fade*fade,width:radius*.52*fade,cap:'round'})
+          last=next
+        }
+      }else if(trail>.001){
         for(const side of [-.62,0,.62]){
           const x=u.x-dy*a.r*side,y=u.y+dx*a.r*side
           const len=a.r*(1+trail*(side?1.1:1.6))
           this.trails.moveTo(x,y).lineTo(x-dx*len,y-dy*len)
-            .stroke({color:0x9bfff4,alpha:trail*.27,width:a.r*(side ? .15:.49),cap:'round'})
+            .stroke({color:m.color,alpha:trail*.27,width:a.r*(side ? .15:.49),cap:'round'})
         }
       }
       if(age>=0 && deadHero){
@@ -112,7 +125,7 @@ export class ImpactLayer {
       // Anchor damage at the collision, independent of the returning sprite.
       const side=i===from?-1:1
       const distance=i===from?a.r:b.r
-      l.position.set(m.point.x+side*dx*distance+(hit.counter?0:r*1.35*t*(2-t)),Math.max(24,m.point.y+side*dy*distance-r*.92*t*(2-t)))
+      l.position.set(m.point.x+side*m.nx*distance+(hit.counter?0:r*1.35*t*(2-t)),Math.max(24,m.point.y+side*m.ny*distance-r*.92*t*(2-t)))
     }
   }
 }

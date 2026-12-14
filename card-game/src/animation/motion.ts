@@ -1,3 +1,4 @@
+import { keepOutside,returnArc,type Route } from './route.ts'
 import type { Hit } from './arena.ts'
 
 const response={
@@ -19,11 +20,13 @@ export function kick(hit:Pick<Hit,'material'|'params'>,back:number){
 }
 
 // Sample from rest positions every frame, including after a layout change.
-export function motion(a:Circle,b:Circle,hit:Hit){
+export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
   const {elapsed:t,params:p,times}=hit
   const distance=Math.hypot(b.x-a.x,b.y-a.y)
-  const dx=(b.x-a.x)/(distance||1), dy=(b.y-a.y)/(distance||1)
-  const travel=Math.max(0,distance-a.r-b.r)
+  const flight=route?.path?.(a,b)
+  const travel=flight?.total??Math.max(0,distance-a.r-b.r)
+  const end=flight?.at(travel)
+  const dx=end?.dx??(b.x-a.x)/(distance||1),dy=end?.dy??(b.y-a.y)/(distance||1)
   const wind=t/p.windup
   const dash=clamp((t-p.windup)/p.dash)
   const back=clamp((t-times.bounce)/p.recovery)
@@ -48,14 +51,36 @@ export function motion(a:Circle,b:Circle,hit:Hit){
     scale=1+p.lift*.55*Math.sin(Math.PI*back)*(1-back)
     angle=p.tilt*lean*(1-1.35*retreat+.35*settle)
   }
+  let position={x:a.x+dx*offset,y:a.y+dy*offset}
+  let nx=dx,ny=dy
+  if(flight && end){
+    const start=flight.at(0)
+    const turn=Math.atan2(start.dx*dy-start.dy*dx,start.dx*dx+start.dy*dy)
+    const bank=Math.sin(turn*.7)*p.tilt
+    if(age<0){
+      const f=flight.at(offset)
+      position=f
+      const steering=Math.atan2(start.dx*f.dy-start.dy*f.dx,start.dx*f.dx+start.dy*f.dy)
+      angle+=bank*load*(smooth(dash)-.45)+p.tilt*.45*Math.sin(steering)
+    }else{
+      position=returnArc(a,end,turn,offset/(travel||1))
+      const inertia=.55*bank+p.tilt*.45*Math.sin(turn)
+      angle+=inertia*(1-smooth(back))+.32*bank*Math.sin(2*Math.PI*back)*(1-back)
+    }
+    const radius=Math.hypot(b.x-end.x,b.y-end.y)||1
+    nx=(b.x-end.x)/radius
+    ny=(b.y-end.y)/radius
+  }
   const recoil=b.r*kick(hit,back)
   const pulse=clamp(age/150)
   const shake=age<0?0:p.shake*Math.sin(pulse*5*Math.PI)*(1-pulse)**2
+  const target={x:b.x+dx*recoil,y:b.y+dy*recoil,angle:-lean*recoil/b.r*.36}
+  if(flight)keepOutside(position,target,a.r*scale+b.r)
+  const settings=route?.settings
   return {
-    attacker:{x:a.x+dx*offset,y:a.y+dy*offset,scale,angle,alpha:1-.44*smooth((back-.65)/.35)},
-    target:{x:b.x+dx*recoil,y:b.y+dy*recoil,angle:-lean*recoil/b.r*.36},
-    point:{x:b.x-dx*b.r,y:b.y-dy*b.r},
-    dx,dy,age,shake,
-    trail:Math.sin(Math.PI*dash**2)**2,
+    attacker:{x:position.x,y:position.y,scale,angle:angle*((settings?.lean??100)/100),alpha:1-.44*smooth((back-.65)/.35)},
+    target,point:{x:b.x-nx*b.r,y:b.y-ny*b.r},
+    dx,dy,nx,ny,age,shake,flight,offset,color:settings?.color??0x9bfff4,
+    trail:Math.sin(Math.PI*dash**2)**2*(settings?.trail??100)/100,
   }
 }

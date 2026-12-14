@@ -110,6 +110,11 @@ export class Guide {
   private last?:{id:number,direction?:Aim['direction'],start:Circle,end:Circle|Aim['cursor'],width:number,height:number,chosen:number,locked:boolean,settings:Settings}
   private pulseTime=0
 
+  snapshot(from:number,to:number){
+    const last=this.last
+    if(!last?.locked||last.chosen!==from||last.id!==to||!this.shape)return
+    return this.shape.cubic??('straight' as const)
+  }
   reset(){
     this.contour.reset()
     this.bend.reset()

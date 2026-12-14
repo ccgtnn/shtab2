@@ -1,5 +1,6 @@
 import type { Arena,Hit } from './arena.ts'
 import { Formation } from './reflow.ts'
+import {prepare,keepOutside,type Route,type RouteOptions,type Snapshot} from './route.ts'
 import { motion } from './motion.ts'
 import { clamp,type Death,type DeathSettings } from './death.ts'
 import { rim,type Circle } from '../scene/aim.ts'
@@ -11,6 +12,7 @@ export class Timeline{
   private arena:Arena
   private settings:DeathSettings
   private field:Formation
+  private routes=new WeakMap<Hit,Route>()
   private anchors=new WeakMap<Hit,{a:Circle,b:Circle}>()
   deaths:Death[]=[]
   constructor(arena:Arena,settings:DeathSettings){
@@ -29,14 +31,18 @@ export class Timeline{
   get active(){return !!(this.arena.tracks.length||this.deaths.length||this.field.moving)}
   reset(w:number,h:number){
     this.deaths=[]
+    this.routes=new WeakMap()
     this.anchors=new WeakMap()
     this.resize(w,h)
   }
   resize(w:number,h:number){this.field.reset(w,h)}
+  launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){
+    this.routes.set(hit,prepare(rim(this.points[hit.from]),rim(this.points[hit.to]),options,snapshot))
+  }
   sample(hit:Hit){
     const home=rim(this.points[hit.from]),slot=rim(this.points[hit.to])
     const {a,b}=this.anchors.get(hit)??{a:home,b:slot}
-    const m=motion(a,b,hit)
+    const m=motion(a,b,hit,this.routes.get(hit))
     // Freeze the impact point, blend only the return path toward the live home.
     const t=clamp((hit.elapsed-hit.times.bounce)/hit.params.recovery)
     const u=t*t*(3-2*t)
@@ -45,6 +51,12 @@ export class Timeline{
     m.attacker.scale*=1+(home.r/a.r-1)*u
     m.target.x+=slot.x-b.x
     m.target.y+=slot.y-b.y
+    if(m.flight && m.age>=0 && hit.elapsed<hit.times.release){
+      // During hitstop follow the moving rim. Release that constraint on rebound.
+      m.attacker.x+=(slot.x-b.x-m.nx*(slot.r-b.r))*(1-u)
+      m.attacker.y+=(slot.y-b.y-m.ny*(slot.r-b.r))*(1-u)
+      keepOutside(m.attacker,m.target,a.r*m.attacker.scale+slot.r)
+    }
     return {a,b,m}
   }
   advance(dt:number,onDash?:(h:Hit)=>void,onDeath?:(d:Death)=>void,onContact?:(h:Hit)=>void){
