@@ -37,7 +37,7 @@ details[open] summary{color:#211c2a;background:#edc68b}
 #palette input:checked{background:radial-gradient(circle,var(--color) 0 9px,#211c2a 10px 11px,#ffe3ac 12px 13px,transparent 14px)}
 #round{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
 #round[hidden]{display:none}
-.tabs{display:grid;grid-template-columns:1fr 1.45fr;gap:4px;position:sticky;top:-14px;background:#211c2a;padding:10px 0;margin:-10px 0 4px;z-index:1}
+.tabs{display:grid;grid-template-columns:1fr 1.85fr 1.1fr;gap:4px;position:sticky;top:-14px;background:#211c2a;padding:10px 0;margin:-10px 0 4px;z-index:1}
 .tabs button{color:#cea978;background:#18151f;border-color:#534051}
 .tabs [aria-selected=true]{color:#fff2ca;background:linear-gradient(#684437,#412734);border-color:#e0b371;box-shadow:inset 0 -2px #d9a358}
 #tuning [role=tabpanel]:not([hidden]){display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -50,3 +50,8 @@ details[open] summary{color:#211c2a;background:#edc68b}
   #tuning :is(button,select){font-size:13px}
   .sliders label{grid-template-columns:100px minmax(0,1fr) 48px}
 }
+
+#tuning .tabs button{padding-inline:2px}
+.demos{display:grid;grid-template-columns:1fr 1fr;gap:7px;border:0;border-top:1px solid #72533c;margin:4px 0 0;padding:10px 0 0;min-width:0}
+.demos legend{padding-right:8px}
+#death-sliders label{grid-template-columns:112px minmax(0,1fr) 58px}

@@ -1,4 +1,5 @@
 import { palettes, type Palette } from './animation/energy'
+import { deathDefaults,type DeathKind } from './animation/death'
 import { createSettings } from './settings'
 import type { ArrowLayer, ArrowStyle } from './scene/aim'
 import { maxParticles, type presets, type Impact } from './animation/presets'
@@ -32,12 +33,28 @@ export function tuning(){
     tab.onkeydown=e=>{
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
         e.preventDefault()
-        const other=tabs[1-i]
+        const other=tabs[(i+(e.key==='ArrowLeft'?-1:1)+tabs.length)%tabs.length]
         activate(other)
         other.focus()
       }
     }
   })
+  const death={...deathDefaults}
+  const kind=document.querySelector<HTMLSelectElement>('#death-kind')!
+  kind.oninput=()=>{death.kind=kind.value as DeathKind}
+  const syncDeath=ranges(document.querySelector<HTMLElement>('#death-sliders')!,[
+    ['duration','Гибель',200,1000,10,' мс'],
+    ['density','Частицы',0,150,5,'%'],
+    ['reflow','Перестроение',100,600,10,' мс'],
+    ['inertia','Инерция',0,100,5,'%'],
+  ],()=>death)
+  function resetDeath(){
+    Object.assign(death,deathDefaults)
+    kind.value=death.kind
+    syncDeath.forEach(update=>update())
+  }
+  document.querySelector<HTMLButtonElement>('#death-reset')!.onclick=resetDeath
+  resetDeath()
   const key=()=>weight.value as keyof typeof presets
   const current=()=>settings[key()]
   const refresh=ranges(sliders,fields,current)
@@ -110,7 +127,7 @@ export function tuning(){
   })
   panel.onkeydown=e=>{if(e.key==='Escape')panel.open=false}
   sync()
-  return {params:():Impact=>current(),style}
+  return {params:():Impact=>current(),style,death}
 }
 
 function ranges<K extends string>(sliders:HTMLElement,

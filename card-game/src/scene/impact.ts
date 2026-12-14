@@ -1,12 +1,8 @@
 import { Graphics, type Sprite, type Text } from 'pixi.js'
 import type { Hit } from '../animation/arena'
 import { particleCount } from '../animation/presets'
-import { motion } from '../animation/motion'
-
-type Slot={x:number,y:number,r:number}
-// The baked portrait's rim is centred at (160,152), outside radius 140.5.
-const rim=140.5/160
-const circle=({x,y,r}:Slot)=>({x,y:y-r*.05,r:r*rim})
+import type { motion } from '../animation/motion'
+import type { Timeline } from '../animation/timeline'
 
 const colors={flesh:0xff5248,stone:0xd8b997,metal:0xffce58,shield:0x53cbff}
 function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,hit:Hit){
@@ -67,10 +63,9 @@ export class ImpactLayer {
     this.light.clear()
     this.x=this.y=0
   }
-  draw(hit:Hit,points:Slot[],units:Sprite[],labels:Text[],dead:boolean){
+  draw(hit:Hit,timeline:Timeline,units:Sprite[],labels:Text[],deadHero:boolean){
     const {from,to,elapsed,times}=hit
-    const a=circle(points[from]), b=circle(points[to])
-    const m=motion(a,b,hit)
+    const {a,b,m}=timeline.sample(hit)
     const {attacker:u,target:v,dx,dy,age,trail}=m
     if(elapsed<times.release){
       const attacker=units[from], target=units[to]
@@ -88,7 +83,7 @@ export class ImpactLayer {
             .stroke({color:0x9bfff4,alpha:trail*.27,width:a.r*(side ? .15:.49),cap:'round'})
         }
       }
-      if(age>=0 && dead){
+      if(age>=0 && deadHero){
         const fade=Math.min(1,Math.max(0,(elapsed-times.bounce)/145))
         target.visible=fade<1
         target.alpha=1-fade
@@ -110,7 +105,7 @@ export class ImpactLayer {
     const t=age/(times.end-times.contact)
     const pop=Math.min(1,age/125)
     for(const i of hit.counter?[from,to]:[to]){
-      const l=labels[i], r=points[i].r
+      const l=labels[i], r=(i===from?a.r:b.r)*160/140.5
       l.visible=true
       l.alpha=Math.min(1,3*(1-t))
       l.scale.set(Math.min(1.12,Math.max(.65,r/38))*(1-.55*(1-pop)**3+.33*Math.sin(pop*Math.PI)))

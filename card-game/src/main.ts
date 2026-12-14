@@ -1,12 +1,13 @@
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
-import { play, silence, unlock } from './audio'
+import { playDeath, play, silence, unlock } from './audio'
 import { Guide } from './scene/guide'
 import { tuning } from './tuning'
 import { ImpactLayer } from './scene/impact'
-import { Arena } from './animation/arena'
+import { Arena, type Demo } from './animation/arena'
 import { creatures, materials, type Material } from './animation/material'
-import { heroes, positions } from './scene/layout'
+import { Timeline, retainAim } from './animation/timeline'
+import { DeathLayer } from './scene/death'
 import { badgeSprite, portrait, stats } from './scene/token'
 
 const field=document.querySelector<HTMLElement>('#field')!
@@ -15,7 +16,7 @@ const size=document.querySelector<HTMLSelectElement>('#size')!
 const speed=document.querySelector<HTMLSelectElement>('#speed')!
 const pause=document.querySelector<HTMLButtonElement>('#pause')!
 const sound=document.querySelector<HTMLButtonElement>('#sound')!
-const {params,style}=tuning()
+const {params,style,death}=tuning()
 const round=document.querySelector<HTMLButtonElement>('#round')!
 const material=document.querySelector<HTMLSelectElement>('#material')!
 for(const [id,name] of Object.entries(materials))material.add(new Option(name,id))
@@ -38,7 +39,10 @@ async function start(){
   const arena=new Arena(Number(size.value))
   let chosen=-1, pointer:number|undefined
   let units:Sprite[]=[],badges:Sprite[]=[],labels:Text[]=[]
-  let points:ReturnType<typeof positions>=[]
+  const timeline=new Timeline(arena,death)
+  const remnants=new DeathLayer()
+  remnants.zIndex=1.2
+  const override=()=>(material.value||undefined) as Material|undefined
   const friendly=(i:number)=>i<arena.count
   function makeTexture(i:number){
     const hero=i>=arena.enemyHero
@@ -46,33 +50,31 @@ async function start(){
     return portrait(art[index],friendly(i)||i===arena.ownHero)
   }
   const numbers=(i:number)=>stats(friendly(i),arena.shown[i],i>=arena.enemyHero)
-  function reflow(){
-    for(const side of [0,1] as const){
-      const ids=arena.row(side)
-      const layout=positions(field.clientWidth,field.clientHeight,ids.length,side)
-      ids.forEach((id,i)=>{points[id]=layout[i]})
-    }
-  }
   function resize(){
     const w=field.clientWidth,h=field.clientHeight
     app.renderer.resize(w,h)
-    points=[...positions(w,h,arena.count,0),...positions(w,h,arena.count,1),...heroes(w,h)]
-    if(!arena.tracks.length)reflow()
+    timeline.resize(w,h)
     render()
   }
-  function reset(){
+  function reset(demo?:Demo){
     pointer=undefined
     aim=undefined
     chosen=-1
     silence()
     pause.textContent='Пауза'
-    arena.reset(Number(size.value))
+    if(demo){
+      if(enabled)unlock()
+      arena.demo(demo,params(),override())
+      size.value=String(arena.count)
+    }else arena.reset(Number(size.value))
+    timeline.reset(field.clientWidth,field.clientHeight)
+    remnants.sync([],units)
     app.stage.removeChildren()
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
     badges.forEach(b=>b.destroy())
     labels.forEach(l=>l.destroy())
     guide.reset()
-    app.stage.addChild(guide.rings,guide.contour.graphics,guide.shaft,effects.trails)
+    app.stage.addChild(guide.rings,guide.contour.graphics,guide.shaft,effects.trails,remnants)
     units=arena.shown.map((_,i)=>{
       const s=new Sprite(makeTexture(i))
       s.anchor.set(.5,152/320)
@@ -95,20 +97,24 @@ async function start(){
     resize()
   }
   function render(){
+    const points=timeline.points
     effects.clear()
     units.forEach((s,i)=>{
       const {x,y,r}=points[i]
-      s.position.set(x,y-r*.05)
-      s.zIndex=friendly(i)&&arena.busy(i)?1:.2
+      // Only the attack owns the pose until release, including its return.
+      const busy=arena.busy(i)
+      if(!busy)s.position.set(x,y-r*.05)
+      s.zIndex=friendly(i)&&busy?1:.2
       s.rotation=0
       s.scale.set(r/160)
-      s.alpha=arena.spent.has(i)&&!arena.busy(i) ? .56 : 1
-      s.visible=arena.shown[i]>0 || (friendly(i)&&arena.busy(i))
+      s.alpha=arena.spent.has(i)&&!busy ? .56 : 1
+      s.visible=arena.shown[i]>0
       labels[i].visible=false
     })
     for(const hit of arena.tracks){
-      effects.draw(hit,points,units,labels,!arena.shown[hit.to])
+      effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
+    remnants.sync(timeline.deaths,units)
     badges.forEach((b,i)=>{
       const unit=units[i]
       b.position.copyFrom(unit.position)
@@ -132,12 +138,11 @@ async function start(){
     return {x:e.clientX-box.left-app.stage.x,y:e.clientY-box.top-app.stage.y}
   }
   function targetAt(pos:{x:number,y:number}){
-    return points.findIndex(({x,y,r},i)=>arena.shown[i]>0 &&
-      Math.hypot(pos.x-x,pos.y-y)<=r)
+    return timeline.targetAt(pos)
   }
   function sample(e:PointerEvent){
     const screen={x:e.clientX,y:e.clientY}
-    return aimAt(aim,screen,local(e),targetAt,e.pointerType==='mouse'?1:4,points,chosen)
+    return aimAt(aim,screen,local(e),targetAt,e.pointerType==='mouse'?1:4,timeline.points,chosen)
   }
   field.onpointermove=e=>{
     if(arena.paused||chosen<0||!(pointer===e.pointerId || (pointer===undefined&&e.pointerType==='mouse')))return
@@ -148,7 +153,7 @@ async function start(){
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
-    if(arena.paused||arena.finished||pointer!==undefined||!arena.canTarget(arena.enemyHero)&&arena.shown[arena.enemyHero]===2&&arena.busy(arena.enemyHero))return
+    if(arena.paused||arena.closed||pointer!==undefined)return
     if(enabled)unlock()
     const next=sample(e)
     const i=next.id
@@ -174,7 +179,7 @@ async function start(){
       render()
       return
     }
-    if(arena.attack(chosen,i,params(),(material.value||undefined) as Material|undefined)){
+    if(arena.attack(chosen,i,params(),override())){
       chosen=-1
       message.textContent='Выберите следующего бойца'
     }else message.textContent='Цель занята · Выберите другую'
@@ -213,25 +218,36 @@ async function start(){
     message.textContent='Выберите бойца'
     render()
   }
-  size.onchange=reset
-  document.querySelector<HTMLButtonElement>('#reset')!.onclick=reset
+  for(const button of document.querySelectorAll<HTMLButtonElement>('[data-demo]')){
+    button.onclick=()=>{
+      document.querySelector<HTMLDetailsElement>('#tuning')!.open=false
+      reset(button.dataset.demo as Demo)
+    }
+  }
+  size.onchange=()=>reset()
+  document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>reset()
   document.querySelector('#aim-settings')!.addEventListener('input',()=>render())
   document.querySelector('#aim-reset')!.addEventListener('click',()=>render())
   reset()
   new ResizeObserver(resize).observe(field)
   app.ticker.add(ticker=>{
-    if(arena.paused||document.hidden||(!arena.tracks.length&&!guide.animating))return
+    if(arena.paused||document.hidden||(!timeline.active&&!guide.animating))return
     const dt=ticker.deltaMS*Number(speed.value)
     guide.advance(dt,style)
-    if(!arena.tracks.length){render();return}
-    const contacts=arena.advance(dt,track=>{if(enabled)play(track,false)})
+    const contacts=timeline.advance(dt,track=>{if(enabled)play(track,false)},d=>{
+      if(enabled)playDeath(d.kind)
+    },track=>{if(enabled)play(track,true)})
     for(const contact of contacts){
-      if(enabled)play(contact,true)
       for(const i of contact.counter?[contact.from,contact.to]:[contact.to]){
         badges[i].texture=numbers(i)
       }
     }
-    if(!arena.tracks.length)reflow()
+    if(aim && !retainAim(aim,arena.shown)){
+      aim=undefined
+      pointer=undefined
+      guide.reset()
+    }
+    if(chosen>=0 && !arena.shown[chosen])chosen=-1
     render()
   })
   app.ticker.remove(app.render,app)

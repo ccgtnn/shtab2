@@ -13,6 +13,11 @@ function smooth(t:number){
   return x*x*(3-2*x)
 }
 
+export function kick(hit:Pick<Hit,'material'|'params'>,back:number){
+  const {amplitude,speed}=response[hit.material]
+  return hit.params.recoil*amplitude*Math.sin(speed*Math.PI*back)*(1-back)**2*1.95
+}
+
 // Sample from rest positions every frame, including after a layout change.
 export function motion(a:Circle,b:Circle,hit:Hit){
   const {elapsed:t,params:p,times}=hit
@@ -43,8 +48,7 @@ export function motion(a:Circle,b:Circle,hit:Hit){
     scale=1+p.lift*.55*Math.sin(Math.PI*back)*(1-back)
     angle=p.tilt*lean*(1-1.35*retreat+.35*settle)
   }
-  const {amplitude,speed}=response[hit.material]
-  const recoil=b.r*p.recoil*amplitude*Math.sin(speed*Math.PI*back)*(1-back)**2*1.95
+  const recoil=b.r*kick(hit,back)
   const pulse=clamp(age/150)
   const shake=age<0?0:p.shake*Math.sin(pulse*5*Math.PI)*(1-pulse)**2
   return {
