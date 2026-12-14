@@ -1,3 +1,4 @@
+import { palettes, type Palette } from './animation/energy'
 import { defaults, type ArrowStyle } from './scene/aim'
 import { presets, type Impact } from './animation/presets'
 
@@ -20,21 +21,32 @@ export function tuning(){
   const refresh=ranges(sliders,fields,current)
   const style={...defaults}
   const type=document.querySelector<HTMLSelectElement>('#arrow-style')!
+  const energy=document.querySelector<HTMLElement>('#energy-settings')!
+  const palette=document.querySelector<HTMLSelectElement>('#palette')!
+  const particles=document.querySelector<HTMLInputElement>('#particles')!
+  for(const [key,value] of Object.entries(palettes))palette.add(new Option(value.name,key))
+  palette.oninput=()=>{style.palette=palette.value as Palette}
+  particles.oninput=()=>{style.particles=particles.checked}
   const dynamic=document.querySelector<HTMLInputElement>('#dynamic')!
   dynamic.oninput=()=>{
     style.dynamic=dynamic.checked
     updateAim()
   }
   const syncAim=ranges(document.querySelector<HTMLElement>('#aim-sliders')!,[
+    ['intensity','Насыщенность',0,150,5,'%'],
     ['curve','Макс. изгиб',0,.6,.02,''],
     ['elasticity','Упругость',0,150,10,' мс'],
     ['width','Толщина',3,12,1,' px'],
     ['head','Наконечник',14,38,1,' px'],
     ['glow','Свечение',0,2,.1,''],
     ['speed','Скорость',.25,2.5,.25,'×'],
-  ],()=>style,name=>name==='elasticity'||name==='curve'?style.style!=='classic':
+  ],()=>style,name=>name==='intensity'?style.style==='energy':
+    name==='elasticity'||name==='curve'?style.style!=='classic':
     name!=='speed'||style.style==='energy'||style.style==='segments')
   function updateAim(){
+    energy.hidden=style.style!=='energy'
+    palette.value=style.palette
+    particles.checked=style.particles
     dynamic.checked=style.dynamic
     dynamic.parentElement!.hidden=style.style==='classic'
     type.value=style.style

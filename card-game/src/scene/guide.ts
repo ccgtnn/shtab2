@@ -1,3 +1,5 @@
+import { cycle, palettes } from '../animation/energy.ts'
+import { energy } from './energy.ts'
 import { Graphics } from 'pixi.js'
 import { Bend, approach, frontNormal, arrow, attachment, directionAt, rim, offset, type Aim, type Circle, type Path, type Settings } from './aim.ts'
 
@@ -36,25 +38,13 @@ function chevrons(g:Graphics,path:Path,width:number,color:number,phase:number,gl
   }
 }
 
-function energy(g:Graphics,path:Path,width:number,color:number,phase:number,glow:number){
-  for(const factor of [4,3,2,1.45])beam(g,path,width*factor,color,.105*glow)
-  beam(g,path,width,color,.94)
-  beam(g,path,width*.38,0xffffff)
-  const count=Math.ceil(path.shaft/16)
-  for(let i=0;i<count;i++){
-    const t=(i/count+phase*170/path.shaft)%1
-    const peak=Math.sin(t*Math.PI)
-    const p=offset(path.at(t*path.shaft),0,width*peak*Math.sin(i*13+8*t)*1.48)
-    g.circle(p.x,p.y,peak*3.8).fill({color,alpha:.22*glow})
-    g.circle(p.x,p.y,peak*(1.2+i%3*.48)).fill(ivory)
-  }
-}
-
 function paint(g:Graphics,front:Graphics,p:Path,s:Settings,active:boolean,phase:number){
   const {tip,left,right,base,start,axis,head}=p
   const width=Math.min(s.width,p.head*.62)
   const glow=s.glow*(active?1.35:.7)
-  const color=s.style==='energy'?(active?0xff3967:0x25ddef):(active?0xff5535:0xffb443)
+  const palette=s.style==='energy'?palettes[s.palette]:undefined
+  const color=palette?.tip??(active?0xff5535:0xffb443)
+  const highlight=palette?.core??ivory
   if(s.style==='classic'){
     for(const [w,c,a] of [[width+10,color,.14*glow],[width+4,0x3c1421,1],[width,color,1],[2,0xffedb5,1]]){
       g.moveTo(start.x,start.y).lineTo(base.x,base.y).stroke({width:w,color:c,alpha:a,cap:'round'})
@@ -67,17 +57,25 @@ function paint(g:Graphics,front:Graphics,p:Path,s:Settings,active:boolean,phase:
     beam(g,p,width*2.1,color,.18*glow)
     ribbon(g,p,width,color)
   }else if(s.style==='segments')chevrons(g,p,width,color,phase,glow)
-  else energy(g,p,width,color,phase,glow)
+  else energy(g,p,s,width,phase,active)
 
-  const pulse=s.style==='energy'?1+.12*Math.sin(phase*8):1
+  // The head peaks when a crest arrives. Keep the approved 1.12 wing envelope.
+  const power=palette?s.intensity/100:0
+  const wave=palette?Math.cos(cycle(phase)*2*Math.PI):0
+  const pulse=1+wave*(active ? .12:.05)*Math.min(power,1)
   const wing=(side:number)=>offset(axis,-head*pulse,side*head*.56*pulse)
   const shoulder=(side:number)=>offset(axis,-head*.56,side*head*.45*pulse)
   const blade=[tip,shoulder(-1),wing(-1),base,wing(1),shoulder(1)]
-  front.poly(blade).stroke({width:8*pulse,color,alpha:.18*glow,join:'round'})
+  if(palette && power && glow){
+    const halo=power*glow*(active ? .13+.06*wave:.07)
+    front.poly(blade).stroke({width:head*.54,color:palette.halo,alpha:halo*.55,join:'round'})
+    front.poly(blade).stroke({width:head*.27,color:palette.inner,alpha:halo,join:'round'})
+  }
+  front.poly(blade).stroke({width:8*pulse,color,alpha:.18*glow*(palette?power:1),join:'round'})
   front.poly(blade).fill(color).stroke({color:ink,width:2.3,join:'round'})
   front.poly([offset(axis,-head*.09,0),offset(axis,-head*.77,-head*.32),base])
-    .fill({color:ivory,alpha:.9})
-  front.poly(blade).stroke({width:1,color:ivory,alpha:.82,join:'round'})
+    .fill({color:highlight,alpha:.9})
+  front.poly(blade).stroke({width:1,color:highlight,alpha:.82,join:'round'})
 }
 
 // The head can cross a neighbouring badge in the staggered row. Fade it
@@ -187,12 +185,15 @@ export class Guide {
       }
     }
     const path=this.shape
-    const animated=settings.style==='segments'||settings.style==='energy'
+    const animated=settings.style==='segments'||(settings.style==='energy'&&settings.intensity>0)
+    const repaint=settings.style==='energy' && (last?.settings.palette!==settings.palette ||
+      last.settings.intensity!==settings.intensity || last.settings.particles!==settings.particles)
     this.visible=!!path
     this.moving=locked || (!!path && animated)
     if(path){
       if(this.shaft.alpha===0)this.shaft.alpha=.22
-      if(changed||animated){
+      if(changed||animated||repaint){
+        if(repaint&&this.last)this.last.settings={...settings}
         this.opacity=locked?badgeOpacity(path,points):1
         const front=this.head.clear()
         paint(this.shaft.clear(),locked?front:this.shaft,path,settings,locked,this.phase)
