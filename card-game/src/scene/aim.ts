@@ -100,13 +100,36 @@ export function arrow(origin:Circle,end:Point & {r?:number},
 }
 export type Path=NonNullable<ReturnType<typeof arrow>>
 
-export type Aim = {screen:Point,cursor:Point,id:number}
+// Visible portrait circle in the 320px texture, excluding the stat badges.
+export const rim=({x,y,r}:Circle)=>({x,y:y-r*.05,r:r*140.5/160})
 
-// Compare screen coordinates so camera shake and reflow never count as input.
-// Keep the last accepted sample as the anchor, even for a slow drag.
+export type Aim = {screen:Point,cursor:Point,id:number,sample:Point,direction?:Point}
+
+export function directionAt(target:Circle,attacker:Point,cursor:Point,previous?:Point):Point{
+  const dx=cursor.x-target.x,dy=cursor.y-target.y
+  const distance=Math.hypot(dx,dy)
+  if(distance>Math.max(4,target.r*.16))return {x:dx/distance,y:dy/distance}
+  if(previous)return previous
+  const x=attacker.x-target.x,y=attacker.y-target.y
+  const length=Math.hypot(x,y)
+  return length?{x:x/length,y:y/length}:{x:0,y:1}
+}
+
+export function attachment(target:Circle,direction:Point){
+  return {x:target.x+target.r*direction.x,y:target.y+target.r*direction.y}
+}
+
+// Only crossing the screen-space threshold can change the ID. Smaller movements
+// still update the visual sample without moving the hit-test anchor.
 export function aimAt(previous:Aim|undefined,screen:Point,cursor:Point,
-  hitTest:(point:Point)=>number,tolerance:number):Aim{
-  if(previous && Math.hypot(screen.x-previous.screen.x,screen.y-previous.screen.y)<tolerance)
-    return previous
-  return {screen,cursor,id:hitTest(cursor)}
+  hitTest:(point:Point)=>number,tolerance:number,slots?:Circle[],chosen=-1):Aim{
+  if(previous && previous.sample.x===screen.x && previous.sample.y===screen.y)return previous
+  const held=previous && Math.hypot(screen.x-previous.screen.x,screen.y-previous.screen.y)<tolerance
+  const id=held?previous.id:hitTest(cursor)
+  const aim:Aim={screen:held?previous.screen:screen,sample:screen,cursor,id}
+  if(slots?.[chosen] && slots[id] && id!==chosen){
+    const last=previous?.id===id?previous.direction:undefined
+    aim.direction=directionAt(rim(slots[id]),rim(slots[chosen]),cursor,last)
+  }
+  return aim
 }

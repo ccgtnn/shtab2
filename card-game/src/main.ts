@@ -68,6 +68,8 @@ async function start(){
       s.anchor.set(.5,152/320)
       return app.stage.addChild(s)
     })
+    guide.head.zIndex=1.5
+    app.stage.addChild(guide.head)
     effects.light.zIndex=2
     app.stage.addChild(effects.light)
     labels=arena.shown.map((_,i)=>{
@@ -112,7 +114,7 @@ async function start(){
   }
   function sample(e:PointerEvent){
     const screen={x:e.clientX,y:e.clientY}
-    return aimAt(aim,screen,local(e),targetAt,e.pointerType==='mouse'?1:4)
+    return aimAt(aim,screen,local(e),targetAt,e.pointerType==='mouse'?1:4,points,chosen)
   }
   field.onpointermove=e=>{
     if(arena.paused||chosen<0||!(pointer===e.pointerId || (pointer===undefined&&e.pointerType==='mouse')))return

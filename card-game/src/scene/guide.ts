@@ -1,10 +1,7 @@
 import { Graphics } from 'pixi.js'
-import { Bend, arrow, offset, type Aim, type Circle, type Path, type Settings } from './aim.ts'
+import { Bend, arrow, attachment, directionAt, rim, offset, type Aim, type Circle, type Path, type Settings } from './aim.ts'
 
 const ink=0x381321, ivory=0xfff5cf
-// Match the centre and outer rim of the portrait baked into each 320px texture.
-const rim=({x,y,r}:Circle)=>({x,y:y-r*.05,r:r*140.5/160})
-
 function beam(g:Graphics,path:Path,width:number,color:number,alpha=1){
   g.moveTo(path.start.x,path.start.y)
   for(let i=1;i<=24;i++){
@@ -53,7 +50,7 @@ function energy(g:Graphics,path:Path,width:number,color:number,phase:number,glow
   }
 }
 
-function paint(g:Graphics,p:Path,s:Settings,active:boolean,phase:number){
+function paint(g:Graphics,front:Graphics,p:Path,s:Settings,active:boolean,phase:number){
   const {tip,left,right,base,start,axis,head}=p
   const width=Math.min(s.width,p.head*.62)
   const glow=s.glow*(active?1.35:.7)
@@ -62,7 +59,7 @@ function paint(g:Graphics,p:Path,s:Settings,active:boolean,phase:number){
     for(const [w,c,a] of [[width+10,color,.14*glow],[width+4,0x3c1421,1],[width,color,1],[2,0xffedb5,1]]){
       g.moveTo(start.x,start.y).lineTo(base.x,base.y).stroke({width:w,color:c,alpha:a,cap:'round'})
     }
-    g.poly([tip,left,base,right]).fill(color).stroke({color:0xffe8a6,width:2,join:'round'})
+    front.poly([tip,left,base,right]).fill(color).stroke({color:0xffe8a6,width:2,join:'round'})
     return
   }
   if(s.style==='arc'){
@@ -76,23 +73,39 @@ function paint(g:Graphics,p:Path,s:Settings,active:boolean,phase:number){
   const wing=(side:number)=>offset(axis,-head*pulse,side*head*.56*pulse)
   const shoulder=(side:number)=>offset(axis,-head*.56,side*head*.45*pulse)
   const blade=[tip,shoulder(-1),wing(-1),base,wing(1),shoulder(1)]
-  g.poly(blade).stroke({width:8*pulse,color,alpha:.18*glow,join:'round'})
-  g.poly(blade).fill(color).stroke({color:ink,width:2.3,join:'round'})
-  g.poly([offset(axis,-head*.09,0),offset(axis,-head*.77,-head*.32),base])
+  front.poly(blade).stroke({width:8*pulse,color,alpha:.18*glow,join:'round'})
+  front.poly(blade).fill(color).stroke({color:ink,width:2.3,join:'round'})
+  front.poly([offset(axis,-head*.09,0),offset(axis,-head*.77,-head*.32),base])
     .fill({color:ivory,alpha:.9})
-  g.poly(blade).stroke({width:1,color:ivory,alpha:.82,join:'round'})
+  front.poly(blade).stroke({width:1,color:ivory,alpha:.82,join:'round'})
+}
+
+// The head can cross a neighbouring badge in the staggered row. Fade it
+// locally near the printed digits, leaving the shaft behind all portraits.
+function badgeOpacity(p:Path,slots:Circle[]){
+  const center=offset(p.axis,-p.head*.58,0)
+  let opacity=1
+  for(const {x,y,r} of slots){
+    const dx=Math.abs(center.x-x)-98*r/160
+    const dy=center.y-y-95*r/160
+    const gap=Math.hypot(dx,dy)-r*.25-p.head*.6
+    opacity=Math.min(opacity,.38+.62*Math.max(0,gap/10))
+  }
+  return opacity
 }
 
 export class Guide {
   rings=new Graphics()
   shaft=new Graphics()
+  head=new Graphics()
   private bend=new Bend()
+  private opacity=1
   private dirty=false
   private phase=0
   private visible=false
   private moving=false
   private shape?:Path|null
-  private last?:{start:Circle,end:Circle|Aim['cursor'],width:number,height:number,chosen:number,locked:boolean,settings:Settings}
+  private last?:{direction?:Aim['direction'],start:Circle,end:Circle|Aim['cursor'],width:number,height:number,chosen:number,locked:boolean,settings:Settings}
   private pulseTime=0
 
   reset(){
@@ -100,7 +113,8 @@ export class Guide {
     this.dirty=false
     this.rings.clear()
     this.shaft.clear()
-    this.phase=this.pulseTime=this.shaft.alpha=0
+    this.head.clear()
+    this.phase=this.pulseTime=this.head.alpha=this.shaft.alpha=0
     this.last=undefined
     this.shape=undefined
     this.visible=this.moving=false
@@ -142,9 +156,10 @@ export class Guide {
     const last=this.last
     if(!start||!end||last?.chosen!==chosen||last.settings.dynamic!==settings.dynamic)
       this.bend.reset()
+    const direction=locked?aim?.direction:undefined
     const changed=this.dirty || !last || last.height!==fieldHeight ||
       last.settings.dynamic!==settings.dynamic || last.settings.elasticity!==settings.elasticity ||
-      last.start!==start || last.end!==end || last.width!==fieldWidth ||
+      last.direction!==direction || last.start!==start || last.end!==end || last.width!==fieldWidth ||
       last.locked!==locked || last.settings.style!==settings.style ||
       last.settings.width!==settings.width || last.settings.curve!==settings.curve ||
       last.settings.head!==settings.head || last.settings.glow!==settings.glow
@@ -153,8 +168,11 @@ export class Guide {
       this.last=undefined
       this.shape=null
     }else if(changed){
-      this.last={start,end,chosen,width:fieldWidth,height:fieldHeight,locked,settings:{...settings}}
-      this.shape=arrow(rim(start),locked?rim(points[id]):end,settings,fieldWidth,fieldHeight,this.bend)
+      this.last={direction,start,end,chosen,width:fieldWidth,height:fieldHeight,locked,settings:{...settings}}
+      const source=rim(start)
+      const target=locked?rim(points[id]):undefined
+      const tip=target?attachment(target,direction??directionAt(target,source,aim!.cursor)):end
+      this.shape=arrow(source,tip,settings,fieldWidth,fieldHeight,this.bend)
     }
     const path=this.shape
     const animated=settings.style==='segments'||settings.style==='energy'
@@ -162,8 +180,16 @@ export class Guide {
     this.moving=locked || (!!path && animated)
     if(path){
       if(this.shaft.alpha===0)this.shaft.alpha=.22
-      if(changed||animated)paint(this.shaft.clear(),path,settings,locked,this.phase)
-    }else if(!this.shaft.alpha)this.shaft.clear()
+      if(changed||animated){
+        this.opacity=locked?badgeOpacity(path,points):1
+        const front=this.head.clear()
+        paint(this.shaft.clear(),locked?front:this.shaft,path,settings,locked,this.phase)
+      }
+    }else if(!this.shaft.alpha){
+      this.shaft.clear()
+      this.head.clear()
+    }
+    this.head.alpha=this.shaft.alpha*this.opacity
     return !!path
   }
 }
