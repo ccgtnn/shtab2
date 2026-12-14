@@ -1,6 +1,7 @@
 // Synthetic training fixture only. Match rules will come from the engine adapter.
 import { presets, timing, type Impact } from './presets.ts'
-export type Hit = {from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
+import { creatures, type Material } from './material.ts'
+export type Hit = {material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
 export class Arena {
   paused=false
   count=0
@@ -17,6 +18,7 @@ export class Arena {
     this.spent.clear()
     this.count=count
     this.hp=Array.from({length:count*2},(_,i)=>i<count?4:i===count?2:5)
+    this.hp.push(30,30)
     this.shown=this.hp.slice()
   }
   row(side:0|1){
@@ -28,12 +30,29 @@ export class Arena {
   ready(id:number){
     return this.hp[id]>0 && !this.spent.has(id) && !this.busy(id)
   }
-  attack(from:number,to:number,params:Impact=presets.medium){
-    if(this.paused||from>=this.count||to<this.count||!this.ready(from)||!this.ready(to))return false
+  get enemyHero(){return 2*this.count}
+  get ownHero(){return this.enemyHero+1}
+  get finished(){return this.shown[this.enemyHero]===0 || this.shown[this.ownHero]===0}
+  get roundOver(){
+    return !this.finished && !this.tracks.length && this.row(0).every(id=>this.spent.has(id))
+  }
+  nextRound(){
+    if(this.roundOver && !this.paused)this.spent.clear()
+  }
+  get closed(){return !this.hp[this.enemyHero] || !this.hp[this.ownHero]}
+  canTarget(id:number){
+    return !this.paused && !this.closed &&
+      id>=this.count && id<=this.enemyHero && this.ready(id)
+  }
+  attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
+    if(from>=this.count||!this.ready(from)||!this.canTarget(to))return false
+    const hero=to===this.enemyHero
+    const counter=hero?0:1
+    const material=override??(hero?'flesh':creatures[to%creatures.length].material)
     this.spent.add(from)
-    this.hp[from]--
+    this.hp[from]-=counter
     this.hp[to]=Math.max(0,this.hp[to]-2)
-    this.tracks.push({from,to,elapsed:0,params:{...params},times:timing(params)})
+    this.tracks.push({material,counter,from,to,elapsed:0,params:{...params},times:timing(params)})
     return true
   }
   advance(dt:number,onDash?:(track:Hit)=>void){

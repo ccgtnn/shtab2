@@ -1,6 +1,7 @@
 import { palettes, type Palette } from './animation/energy'
-import { defaults, type ArrowStyle } from './scene/aim'
-import { presets, type Impact } from './animation/presets'
+import { createSettings } from './settings'
+import type { ArrowLayer, ArrowStyle } from './scene/aim'
+import { maxParticles, type presets, type Impact } from './animation/presets'
 
 const fields = [
   ['windup','Замах',40,240,5,' мс'],
@@ -8,18 +9,40 @@ const fields = [
   ['stop','Пауза контакта',0,120,5,' мс'],
   ['recoil','Отдача',0,.8,.01,''],
   ['shake','Встряска',0,8,.1,' px'],
-  ['sparks','Искры',0,32,1,''],
+  ['sparks','Частицы удара',0,maxParticles,1,''],
 ] as const
 
 export function tuning(){
   const weight=document.querySelector<HTMLSelectElement>('#weight')!
   const panel=document.querySelector<HTMLDetailsElement>('#tuning')!
   const sliders=document.querySelector<HTMLElement>('#sliders')!
-  const settings=structuredClone(presets)
+  const {settings,style,resetImpact,resetAim}=createSettings()
+  const tabs=Array.from(panel.querySelectorAll<HTMLButtonElement>('[role=tab]'))
+  function activate(selected:HTMLButtonElement){
+    for(const tab of tabs){
+      const active=tab===selected
+      tab.tabIndex=active?0:-1
+      tab.setAttribute('aria-selected',String(active))
+      document.getElementById(tab.getAttribute('aria-controls')!)!.hidden=!active
+    }
+    panel.querySelector('section')!.scrollTop=0
+  }
+  tabs.forEach((tab,i)=>{
+    tab.onclick=()=>activate(tab)
+    tab.onkeydown=e=>{
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        e.preventDefault()
+        const other=tabs[1-i]
+        activate(other)
+        other.focus()
+      }
+    }
+  })
   const key=()=>weight.value as keyof typeof presets
   const current=()=>settings[key()]
   const refresh=ranges(sliders,fields,current)
-  const style={...defaults}
+  const layer=document.querySelector<HTMLSelectElement>('#arrow-layer')!
+  layer.oninput=()=>{style.layer=layer.value as ArrowLayer}
   const type=document.querySelector<HTMLSelectElement>('#arrow-style')!
   const energy=document.querySelector<HTMLElement>('#energy-settings')!
   const palette=document.querySelector<HTMLFieldSetElement>('#palette')!
@@ -45,7 +68,7 @@ export function tuning(){
     updateAim()
   }
   const syncAim=ranges(document.querySelector<HTMLElement>('#aim-sliders')!,[
-    ['contour','Контур',0,150,5,'%'],
+    ['contour','Интенсивность контура',0,150,5,'%'],
     ['intensity','Насыщенность',0,150,5,'%'],
     ['curve','Макс. изгиб',0,.6,.02,''],
     ['elasticity','Упругость',0,150,10,' мс'],
@@ -63,6 +86,7 @@ export function tuning(){
     particles.checked=style.particles
     dynamic.checked=style.dynamic
     dynamic.parentElement!.hidden=style.style==='classic'
+    layer.value=style.layer
     type.value=style.style
     syncAim.forEach(update=>update())
   }
@@ -71,14 +95,14 @@ export function tuning(){
     updateAim()
   }
   document.querySelector<HTMLButtonElement>('#aim-reset')!.onclick=()=>{
-    Object.assign(style,defaults)
+    resetAim()
     updateAim()
   }
   updateAim()
   const sync=()=>refresh.forEach(update=>update())
   weight.onchange=sync
   document.querySelector<HTMLButtonElement>('#defaults')!.onclick=()=>{
-    settings[key()]={...presets[key()]}
+    resetImpact(key())
     sync()
   }
   document.addEventListener('pointerdown',e=>{

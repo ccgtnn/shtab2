@@ -1,5 +1,6 @@
 import { Graphics, type Sprite, type Text } from 'pixi.js'
 import type { Hit } from '../animation/arena'
+import { particleCount } from '../animation/presets'
 import { motion } from '../animation/motion'
 
 type Slot={x:number,y:number,r:number}
@@ -7,20 +8,27 @@ type Slot={x:number,y:number,r:number}
 const rim=140.5/160
 const circle=({x,y,r}:Slot)=>({x,y:y-r*.05,r:r*rim})
 
-function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,count:number){
+const colors={flesh:0xff5248,stone:0xd8b997,metal:0xffce58,shield:0x53cbff}
+function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,hit:Hit){
+  const {material,params:{sparks:count}}=hit
+  const color=colors[material]
   const {point:{x,y},dx,dy,age}=m
   const flash=Math.max(0,1-age/96)
   if(flash){
-    g.circle(x,y,r*(.8-.52*flash)).fill({color:0xff9d37,alpha:.28*flash})
+    g.circle(x,y,r*(.8-.52*flash)).fill({color,alpha:.28*flash})
     g.circle(x,y,r*.32*flash).fill({color:0xfff9da,alpha:flash})
     for(const side of [-1,1]){
       const length=r*flash*.96*side
       g.moveTo(x,y).lineTo(x-dy*length,y+dx*length)
-        .stroke({width:3*flash,color:0xffed9e,alpha:flash})
+        .stroke({width:3*flash,color,alpha:flash})
     }
   }
+  if(material==='shield' && age<320){
+    const u=age/320
+    g.circle(x,y,r*(.2+2.4*u)).stroke({color,width:4-3*u,alpha:1-u})
+  }
   // Fixed spread per spark, so pause and slow motion preserve each trajectory.
-  for(let k=0;k<count;k++){
+  for(let k=0,n=particleCount(count);k<n;k++){
     const t=age/(260+37*(k%6))
     if(t>=1)continue
     const angle=(k%2?1:-1)*(.58+((k*17)%23)/20)
@@ -29,6 +37,21 @@ function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,count:number){
     const length=r*(1.1+(k%5)*.34)*t*(2-t)
     const tail=Math.min(length,(1-t)*r*.42)
     const px=x+vx*length, py=y+vy*length+r*t*t*.76
+    if(material==='flesh'){
+      g.circle(px,py,(1.1+k%3*.45)*(1-t)).fill({color:k%2?color:0xc93243,alpha:1-t})
+      continue
+    }
+    if(material==='stone'){
+      const size=r*.12*(1-t)
+      if(k%2)g.circle(px,py,r*(.1+t*.3)).fill({color,alpha:.32*(1-t)})
+      else g.poly([px-size,py,px+size,py-size,px,py+size]).fill({color,alpha:1-t})
+      continue
+    }
+    if(material==='shield'){
+      g.circle(px,py,5*(1-t)).fill({color,alpha:.22*(1-t)})
+      g.circle(px,py,2.6*(1-t)).fill({color:k%2?color:0xe0ffff,alpha:1-t})
+      continue
+    }
     g.moveTo(px,py).lineTo(px-vx*tail,py-vy*tail)
       .stroke({width:(1-t)*2.6,cap:'round',color:k%3?0xffbb57:0xfff9da,alpha:1-t*t})
   }
@@ -45,7 +68,7 @@ export class ImpactLayer {
     this.x=this.y=0
   }
   draw(hit:Hit,points:Slot[],units:Sprite[],labels:Text[],dead:boolean){
-    const {from,to,elapsed,times,params}=hit
+    const {from,to,elapsed,times}=hit
     const a=circle(points[from]), b=circle(points[to])
     const m=motion(a,b,hit)
     const {attacker:u,target:v,dx,dy,age,trail}=m
@@ -75,11 +98,18 @@ export class ImpactLayer {
     if(age<0)return
     this.x+=dx*m.shake
     this.y+=dy*m.shake
-    if(age<115)this.light.circle(v.x,v.y,b.r).fill({color:0xfff4c4,alpha:.7*(1-age/115)**2})
-    burst(this.light,m,Math.min(a.r,b.r),params.sparks)
+    const color=colors[hit.material]
+    const duration=hit.material==='flesh'?76:115
+    if(age<duration)this.light.circle(v.x,v.y,b.r).fill({color,alpha:.7*(1-age/duration)**2})
+    if(hit.material==='shield' && age<300){
+      const alpha=Math.sin(Math.PI*age/300)
+      this.light.circle(v.x,v.y,b.r*1.09).fill({color,alpha:.24*alpha})
+        .stroke({width:3,color,alpha})
+    }
+    burst(this.light,m,Math.min(a.r,b.r),hit)
     const t=age/(times.end-times.contact)
     const pop=Math.min(1,age/125)
-    for(const i of [from,to]){
+    for(const i of hit.counter?[from,to]:[to]){
       const l=labels[i], r=points[i].r
       l.visible=true
       l.alpha=Math.min(1,3*(1-t))
@@ -87,7 +117,7 @@ export class ImpactLayer {
       // Anchor damage at the collision, independent of the returning sprite.
       const side=i===from?-1:1
       const distance=i===from?a.r:b.r
-      l.position.set(m.point.x+side*dx*distance,m.point.y+side*dy*distance-r*.92*t*(2-t))
+      l.position.set(m.point.x+side*dx*distance+(hit.counter?0:r*1.35*t*(2-t)),Math.max(24,m.point.y+side*dy*distance-r*.92*t*(2-t)))
     }
   }
 }

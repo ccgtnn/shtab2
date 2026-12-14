@@ -5,8 +5,9 @@ import { Guide } from './scene/guide'
 import { tuning } from './tuning'
 import { ImpactLayer } from './scene/impact'
 import { Arena } from './animation/arena'
-import { positions } from './scene/layout'
-import { portrait } from './scene/token'
+import { creatures, materials, type Material } from './animation/material'
+import { heroes, positions } from './scene/layout'
+import { badgeSprite, portrait, stats } from './scene/token'
 
 const field=document.querySelector<HTMLElement>('#field')!
 const message=document.querySelector<HTMLElement>('#status')!
@@ -15,10 +16,13 @@ const speed=document.querySelector<HTMLSelectElement>('#speed')!
 const pause=document.querySelector<HTMLButtonElement>('#pause')!
 const sound=document.querySelector<HTMLButtonElement>('#sound')!
 const {params,style}=tuning()
+const round=document.querySelector<HTMLButtonElement>('#round')!
+const material=document.querySelector<HTMLSelectElement>('#material')!
+for(const [id,name] of Object.entries(materials))material.add(new Option(name,id))
 let enabled=true
 async function start(){
   const app=new Application()
-  const art=await Promise.all(['02','12','08','01','13','17','06'].map(async name=>{
+  const art=await Promise.all([...creatures.map(c=>c.art),'irga','serafina'].map(async name=>{
     const img=new Image()
     img.src=import.meta.env.BASE_URL+'art/'+name+'.webp'
     await img.decode()
@@ -33,10 +37,15 @@ async function start(){
   const effects=new ImpactLayer()
   const arena=new Arena(Number(size.value))
   let chosen=-1, pointer:number|undefined
-  let units:Sprite[]=[],labels:Text[]=[]
+  let units:Sprite[]=[],badges:Sprite[]=[],labels:Text[]=[]
   let points:ReturnType<typeof positions>=[]
   const friendly=(i:number)=>i<arena.count
-  const makeTexture=(i:number)=>portrait(art[i%art.length],friendly(i),arena.shown[i])
+  function makeTexture(i:number){
+    const hero=i>=arena.enemyHero
+    const index=hero?creatures.length+i-arena.enemyHero:i%creatures.length
+    return portrait(art[index],friendly(i)||i===arena.ownHero)
+  }
+  const numbers=(i:number)=>stats(friendly(i),arena.shown[i],i>=arena.enemyHero)
   function reflow(){
     for(const side of [0,1] as const){
       const ids=arena.row(side)
@@ -47,7 +56,7 @@ async function start(){
   function resize(){
     const w=field.clientWidth,h=field.clientHeight
     app.renderer.resize(w,h)
-    points=[...positions(w,h,arena.count,0),...positions(w,h,arena.count,1)]
+    points=[...positions(w,h,arena.count,0),...positions(w,h,arena.count,1),...heroes(w,h)]
     if(!arena.tracks.length)reflow()
     render()
   }
@@ -60,6 +69,7 @@ async function start(){
     arena.reset(Number(size.value))
     app.stage.removeChildren()
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
+    badges.forEach(b=>b.destroy())
     labels.forEach(l=>l.destroy())
     guide.reset()
     app.stage.addChild(guide.rings,guide.contour.graphics,guide.shaft,effects.trails)
@@ -68,7 +78,9 @@ async function start(){
       s.anchor.set(.5,152/320)
       return app.stage.addChild(s)
     })
-    guide.head.zIndex=1.5
+    badges=arena.shown.map((_,i)=>{
+      return app.stage.addChild(badgeSprite(numbers(i)))
+    })
     app.stage.addChild(guide.head)
     effects.light.zIndex=2
     app.stage.addChild(effects.light)
@@ -87,20 +99,31 @@ async function start(){
     units.forEach((s,i)=>{
       const {x,y,r}=points[i]
       s.position.set(x,y-r*.05)
-      s.zIndex=friendly(i)&&arena.busy(i)?1:0
+      s.zIndex=friendly(i)&&arena.busy(i)?1:.2
       s.rotation=0
       s.scale.set(r/160)
       s.alpha=arena.spent.has(i)&&!arena.busy(i) ? .56 : 1
-      s.visible=arena.shown[i]>0
+      s.visible=arena.shown[i]>0 || (friendly(i)&&arena.busy(i))
       labels[i].visible=false
     })
     for(const hit of arena.tracks){
       effects.draw(hit,points,units,labels,!arena.shown[hit.to])
     }
+    badges.forEach((b,i)=>{
+      const unit=units[i]
+      b.position.copyFrom(unit.position)
+      b.scale.copyFrom(unit.scale)
+      b.rotation=unit.rotation
+      b.alpha=unit.alpha
+      b.visible=unit.visible
+      b.zIndex=guide.statsDepth(unit.zIndex,style.layer)
+    })
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
-    const aiming=guide.draw(points,chosen,aim,i=>!friendly(i)&&arena.ready(i),style,app.screen.width,app.screen.height)
-    message.hidden=aiming||arena.tracks.some(t=>t.elapsed<t.times.release)
+    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),style,app.screen.width,app.screen.height)
+    round.hidden=!arena.roundOver||arena.paused
+    if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
+    message.hidden=!round.hidden||aiming||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -125,7 +148,7 @@ async function start(){
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
-    if(arena.paused||pointer!==undefined)return
+    if(arena.paused||arena.finished||pointer!==undefined||!arena.canTarget(arena.enemyHero)&&arena.shown[arena.enemyHero]===2&&arena.busy(arena.enemyHero))return
     if(enabled)unlock()
     const next=sample(e)
     const i=next.id
@@ -151,9 +174,9 @@ async function start(){
       render()
       return
     }
-    if(arena.attack(chosen,i,params())){
+    if(arena.attack(chosen,i,params(),(material.value||undefined) as Material|undefined)){
       chosen=-1
-      message.textContent=arena.spent.size===arena.count?'Серия завершена · Нажмите «Сброс»':'Выберите следующего бойца'
+      message.textContent='Выберите следующего бойца'
     }else message.textContent='Цель занята · Выберите другую'
     render()
   }
@@ -185,6 +208,11 @@ async function start(){
     if(enabled)unlock()
     else silence()
   }
+  round.onclick=()=>{
+    arena.nextRound()
+    message.textContent='Выберите бойца'
+    render()
+  }
   size.onchange=reset
   document.querySelector<HTMLButtonElement>('#reset')!.onclick=reset
   document.querySelector('#aim-settings')!.addEventListener('input',()=>render())
@@ -199,9 +227,8 @@ async function start(){
     const contacts=arena.advance(dt,track=>{if(enabled)play(track,false)})
     for(const contact of contacts){
       if(enabled)play(contact,true)
-      for(const i of [contact.from,contact.to]){
-        units[i].texture.destroy(true)
-        units[i].texture=makeTexture(i)
+      for(const i of contact.counter?[contact.from,contact.to]:[contact.to]){
+        badges[i].texture=numbers(i)
       }
     }
     if(!arena.tracks.length)reflow()

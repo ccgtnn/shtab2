@@ -15,3 +15,8 @@ export function timing(p:Impact) {
   const release=bounce+p.recovery
   return {contact,bounce,release,end:Math.max(release,contact+510)}
 }
+
+export const maxParticles=64
+export function particleCount(value:number){
+  return Math.max(0,Math.min(maxParticles,Math.floor(value)))
+}
