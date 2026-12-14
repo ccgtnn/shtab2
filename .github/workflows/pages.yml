@@ -17,9 +17,20 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            card-game/package-lock.json
       - run: npm ci
-      - run: npm run check
-      - run: npm run build
+      - run: npm run verify
+      - run: npm ci
+        working-directory: card-game
+      - run: npm run verify
+        working-directory: card-game
+      - name: Assemble both applications
+        run: |
+          test -f dist/index.html
+          test -f card-game/dist/sandbox/index.html
+          cp -R card-game/dist dist/card-game
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

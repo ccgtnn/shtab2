@@ -41,6 +41,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request
   if (req.method !== 'GET' || !req.url.startsWith(base)) return
+  if (/^card-game(?:[\/?#]|$)/.test(req.url.slice(base.length))) return
   const target = req.mode === 'navigate' ? new URL('index.html', base).href : req.url
   if (!urls.has(target)) {
     if(target.startsWith(base+'assets/') && /-[\w-]+\.(js|css)$/.test(target)){
