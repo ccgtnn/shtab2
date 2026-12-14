@@ -1,0 +1,93 @@
+import { Graphics, type Sprite, type Text } from 'pixi.js'
+import type { Hit } from '../animation/arena'
+import { motion } from '../animation/motion'
+
+type Slot={x:number,y:number,r:number}
+// The baked portrait's rim is centred at (160,152), outside radius 140.5.
+const rim=140.5/160
+const circle=({x,y,r}:Slot)=>({x,y:y-r*.05,r:r*rim})
+
+function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,count:number){
+  const {point:{x,y},dx,dy,age}=m
+  const flash=Math.max(0,1-age/96)
+  if(flash){
+    g.circle(x,y,r*(.8-.52*flash)).fill({color:0xff9d37,alpha:.28*flash})
+    g.circle(x,y,r*.32*flash).fill({color:0xfff9da,alpha:flash})
+    for(const side of [-1,1]){
+      const length=r*flash*.96*side
+      g.moveTo(x,y).lineTo(x-dy*length,y+dx*length)
+        .stroke({width:3*flash,color:0xffed9e,alpha:flash})
+    }
+  }
+  // Fixed spread per spark, so pause and slow motion preserve each trajectory.
+  for(let k=0;k<count;k++){
+    const t=age/(260+37*(k%6))
+    if(t>=1)continue
+    const angle=(k%2?1:-1)*(.58+((k*17)%23)/20)
+    const along=Math.cos(angle), across=Math.sin(angle)
+    const vx=dx*along-dy*across, vy=dy*along+dx*across
+    const length=r*(1.1+(k%5)*.34)*t*(2-t)
+    const tail=Math.min(length,(1-t)*r*.42)
+    const px=x+vx*length, py=y+vy*length+r*t*t*.76
+    g.moveTo(px,py).lineTo(px-vx*tail,py-vy*tail)
+      .stroke({width:(1-t)*2.6,cap:'round',color:k%3?0xffbb57:0xfff9da,alpha:1-t*t})
+  }
+}
+
+export class ImpactLayer {
+  trails=new Graphics()
+  light=new Graphics()
+  x=0
+  y=0
+  clear(){
+    this.trails.clear()
+    this.light.clear()
+    this.x=this.y=0
+  }
+  draw(hit:Hit,points:Slot[],units:Sprite[],labels:Text[],dead:boolean){
+    const {from,to,elapsed,times,params}=hit
+    const a=circle(points[from]), b=circle(points[to])
+    const m=motion(a,b,hit)
+    const {attacker:u,target:v,dx,dy,age,trail}=m
+    if(elapsed<times.release){
+      const attacker=units[from], target=units[to]
+      attacker.position.set(u.x,u.y)
+      attacker.rotation=u.angle
+      attacker.alpha=u.alpha
+      attacker.scale.set(a.r/140.5*u.scale)
+      target.position.set(v.x,v.y)
+      target.rotation=v.angle
+      if(trail>.001){
+        for(const side of [-.62,0,.62]){
+          const x=u.x-dy*a.r*side,y=u.y+dx*a.r*side
+          const len=a.r*(1+trail*(side?1.1:1.6))
+          this.trails.moveTo(x,y).lineTo(x-dx*len,y-dy*len)
+            .stroke({color:0x9bfff4,alpha:trail*.27,width:a.r*(side ? .15:.49),cap:'round'})
+        }
+      }
+      if(age>=0 && dead){
+        const fade=Math.min(1,Math.max(0,(elapsed-times.bounce)/145))
+        target.visible=fade<1
+        target.alpha=1-fade
+        target.scale.set(b.r/140.5*(1-fade*.55))
+      }
+    }
+    if(age<0)return
+    this.x+=dx*m.shake
+    this.y+=dy*m.shake
+    if(age<115)this.light.circle(v.x,v.y,b.r).fill({color:0xfff4c4,alpha:.7*(1-age/115)**2})
+    burst(this.light,m,Math.min(a.r,b.r),params.sparks)
+    const t=age/(times.end-times.contact)
+    const pop=Math.min(1,age/125)
+    for(const i of [from,to]){
+      const l=labels[i], r=points[i].r
+      l.visible=true
+      l.alpha=Math.min(1,3*(1-t))
+      l.scale.set(Math.min(1.12,Math.max(.65,r/38))*(1-.55*(1-pop)**3+.33*Math.sin(pop*Math.PI)))
+      // Anchor damage at the collision, independent of the returning sprite.
+      const side=i===from?-1:1
+      const distance=i===from?a.r:b.r
+      l.position.set(m.point.x+side*dx*distance,m.point.y+side*dy*distance-r*.92*t*(2-t))
+    }
+  }
+}
