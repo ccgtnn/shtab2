@@ -1,12 +1,8 @@
 import { Graphics, type Sprite, type Text } from 'pixi.js'
 import type { Hit } from '../animation/arena'
 import { particleCount } from '../animation/presets'
-import { motion } from '../animation/motion'
-
-type Slot={x:number,y:number,r:number}
-// The baked portrait's rim is centred at (160,152), outside radius 140.5.
-const rim=140.5/160
-const circle=({x,y,r}:Slot)=>({x,y:y-r*.05,r:r*rim})
+import type { motion } from '../animation/motion'
+import type { Timeline } from '../animation/timeline'
 
 const colors={flesh:0xff5248,stone:0xd8b997,metal:0xffce58,shield:0x53cbff}
 function burst(g:Graphics,m:ReturnType<typeof motion>,r:number,hit:Hit){
@@ -67,10 +63,9 @@ export class ImpactLayer {
     this.light.clear()
     this.x=this.y=0
   }
-  draw(hit:Hit,points:Slot[],units:Sprite[],labels:Text[],dead:boolean){
+  draw(hit:Hit,timeline:Timeline,units:Sprite[],labels:Text[],deadHero:boolean){
     const {from,to,elapsed,times}=hit
-    const a=circle(points[from]), b=circle(points[to])
-    const m=motion(a,b,hit)
+    const {a,b,m}=timeline.sample(hit)
     const {attacker:u,target:v,dx,dy,age,trail}=m
     if(elapsed<times.release){
       const attacker=units[from], target=units[to]
@@ -80,15 +75,28 @@ export class ImpactLayer {
       attacker.scale.set(a.r/140.5*u.scale)
       target.position.set(v.x,v.y)
       target.rotation=v.angle
-      if(trail>.001){
+      if(trail>.001 && m.flight){
+        // Sample backwards from the visible rear rim, never ahead of the dash.
+        const radius=a.r*u.scale
+        const head=m.offset-radius
+        const length=Math.min(head+a.r*hit.params.pull,radius*(1+2*trail))
+        let last=m.flight.at(head)
+        for(let i=1;i<=10 && length>0;i++){
+          const next=m.flight.at(head-length*i/10)
+          const fade=1-(i-1)/10
+          this.trails.moveTo(last.x,last.y).lineTo(next.x,next.y)
+            .stroke({color:m.color,alpha:trail*.31*fade*fade,width:radius*.52*fade,cap:'round'})
+          last=next
+        }
+      }else if(trail>.001){
         for(const side of [-.62,0,.62]){
           const x=u.x-dy*a.r*side,y=u.y+dx*a.r*side
           const len=a.r*(1+trail*(side?1.1:1.6))
           this.trails.moveTo(x,y).lineTo(x-dx*len,y-dy*len)
-            .stroke({color:0x9bfff4,alpha:trail*.27,width:a.r*(side ? .15:.49),cap:'round'})
+            .stroke({color:m.color,alpha:trail*.27,width:a.r*(side ? .15:.49),cap:'round'})
         }
       }
-      if(age>=0 && dead){
+      if(age>=0 && deadHero){
         const fade=Math.min(1,Math.max(0,(elapsed-times.bounce)/145))
         target.visible=fade<1
         target.alpha=1-fade
@@ -110,14 +118,14 @@ export class ImpactLayer {
     const t=age/(times.end-times.contact)
     const pop=Math.min(1,age/125)
     for(const i of hit.counter?[from,to]:[to]){
-      const l=labels[i], r=points[i].r
+      const l=labels[i], r=(i===from?a.r:b.r)*160/140.5
       l.visible=true
       l.alpha=Math.min(1,3*(1-t))
       l.scale.set(Math.min(1.12,Math.max(.65,r/38))*(1-.55*(1-pop)**3+.33*Math.sin(pop*Math.PI)))
       // Anchor damage at the collision, independent of the returning sprite.
       const side=i===from?-1:1
       const distance=i===from?a.r:b.r
-      l.position.set(m.point.x+side*dx*distance+(hit.counter?0:r*1.35*t*(2-t)),Math.max(24,m.point.y+side*dy*distance-r*.92*t*(2-t)))
+      l.position.set(m.point.x+side*m.nx*distance+(hit.counter?0:r*1.35*t*(2-t)),Math.max(24,m.point.y+side*m.ny*distance-r*.92*t*(2-t)))
     }
   }
 }

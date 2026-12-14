@@ -1,0 +1,113 @@
+import type { Arena,Hit } from './arena.ts'
+import { Formation } from './reflow.ts'
+import {prepare,keepOutside,type Route,type RouteOptions,type Snapshot} from './route.ts'
+import { motion } from './motion.ts'
+import { clamp,resolveKind,accentAt,type Death,type DeathSettings } from './death.ts'
+import { rim,type Circle } from '../scene/aim.ts'
+
+export function retainAim<T extends {id:number}>(aim:T|undefined,shown:number[]){
+  return aim && shown[aim.id]===0?undefined:aim
+}
+export class Timeline{
+  private arena:Arena
+  private settings:DeathSettings
+  private field:Formation
+  private seed=52
+  private bounds={width:0,height:0}
+  private routes=new WeakMap<Hit,Route>()
+  private anchors=new WeakMap<Hit,{a:Circle,b:Circle}>()
+  deaths:Death[]=[]
+  constructor(arena:Arena,settings:DeathSettings){
+    this.arena=arena
+    this.settings=settings
+    this.field=new Formation(arena)
+  }
+  get points(){return this.field.points}
+  targetAt(pos:{x:number,y:number}){
+    return this.points.findIndex((slot,i)=>{
+      if(!this.arena.shown[i]||this.arena.busy(i))return false
+      const {x,y,r}=rim(slot)
+      return Math.hypot(pos.x-x,pos.y-y)<=r
+    })
+  }
+  get active(){return !!(this.arena.tracks.length||this.deaths.length||this.field.moving)}
+  reset(w:number,h:number,seed=52){
+    this.seed=seed
+    this.deaths=[]
+    this.routes=new WeakMap()
+    this.anchors=new WeakMap()
+    this.resize(w,h)
+  }
+  resize(w:number,h:number){
+    this.bounds={width:w,height:h}
+    this.field.reset(w,h)
+  }
+  launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){
+    this.routes.set(hit,prepare(rim(this.points[hit.from]),rim(this.points[hit.to]),options,snapshot,this.bounds,hit.params.lift))
+  }
+  sample(hit:Hit){
+    const home=rim(this.points[hit.from]),slot=rim(this.points[hit.to])
+    const {a,b}=this.anchors.get(hit)??{a:home,b:slot}
+    const m=motion(a,b,hit,this.routes.get(hit))
+    // Freeze the impact point, blend only the return path toward the live home.
+    const t=clamp((hit.elapsed-hit.times.bounce)/hit.params.recovery)
+    const u=t*t*(3-2*t)
+    m.attacker.x+=(home.x-a.x)*u
+    m.attacker.y+=(home.y-a.y)*u
+    m.attacker.scale*=1+(home.r/a.r-1)*u
+    m.target.x+=slot.x-b.x
+    m.target.y+=slot.y-b.y
+    if(m.flight && m.age>=0 && hit.elapsed<hit.times.release){
+      // During hitstop follow the moving rim. Release that constraint on rebound.
+      m.attacker.x+=(slot.x-b.x-m.nx*(slot.r-b.r))*(1-u)
+      m.attacker.y+=(slot.y-b.y-m.ny*(slot.r-b.r))*(1-u)
+      keepOutside(m.attacker,m.target,a.r*m.attacker.scale+slot.r)
+    }
+    return {a,b,m}
+  }
+  advance(dt:number,onDash?:(h:Hit)=>void,onDeathSound?:(d:Death,accent:boolean)=>void,onContact?:(h:Hit)=>void){
+    const contacts:Hit[]=[]
+    if(this.arena.paused||!this.active)return contacts
+    // Split at contacts so coalesced frames sample the same interrupted layout.
+    while(dt>0){
+      let step=dt
+      for(const h of this.arena.tracks){
+        const until=h.times.contact-h.elapsed
+        if(until>0)step=Math.min(step,until)
+      }
+      this.field.advance(step)
+      for(const d of this.deaths){
+        const before=d.age
+        d.age+=step
+        if(before<0 && d.age>=0)onDeathSound?.(d,false)
+        const accent=(accentAt[d.kind]??Infinity)*d.duration
+        if(before<accent && d.age>=accent)onDeathSound?.(d,true)
+      }
+      if(this.deaths.length)this.deaths=this.deaths.filter(d=>d.age<d.duration)
+      const hits=this.arena.advance(step,onDash)
+      dt-=step
+      if(!hits.length)continue
+      const sides=new Set<0|1>()
+      for(const hit of hits){
+        contacts.push(hit)
+        onContact?.(hit)
+        const {from,to}=hit
+        const {a,b,m}=this.sample(hit)
+        this.anchors.set(hit,{a,b})
+        for(const id of [from,to]){
+          if(id>=this.arena.enemyHero || this.arena.shown[id]>0)continue
+          const pose=id===from?m.attacker:m.target
+          const kind=resolveKind(this.settings.kind,this.seed,id)
+          const d={...this.settings,kind,seed:this.seed,id,x:pose.x,y:pose.y,angle:pose.angle,
+            r:id===from?a.r:b.r,age:-hit.params.stop,
+            impact:id===to?{material:hit.material,params:hit.params,dx:m.dx,dy:m.dy}:undefined}
+          this.deaths.push(d)
+          if(!hit.params.stop)onDeathSound?.(d,false)
+          sides.add(id===from?0:1)
+        }
+      }
+      for(const side of sides)this.field.move(side,this.settings.reflow,this.settings.inertia)
+    }
+    return contacts
+  }
+}

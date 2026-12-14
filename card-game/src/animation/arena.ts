@@ -1,6 +1,7 @@
 // Synthetic training fixture only. Match rules will come from the engine adapter.
 import { presets, timing, type Impact } from './presets.ts'
 import { creatures, type Material } from './material.ts'
+export type Demo='single'|'triple'|'sequence'|'seven'
 export type Hit = {material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
 export class Arena {
   paused=false
@@ -12,14 +13,25 @@ export class Arena {
   constructor(count:number){
     this.reset(count)
   }
-  reset(count=this.count){
+  reset(count=this.count,wounded:number[]=[]){
     this.paused=false
     this.tracks=[]
     this.spent.clear()
     this.count=count
     this.hp=Array.from({length:count*2},(_,i)=>i<count?4:i===count?2:5)
+    for(const id of wounded)this.hp[id]=id<count?1:2
     this.hp.push(30,30)
     this.shown=this.hp.slice()
+  }
+  // Only the fixture and launch offsets vary. Damage and contacts use normal attacks.
+  demo(mode:Demo,params:Impact,override?:Material){
+    const n=mode==='single'?this.count:7
+    const ids=mode==='triple'||mode==='sequence'?[1,3,5]:[Math.floor(n/2)]
+    this.reset(n,ids.map(i=>n+i))
+    ids.forEach((i,k)=>{
+      this.attack(i,n+i,params,override)
+      if(mode==='sequence')this.tracks[k].elapsed=-180*k
+    })
   }
   row(side:0|1){
     return this.shown.flatMap((hp,id)=>hp>0 && Math.floor(id/this.count)===side?[id]:[])

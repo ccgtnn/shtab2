@@ -16,9 +16,16 @@
     <div class="tabs" role="tablist" aria-label="Настройки">
       <button role="tab" id="impact-tab" aria-controls="impact-settings" aria-selected="true">Удар</button>
       <button role="tab" id="aim-tab" aria-controls="aim-settings" aria-selected="false" tabindex="-1">Прицеливание</button>
+      <button role="tab" id="death-tab" aria-controls="death-settings" aria-selected="false" tabindex="-1">Гибель</button>
     </div>
     <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab">
       <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
+      <label>Траектория атаки<select id="route">
+        <option value="straight">A · Прямая</option>
+        <option value="arc">B · Дуговая</option>
+        <option value="guide" selected>C · По стрелке</option>
+      </select></label>
+      <div class="sliders" id="route-sliders"></div>
       <div class="sliders" id="sliders"></div>
       <button id="defaults">Сбросить настройки пресета</button>
     </div>
@@ -41,6 +48,30 @@
       <label id="bend-toggle"><input type="checkbox" id="dynamic" checked> Динамический изгиб</label>
       <div class="sliders" id="aim-sliders"></div>
       <button id="aim-reset">Сбросить настройки стрелки</button>
+    </div>
+    <div id="death-settings" role="tabpanel" aria-labelledby="death-tab" hidden>
+      <label>Тип гибели<select id="death-kind">
+        <option value="break">A · Разрушение</option>
+        <option value="burn">B · Испепеление</option>
+        <option value="mist">C · Растворение</option>
+        <option value="void">D · Сингулярность</option>
+        <option value="rise">E · Вознесение</option>
+        <option value="rift">F · Разлом</option>
+        <option value="ice">G · Ледяной плен</option>
+        <option value="blood">H · Кровавый туман</option>
+        <option value="storm">I · Электрический распад</option>
+        <option value="shadow">J · Пожирание тенью</option>
+        <option value="random">Случайная</option>
+      </select></label>
+      <div class="sliders" id="death-sliders"></div>
+      <button id="death-reset">Сбросить настройки гибели</button>
+      <fieldset class="demos">
+        <legend>Сценарии · новая серия</legend>
+        <button data-demo="single">Одна гибель</button>
+        <button data-demo="triple">Три сразу</button>
+        <button data-demo="sequence">По очереди</button>
+        <button data-demo="seven">7 → 6</button>
+      </fieldset>
     </div>
   </section>
 </details>
