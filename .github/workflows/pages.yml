@@ -13,6 +13,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        env:
+          RANGE: >-
+            ${{ github.event_name == 'pull_request' &&
+                format('{0}...{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) ||
+                github.event_name == 'push' && format('{0}..{1}', github.event.before, github.sha) || '' }}
+        run: bash scripts/ci-scope.sh >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -21,12 +29,22 @@ jobs:
             package-lock.json
             card-game/package-lock.json
       - run: npm ci
+        if: steps.scope.outputs.tracker == 'true' || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
       - run: npm run verify
+        if: steps.scope.outputs.tracker == 'true'
+      - run: npm run bundle
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.scope.outputs.tracker == 'false'
       - run: npm ci
+        if: steps.scope.outputs.game == 'true' || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
         working-directory: card-game
       - run: npm run verify
+        if: steps.scope.outputs.game == 'true'
+        working-directory: card-game
+      - run: npm run bundle
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.scope.outputs.game == 'false'
         working-directory: card-game
       - name: Assemble both applications
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           test -f dist/index.html
           test -f card-game/dist/sandbox/index.html
