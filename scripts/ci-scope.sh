@@ -11,7 +11,7 @@ else
   while IFS= read -r -d '' file; do
     case "$file" in
       card-game/*) game=true ;;
-      scripts/worker.js|scripts/pwa.mjs|scripts/imports.mjs) tracker=true; game=true ;;
+      scripts/ci-scope.sh|scripts/worker.js|scripts/pwa.mjs|scripts/imports.mjs) tracker=true; game=true ;;
       src/*|public/*|e2e/*|docs/*|index.html|scripts/*|eslint.config.js|playwright.config.ts|tsconfig.json|vite.config.ts|package*.json)
         tracker=true ;;
       *) tracker=true; game=true ;;
