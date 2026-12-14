@@ -18,6 +18,7 @@
       <button role="tab" id="aim-tab" aria-controls="aim-settings" aria-selected="false" tabindex="-1">Прицеливание</button>
       <button role="tab" id="death-tab" aria-controls="death-settings" aria-selected="false" tabindex="-1">Гибель</button>
       <button role="tab" id="chain-tab" aria-controls="chain-settings" aria-selected="false" tabindex="-1">Цепочки</button>
+      <button role="tab" id="magic-tab" aria-controls="magic-settings" aria-selected="false" tabindex="-1">Магия</button>
     </div>
     <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab">
       <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
@@ -73,6 +74,22 @@
         <button data-demo="sequence">По очереди</button>
         <button data-demo="seven">7 → 6</button>
       </fieldset>
+    </div>
+    <div id="magic-settings" role="tabpanel" aria-labelledby="magic-tab" hidden>
+      <label>Заклинание<select id="spell">
+        <option value="bolt">A · Молния · 3 урона</option>
+        <option value="chain">B · Цепная молния · 5 × 2</option>
+        <option value="tempest">C · Гроза · по 2 всем существам</option>
+        <option value="judgment">D · Кара небесная · 5 урона</option>
+        <option value="spark">E · Электрический разряд · 1 урона</option>
+      </select></label>
+      <div class="sliders"><label>Интенсивность<input id="magic-power" type="range" min="0" max="150" value="100"><span id="magic-percent"></span></label></div>
+      <label class="debug-toggle"><input type="checkbox" id="fresh-magic" checked> Новая серия 7 × 7</label>
+      <div class="chain-actions">
+        <button id="cast">Запустить</button>
+        <button id="recast" disabled>Повторить</button>
+      </div>
+      <small id="magic-info"></small>
     </div>
     <div id="chain-settings" role="tabpanel" aria-labelledby="chain-tab" hidden>
       <label>Сценарий<select id="scenario">

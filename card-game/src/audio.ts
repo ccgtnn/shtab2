@@ -1,3 +1,4 @@
+import {spells,type Cast} from './animation/magic.ts'
 import {introMs} from './animation/thunder.ts'
 import type { DeathKind } from './animation/death'
 import type { Hit } from './animation/arena'
@@ -26,7 +27,12 @@ export function unlock(){
 }
 // Follow game time even when speed changes mid-charge.
 let hum:{osc:OscillatorNode,level:GainNode}|undefined
-export function chargeSound(charge?:{elapsed:number,power:number}){
+export function chargeSound(charge?:{elapsed:number,power:number},cast?:Cast){
+  const low=cast&&(cast.kind==='tempest'||cast.kind==='judgment')
+  if(cast){
+    const duration=spells[cast.kind].charge
+    charge={elapsed:introMs*(1-cast.wait/duration),power:cast.power}
+  }
   if(!charge?.power||!audio||!bus||audio.state!=='running'||document.hidden){
     if(hum){
       hum.osc.stop()
@@ -45,8 +51,8 @@ export function chargeSound(charge?:{elapsed:number,power:number}){
     hum={osc,level}
   }
   const u=charge.elapsed/introMs
-  hum.osc.frequency.setTargetAtTime(190+880*u*u,audio.currentTime,.009)
-  hum.level.gain.setTargetAtTime(.095*charge.power*u,audio.currentTime,.006)
+  hum.osc.frequency.setTargetAtTime(low?48+93*u*u:190+880*u*u,audio.currentTime,.009)
+  hum.level.gain.setTargetAtTime((low ? .185:.095)*charge.power*u,audio.currentTime,.006)
 }
 export function silence(){
   chargeSound()
@@ -79,6 +85,34 @@ function noiseBuffer(ctx:AudioContext){
 export function play(hit:Hit,impact:boolean){
   if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,t=ctx.currentTime
+  const spell=hit.pulse?.storm?.spell
+  if(spell){
+    // One bus accent per cast, including a full row. Secondary strikes are silent.
+    if(!impact||hit.pulse!.index!==0)return
+    const heavy=spell==='judgment',area=spell==='tempest',weak=spell==='spark'
+    const crack=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
+    crack.buffer=noiseBuffer(ctx)
+    filter.type='bandpass'
+    filter.frequency.setValueAtTime(weak?6100:8400,t)
+    filter.frequency.exponentialRampToValueAtTime(weak?2600:670,t+(weak ? .042:.13))
+    envelope(ctx,bus,t,crack,crack.connect(filter),weak ? .36:.67,.001,weak ? .055:.17)
+    if(weak)return
+    const bass=ctx.createOscillator(),length=heavy ? .78:area ? .62:.28
+    bass.type='triangle'
+    bass.frequency.setValueAtTime(heavy?91:area?124:182,t)
+    bass.frequency.exponentialRampToValueAtTime(heavy?31:43,t+length)
+    envelope(ctx,bus,t,bass,bass,heavy||area ? .52:.29,.009,length)
+    if(area||heavy){
+      const rumble=ctx.createBufferSource(),low=ctx.createBiquadFilter()
+      rumble.buffer=noiseBuffer(ctx)
+      rumble.playbackRate.value=.49
+      low.type='lowpass'
+      low.frequency.setValueAtTime(760,t)
+      low.frequency.exponentialRampToValueAtTime(110,t+length)
+      envelope(ctx,bus,t,rumble,rumble.connect(low),.84,.044,length)
+    }
+    return
+  }
   const kind=hit.pulse?.kind
   let mix:AudioNode=bus
   if(kind){

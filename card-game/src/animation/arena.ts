@@ -75,11 +75,15 @@ export class Arena {
     return true
   }
   pulse(to:number,pulse:Pulse,settings:Impact,override?:Material){
-    if(to>=this.enemyHero||!this.canTarget(to))return
-    const material=override??creatures[to%creatures.length].material
+    if(!this.canTarget(to))return
+    const material=override??(to===this.enemyHero?'flesh':creatures[to%creatures.length].material)
     const group=pulse.kind==='wave'||pulse.kind==='blast'
     const params={...settings,windup:1,recovery:Math.min(165,settings.recovery),
       sparks:Math.min(group?8:16,settings.sparks),shake:settings.shake*(group ? .12:.35)}
+    if(pulse.storm?.spell==='spark'){
+      params.stop=10
+      params.recovery=96
+    }
     const contact=params.dash, bounce=contact+params.stop
     const times={contact,bounce,release:bounce+params.recovery,end:contact+335}
     const hit:Hit={from:-1,to,pulse,counter:0,elapsed:0,material,params,times}
@@ -101,7 +105,7 @@ export class Arena {
       if(before<contact && track.elapsed>=contact){
         if(track.pulse){
           const i=row.indexOf(track.to)
-          track.pulse.neighbors=[row[i-1],row[i+1]].filter(id=>id!==undefined)
+          track.pulse.neighbors=i<0?[]:[row[i-1],row[i+1]].filter(id=>id!==undefined)
           this.hp[track.to]=Math.max(0,this.hp[track.to]-track.pulse.damage)
         }else this.shown[track.from]=this.hp[track.from]
         this.shown[track.to]=this.hp[track.to]

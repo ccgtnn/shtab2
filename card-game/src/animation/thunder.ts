@@ -1,13 +1,14 @@
 import type {Circle,Point} from '../scene/aim.ts'
+import {spells,type Strike} from './magic.ts'
 import {clamp} from './death.ts'
 
 export const introMs=270
-export type Storm={power:number,source:number}
+export type Storm={power:number,source:number,spell?:Strike,count?:number}
 export type Echo={
   a:Circle,b:Circle,end:Point,index:number,power:number,seed:number,
-  neighbors:number[],age:number,fresh:boolean,width:number,height:number
+  spell?:Strike,count?:number,neighbors:number[],age:number,fresh:boolean,width:number,height:number
 }
-export const lifetime=(index:number)=>index===4?450:260
+export const lifetime=(index:number,spell?:Strike)=>spell?spells[spell].tail:index===4?450:260
 export const reveal=(elapsed:number,dash:number)=>clamp(1-(dash-elapsed)/Math.min(60,dash))
 // A coalesced frame must still present the newest contact once, without extending its lifetime.
 export function peak({age,fresh}:Pick<Echo,'age'|'fresh'>){

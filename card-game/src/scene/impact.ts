@@ -114,6 +114,7 @@ export class ImpactLayer {
     if(age<0)return
     this.x+=dx*m.shake
     this.y+=dy*m.shake
+    if(hit.pulse?.storm?.spell)return
     const color=colors[hit.material]
     const duration=hit.material==='flesh'?76:115
     if(age<duration)this.light.circle(v.x,v.y,b.r).fill({color,alpha:.7*(1-age/duration)**2})

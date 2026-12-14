@@ -13,7 +13,7 @@ export function wounded(mode:Scenario){
   return []
 }
 
-type Run={id:number,mode:Scenario,interval:number,params:Impact,material?:Material,power?:number}
+type Run={id:number,mode:Scenario,interval:number,params:Impact,material?:Material,power?:number,path?:number[]}
 type Job={run:Run,to:number,index:number,wait:number,origin?:Circle}
 type Link={job:Job,hit:Hit,phase:'contact'|'death'|'end'}
 type Board={points:Circle[]}
@@ -42,17 +42,22 @@ export class Chains{
   }
   get charge(){
     const first=this.pending.find(j=>j.run.power!==undefined && !j.index && j.wait>0)
-    if(first)return {power:first.run.power!,elapsed:introMs-first.wait}
+    if(first)return {power:first.run.power!,elapsed:introMs-first.wait,source:first.run.path?this.arena.ownHero:0}
   }
-  start(mode:Scenario,interval:number,params:Impact,material?:Material,stormPower?:number){
+  start(mode:Scenario,interval:number,params:Impact,material?:Material,stormPower?:number,first?:number){
     const power=mode==='lightning'?stormPower:undefined
+    let path:number[]|undefined
+    if(mode==='lightning'&&first!==undefined){
+      const row=this.arena.row(1)
+      path=[first,...row.filter(i=>i>first),...row.filter(i=>i<first)]
+    }
     const group=(targets:number[])=>{
-      const run={id:++this.serial,mode,interval,params:{...params},material,power}
+      const run={id:++this.serial,mode,interval,params:{...params},material,power,path}
       for(const to of targets)this.pending.push({run,to,index:0,wait:power===undefined?0:introMs})
     }
     if(mode==='wave')group(this.arena.row(1))
     else if(mode==='parallel'){group([7]);group([13])}
-    else group([mode==='lightning'?7:10])
+    else group([mode==='lightning'?path?.[0]??7:10])
     this.dispatch()
   }
   // The timeline also splits at ordinary attack contacts and releases.
@@ -87,8 +92,10 @@ export class Chains{
         if(!this.arena.shown[to])for(const id of hit.pulse!.neighbors)queue(id,origin)
       }else if(run.mode==='multi'){
         if(index<4 && this.arena.shown[to])queue(to)
-      }else if(run.mode==='lightning'&&index<4)queue(to+1,origin)
-      else if(run.mode==='parallel'&&index<2)queue(to+(to<10?1:-1),origin)
+      }else if(run.mode==='lightning'&&index<4){
+        const next=run.path?run.path[index+1]:to+1
+        if(next!==undefined)queue(next,origin)
+      }else if(run.mode==='parallel'&&index<2)queue(to+(to<10?1:-1),origin)
     }
     this.links=keep
     this.dispatch()
@@ -102,13 +109,14 @@ export class Chains{
       const {mode}=run
       const target=rim(this.board.points[to])
       // A surviving lightning source may have changed slots during the delay.
-      const source=mode==='parallel'&&to>10?to+1:to-1
+      const start=run.path?this.arena.ownHero:to-7
+      const source=run.path?.[index-1]??(mode==='parallel'&&to>10?to+1:to-1)
       const follow=index>0&&(mode==='parallel'||mode==='lightning')&&this.arena.shown[source]>0
-      const origin=follow?rim(this.board.points[source]):job.origin??rim(this.board.points[to-7])
+      const origin=follow?rim(this.board.points[source]):job.origin??rim(this.board.points[start])
       const kind:Pulse['kind']=mode==='multi'?'strike':mode==='wave'?'wave':
         mode==='lightning'||mode==='parallel'?'bolt':index?'blast':'strike'
       const pulse:Pulse={chain:run.id,index,kind,origin,damage:mode==='multi'?1:2,neighbors:[]}
-      if(run.power!==undefined)pulse.storm={power:run.power,source:index?source:to-7}
+      if(run.power!==undefined)pulse.storm={power:run.power,source:index?source:start}
       if(kind==='strike'){
         pulse.origin={x:target.x+(index%2?1:-1)*target.r*1.5,y:target.y+target.r*2.1,r:target.r}
       }

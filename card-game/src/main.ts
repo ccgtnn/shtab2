@@ -3,6 +3,7 @@ import { Application, Sprite, Text } from 'pixi.js'
 import {ThunderLayer} from './scene/thunder'
 import {lightningArt} from './scene/lightningArt'
 import { chargeSound, playDeath, play, silence, unlock } from './audio'
+import {magicPanel} from './magicPanel'
 import {chainPanel} from './chainPanel'
 import {wounded,type Scenario} from './animation/chains'
 import { Guide } from './scene/guide'
@@ -66,7 +67,24 @@ async function start(){
   }
   const panel=chainPanel(mode=>reset(undefined,mode),!!thunder)
   panel.debug.onchange=()=>panel.update(arena,timeline)
-  function reset(demo?:Demo,scenario?:Scenario){
+  const magic=magicPanel(arena,timeline,!!thunder,(demo,wound)=>{
+    if(enabled)unlock()
+    pointer=undefined
+    aim=undefined
+    chosen=-1
+    guide.reset()
+    if(demo){size.value='7';reset(undefined,undefined,wound?wounded('wave'):[])}
+  },()=>{
+    chosen=arena.ownHero
+    message.textContent='Выберите цель заклинания'
+    render()
+  },ok=>{
+    chosen=-1
+    message.textContent=ok?'Выберите бойца':'Цель недоступна · Проверьте паузу и выбор цели'
+    render()
+  },()=>({params:params(),material:override(),interval:panel.interval()}))
+  const arrow=()=>chosen===arena.ownHero?magic.arrow(style):style
+  function reset(demo?:Demo,scenario?:Scenario,injured:number[]=[]){
     pointer=undefined
     aim=undefined
     chosen=-1
@@ -80,7 +98,7 @@ async function start(){
       if(enabled)unlock()
       arena.demo(demo,params(),override())
       size.value=String(arena.count)
-    }else arena.reset(Number(size.value))
+    }else arena.reset(Number(size.value),injured)
     timeline.reset(field.clientWidth,field.clientHeight,visualSeed++)
     for(const hit of arena.tracks)timeline.launch(hit,routeOptions())
     if(scenario)timeline.chains.start(scenario,panel.interval(),params(),override(),panel.power())
@@ -134,7 +152,7 @@ async function start(){
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
     const storm=thunder?.draw(timeline,arena,units,app.screen.width,app.screen.height)
-    chargeSound(enabled&&!arena.paused?timeline.chains.charge:undefined)
+    if(enabled&&!arena.paused)chargeSound(timeline.chains.charge,timeline.magic.pending[0])
     effects.chain.mark(arena,units)
     panel.update(arena,timeline)
     remnants.sync(timeline.deaths,units)
@@ -149,10 +167,10 @@ async function start(){
     })
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
-    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),style,app.screen.width,app.screen.height)
-    round.hidden=!arena.roundOver||arena.paused||timeline.chains.active
+    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),arrow(),app.screen.width,app.screen.height)
+    round.hidden=!arena.roundOver||arena.paused||timeline.magic.pending.length>0||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=!round.hidden||aiming||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=!round.hidden||aiming||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -200,6 +218,11 @@ async function start(){
     if(arena.paused||chosen<0||i<0||friendly(i)){
       if(i<0){chosen=-1;message.textContent='Выберите бойца'}
       render()
+      return
+    }
+    if(chosen===arena.ownHero){
+      if(i===chosen)render()
+      else magic.cast(i)
       return
     }
     if(arena.attack(chosen,i,params(),override())){
@@ -259,7 +282,7 @@ async function start(){
   app.ticker.add(ticker=>{
     if(arena.paused||document.hidden||(!timeline.active&&!guide.animating))return
     const dt=ticker.deltaMS*Number(speed.value)
-    guide.advance(dt,style)
+    guide.advance(dt,arrow())
     accents.clear()
     const contacts=timeline.advance(dt,track=>{if(enabled)play(track,false)},(d,accent)=>{
       const cue=d.kind+accent
@@ -272,6 +295,7 @@ async function start(){
       }
     }
     if(aim && !retainAim(aim,arena.shown)){
+      if(chosen===arena.ownHero)chosen=-1
       aim=undefined
       pointer=undefined
       guide.reset()
