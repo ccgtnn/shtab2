@@ -77,13 +77,19 @@
     <div id="chain-settings" role="tabpanel" aria-labelledby="chain-tab" hidden>
       <label>Сценарий<select id="scenario">
         <option value="wave">A · Волна</option>
-        <option value="lightning">B · Цепная молния</option>
+        <option value="lightning" selected>B · Цепная молния</option>
         <option value="explosion">C · Предсмертный взрыв</option>
         <option value="domino">D · Домино</option>
         <option value="parallel">E · Параллельные цепочки</option>
         <option value="multi">F · Многократный удар</option>
       </select></label>
-      <div class="sliders"><label>Интервал<input type="range" id="interval" min="0" max="500" step="10" value="120"><span id="delay"></span></label></div>
+      <label id="bolt-style" hidden>Разряд<select id="bolt-mode">
+        <option value="classic">Классика</option>
+        <option value="storm" selected>Гроза</option>
+      </select></label>
+      <div class="sliders">
+        <label id="bolt-power" hidden>Интенсивность<input type="range" id="intensity" min="0" max="150" value="100"><span id="percent"></span></label>
+        <label>Интервал<input type="range" id="interval" min="0" max="500" step="10" value="120"><span id="delay"></span></label></div>
       <label class="debug-toggle"><input type="checkbox" id="debug"> Показывать цепочки и занятых</label>
       <div class="chain-actions">
         <button id="run-chain">Запустить</button>

@@ -1,6 +1,8 @@
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
-import { playDeath, play, silence, unlock } from './audio'
+import {ThunderLayer} from './scene/thunder'
+import {lightningArt} from './scene/lightningArt'
+import { chargeSound, playDeath, play, silence, unlock } from './audio'
 import {chainPanel} from './chainPanel'
 import {wounded,type Scenario} from './animation/chains'
 import { Guide } from './scene/guide'
@@ -25,6 +27,7 @@ for(const [id,name] of Object.entries(materials))material.add(new Option(name,id
 let enabled=true
 async function start(){
   const app=new Application()
+  const lightning=lightningArt(import.meta.env.BASE_URL)
   const art=await Promise.all([...creatures.map(c=>c.art),'irga','serafina'].map(async name=>{
     const img=new Image()
     img.src=import.meta.env.BASE_URL+'art/'+name+'.webp'
@@ -35,6 +38,8 @@ async function start(){
     resolution:Math.min(devicePixelRatio,2),antialias:true,autoStart:false})
   field.prepend(app.canvas)
   app.stage.sortableChildren=true
+  const textures=await lightning
+  const thunder=textures?new ThunderLayer(textures):undefined
   const guide=new Guide()
   let aim:Aim|undefined
   const effects=new ImpactLayer()
@@ -59,7 +64,7 @@ async function start(){
     timeline.resize(w,h)
     render()
   }
-  const panel=chainPanel(mode=>reset(undefined,mode))
+  const panel=chainPanel(mode=>reset(undefined,mode),!!thunder)
   panel.debug.onchange=()=>panel.update(arena,timeline)
   function reset(demo?:Demo,scenario?:Scenario){
     pointer=undefined
@@ -78,7 +83,7 @@ async function start(){
     }else arena.reset(Number(size.value))
     timeline.reset(field.clientWidth,field.clientHeight,visualSeed++)
     for(const hit of arena.tracks)timeline.launch(hit,routeOptions())
-    if(scenario)timeline.chains.start(scenario,panel.interval(),params(),override())
+    if(scenario)timeline.chains.start(scenario,panel.interval(),params(),override(),panel.power())
     effects.chain.reset()
     remnants.sync([],units)
     app.stage.removeChildren()
@@ -99,6 +104,7 @@ async function start(){
     effects.light.zIndex=2
     effects.chain.zIndex=2.5
     app.stage.addChild(effects.light,effects.chain)
+    if(thunder)app.stage.addChild(thunder.shade,thunder)
     labels=arena.shown.map((_,i)=>{
       const l=new Text({text:friendly(i)?'−1':'−2',style:{fontFamily:'Georgia',fontSize:34,
         fontWeight:'bold',fill:0xffebc0,stroke:{color:0x571629,width:5}}})
@@ -127,6 +133,8 @@ async function start(){
     for(const hit of arena.tracks){
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
+    const storm=thunder?.draw(timeline,arena,units,app.screen.width,app.screen.height)
+    chargeSound(enabled&&!arena.paused?timeline.chains.charge:undefined)
     effects.chain.mark(arena,units)
     panel.update(arena,timeline)
     remnants.sync(timeline.deaths,units)
@@ -137,7 +145,7 @@ async function start(){
       b.rotation=unit.rotation
       b.alpha=unit.alpha
       b.visible=unit.visible
-      b.zIndex=guide.statsDepth(unit.zIndex,style.layer)
+      b.zIndex=storm?2.3:guide.statsDepth(unit.zIndex,style.layer)
     })
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
@@ -209,6 +217,7 @@ async function start(){
     message.textContent='Выберите бойца'
     render()
   }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
   pause.onclick=()=>{
     arena.paused=!arena.paused
     if(arena.paused){

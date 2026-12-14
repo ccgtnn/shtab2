@@ -1,3 +1,4 @@
+import {introMs} from './animation/thunder.ts'
 import type { DeathKind } from './animation/death'
 import type { Hit } from './animation/arena'
 
@@ -23,7 +24,32 @@ export function unlock(){
   }
   if(audio.state==='suspended')void audio.resume()
 }
+// Follow game time even when speed changes mid-charge.
+let hum:{osc:OscillatorNode,level:GainNode}|undefined
+export function chargeSound(charge?:{elapsed:number,power:number}){
+  if(!charge?.power||!audio||!bus||audio.state!=='running'||document.hidden){
+    if(hum){
+      hum.osc.stop()
+      hum.osc.disconnect()
+      hum.level.disconnect()
+      hum=undefined
+    }
+    return
+  }
+  if(!hum){
+    const osc=audio.createOscillator(),level=audio.createGain()
+    osc.type='triangle'
+    level.gain.value=0
+    osc.connect(level).connect(bus)
+    osc.start()
+    hum={osc,level}
+  }
+  const u=charge.elapsed/introMs
+  hum.osc.frequency.setTargetAtTime(190+880*u*u,audio.currentTime,.009)
+  hum.level.gain.setTargetAtTime(.095*charge.power*u,audio.currentTime,.006)
+}
 export function silence(){
+  chargeSound()
   for(const source of active)source.stop()
   active.clear()
 }
@@ -75,6 +101,19 @@ export function play(hit:Hit,impact:boolean){
   envelope(ctx,mix,t,air,air.connect(band),impact ? attack:.12,impact ? .002:length*.62,length)
   if(!impact)return
   if(kind==='bolt'){
+    const pulse=hit.pulse!
+    if(pulse.storm){
+      const click=ctx.createOscillator(),hz=1370*1.105**pulse.index
+      click.frequency.setValueAtTime(hz,t)
+      click.frequency.exponentialRampToValueAtTime(hz*.72,t+.046)
+      envelope(ctx,mix,t,click,click,.14,.001,.065)
+      if(pulse.index===4){
+        const bass=ctx.createOscillator()
+        bass.frequency.setValueAtTime(118,t)
+        bass.frequency.exponentialRampToValueAtTime(37,t+.34)
+        envelope(ctx,mix,t,bass,bass,.36,.009,.45)
+      }
+    }
     const zap=ctx.createBufferSource(),high=ctx.createBiquadFilter()
     zap.buffer=noiseBuffer(ctx)
     high.type='bandpass'

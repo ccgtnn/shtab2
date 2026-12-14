@@ -3,6 +3,8 @@ import type {Impact} from './presets.ts'
 import type {Material} from './material.ts'
 import {rim,type Circle} from '../scene/aim.ts'
 
+import {introMs} from './thunder.ts'
+
 export type Scenario='wave'|'lightning'|'explosion'|'domino'|'parallel'|'multi'
 export function wounded(mode:Scenario){
   if(mode==='domino')return [7,8,9,10,11,12,13]
@@ -11,7 +13,7 @@ export function wounded(mode:Scenario){
   return []
 }
 
-type Run={id:number,mode:Scenario,interval:number,params:Impact,material?:Material}
+type Run={id:number,mode:Scenario,interval:number,params:Impact,material?:Material,power?:number}
 type Job={run:Run,to:number,index:number,wait:number,origin?:Circle}
 type Link={job:Job,hit:Hit,phase:'contact'|'death'|'end'}
 type Board={points:Circle[]}
@@ -38,10 +40,15 @@ export class Chains{
     this.pending=[]
     this.links=[]
   }
-  start(mode:Scenario,interval:number,params:Impact,material?:Material){
+  get charge(){
+    const first=this.pending.find(j=>j.run.power!==undefined && !j.index && j.wait>0)
+    if(first)return {power:first.run.power!,elapsed:introMs-first.wait}
+  }
+  start(mode:Scenario,interval:number,params:Impact,material?:Material,stormPower?:number){
+    const power=mode==='lightning'?stormPower:undefined
     const group=(targets:number[])=>{
-      const run={id:++this.serial,mode,interval,params:{...params},material}
-      for(const to of targets)this.pending.push({run,to,index:0,wait:0})
+      const run={id:++this.serial,mode,interval,params:{...params},material,power}
+      for(const to of targets)this.pending.push({run,to,index:0,wait:power===undefined?0:introMs})
     }
     if(mode==='wave')group(this.arena.row(1))
     else if(mode==='parallel'){group([7]);group([13])}
@@ -101,6 +108,7 @@ export class Chains{
       const kind:Pulse['kind']=mode==='multi'?'strike':mode==='wave'?'wave':
         mode==='lightning'||mode==='parallel'?'bolt':index?'blast':'strike'
       const pulse:Pulse={chain:run.id,index,kind,origin,damage:mode==='multi'?1:2,neighbors:[]}
+      if(run.power!==undefined)pulse.storm={power:run.power,source:index?source:to-7}
       if(kind==='strike'){
         pulse.origin={x:target.x+(index%2?1:-1)*target.r*1.5,y:target.y+target.r*2.1,r:target.r}
       }

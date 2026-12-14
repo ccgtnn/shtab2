@@ -1,4 +1,5 @@
 import type { Arena,Hit } from './arena.ts'
+import {lifetime,type Echo} from './thunder.ts'
 import {Chains} from './chains.ts'
 import { Formation } from './reflow.ts'
 import {prepare,keepOutside,type Route,type RouteOptions,type Snapshot} from './route.ts'
@@ -18,6 +19,7 @@ export class Timeline{
   private bounds={width:0,height:0}
   private routes=new WeakMap<Hit,Route>()
   private anchors=new WeakMap<Hit,{a:Circle,b:Circle}>()
+  echoes:Echo[]=[]
   deaths:Death[]=[]
   constructor(arena:Arena,settings:DeathSettings){
     this.arena=arena
@@ -25,6 +27,7 @@ export class Timeline{
     this.field=new Formation(arena)
     this.chains=new Chains(arena,this.field)
   }
+  get visualSeed(){return this.seed}
   get points(){return this.field.points}
   targetAt(pos:{x:number,y:number}){
     return this.points.findIndex((slot,i)=>{
@@ -33,10 +36,11 @@ export class Timeline{
       return Math.hypot(pos.x-x,pos.y-y)<=r
     })
   }
-  get active(){return !!(this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
+  get active(){return !!(this.echoes.length||this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
   reset(w:number,h:number,seed=52){
     this.chains.clear()
     this.seed=seed
+    this.echoes=[]
     this.deaths=[]
     this.routes=new WeakMap()
     this.anchors=new WeakMap()
@@ -49,8 +53,18 @@ export class Timeline{
   launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){
     this.routes.set(hit,prepare(rim(this.points[hit.from]),rim(this.points[hit.to]),options,snapshot,this.bounds,hit.params.lift))
   }
-  sample(hit:Hit){
-    const home=hit.pulse?.origin??rim(this.points[hit.from]),slot=rim(this.points[hit.to])
+  source(id:number):Circle{
+    const slot=rim(this.points[id])
+    const moving=this.arena.tracks.find(h=>h.elapsed<h.times.release && (h.from===id||h.to===id))
+    if(!moving||!this.arena.shown[id])return slot
+    const {m}=this.sample(moving)
+    const pose=moving.from===id?m.attacker:m.target
+    return {x:pose.x,y:pose.y,r:slot.r}
+  }
+  sample(hit:Hit):{a:Circle,b:Circle,m:ReturnType<typeof motion>}{
+    const storm=hit.pulse?.storm
+    const home=storm&&!this.anchors.has(hit)?this.source(storm.source):hit.pulse?.origin??rim(this.points[hit.from])
+    const slot=rim(this.points[hit.to])
     const {a,b}=this.anchors.get(hit)??{a:home,b:slot}
     const m=motion(a,b,hit,this.routes.get(hit))
     // Freeze the impact point, blend only the return path toward the live home.
@@ -72,12 +86,17 @@ export class Timeline{
   advance(dt:number,onDash?:(h:Hit)=>void,onDeathSound?:(d:Death,accent:boolean)=>void,onContact?:(h:Hit)=>void){
     const contacts:Hit[]=[]
     if(this.arena.paused||!this.active)return contacts
+    for(const echo of this.echoes)echo.fresh=false
     // Split at contacts so coalesced frames sample the same interrupted layout.
     while(dt>0){
       let step=this.chains.active?this.chains.boundary(dt):dt
       for(const h of this.arena.tracks){
         const until=h.times.contact-h.elapsed
         if(until>0)step=Math.min(step,until)
+      }
+      if(this.echoes.length){
+        for(const echo of this.echoes)echo.age+=step
+        this.echoes=this.echoes.filter(e=>e.age<lifetime(e.index))
       }
       this.field.advance(step)
       for(const d of this.deaths){
@@ -99,6 +118,12 @@ export class Timeline{
         const {from,to}=hit
         const {a,b,m}=this.sample(hit)
         this.anchors.set(hit,{a,b})
+        const p=hit.pulse
+        if(p?.storm){
+          for(const echo of this.echoes)echo.fresh=false
+          this.echoes.push({a,b,end:m.point,index:p.index,power:p.storm.power,seed:this.seed,
+            neighbors:p.neighbors,age:0,fresh:true,...this.bounds})
+        }
         for(const id of [from,to]){
           if(id<0 || id>=this.arena.enemyHero || this.arena.shown[id]>0)continue
           const pose=id===from?m.attacker:m.target

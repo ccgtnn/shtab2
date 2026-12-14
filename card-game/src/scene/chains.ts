@@ -56,7 +56,7 @@ export class ChainLayer extends Container{
     const u=clamp(hit.elapsed/hit.times.contact)
     const fade=1-clamp(age/235)
     const x=a.x+(point.x-a.x)*u,y=a.y+(point.y-a.y)*u
-    if(fade>0){
+    if(fade>0 && !hit.pulse?.storm){
       if(kind==='bolt'){
         lightning(g,a,point,u,fade,index*.43+hit.elapsed/350)
         g.circle(x,y,r*.26).fill({color:0x9defff,alpha:.66*fade})

@@ -2,7 +2,9 @@
 import { presets, timing, type Impact } from './presets.ts'
 import { creatures, type Material } from './material.ts'
 import type {Circle} from '../scene/aim.ts'
+import type {Storm} from './thunder.ts'
 export type Pulse={
+  storm?:Storm,
   chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike',
   origin:Circle,damage:number,neighbors:number[]
 }
