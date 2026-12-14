@@ -37,3 +37,5 @@ h2{margin:0 0 8px;font:20px Georgia}
  small{font-size:8px;letter-spacing:.08em}
  #weight,#reset{padding-inline:4px;font-size:13px}
 }
+#bend-toggle:not([hidden]){display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#f4ddb4}
+#dynamic{width:18px;height:18px;accent-color:#f2c281}

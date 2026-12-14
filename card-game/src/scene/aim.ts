@@ -2,7 +2,7 @@ export type Point={x:number,y:number}
 export type Circle=Point & {r:number}
 export type ArrowStyle='classic'|'arc'|'segments'|'energy'
 export const defaults={
-  style:'arc' as ArrowStyle, curve:.32, width:7, head:24, glow:1, speed:1,
+  style:'arc' as ArrowStyle, curve:.32, dynamic:true, elasticity:80, width:7, head:24, glow:1, speed:1,
 }
 export type Settings=typeof defaults
 export type Frame=Point & {dx:number,dy:number}
@@ -11,20 +11,62 @@ export function offset(p:Frame,along:number,side:number){
   return {x:p.x+p.dx*along-p.dy*side,y:p.y+p.dy*along+p.dx*side}
 }
 
-export function arrow(origin:Circle,end:Point & {r?:number},settings:Settings={...defaults,style:'classic'},fieldWidth=Infinity){
+// Only the Bézier control point has memory. Pointer and rim coordinates stay live.
+export class Bend {
+  private current?:Point
+  private goal?:Point
+  get moving(){return this.current!==this.goal}
+  reset(){this.current=this.goal=undefined}
+  follow(point:Point,ms:number){
+    this.goal=point
+    if(!this.current || !ms || Math.hypot(point.x-this.current.x,point.y-this.current.y)<.05)
+      this.current=point
+    return this.current
+  }
+  advance(dt:number,ms:number){
+    if(!this.current||!this.goal||!this.moving)return
+    const k=ms?Math.exp(-dt/ms):0
+    this.current={
+      x:this.goal.x+(this.current.x-this.goal.x)*k,
+      y:this.goal.y+(this.current.y-this.goal.y)*k,
+    }
+    this.follow(this.goal,ms)
+  }
+}
+
+export function arrow(origin:Circle,end:Point & {r?:number},
+  settings:Settings={...defaults,style:'classic'},fieldWidth=Infinity,fieldHeight=Infinity,bend?:Bend){
   const dx=end.x-origin.x,dy=end.y-origin.y
   const distance=Math.hypot(dx,dy)
   const length=distance-origin.r-(end.r??0)
-  if(length<10)return null
+  if(length<10){bend?.reset();return null}
   const x=dx/distance,y=dy/distance
   const start={x:origin.x+x*origin.r,y:origin.y+y*origin.r}
   const tip={x:end.x-x*(end.r??0),y:end.y-y*(end.r??0)}
   const classic=settings.style==='classic'
-  const bend=classic?0:settings.curve*Math.min(length,310)*(1-.35*Math.abs(x))
-  const midX=(start.x+tip.x)/2
-  // Spend less curvature near the right edge, keeping vertical gestures continuous.
-  const cx=midX+Math.max(-Math.max(0,midX-12),Math.min(Math.max(0,fieldWidth-midX-12),-y*bend))
-  const cy=(start.y+tip.y)/2+x*bend
+  const midX=(start.x+tip.x)/2,midY=(start.y+tip.y)/2
+  const limit=(mid:number,delta:number,size:number)=>
+    mid+Math.max(-Math.max(0,mid-12),Math.min(Math.max(0,size-mid-12),delta))
+  const strength=classic?0:settings.curve*Math.min(length,310)
+  const dynamic=settings.dynamic&&!classic
+  const amount=strength*(dynamic?x:1-.35*Math.abs(x))
+  const goal={
+    x:limit(midX,(dynamic?Math.abs(y):-y)*amount,fieldWidth),
+    y:dynamic?limit(midY,x*amount,fieldHeight):midY+x*amount,
+  }
+  if(!dynamic)bend?.reset()
+  const control=dynamic&&bend?bend.follow(goal,settings.elasticity):goal
+  // Limit residual travel on a sharp reversal or a sudden short drag.
+  const lag=Math.hypot(control.x-goal.x,control.y-goal.y)
+  const weight=lag?Math.min(1,length*.22/lag):0
+  let cx=goal.x+(control.x-goal.x)*weight,cy=goal.y+(control.y-goal.y)*weight
+  if(dynamic){
+    // Keep both tangents pointing forward even at maximum curvature.
+    const along=Math.abs((cx-midX)*x+(cy-midY)*y)
+    const scale=along?Math.min(1,length*.42/along):1
+    cx=limit(midX,(cx-midX)*scale,fieldWidth)
+    cy=limit(midY,(cy-midY)*scale,fieldHeight)
+  }
   function frame(t:number):Frame{
     const u=1-t
     const vx=u*(cx-start.x)+t*(tip.x-cx),vy=u*(cy-start.y)+t*(tip.y-cy)

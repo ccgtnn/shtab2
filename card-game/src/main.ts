@@ -97,7 +97,7 @@ async function start(){
     }
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
-    const aiming=guide.draw(points,chosen,aim,i=>!friendly(i)&&arena.ready(i),style,app.screen.width)
+    const aiming=guide.draw(points,chosen,aim,i=>!friendly(i)&&arena.ready(i),style,app.screen.width,app.screen.height)
     message.hidden=aiming||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }

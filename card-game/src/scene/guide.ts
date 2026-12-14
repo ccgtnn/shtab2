@@ -1,5 +1,5 @@
 import { Graphics } from 'pixi.js'
-import { arrow, offset, type Aim, type Circle, type Path, type Settings } from './aim.ts'
+import { Bend, arrow, offset, type Aim, type Circle, type Path, type Settings } from './aim.ts'
 
 const ink=0x381321, ivory=0xfff5cf
 // Match the centre and outer rim of the portrait baked into each 320px texture.
@@ -86,14 +86,18 @@ function paint(g:Graphics,p:Path,s:Settings,active:boolean,phase:number){
 export class Guide {
   rings=new Graphics()
   shaft=new Graphics()
+  private bend=new Bend()
+  private dirty=false
   private phase=0
   private visible=false
   private moving=false
   private shape?:Path|null
-  private last?:{start:Circle,end:Circle|Aim['cursor'],width:number,locked:boolean,settings:Settings}
+  private last?:{start:Circle,end:Circle|Aim['cursor'],width:number,height:number,chosen:number,locked:boolean,settings:Settings}
   private pulseTime=0
 
   reset(){
+    this.bend.reset()
+    this.dirty=false
     this.rings.clear()
     this.shaft.clear()
     this.phase=this.pulseTime=this.shaft.alpha=0
@@ -102,16 +106,18 @@ export class Guide {
     this.visible=this.moving=false
   }
   get animating(){
-    return this.moving || this.shaft.alpha!==(this.visible?1:0)
+    return this.bend.moving || this.moving || this.shaft.alpha!==(this.visible?1:0)
   }
   advance(dt:number,s:Settings){
+    this.dirty=this.bend.moving
+    this.bend.advance(dt,s.elasticity)
     this.pulseTime+=dt/1000
     this.phase+=dt*s.speed/1000
     const delta=this.visible?dt/75:-dt/100
     this.shaft.alpha=Math.min(1,Math.max(0,this.shaft.alpha+delta))
   }
   draw(points:Circle[],chosen:number,aim:Aim|undefined,available:(i:number)=>boolean,
-    settings:Settings,fieldWidth:number){
+    settings:Settings,fieldWidth:number,fieldHeight=Infinity){
     const g=this.rings.clear()
     const id=aim?.id??-1
     const locked=chosen>=0 && id>=0 && available(id)
@@ -134,16 +140,21 @@ export class Guide {
     // Layout replaces slot objects on reflow. Reuse the sampled curve between changes.
     const start=points[chosen], end=locked?points[id]:aim?.cursor
     const last=this.last
-    const changed=!last || last.start!==start || last.end!==end || last.width!==fieldWidth ||
+    if(!start||!end||last?.chosen!==chosen||last.settings.dynamic!==settings.dynamic)
+      this.bend.reset()
+    const changed=this.dirty || !last || last.height!==fieldHeight ||
+      last.settings.dynamic!==settings.dynamic || last.settings.elasticity!==settings.elasticity ||
+      last.start!==start || last.end!==end || last.width!==fieldWidth ||
       last.locked!==locked || last.settings.style!==settings.style ||
       last.settings.width!==settings.width || last.settings.curve!==settings.curve ||
       last.settings.head!==settings.head || last.settings.glow!==settings.glow
+    this.dirty=false
     if(!start||!end){
       this.last=undefined
       this.shape=null
     }else if(changed){
-      this.last={start,end,width:fieldWidth,locked,settings:{...settings}}
-      this.shape=arrow(rim(start),locked?rim(points[id]):end,settings,fieldWidth)
+      this.last={start,end,chosen,width:fieldWidth,height:fieldHeight,locked,settings:{...settings}}
+      this.shape=arrow(rim(start),locked?rim(points[id]):end,settings,fieldWidth,fieldHeight,this.bend)
     }
     const path=this.shape
     const animated=settings.style==='segments'||settings.style==='energy'

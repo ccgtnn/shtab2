@@ -23,7 +23,7 @@ for(const style of ['classic','arc','segments','energy']){
       assert.ok((p.tip.x-p.base.x)*p.axis.dx+(p.tip.y-p.base.y)*p.axis.dy>0)
       for(const point of [p.left,p.right,p.base,p.at(0),p.at(p.total/2),p.at(p.total)])
         assert.ok(Object.values(point).every(Number.isFinite))
-      if(style==='classic')near(p.total,distance(p.start,p.tip))
+      if(style==='classic'||x===origin.x)near(p.total,distance(p.start,p.tip))
       else assert.ok(p.total>distance(p.start,p.tip))
     }
     for(const d of [0,.001,20,44.99])assert.equal(arrow(origin,{...origin,y:300+d,r:15},settings),null)
@@ -56,7 +56,7 @@ for(const style of ['classic','arc','segments','energy']){
 }
 
 test('chevron positions are equally spaced along a strongly bent path',()=>{
-  const path=arrow(origin,{x:160,y:20},{...defaults,style:'segments',curve:.6})
+  const path=arrow(origin,{x:295,y:20},{...defaults,style:'segments',curve:.6})
   const step=path.shaft/path.count
   for(let i=0;i<path.count;i++){
     let length=0, prev=path.at(step*i)
