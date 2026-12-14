@@ -1,4 +1,4 @@
-import { arrow } from './scene/aim'
+import { aimAt, arrow, type Aim } from './scene/aim'
 import { Application, Graphics, Sprite, Text } from 'pixi.js'
 import { play, silence, unlock } from './audio'
 import { tuning } from './tuning'
@@ -28,7 +28,7 @@ async function start(){
   field.prepend(app.canvas)
   app.stage.sortableChildren=true
   const guide=new Graphics()
-  let cursor:{x:number,y:number}|undefined
+  let aim:Aim|undefined
   const marks=new Graphics()
   const effects=new ImpactLayer()
   const arena=new Arena(Number(size.value))
@@ -53,7 +53,7 @@ async function start(){
   }
   function reset(){
     pointer=undefined
-    cursor=undefined
+    aim=undefined
     chosen=-1
     silence()
     pause.textContent='Пауза'
@@ -104,8 +104,8 @@ async function start(){
     app.stage.position.set(effects.x/limit,effects.y/limit)
     guide.clear()
     message.hidden=arena.tracks.some(t=>t.elapsed<t.times.release)
-    if(chosen>=0 && cursor){
-      const i=targetAt(cursor)
+    if(chosen>=0 && aim){
+      const {id:i,cursor}=aim
       const active=i>=arena.count && arena.ready(i)
       const end=active?points[i]:cursor
       const shape=arrow(points[chosen],end)
@@ -134,23 +134,28 @@ async function start(){
     return points.findIndex(({x,y,r},i)=>arena.shown[i]>0 &&
       Math.hypot(pos.x-x,pos.y-y)<=r)
   }
+  function sample(e:PointerEvent){
+    const screen={x:e.clientX,y:e.clientY}
+    return aimAt(aim,screen,local(e),targetAt,e.pointerType==='mouse'?1:4)
+  }
   field.onpointermove=e=>{
     if(arena.paused||chosen<0||!(pointer===e.pointerId || (pointer===undefined&&e.pointerType==='mouse')))return
-    cursor=local(e)
+    aim=sample(e)
     render()
   }
-  field.onpointerleave=()=>{if(pointer===undefined){cursor=undefined;render()}}
+  field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
     if(arena.paused||pointer!==undefined)return
     if(enabled)unlock()
-    const i=targetAt(local(e))
-    if(i<0){chosen=-1;cursor=undefined;message.textContent='Выберите бойца';render();return}
+    const next=sample(e)
+    const i=next.id
+    if(i<0){chosen=-1;aim=undefined;message.textContent='Выберите бойца';render();return}
     if(friendly(i)){
       if(!arena.ready(i))return
       chosen=i
       message.textContent='Выберите противника'
     }
-    cursor=local(e)
+    aim=next
     pointer=e.pointerId
     field.setPointerCapture(pointer)
     render()
@@ -158,8 +163,9 @@ async function start(){
   field.onpointerup=e=>{
     if(pointer!==e.pointerId)return
     pointer=undefined
-    const i=targetAt(local(e))
-    cursor=undefined
+    const id=sample(e).id
+    const i=arena.shown[id]>0?id:-1
+    aim=undefined
     if(arena.paused||chosen<0||i<0||friendly(i)){
       if(i<0){chosen=-1;message.textContent='Выберите бойца'}
       render()
@@ -171,12 +177,19 @@ async function start(){
     }else message.textContent='Цель занята · Выберите другую'
     render()
   }
-  field.onpointercancel=()=>{pointer=undefined;cursor=undefined;chosen=-1;message.textContent='Выберите бойца';render()}
+  field.onpointercancel=e=>{
+    if(pointer!==e.pointerId)return
+    pointer=undefined
+    aim=undefined
+    chosen=-1
+    message.textContent='Выберите бойца'
+    render()
+  }
   pause.onclick=()=>{
     arena.paused=!arena.paused
     if(arena.paused)silence()
     pointer=undefined
-    cursor=undefined
+    aim=undefined
     render()
     pause.textContent=arena.paused?'Дальше':'Пауза'
   }
