@@ -2,7 +2,7 @@ export type Point={x:number,y:number}
 export type Circle=Point & {r:number}
 export type ArrowStyle='classic'|'arc'|'segments'|'energy'
 export const defaults={
-  style:'arc' as ArrowStyle, wrap:true, clearance:.5, curve:.32, dynamic:true, elasticity:80, width:7, head:24, glow:1, speed:1,
+  style:'arc' as ArrowStyle, curve:.32, dynamic:true, elasticity:80, width:7, head:24, glow:1, speed:1,
 }
 export type Settings=typeof defaults
 export type Frame=Point & {dx:number,dy:number}
@@ -74,11 +74,11 @@ export function arrow(origin:Circle,end:Point & {r?:number},
     return {x:u*u*start.x+2*u*t*cx+t*t*tip.x,y:u*u*start.y+2*u*t*cy+t*t*tip.y,
       dx:vx/n,dy:vy/n}
   }
-  return measure(frame,start,tip,length,settings,classic?1:32)
+  return measure(frame,start,tip,Math.min(settings.head,length*.55),settings,classic?1:32)
 }
 
 // Both paths use the same distance coordinate for the ribbon, chevrons and particles.
-function measure(frame:(t:number)=>Frame,start:Point,tip:Point,length:number,settings:Settings,steps:number){
+function measure(frame:(t:number)=>Frame,start:Point,tip:Point,head:number,settings:Settings,steps:number){
   const lengths=[0]
   let prev=start
   for(let i=1;i<=steps;i++){
@@ -97,7 +97,6 @@ function measure(frame:(t:number)=>Frame,start:Point,tip:Point,length:number,set
     }
     return frame((i-1+(s-lengths[i-1])/(lengths[i]-lengths[i-1]))/steps)
   }
-  const head=Math.min(settings.head,length*.55)
   const axis=frame(1)
   const left=offset(axis,-head,-head*.56), right=offset(axis,-head,head*.56)
   const base=offset(axis,-head*.72,0)
@@ -141,67 +140,81 @@ export function aimAt(previous:Aim|undefined,screen:Point,cursor:Point,
   return aim
 }
 
-// Keep the approach side through the antipode. Change routes only after
-// crossing well onto the other flank, so tiny reversals cannot alternate sides.
-export function sweepAngle(source:Point,target:Circle,normal:Point,previous?:number,width=Infinity,height=Infinity){
-  const x=source.x-target.x,y=source.y-target.y
-  const angle=Math.atan2(x*normal.y-y*normal.x,x*normal.x+y*normal.y)
-  if(Math.abs(angle)<Math.PI-.65)return angle
-  let side=Math.sign(previous??0)
-  if(!side && Math.abs(angle)>Math.PI-.24){
-    const room=(s:number)=>Math.min(
-      (y*s>0?target.x:width-target.x)/Math.max(.001,Math.abs(y)),
-      (x*s>0?height-target.y:target.y)/Math.max(.001,Math.abs(x)))
-    side=Math.sign(room(1)-room(-1))||1
-  }
-  return side && side*angle<0?angle+side*2*Math.PI:angle
-}
-
-// Compress only the space outside the portrait's bounding box. Each axis
-// remains monotone, so the map cannot introduce a crossing or move the tip.
-function fit(value:number,center:number,r:number,size:number,start:number){
-  const sign=value<center?-1:1
-  const space=Math.max(1,(sign<0?center:size-center)-r)
-  if(!Number.isFinite(space))return value
-  const margin=Math.max(.001,Math.min(space*.45,space+r-sign*(start-center)))
-  const excess=Math.abs(value-center)-r-space+margin
-  if(excess<=0)return value
-  return center+sign*(r+space-margin+excess/Math.hypot(1,excess/margin))
-}
-
-export function approach(source:Circle,target:Circle,normal:Point,sweep:number,
-  settings:Settings,width:number,height:number,bend:Bend){
+// Project rear touches onto the facing semicircle. Latch the entry side
+// behind the target rather than switching endpoints at the antipode.
+export function frontNormal(source:Point,target:Point,p:Point,previous?:Point):Point{
   const dx=source.x-target.x,dy=source.y-target.y
-  const distance=Math.hypot(dx,dy),gap=distance-source.r-target.r
-  if(gap<.01||target.r<=0){bend.reset();return null}
-  const x=dx/distance,y=dy/distance
-  const start={x:source.x-source.r*x,y:source.y-source.r*y}
-  const tip=attachment(target,normal)
-  const angle=Math.atan2(y,x)
-  const head=Math.min(settings.head,gap*.55)
-  const shoulder=Math.min(.92*gap,head*1.4+target.r*(.35+settings.clearance))
-  const control=bend.follow(tip,settings.elasticity)
-  const lag=((control.y-tip.y)*x-(control.x-tip.x)*y)/target.r
-  const bias=settings.curve*(settings.dynamic?x:-1)*.55+Math.max(-.32,Math.min(.32,lag*.45))
+  const d=Math.hypot(dx,dy)
+  if(!d||dx*p.x+dy*p.y>d*1e-10)return p
+  const cross=(v:Point)=>dx*v.y-dy*v.x
+  const side=Math.sign(previous?cross(previous):0)||Math.sign(cross(p))||1
+  return {x:-dy/d*side,y:dx/d*side}
+}
 
-  function point(t:number){
-    // Strict radial descent prevents loops even while the bend is settling.
-    // Complete the turn early to seat the head on a straight radial section.
-    const radius=target.r+(gap-shoulder)*(1-t)**4+shoulder*(1-t**4)
-    const u=Math.min(1,t/.8)
-    const turn=u*u*u*(10+u*(6*u-15))
-    const theta=angle+sweep*turn+bias*16*u*u*(1-u)**2
-    return {
-      x:fit(target.x+radius*Math.cos(theta),target.x,target.r,width,start.x),
-      y:fit(target.y+radius*Math.sin(theta),target.y,target.r,height,start.y),
+export function approach(source:Circle,target:Circle,n:Point,settings:Settings,
+  width:number,height:number,bend:Bend){
+  const dx=source.x-target.x,dy=source.y-target.y
+  const d=Math.hypot(dx,dy),gap=d-source.r-target.r
+  if(gap<=.01){bend.reset();return null}
+  const facing={x:dx/d,y:dy/d}
+  const angle=Math.atan2(facing.x*n.y-facing.y*n.x,facing.x*n.x+facing.y*n.y)
+  const rotate=(a:number)=>({
+    x:facing.x*Math.cos(a)-facing.y*Math.sin(a),
+    y:facing.x*Math.sin(a)+facing.y*Math.cos(a),
+  })
+  // Reserve both wings including the energy pulse. Near a wall, shorten
+  // the available arc before reducing the head size.
+  const size=Math.min(settings.head,(d-source.r)*.55)
+  const room=(p:Point)=>{
+    const tip=attachment(target,p)
+    const axis={...tip,dx:-p.x,dy:-p.y}
+    let available=Infinity
+    for(const side of [-.56,.56]){
+      const v=offset({...axis,x:0,y:0},-1,side)
+      if(v.x)available=Math.min(available,((v.x>0?width:0)-tip.x)/v.x)
+      if(v.y)available=Math.min(available,((v.y>0?height:0)-tip.y)/v.y)
     }
+    return Math.max(0,available/1.12)
   }
+  if(room(n)<size){
+    let lo=0,hi=1
+    for(let i=0;i<12;i++){
+      const t=(lo+hi)/2
+      if(room(rotate(angle*t))>=size)lo=t
+      else hi=t
+    }
+    n=rotate(angle*lo)
+  }
+  const tip=attachment(target,n)
+  const vx=tip.x-source.x,vy=tip.y-source.y
+  const chord=Math.hypot(vx,vy)
+  const head=Math.min(settings.head,room(n),.55*(chord-source.r))
+  const reach=Math.min(chord*(.28+.24*settings.curve),room(n)*1.12)
+  if(reach<.001){bend.reset();return null}
+  const hx=n.x*reach,hy=n.y*reach
+  // P2 lies on the outward radius. P1 stays in the convex-turn sector:
+  // its coefficient of H exceeds its coefficient of the chord.
+  const goal={x:source.x+.34*vx+.58*hx,y:source.y+.34*vy+.58*hy}
+  const control=bend.follow(goal,settings.elasticity)
+  const lag=((control.x-goal.x)*n.x+(control.y-goal.y)*n.y)/chord
+  const factor=.58+Math.max(-.16,Math.min(.16,lag))
+  const ax=.34*vx+factor*hx,ay=.34*vy+factor*hy
+  const bx=vx+hx,by=vy+hy
   function frame(t:number):Frame{
-    if(t>=1)return {...tip,dx:-normal.x,dy:-normal.y}
-    const p=t===0?start:point(t)
-    const a=point(Math.max(0,t-.0001)),b=point(Math.min(1,t+.0001))
-    const vx=b.x-a.x,vy=b.y-a.y,n=Math.hypot(vx,vy)
-    return n>1e-9?{...p,dx:vx/n,dy:vy/n}:{...p,dx:-normal.x,dy:-normal.y}
+    const u=1-t
+    const x=source.x+t*(3*u*u*ax+3*u*t*bx+t*t*vx)
+    const y=source.y+t*(3*u*u*ay+3*u*t*by+t*t*vy)
+    const tx=u*u*ax+2*u*t*(bx-ax)-t*t*hx
+    const ty=u*u*ay+2*u*t*(by-ay)-t*t*hy
+    const length=Math.hypot(tx,ty)
+    return {x,y,dx:tx/length,dy:ty/length}
   }
-  return measure(frame,start,tip,gap,settings,96)
+  // Trim the cubic at the attacker's rim without imposing a launch angle.
+  let lo=0,hi=1
+  for(let i=0;i<18;i++){
+    const t=(lo+hi)/2,p=frame(t)
+    if(Math.hypot(p.x-source.x,p.y-source.y)<source.r)lo=t
+    else hi=t
+  }
+  return measure(t=>frame(hi+(1-hi)*t),frame(hi),tip,head,settings,64)
 }

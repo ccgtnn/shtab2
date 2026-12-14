@@ -1,5 +1,5 @@
-import { Container, Graphics } from 'pixi.js'
-import { Bend, approach, sweepAngle, arrow, attachment, directionAt, rim, offset, type Aim, type Circle, type Path, type Settings } from './aim.ts'
+import { Graphics } from 'pixi.js'
+import { Bend, approach, frontNormal, arrow, attachment, directionAt, rim, offset, type Aim, type Circle, type Path, type Settings } from './aim.ts'
 
 const ink=0x381321, ivory=0xfff5cf
 function beam(g:Graphics,path:Path,width:number,color:number,alpha=1){
@@ -95,16 +95,8 @@ function badgeOpacity(p:Path,slots:Circle[]){
 }
 
 export class Guide {
-  layer=new Container()
   rings=new Graphics()
   shaft=new Graphics()
-  private previous=new Graphics()
-  private fade=0
-  private blend=1
-  private sweep?:number
-  constructor(){
-    this.layer.addChild(this.rings,this.previous,this.shaft)
-  }
   head=new Graphics()
   private bend=new Bend()
   private opacity=1
@@ -113,38 +105,32 @@ export class Guide {
   private visible=false
   private moving=false
   private shape?:Path|null
+  private normal?:Aim['direction']
   private last?:{id:number,direction?:Aim['direction'],start:Circle,end:Circle|Aim['cursor'],width:number,height:number,chosen:number,locked:boolean,settings:Settings}
   private pulseTime=0
 
   reset(){
     this.bend.reset()
     this.dirty=false
-    this.sweep=undefined
-    this.previous.clear()
-    this.blend=1
     this.rings.clear()
     this.shaft.clear()
     this.head.clear()
-    this.phase=this.pulseTime=this.head.alpha=this.fade=this.shaft.alpha=0
+    this.phase=this.pulseTime=this.head.alpha=this.shaft.alpha=0
     this.last=undefined
+    this.normal=undefined
     this.shape=undefined
     this.visible=this.moving=false
   }
   get animating(){
-    return this.blend<1 || this.bend.moving || this.moving || this.fade!==(this.visible?1:0)
+    return this.bend.moving || this.moving || this.shaft.alpha!==(this.visible?1:0)
   }
   advance(dt:number,s:Settings){
-    if(this.blend<1){
-      this.blend=Math.min(1,this.blend+dt/105)
-      if(this.blend===1)this.previous.clear()
-    }
     this.dirty=this.bend.moving
     this.bend.advance(dt,s.elasticity)
     this.pulseTime+=dt/1000
     this.phase+=dt*s.speed/1000
     const delta=this.visible?dt/75:-dt/100
-    this.fade=Math.min(1,Math.max(0,this.fade+delta))
-    this.shaft.alpha=this.fade*this.blend
+    this.shaft.alpha=Math.min(1,Math.max(0,this.shaft.alpha+delta))
   }
   draw(points:Circle[],chosen:number,aim:Aim|undefined,available:(i:number)=>boolean,
     settings:Settings,fieldWidth:number,fieldHeight=Infinity){
@@ -170,18 +156,14 @@ export class Guide {
     // Layout replaces slot objects on reflow. Reuse the sampled curve between changes.
     const start=points[chosen], end=locked?points[id]:aim?.cursor
     const last=this.last
-    if(!start||!end||last?.chosen!==chosen||last.settings.dynamic!==settings.dynamic)
+    const compact=locked && settings.style!=='classic'
+    if(!start||!end||last?.chosen!==chosen||last.id!==id||last.locked!==locked||
+      last.settings.dynamic!==settings.dynamic||last.settings.style!==settings.style){
+      this.normal=undefined
       this.bend.reset()
-    const wrapping=locked && settings.wrap && settings.style!=='classic'
-    // Free aim smooths a Bézier control point, wrapping smooths an angular offset.
-    if(wrapping!==(this.sweep!==undefined))this.bend.reset()
-    if(!wrapping||last?.id!==id||last.chosen!==chosen){
-      this.sweep=undefined
-      if(this.blend<1){this.previous.clear();this.blend=1}
     }
     const direction=locked?aim?.direction:undefined
-    const changed=this.dirty || !last || last.height!==fieldHeight || last.id!==id ||
-      last.settings.wrap!==settings.wrap || last.settings.clearance!==settings.clearance ||
+    const changed=this.dirty || !last || last.id!==id || last.height!==fieldHeight ||
       last.settings.dynamic!==settings.dynamic || last.settings.elasticity!==settings.elasticity ||
       last.direction!==direction || last.start!==start || last.end!==end || last.width!==fieldWidth ||
       last.locked!==locked || last.settings.style!==settings.style ||
@@ -196,15 +178,9 @@ export class Guide {
       const source=rim(start)
       const target=locked?rim(points[id]):undefined
       const normal=target && (direction??directionAt(target,source,aim!.cursor))
-      if(wrapping && target && normal){
-        const sweep=sweepAngle(source,target,normal,this.sweep,fieldWidth,fieldHeight)
-        if(this.sweep!==undefined && Math.abs(sweep-this.sweep)>Math.PI && this.shape){
-          // Cross-fade between exterior routes instead of morphing through the portrait.
-          paint(this.previous.clear(),this.head,this.shape,settings,true,this.phase)
-          this.blend=0
-        }
-        this.sweep=sweep
-        this.shape=approach(source,target,normal,sweep,settings,fieldWidth,fieldHeight,this.bend)
+      if(compact && target && normal){
+        this.normal=frontNormal(source,target,normal,this.normal)
+        this.shape=approach(source,target,this.normal,settings,fieldWidth,fieldHeight,this.bend)
       }else{
         const tip=target&&normal?attachment(target,normal):end
         this.shape=arrow(source,tip,settings,fieldWidth,fieldHeight,this.bend)
@@ -215,19 +191,17 @@ export class Guide {
     this.visible=!!path
     this.moving=locked || (!!path && animated)
     if(path){
-      if(this.fade===0)this.fade=.22
+      if(this.shaft.alpha===0)this.shaft.alpha=.22
       if(changed||animated){
         this.opacity=locked?badgeOpacity(path,points):1
         const front=this.head.clear()
         paint(this.shaft.clear(),locked?front:this.shaft,path,settings,locked,this.phase)
       }
-    }else if(!this.fade){
+    }else if(!this.shaft.alpha){
       this.shaft.clear()
       this.head.clear()
     }
-    this.previous.alpha=1-this.blend
-    this.shaft.alpha=this.fade*this.blend
-    this.head.alpha=this.fade*this.opacity
+    this.head.alpha=this.shaft.alpha*this.opacity
     return !!path
   }
 }

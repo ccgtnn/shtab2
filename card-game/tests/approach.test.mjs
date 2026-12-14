@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { approach, arrow, attachment, Bend, defaults, rim, sweepAngle } from '../src/scene/aim.ts'
+import { approach, arrow, attachment, Bend, defaults, rim, frontNormal, aimAt } from '../src/scene/aim.ts'
 import { Guide } from '../src/scene/guide.ts'
 
 const source={x:160,y:410,r:35}, target={x:160,y:130,r:35}
 const normal=a=>({x:Math.sin(a),y:Math.cos(a)})
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 function route(from,to,n,w=320,h=540,settings=defaults){
-  return approach(from,to,n,sweepAngle(from,to,n,undefined,w,h),settings,w,h,new Bend())
+  return approach(from,to,n,settings,w,h,new Bend())
 }
 function checkPath(path,to,n,w,h){
   assert.ok(path.total>0 && Number.isFinite(path.total))
@@ -33,92 +33,87 @@ function checkPath(path,to,n,w,h){
   }
 }
 
-test('radial approach stays outside the disk without loops at diagonals, edges and short ranges',()=>{
+test('compact cubic turns in one direction and ends radially across the facing half',()=>{
+  for(let i=-90;i<=90;i+=5){
+    const n=normal(i*Math.PI/180)
+    const path=route(source,target,n)
+    checkPath(path,target,n,320,540)
+    assert.ok(Math.abs(distance(path.start,source)-source.r)<.002)
+    assert.ok(path.total<1.35*distance(path.start,path.tip))
+    let last=path.at(0)
+    for(let k=1;k<=80;k++){
+      const next=path.at(path.total*k/80)
+      const turn=last.dx*next.dy-last.dy*next.dx
+      assert.ok(turn*Math.sign(i)<=1e-6,'inflection')
+      assert.ok(last.dx*next.dx+last.dy*next.dy>.96,'abrupt turn')
+      last=next
+    }
+  }
+})
+
+test('the entire rear disk is selectable, retaining the entry side past the antipode',()=>{
+  const points=[source,target]
+  const center=rim(target)
+  for(const side of [-1,1]){
+    const guide=new Guide()
+    let aim,first
+    for(let angle=90;angle<=270;angle+=2){
+      const p=normal(side*angle*Math.PI/180)
+      const cursor={x:center.x+p.x*24,y:center.y+p.y*24}
+      aim=aimAt(aim,cursor,cursor,q=>distance(q,target)<=target.r?1:-1,4,points,0)
+      assert.equal(aim.id,1)
+      guide.draw(points,0,aim,i=>i===1,defaults,320,540)
+      const path=guide.shape
+      first??=path.tip
+      assert.ok(distance(path.tip,first)<1e-6)
+      assert.ok(Math.abs(path.tip.x-center.x-side*center.r)<1e-6)
+      assert.ok(Math.abs(path.tip.y-center.y)<1e-6)
+    }
+    guide.reset()
+    const n=normal(-side*2.5)
+    guide.draw(points,0,{id:1,direction:n},()=>true,defaults,320,540)
+    assert.equal(Math.sign(guide.shape.tip.x-center.x),-side)
+  }
+})
+
+test('short ranges and field boundaries leave room for the pulsing wings',()=>{
   for(const [from,to,w,h] of [
-    [source,target,320,540],
     [source,target,320,Infinity],
     [{x:270,y:380,r:30},{x:26,y:60,r:25},320,420],
     [{x:80,y:400,r:26},{x:290,y:32,r:28},320,480],
     [{x:160,y:205,r:35},target,320,540],
   ]){
-    for(let i=0;i<16;i++){
-      const n=normal(i*Math.PI/8)
-      checkPath(route(from,to,n,w,h),to,n,w,h)
-    }
-  }
-})
-
-test('crossing the antipode preserves the flank and continuous shaft motion',()=>{
-  let sweep,prev
-  const bend=new Bend()
-  for(let i=0;i<=210;i++){
-    const n=normal(i*Math.PI/180)
-    sweep=sweepAngle(source,target,n,sweep,320,540)
-    const p=approach(source,target,n,sweep,defaults,320,540,bend)
-    if(prev){
-      for(const t of [.25,.5,.75,1])assert.ok(distance(p.at(p.total*t),prev.at(prev.total*t))<5)
-    }
-    if(i>=170)assert.ok(sweep<0)
-    prev=p
-    bend.advance(16,80)
-  }
-})
-
-test('wrap strength changes clearance and preserves distance spacing',()=>{
-  const n=normal(Math.PI)
-  const tight=route(source,target,n,320,540,{...defaults,clearance:0})
-  const wide=route(source,target,n,320,540,{...defaults,clearance:1})
-  assert.ok(wide.total>tight.total)
-  const step=wide.shaft/wide.count
-  for(let i=0;i<wide.count;i++){
-    let d=0,prev=wide.at(step*i)
-    for(let k=1;k<=12;k++){
-      const point=wide.at(step*(i+k/12))
-      d+=distance(point,prev)
-      prev=point
-    }
-    assert.ok(Math.abs(d-step)<step*.02)
-  }
-})
-
-test('classic and disabled wrap preserve the original path, free aim is unchanged',()=>{
-  const direction=normal(2.8)
-  const cursor=attachment(rim(target),direction)
-  for(const style of ['classic','arc','energy','segments'])for(const wrap of [false,true]){
-    const settings={...defaults,style,wrap}
-    for(const locked of [true,false]){
-      const g=new Guide()
-      g.draw([source,target],0,{cursor,id:1,direction},()=>locked,settings,320,540)
-      if(locked && wrap && style!=='classic'){
-        checkPath(g.shape,rim(target),direction,320,540)
-      }else{
-        const old=arrow(rim(source),cursor,settings,320,540)
-        for(const t of [0,.25,.5,1])assert.deepEqual(g.shape.at(t*g.shape.total),old.at(t*old.total))
+    for(let i=0;i<24;i++){
+      const n=frontNormal(from,to,normal(i*Math.PI/12))
+      const p=route(from,to,n,w,h,{...defaults,head:38,style:'energy'})
+      const radial={x:(p.tip.x-to.x)/to.r,y:(p.tip.y-to.y)/to.r}
+      checkPath(p,to,radial,w,h)
+      assert.ok(radial.x*(from.x-to.x)+radial.y*(from.y-to.y)>=-1e-6)
+      for(const wing of [p.left,p.right]){
+        const x=p.tip.x+1.12*(wing.x-p.tip.x),y=p.tip.y+1.12*(wing.y-p.tip.y)
+        assert.ok(x>=-1e-6&&x<=w+1e-6&&y>=-1e-6&&y<=h+1e-6)
       }
     }
   }
+  assert.equal(route(target,target,normal(0)),null)
 })
 
-test('full rotation changes flanks once, keeps the tip live and reuses a settled path',()=>{
-  const guide=new Guide()
-  const settings={...defaults,elasticity:0}
-  const draw=direction=>guide.draw([source,target],0,{id:1,direction,cursor:target},()=>true,settings,320,540)
-  let transitions=0, direction
-  for(let i=0;i<=360;i++){
-    const n=normal(i*Math.PI/180)
-    direction=n
-    guide.advance(16,settings)
-    draw(direction)
-    if(guide.blend===0)transitions++
-    nearTip(guide.shape,direction)
-  }
-  assert.equal(transitions,1)
-  const settled=guide.shape
-  guide.advance(120,settings)
-  draw(direction)
-  assert.equal(guide.shape,settled)
-  function nearTip(p,n){
-    assert.ok(distance(p.tip,attachment(rim(target),n))<1e-6)
-    assert.ok(Math.abs(p.axis.dx+n.x)+Math.abs(p.axis.dy+n.y)<1e-6)
+test('free aim and classic retain their original path, settled geometry is reused',()=>{
+  const direction=normal(2.8)
+  const cursor=attachment(rim(target),direction)
+  for(const style of ['classic','arc','energy','segments']){
+    const settings={...defaults,style}
+    for(const locked of [true,false]){
+      const g=new Guide()
+      const draw=()=>g.draw([source,target],0,{cursor,id:1,direction},()=>locked,settings,320,540)
+      draw()
+      const path=g.shape
+      g.advance(80,settings)
+      draw()
+      assert.equal(g.shape,path)
+      if(locked && style!=='classic')continue
+      const old=arrow(rim(source),cursor,settings,320,540)
+      for(const t of [0,.25,.5,1])assert.deepEqual(path.at(t*path.total),old.at(t*old.total))
+    }
   }
 })
