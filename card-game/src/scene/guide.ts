@@ -124,7 +124,7 @@ export class Guide {
     this.visible=this.moving=false
   }
   get animating(){
-    return this.contour.fade.visible || this.bend.moving || this.moving || this.shaft.alpha!==(this.visible?1:0)
+    return this.contour.animating || this.bend.moving || this.moving || this.shaft.alpha!==(this.visible?1:0)
   }
   advance(dt:number,s:Settings){
     this.contour.advance(dt)
@@ -142,19 +142,17 @@ export class Guide {
     const locked=chosen>=0 && id>=0 && available(id)
     const pulse=.5+.5*Math.sin(this.pulseTime*6)
     const path=this.updatePath(points,chosen,aim,settings,fieldWidth,fieldHeight,locked,id)
-    this.contour.draw(path?rim(points[chosen]):undefined,path?.start,settings,this.phase)
+    this.contour.draw(chosen,points[chosen],path?.start,locked,settings,this.phase)
     if(chosen>=0)points.forEach((slot,i)=>{
-      const selected=i===chosen
-      if(selected?path&&settings.contour:!available(i))return
+      if(i===chosen||!available(i))return
       const {x,y,r}=rim(slot)
-      const focus=locked&&id===i
-      const color=selected?0xffdb75:0xff6048
-      if(selected||focus){
-        const radius=r+2+(focus?pulse*3:0)
+      const color=0xff6048
+      if(locked&&id===i){
+        const radius=r+2+pulse*3
         for(const width of [15,9,5]){
           g.circle(x,y,radius).stroke({width,color,alpha:.11*settings.glow})
         }
-        g.circle(x,y,radius).stroke({width:focus?2.6+pulse:2.5,color})
+        g.circle(x,y,radius).stroke({width:2.6+pulse,color})
         g.circle(x,y,radius+2).stroke({width:1,color:ivory,alpha:.56})
       }else g.circle(x,y,r+2).stroke({width:2,color,alpha:.48})
     })
