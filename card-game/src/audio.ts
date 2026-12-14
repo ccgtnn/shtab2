@@ -40,6 +40,15 @@ function envelope(ctx:AudioContext,mix:AudioNode,t:number,source:AudioScheduledS
   source.stop(t+end)
 }
 
+function noiseBuffer(ctx:AudioContext){
+  if(!noise){
+    noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.4),ctx.sampleRate)
+    const samples=noise.getChannelData(0)
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  }
+  return noise
+}
+
 // Only the arena triggers sounds. Web Audio shapes the short one-shot envelopes.
 export function play(hit:Hit,impact:boolean){
   if(!audio||!bus||audio.state!=='running')return
@@ -48,13 +57,8 @@ export function play(hit:Hit,impact:boolean){
   const variation=impact ? .96+Math.random()*.08:1
   const pitch=hit.params.pitch*variation
   const tone=timbres[hit.material]
-  if(!noise){
-    noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.4),ctx.sampleRate)
-    const samples=noise.getChannelData(0)
-    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
-  }
   const air=ctx.createBufferSource(), band=ctx.createBiquadFilter()
-  air.buffer=noise
+  air.buffer=noiseBuffer(ctx)
   band.type='bandpass'
   band.frequency.setValueAtTime(impact?tone.start*variation:pitch*4,t)
   const length=impact ? tone.length:dash/1000
@@ -74,7 +78,7 @@ export function play(hit:Hit,impact:boolean){
   })
   if(hit.material==='stone'){
     const grit=ctx.createBufferSource()
-    grit.buffer=noise
+    grit.buffer=noiseBuffer(ctx)
     grit.playbackRate.value=.68*variation
     const filter=ctx.createBiquadFilter()
     filter.type='lowpass'
@@ -100,12 +104,16 @@ const endings={
   burn:{band:680,end:2900,length:.36,tones:[174],gain:.36},
   mist:{band:2400,end:4100,length:.27,tones:[831,1246,1661],gain:.09},
 }
-export function playDeath(kind:DeathKind){
-  if(!audio||!noise||!bus||audio.state!=='running')return
+export function playDeath(kind:DeathKind,accent:boolean,duration:number){
+  if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,mix=bus,t=ctx.currentTime
+  if(kind==='void'||kind==='rise'||kind==='rift'){
+    resonances(ctx,mix,noiseBuffer(ctx),kind,accent,duration)
+    return
+  }
   const sound=endings[kind]
   const air=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
-  air.buffer=noise
+  air.buffer=noiseBuffer(ctx)
   filter.type='bandpass'
   filter.frequency.setValueAtTime(sound.band,t)
   filter.frequency.exponentialRampToValueAtTime(sound.end,t+sound.length)
@@ -117,4 +125,45 @@ export function playDeath(kind:DeathKind){
     ring.frequency.exponentialRampToValueAtTime(hz*(kind==='mist'?1.18:.53),t+sound.length)
     envelope(ctx,mix,t,ring,ring,.063/(1+i),kind==='mist' ? .045:.004,sound.length+.08)
   })
+}
+
+// The second accent is fired by the visual timeline, including after slow motion.
+function resonances(ctx:AudioContext,mix:AudioNode,buffer:AudioBuffer,
+  kind:'void'|'rise'|'rift',accent:boolean,duration:number){
+  const t=ctx.currentTime
+  function tone(hz:number,endHz:number,volume:number,peak:number,end:number,pan=0){
+    const osc=ctx.createOscillator()
+    osc.frequency.setValueAtTime(hz,t)
+    osc.frequency.exponentialRampToValueAtTime(endHz,t+end)
+    const stereo=ctx.createStereoPanner()
+    stereo.pan.setValueAtTime(pan,t)
+    stereo.pan.linearRampToValueAtTime(0,t+end)
+    envelope(ctx,mix,t,osc,osc.connect(stereo),volume,peak,end)
+  }
+  function air(hz:number,endHz:number,volume:number,peak:number,end:number){
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
+    source.buffer=buffer
+    source.loop=true
+    filter.type='bandpass'
+    filter.frequency.setValueAtTime(hz,t)
+    filter.frequency.exponentialRampToValueAtTime(endHz,t+end)
+    envelope(ctx,mix,t,source,source.connect(filter),volume,peak,end)
+  }
+  if(kind==='void'){
+    if(accent){
+      tone(138,34,.22,.004,.17)
+      air(840,100,.24,.003,.115)
+    }else{
+      const time=.78*duration
+      for(const side of [-1,1])tone(62+side*2,163+side*3,.085,time*.86,time+.06,side*.8)
+      air(260,3100,.18,time*.88,time+.04)
+    }
+  }else if(kind==='rise'){
+    if(!accent)air(1700,5600,.08,.085,.43)
+    const chord=accent?[1318,1976,2643]:[659,988,1318]
+    chord.forEach((hz,i)=>tone(hz,hz,.054/(1+i*.55),.014+i*.033,.62-i*.085,(i-1)*.45))
+  }else if(accent){
+    air(7600,1200,.25,.003,.22)
+    for(const hz of [1780,2950,4820])tone(hz,hz*.95,.048,.002,.12+hz/40000)
+  }else air(800,6800,.26,.021,Math.min(.14,duration*.32))
 }

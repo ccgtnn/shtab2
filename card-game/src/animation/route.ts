@@ -1,5 +1,6 @@
 import { arcLength,type Circle,type Point,type Frame,type Cubic } from '../scene/aim.ts'
 
+export type Field={width:number,height:number}
 export type Mode='straight'|'arc'|'guide'
 export const routeDefaults={mode:'guide' as Mode,bend:100,lean:100,trail:100,color:0x9bfff4}
 export type RouteOptions=typeof routeDefaults
@@ -9,12 +10,12 @@ export type Flight={total:number,at:(distance:number)=>Frame}
 
 // Control points in a unit chord frame. Moving either end only changes the
 // similarity transform and the cut distance, never the length table.
-export function prepare(a:Circle,b:Circle,options:RouteOptions,snapshot?:Snapshot){
+export function prepare(a:Circle,b:Circle,options:RouteOptions,snapshot?:Snapshot,field?:Field,lift=0){
   const settings={...options}
   const {mode}=settings
-  if(mode==='straight'||(mode==='guide'&&snapshot==='straight'))return {settings}
+  if(mode==='straight'||(mode==='guide'&&snapshot==='straight'))return {settings,field}
   const vx=b.x-a.x,vy=b.y-a.y,d=Math.hypot(vx,vy)
-  if(d<=a.r+b.r)return {settings}
+  if(d<=a.r+b.r)return {settings,field}
   const local=({x,y}:Point)=>({x:(vx*x+vy*y)/(d*d),y:(vx*y-vy*x)/(d*d)})
   const factor=mode==='arc'?settings.bend/100:1
   const side=vx===0 ? .32:vx/d
@@ -22,7 +23,27 @@ export function prepare(a:Circle,b:Circle,options:RouteOptions,snapshot?:Snapsho
   const [p,q,e]=mode==='guide'&&snapshot&&snapshot!=='straight'
     ?snapshot.map(local)
     :[{x:1/3,y:bend},{x:2/3,y:bend},{x:1,y:0}]
-  if(Math.max(Math.abs(p.y),Math.abs(q.y),Math.abs(e.y))<1e-7)return {settings}
+  if(field){
+    // Retreat the control polygon toward the centre line as a whole. A cubic
+    // stays in its convex hull, so there is no per-frame clipping at a wall.
+    let weight=1
+    const margin=a.r*(1+lift)*1.12+2
+    for(const [i,c] of [p,q,e].entries()){
+      const u=(i+1)/3
+      const limit=(base:number,delta:number,size:number)=>{
+        const room=(delta<0?base:size-base)-margin
+        if(Math.abs(delta)>1e-7)weight=Math.min(weight,Math.max(0,room)/Math.abs(delta))
+      }
+      limit(a.x+u*vx,(c.x-u)*vx-c.y*vy,field.width)
+      limit(a.y+u*vy,(c.x-u)*vy+c.y*vx,field.height)
+    }
+    for(const [i,c] of [p,q,e].entries()){
+      const u=(i+1)/3
+      c.x=u+(c.x-u)*weight
+      c.y*=weight
+    }
+  }
+  if(Math.max(Math.abs(p.y),Math.abs(q.y),Math.abs(e.y))<1e-7)return {settings,field}
   function frame(t:number):Frame{
     const u=1-t
     const x=t*(3*u*u*p.x+3*u*t*q.x+t*t*e.x)
@@ -80,7 +101,7 @@ export function prepare(a:Circle,b:Circle,options:RouteOptions,snapshot?:Snapsho
     cached={home,target,flight}
     return flight
   }
-  return {settings,path}
+  return {settings,field,path}
 }
 
 // A shallow circular arc has a linear distance parameter and a shorter
@@ -101,4 +122,26 @@ export function keepOutside(p:Point,center:Point,r:number){
   if(n>=r||!n)return
   p.x=center.x+x*r/n
   p.y=center.y+y*r/n
+}
+
+// Reserve space for the peak lift once, before the windup starts.
+export function pullRoom(a:Circle,dx:number,dy:number,lift:number,field?:Field){
+  if(!field)return Infinity
+  const margin=a.r*(1+lift)*1.12+1
+  const room=(x:number,v:number,size:number)=>Math.abs(v)<1e-7?Infinity:
+    ((v>0?x:size-x)-margin)/Math.abs(v)
+  return Math.max(0,Math.min(room(a.x,dx,field.width),room(a.y,dy,field.height)))
+}
+
+// Stat discs sit below the pivot at (±98,103), outer radius 54 in texture units.
+// Ease only the last part of a bank when a disc would swing outside the field.
+export function safeBank(angle:number,p:Point,r:number,field?:Field){
+  if(!field||!angle)return angle
+  const scale=r/140.5
+  const side=angle>0?p.x:field.width-p.x
+  const limit=Math.max(0,Math.min((side/scale-152)/103,((field.height-p.y)/scale-157)/98))
+  if(!limit)return 0
+  const amount=Math.abs(angle)
+  if(amount<limit*.75)return angle
+  return Math.sign(angle)*limit*(.75+.25*Math.tanh(4*amount/limit-3))
 }

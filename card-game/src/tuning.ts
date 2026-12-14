@@ -1,5 +1,5 @@
 import { palettes, type Palette } from './animation/energy'
-import { deathDefaults,type DeathKind } from './animation/death'
+import { deathDefaults,type Choice } from './animation/death'
 import type { Mode } from './animation/route'
 import { createSettings } from './settings'
 import type { ArrowLayer, ArrowStyle } from './scene/aim'
@@ -42,7 +42,7 @@ export function tuning(){
   })
   const death={...deathDefaults}
   const kind=document.querySelector<HTMLSelectElement>('#death-kind')!
-  kind.oninput=()=>{death.kind=kind.value as DeathKind}
+  kind.oninput=()=>{death.kind=kind.value as Choice}
   const syncDeath=ranges(document.querySelector<HTMLElement>('#death-sliders')!,[
     ['duration','Гибель',200,1000,10,' мс'],
     ['density','Частицы',0,150,5,'%'],

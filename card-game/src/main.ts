@@ -37,6 +37,7 @@ async function start(){
   let aim:Aim|undefined
   const effects=new ImpactLayer()
   const arena=new Arena(Number(size.value))
+  let visualSeed=52
   let chosen=-1, pointer:number|undefined
   let units:Sprite[]=[],badges:Sprite[]=[],labels:Text[]=[]
   const timeline=new Timeline(arena,death)
@@ -67,7 +68,7 @@ async function start(){
       arena.demo(demo,params(),override())
       size.value=String(arena.count)
     }else arena.reset(Number(size.value))
-    timeline.reset(field.clientWidth,field.clientHeight)
+    timeline.reset(field.clientWidth,field.clientHeight,visualSeed++)
     for(const hit of arena.tracks)timeline.launch(hit,routeOptions())
     remnants.sync([],units)
     app.stage.removeChildren()
@@ -236,8 +237,8 @@ async function start(){
     if(arena.paused||document.hidden||(!timeline.active&&!guide.animating))return
     const dt=ticker.deltaMS*Number(speed.value)
     guide.advance(dt,style)
-    const contacts=timeline.advance(dt,track=>{if(enabled)play(track,false)},d=>{
-      if(enabled)playDeath(d.kind)
+    const contacts=timeline.advance(dt,track=>{if(enabled)play(track,false)},(d,accent)=>{
+      if(enabled)playDeath(d.kind,accent,d.duration/1000)
     },track=>{if(enabled)play(track,true)})
     for(const contact of contacts){
       for(const i of contact.counter?[contact.from,contact.to]:[contact.to]){

@@ -2,7 +2,7 @@ import type { Arena,Hit } from './arena.ts'
 import { Formation } from './reflow.ts'
 import {prepare,keepOutside,type Route,type RouteOptions,type Snapshot} from './route.ts'
 import { motion } from './motion.ts'
-import { clamp,type Death,type DeathSettings } from './death.ts'
+import { clamp,resolveKind,accentAt,type Death,type DeathSettings } from './death.ts'
 import { rim,type Circle } from '../scene/aim.ts'
 
 export function retainAim<T extends {id:number}>(aim:T|undefined,shown:number[]){
@@ -12,6 +12,8 @@ export class Timeline{
   private arena:Arena
   private settings:DeathSettings
   private field:Formation
+  private seed=52
+  private bounds={width:0,height:0}
   private routes=new WeakMap<Hit,Route>()
   private anchors=new WeakMap<Hit,{a:Circle,b:Circle}>()
   deaths:Death[]=[]
@@ -29,15 +31,19 @@ export class Timeline{
     })
   }
   get active(){return !!(this.arena.tracks.length||this.deaths.length||this.field.moving)}
-  reset(w:number,h:number){
+  reset(w:number,h:number,seed=52){
+    this.seed=seed
     this.deaths=[]
     this.routes=new WeakMap()
     this.anchors=new WeakMap()
     this.resize(w,h)
   }
-  resize(w:number,h:number){this.field.reset(w,h)}
+  resize(w:number,h:number){
+    this.bounds={width:w,height:h}
+    this.field.reset(w,h)
+  }
   launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){
-    this.routes.set(hit,prepare(rim(this.points[hit.from]),rim(this.points[hit.to]),options,snapshot))
+    this.routes.set(hit,prepare(rim(this.points[hit.from]),rim(this.points[hit.to]),options,snapshot,this.bounds,hit.params.lift))
   }
   sample(hit:Hit){
     const home=rim(this.points[hit.from]),slot=rim(this.points[hit.to])
@@ -59,7 +65,7 @@ export class Timeline{
     }
     return {a,b,m}
   }
-  advance(dt:number,onDash?:(h:Hit)=>void,onDeath?:(d:Death)=>void,onContact?:(h:Hit)=>void){
+  advance(dt:number,onDash?:(h:Hit)=>void,onDeathSound?:(d:Death,accent:boolean)=>void,onContact?:(h:Hit)=>void){
     const contacts:Hit[]=[]
     if(this.arena.paused||!this.active)return contacts
     // Split at contacts so coalesced frames sample the same interrupted layout.
@@ -73,7 +79,9 @@ export class Timeline{
       for(const d of this.deaths){
         const before=d.age
         d.age+=step
-        if(before<0 && d.age>=0)onDeath?.(d)
+        if(before<0 && d.age>=0)onDeathSound?.(d,false)
+        const accent=(accentAt[d.kind]??Infinity)*d.duration
+        if(before<accent && d.age>=accent)onDeathSound?.(d,true)
       }
       if(this.deaths.length)this.deaths=this.deaths.filter(d=>d.age<d.duration)
       const hits=this.arena.advance(step,onDash)
@@ -89,11 +97,12 @@ export class Timeline{
         for(const id of [from,to]){
           if(id>=this.arena.enemyHero || this.arena.shown[id]>0)continue
           const pose=id===from?m.attacker:m.target
-          const d={...this.settings,id,x:pose.x,y:pose.y,angle:pose.angle,
+          const kind=resolveKind(this.settings.kind,this.seed,id)
+          const d={...this.settings,kind,seed:this.seed,id,x:pose.x,y:pose.y,angle:pose.angle,
             r:id===from?a.r:b.r,age:-hit.params.stop,
             impact:id===to?{material:hit.material,params:hit.params,dx:m.dx,dy:m.dy}:undefined}
           this.deaths.push(d)
-          if(!hit.params.stop)onDeath?.(d)
+          if(!hit.params.stop)onDeathSound?.(d,false)
           sides.add(id===from?0:1)
         }
       }

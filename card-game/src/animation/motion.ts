@@ -1,4 +1,4 @@
-import { keepOutside,returnArc,type Route } from './route.ts'
+import { keepOutside,pullRoom,safeBank,returnArc,type Route } from './route.ts'
 import type { Hit } from './arena.ts'
 
 const response={
@@ -27,6 +27,8 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
   const travel=flight?.total??Math.max(0,distance-a.r-b.r)
   const end=flight?.at(travel)
   const dx=end?.dx??(b.x-a.x)/(distance||1),dy=end?.dy??(b.y-a.y)/(distance||1)
+  const start=flight?.at(0)
+  const room=pullRoom(a,start?.dx??dx,start?.dy??dy,p.lift,route?.field)
   const wind=t/p.windup
   const dash=clamp((t-p.windup)/p.dash)
   const back=clamp((t-times.bounce)/p.recovery)
@@ -36,14 +38,14 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
   const lean=dx*.75+(dx<0?-.25:.25)
   let offset:number, scale:number, angle:number
   if(age<0){
-    const pull=a.r*p.pull*load
+    const pull=Math.min(room,a.r*p.pull)*load
     offset=-pull+(travel+pull)*dash**2.6
     scale=1+p.lift*lift
     angle=p.tilt*lean*load*(2*smooth(dash)-1)
   }else{
     // Fast separation, then brake just beyond home and settle exactly at rest.
     const settle=smooth((back-.72)/.28)
-    const over=Math.min(a.r*p.pull*.45,travel*.12)
+    const over=Math.min(room*.45,a.r*p.pull*.45,travel*.12)
     // A short kick from the rim leads into a longer, eased glide home.
     const kick=Math.min(.32,a.r*.72/Math.max(1,travel))
     const retreat=kick*(1-(1-clamp(back/.22))**2)+(1-kick)*smooth(back/.72)
@@ -53,8 +55,7 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
   }
   let position={x:a.x+dx*offset,y:a.y+dy*offset}
   let nx=dx,ny=dy
-  if(flight && end){
-    const start=flight.at(0)
+  if(flight && start && end){
     const turn=Math.atan2(start.dx*dy-start.dy*dx,start.dx*dx+start.dy*dy)
     const bank=Math.sin(turn*.7)*p.tilt
     if(age<0){
@@ -78,7 +79,7 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
   if(flight)keepOutside(position,target,a.r*scale+b.r)
   const settings=route?.settings
   return {
-    attacker:{x:position.x,y:position.y,scale,angle:angle*((settings?.lean??100)/100),alpha:1-.44*smooth((back-.65)/.35)},
+    attacker:{x:position.x,y:position.y,scale,angle:safeBank(angle*((settings?.lean??100)/100),position,a.r*scale,route?.field),alpha:1-.44*smooth((back-.65)/.35)},
     target,point:{x:b.x-nx*b.r,y:b.y-ny*b.r},
     dx,dy,nx,ny,age,shake,flight,offset,color:settings?.color??0x9bfff4,
     trail:Math.sin(Math.PI*dash**2)**2*(settings?.trail??100)/100,

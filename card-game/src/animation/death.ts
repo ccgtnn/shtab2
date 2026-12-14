@@ -1,10 +1,22 @@
 import type { Hit } from './arena.ts'
 import { kick } from './motion.ts'
 
-export type DeathKind='break'|'burn'|'mist'
-export const deathDefaults={kind:'break' as DeathKind,duration:620,density:100,reflow:340,inertia:65}
+export const kinds=['break','burn','mist','void','rise','rift'] as const
+export type DeathKind=typeof kinds[number]
+export type Choice=DeathKind|'random'
+
+// Hash a visual seed with the stable ID. No dependence on frame order or combat RNG.
+export function resolveKind(choice:Choice,seed:number,id:number):DeathKind{
+  if(choice!=='random')return choice
+  let h=Math.imul(seed^id,0x9e3779b1)
+  h=Math.imul(h^(h>>>16),0x85ebca6b)
+  return kinds[((h^(h>>>13))>>>0)%kinds.length]
+}
+export const accentAt:Partial<Record<DeathKind,number>>={void:.78,rise:.24,rift:.32}
+export const deathDefaults={kind:'break' as Choice,duration:620,density:100,reflow:340,inertia:65}
 export type DeathSettings=typeof deathDefaults
 export type Death=DeathSettings & {
+  kind:DeathKind,seed:number
   id:number,x:number,y:number,r:number,angle:number,age:number
   impact?:Pick<Hit,'material'|'params'> & {dx:number,dy:number}
 }
