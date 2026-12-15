@@ -1,3 +1,4 @@
+import {particleLimit,type Kind} from '../animation/heroChange.ts'
 import {stateNames,powerKey,type Style} from '../scene/states/model.ts'
 import {colors} from '../workshop/render.ts'
 export type Faction=keyof typeof colors
@@ -17,6 +18,15 @@ export const dropFields=[
   ['dropY','Капля Y',-110,110,1,'%'],
   ['dropSize','Размер',40,200,1,'%'],
   ['dropGlow','Свечение',0,100,1,'%'],
+] as const
+export const changes={A:'Перерождение',B:'Разлом',C:'Вознесение',D:'Затмение'}
+export const changeFields=[
+  ['changeDuration','Длительность',600,3000,50,' мс'],
+  ['changePower','Эффекты',0,100,1,'%'],
+  ['particles','Частицы',0,particleLimit,1,''],
+  ['changeSpeed','Просмотр',25,200,5,'%'],
+  ['shake','Встряска',0,100,1,'%'],
+  ['dimming','Затемнение',0,100,1,'%'],
 ] as const
 export const fields=[
   ['intensity','Интенсивность',0,100,1,'%'],
@@ -46,6 +56,7 @@ export const fields=[
 ] as const
 export const defaults={
   variant:'D' as keyof typeof variants,face:'serafina' as keyof typeof faces,ally:true,
+  changeKind:'A' as Kind,changeDuration:1500,changePower:80,particles:96,changeSpeed:100,shake:30,dimming:55,
   bleed:false,freeze:false,divine:false,barrier:false,
   bleedPower:80,freezePower:100,divinePower:80,barrierPower:80,
   bleedStyle:'A' as Style,divineStyle:'B' as Style,
@@ -58,6 +69,7 @@ export const defaults={
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
 export const desktop:Settings={...defaults,variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,
+  bleed:true,dropX:51,dropY:-42,dropSize:111,dropGlow:37,faction:'Бирюзовый',shield:95,
   material:'C3',secrets:5,quest:false,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14}
 export type Settings=typeof defaults
 
@@ -66,7 +78,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
   if(!saved)return result
   // Profiles from before indicators existed had no active quests or secrets.
   if(Object.keys(saved).length)Object.assign(result,{quest:false,secrets:0,mini:0})
-  for(const [name,,min,max] of [...fields,...dropFields]){
+  for(const [name,,min,max] of [...fields,...dropFields,...changeFields]){
     const n=saved[name]
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
   }
@@ -92,6 +104,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
     if(style==='A'||style==='B'||style==='C')result[name]=style
   }
   if(typeof saved.dropPulse==='boolean')result.dropPulse=saved.dropPulse
+  if(typeof saved.changeKind==='string'&&Object.hasOwn(changes,saved.changeKind))result.changeKind=saved.changeKind
   if(typeof saved.animate==='boolean')result.animate=saved.animate
   if(typeof saved.material==='string'&&Object.hasOwn(materials,saved.material))result.material=saved.material
   if(typeof saved.ally==='boolean')result.ally=saved.ally

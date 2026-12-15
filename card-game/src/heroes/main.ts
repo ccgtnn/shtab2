@@ -1,3 +1,4 @@
+import {changeControls} from './changeControls.ts'
 import {loadFrames} from '../workshop/render.ts'
 import {artworks} from './cards.ts'
 import {cardViewer,type Resources} from './preview.ts'
@@ -42,6 +43,7 @@ const profiles={phone:load('phone'),desktop:load('desktop')}
 let device:keyof typeof profiles=profile()
 let mode=0
 const current=()=>profiles[device]
+const change=changeControls(current,clock.seconds,render,stage,face)
 let demos:Demos={}
 const syncStates=stateControls(current,name=>{
   demos[name]={start:clock.seconds(),action:current()[name]?'apply':'remove'}
@@ -88,6 +90,7 @@ let assets:Resources|undefined
 function render(){
   const s=current()
   document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
+  change.sync(!!assets)
   syncStates()
   face.value=s.face
   side.selectedIndex=s.ally?0:1
@@ -120,17 +123,19 @@ function render(){
   const views=mode===3?finishes.map(material=>({...s,variant:'C' as const,material})):
     (mode===2?names:[s.variant]).map(variant=>({...s,variant}))
   const painters:Painter[]=[]
+  const transfer=change.transfer(assets.images)
   const states=stateLayer(s,demos,clock.seconds())
   stage.replaceChildren(...views.map((view,i)=>{
     const {figure,canvas,label,draw}=previews[i]
     canvas.style.width=width+'px'
-    const {slots,paint}=draw(portrait,view,states)
+    const {slots,paint}=draw(portrait,view,states,transfer)
     if(paint)painters.push(paint)
     viewer.register(canvas,slots)
     label.textContent=view.variant==='C'&&(mode===3||view.material!=='C')?
       view.material+' · '+materials[view.material]:view.variant+' · '+variants[view.variant]
     return figure
   }))
+  if(transfer)painters.unshift((_,seconds)=>{change.advance(seconds);return false})
   clock(painters,s.speed)
 }
 function save(){
@@ -142,6 +147,7 @@ function save(){
 }
 panel.oninput=e=>{
   const s=current()
+  if(e.target===face)change.reset()
   if(e.target===material){
     s.variant='C'
     if(mode===3)mode=0
@@ -159,6 +165,7 @@ panel.oninput=e=>{
 modes.forEach((button,index)=>button.onclick=()=>{mode=index;render()})
 document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{
   demos={}
+  change.reset()
   profiles[device]={...presets[device]}
   save()
 }
@@ -177,6 +184,7 @@ document.querySelector<HTMLButtonElement>('#copy')!.onclick=async()=>{
 window.addEventListener('resize',()=>{
   if(device!==profile()){
     demos={}
+    change.reset()
     device=profile()
     fallback.hidden=true
     status.value=''

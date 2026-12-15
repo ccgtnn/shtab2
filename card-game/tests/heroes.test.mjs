@@ -46,6 +46,7 @@ test('Profiles reject invalid keys, fractional and out-of-range values',()=>{
 
 test('Desktop preset fills missing values without replacing saved choices',()=>{
   assert.deepEqual(restore(null,desktop),{...defaults,variant:'C',sphere:'B',
+    bleed:true,dropX:51,dropY:-42,dropSize:111,dropGlow:37,faction:'Бирюзовый',shield:95,
     secretSize:113,questSize:102,angle:29,material:'C3',secrets:5,quest:false,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14})
   assert.deepEqual(restore({...defaults,variant:'C'},desktop),{...defaults,variant:'C'})
   assert.equal(restore({progress:21,required:7}).progress,7)
@@ -121,7 +122,7 @@ test('Legacy mini switch migrates and new settings round trip',()=>{
 })
 
 test('Pointer selects the same card after a quest shifts its slot',()=>{
-  const s={...desktop,quest:false,secrets:3,mini:1}
+  const s={...desktop,faction:'Разные',quest:false,secrets:3,mini:1}
   const initial=markers(s)
   const moved=markers({...s,quest:true})
   assert.equal(new Set(moved.map(m=>m.id)).size,5)
@@ -274,7 +275,7 @@ test('Freeze defaults to full intensity while saved powers and styles take prece
   }
 })
 test('Drop uses portrait units and a trigger pulses even with ambient motion disabled',()=>{
-  const s={...desktop,bleed:true,dropX:60,dropY:-80,dropPulse:false}
+  const s={...desktop,bleed:true,dropSize:100,dropX:60,dropY:-80,dropPulse:false}
   const demo={start:1,action:'play'}
   const before={...s}
   const base=dropPose(s,0,0)

@@ -1,3 +1,5 @@
+import {paintChange} from '../scene/heroChange.ts'
+import type {ChangeFrame} from '../animation/heroChange.ts'
 import {stateLayer} from '../scene/states/index.ts'
 import {finish,highlights} from './materials.ts'
 import {sphere} from './spheres.ts'
@@ -180,7 +182,8 @@ function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
   }
 }
 
-// A preview owns at most two reusable layers, independent of animation duration.
+type Transfer={other:HTMLImageElement,frame:()=>ChangeFrame<Settings['face']>|undefined}
+// Each surface reuses its layers across both directions and all automatic repeats.
 export function heroSurface(canvas:HTMLCanvasElement){
   const target=canvas.getContext('2d')!
   function layer(){
@@ -188,15 +191,29 @@ export function heroSurface(canvas:HTMLCanvasElement){
     buffer.width=buffer.height=canvas.width
     return buffer.getContext('2d')!
   }
-  let back:Context|undefined,front:Context|undefined
+  let back:Context|undefined,front:Context|undefined,alternate:Context|undefined
+  const crops=new Map<HTMLImageElement,HTMLCanvasElement>()
+  function crop(image:HTMLImageElement,r:number){
+    let result=crops.get(image)
+    if(!result){
+      result=document.createElement('canvas')
+      result.width=result.height=544
+      crops.set(image,result)
+    }
+    const c=result.getContext('2d')!
+    const zoom=result.width/(2*r)
+    c.setTransform(zoom,0,0,zoom,272-160*zoom,272-152*zoom)
+    paintFace(c,image)
+    return result
+  }
   function clear(c:Context){
     c.setTransform(2,0,0,2,448,448)
     c.clearRect(-224,-224,448,448)
   }
-  return (image:HTMLImageElement,s:Settings,states:ReturnType<typeof stateLayer>)=>{
+  return (image:HTMLImageElement,s:Settings,states:ReturnType<typeof stateLayer>,transfer?:Transfer)=>{
     const material=s.material
     const moving=s.variant==='C'&&material!=='C'&&s.animate&&s.intensity>0
-    if(!moving&&!states){
+    if(!moving&&!states&&!transfer){
       clear(target)
       return {slots:drawHero(target,image,s)}
     }
@@ -204,15 +221,36 @@ export function heroSurface(canvas:HTMLCanvasElement){
     const overlay=front??=layer()
     clear(base)
     clear(overlay)
-    const slots=drawHero(base,image,s,overlay)
     const width=styles.C.width*s.frame/100
+    const radius=frameRadius-(s.variant==='A'?4.5:styles[s.variant].width*s.frame/200+1.5)
+    if(transfer){
+      alternate??=layer()
+      clear(alternate)
+      drawHero(alternate,transfer.other,s,overlay)
+      clear(overlay)
+      crop(image,radius)
+      crop(transfer.other,radius)
+    }
+    const slots=drawHero(base,image,s,overlay)
     return {slots,paint(time:number,seconds:number){
       clear(target)
-      target.drawImage(base.canvas,-224,-224,448,448)
+      const frame=transfer?.frame()
+      const changed=frame&&frame.face!==s.face
+      target.save()
+      if(frame?.energy){
+        const shake=s.shake*.095*frame.energy**3
+        target.translate(shake*Math.sin(frame.t*106),shake*Math.cos(frame.t*83))
+      }
+      target.drawImage(changed?alternate!.canvas:base.canvas,-224,-224,448,448)
+      if(frame&&transfer){
+        const portrait=crops.get(changed?transfer.other:image)!
+        paintChange(target,portrait,0,-8,radius,frame,s)
+      }
       if(moving)highlights(target,material,width,time,s.intensity)
       const running=states?.(target,0,-8,frameRadius,seconds)
       target.drawImage(overlay.canvas,-224,-224,448,448)
-      return moving||!!running
+      target.restore()
+      return moving||!!running||!!frame?.running
     }}
   }
 }

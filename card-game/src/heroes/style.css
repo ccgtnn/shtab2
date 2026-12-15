@@ -61,3 +61,10 @@ nav{flex-wrap:wrap}
 #states .drop{border:0;padding:0;margin:4px 0;min-width:0}
 #states .drop label{display:grid;grid-template-columns:64px minmax(0,1fr) 42px;min-height:28px}
 #states span{min-width:40px;font-size:12px}
+#change{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:8px 10px;min-width:0}
+#change legend{color:var(--gold)}
+#change select{width:68%}
+#change button{padding:7px;font-size:13px;width:48%}
+#change button:first-of-type{width:100%;color:var(--gold);margin:6px 0}
+#change button:disabled{opacity:.48;cursor:default}
+.parameters label{display:grid;grid-template-columns:94px minmax(0,1fr) 56px;min-height:29px;font-size:12px}
