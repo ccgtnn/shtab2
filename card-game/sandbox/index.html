@@ -15,6 +15,7 @@
   <section>
     <div class="tabs" role="tablist" aria-label="Настройки">
       <button role="tab" id="general-tab" aria-controls="general-settings" aria-selected="true">Общее</button>
+      <button role="tab" id="layout-tab" aria-controls="layout-settings" aria-selected="false" tabindex="-1">Компоновка</button>
       <button role="tab" id="impact-tab" aria-controls="impact-settings" aria-selected="false" tabindex="-1">Удар</button>
       <button role="tab" id="aim-tab" aria-controls="aim-settings" aria-selected="false" tabindex="-1">Прицеливание</button>
       <button role="tab" id="death-tab" aria-controls="death-settings" aria-selected="false" tabindex="-1">Гибель</button>
@@ -30,6 +31,16 @@
         <button id="pause">Пауза</button>
         <button id="sound" aria-pressed="true">Звук ✓</button>
       </div>
+    </div>
+    <div id="layout-settings" role="tabpanel" aria-labelledby="layout-tab" hidden>
+      <div>Профиль · <strong id="layout-profile"></strong></div>
+      <div class="sliders" id="layout-sliders"></div>
+      <div class="chain-actions">
+        <button id="layout-reset">Сбросить</button>
+        <button id="layout-copy">Копировать</button>
+      </div>
+      <output id="layout-status"></output>
+      <textarea id="layout-values" rows="7" aria-label="Параметры компоновки" readonly hidden></textarea>
     </div>
     <div id="hand-settings" role="tabpanel" aria-labelledby="hand-tab" hidden>
       <div class="hand-options">

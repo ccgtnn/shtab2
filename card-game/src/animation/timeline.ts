@@ -1,3 +1,4 @@
+import type {Layout} from '../scene/layout.ts'
 import {HandMotion} from './hand.ts'
 import type { Arena,Hit } from './arena.ts'
 import {lifetime,type Echo} from './thunder.ts'
@@ -54,9 +55,11 @@ export class Timeline{
     this.anchors=new WeakMap()
     this.resize(w,h,portrait)
   }
-  resize(w:number,h:number,portrait=w<h){
+  setLayout(layout:Layout){this.field.setLayout(layout)}
+  badgeScale(hero:boolean){return (hero?this.field.health:this.field.stats)/100}
+  resize(w:number,h:number,portrait=w<h,layout?:Layout){
     this.bounds={width:w,height:h}
-    this.field.reset(w,h,portrait)
+    this.field.reset(w,h,portrait,layout)
     this.fire.resize(this.arena,this.points,this.bounds)
   }
   launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){

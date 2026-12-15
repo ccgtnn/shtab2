@@ -147,7 +147,7 @@ export function tuning(){
   return {params:():Impact=>current(),style,death,routeOptions}
 }
 
-function ranges<K extends string>(sliders:HTMLElement,
+export function ranges<K extends string>(sliders:HTMLElement,
   fields:readonly (readonly [K,string,number,number,number,string])[],
   current:()=>Record<K,number>,show:(name:K)=>boolean=()=>true){
   return fields.map(([name,title,min,max,step,unit])=>{

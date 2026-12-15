@@ -36,10 +36,7 @@ details[open] summary{color:#211c2a;background:#edc68b}
 #palette input:checked{background:radial-gradient(circle,var(--color) 0 9px,#211c2a 10px 11px,#ffe3ac 12px 13px,transparent 14px)}
 #round{position:absolute;top:var(--middle,50%);left:50%;transform:translate(-50%,-50%);white-space:nowrap}
 #round[hidden]{display:none}
-.tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;position:sticky;top:-14px;background:#211c2a;padding:10px 0;margin:-10px 0 4px;z-index:1}
-.tabs button{grid-column:span 3}
-#impact-tab{grid-column:span 2}
-#aim-tab{grid-column:span 4}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:sticky;top:-14px;background:#211c2a;padding:10px 0;margin:-10px 0 4px;z-index:1}
 .tabs button{color:#cea978;background:#18151f;border-color:#534051}
 .tabs [aria-selected=true]{color:#fff2ca;background:linear-gradient(#684437,#412734);border-color:#e0b371;box-shadow:inset 0 -2px #d9a358}
 #tuning [role=tabpanel]:not([hidden]){display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -87,3 +84,6 @@ details[open] summary{color:#211c2a;background:#edc68b}
 #hand-settings small{letter-spacing:normal;line-height:1.45}
 #hand-show{width:18px;height:18px;accent-color:#f2c281}
 #hand-settings button:disabled{opacity:.5}
+#layout-sliders label{grid-template-columns:114px minmax(0,1fr) 40px}
+#layout-values{width:100%;user-select:text}
+#layout-status:empty{display:none}

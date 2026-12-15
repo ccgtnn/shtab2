@@ -1,3 +1,4 @@
+import {layoutPanel} from './layoutPanel'
 import {handPanel} from './handPanel'
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
@@ -19,7 +20,7 @@ import { Arena, type Demo } from './animation/arena'
 import { creatures, materials, type Material } from './animation/material'
 import { Timeline, retainAim } from './animation/timeline'
 import { DeathLayer } from './scene/death'
-import { badgeSprite, portrait, stats } from './scene/token'
+import { Badges, portrait } from './scene/token'
 
 const field=document.querySelector<HTMLElement>('#field')!
 const message=document.querySelector<HTMLElement>('#status')!
@@ -55,7 +56,7 @@ async function start(){
   const arena=new Arena(Number(size.value))
   let visualSeed=52
   let chosen=-1, pointer:number|undefined
-  let units:Sprite[]=[],badges:Sprite[]=[],labels:Text[]=[]
+  let units:Sprite[]=[],badges:Badges[]=[],labels:Text[]=[]
   const timeline=new Timeline(arena,death,crypto.getRandomValues(new Uint32Array(1))[0])
   soundPanel(()=>enabled,()=>arena.paused)
   timeline.magic.onCue=cue=>{if(enabled&&!document.hidden)mixer.cue(cue)}
@@ -72,19 +73,22 @@ async function start(){
     const index=hero?creatures.length+i-arena.enemyHero:i%creatures.length
     return portrait(art[index],friendly(i)||i===arena.ownHero)
   }
-  const numbers=(i:number)=>stats(friendly(i),arena.shown[i],i>=arena.enemyHero)
   const images=new Map<string,HTMLCanvasElement|HTMLImageElement>()
   creatures.forEach(({art:name},i)=>images.set(name,art[i]))
   for(const [key,texture] of Object.entries({core:flame?.core,rock:flame?.rock,orb:textures?.orb,flash:textures?.flash})){
     if(texture)images.set(key,texture.source.resource)
   }
   const hand=handPanel(field,timeline.hand,images,resize,render)
+  const layout=layoutPanel(settings=>{
+    timeline.setLayout(settings)
+    render()
+  })
   let battleHeight=0
   function resize(){
     const w=field.clientWidth,h=field.clientHeight
     app.renderer.resize(w,h)
     battleHeight=hand.layout()
-    timeline.resize(w,battleHeight,hand.portrait())
+    timeline.resize(w,battleHeight,hand.portrait(),layout())
     render()
   }
   function ready(launch:()=>void,burning=false){
@@ -139,7 +143,7 @@ async function start(){
     app.stage.removeChildren()
     app.stage.addChild(hand.layer)
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
-    badges.forEach(b=>b.destroy())
+    badges.forEach(b=>b.destroy({children:true}))
     labels.forEach(l=>l.destroy())
     guide.reset()
     app.stage.addChild(guide.rings,guide.contour.graphics,guide.shaft,effects.trails,remnants)
@@ -149,7 +153,7 @@ async function start(){
       return app.stage.addChild(s)
     })
     badges=arena.shown.map((_,i)=>{
-      return app.stage.addChild(badgeSprite(numbers(i)))
+      return app.stage.addChild(new Badges(friendly(i),arena.shown[i],i>=arena.enemyHero))
     })
     app.stage.addChild(guide.head)
     effects.light.zIndex=2
@@ -195,6 +199,7 @@ async function start(){
       const unit=units[i]
       b.position.copyFrom(unit.position)
       b.scale.copyFrom(unit.scale)
+      b.setSize(timeline.badgeScale(i>=arena.enemyHero))
       b.rotation=unit.rotation
       b.alpha=unit.alpha
       b.visible=unit.visible
@@ -327,7 +332,7 @@ async function start(){
     },track=>{if(enabled)play(track,true)})
     for(const contact of contacts){
       for(const i of contact.counter?[contact.from,contact.to]:[contact.to]){
-        badges[i].texture=numbers(i)
+        badges[i].setHealth(arena.shown[i])
       }
     }
     if(aim && !retainAim(aim,arena.shown)){
