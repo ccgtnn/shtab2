@@ -26,18 +26,7 @@ export async function lightningArt(base:string){
         }
         ctx.putImageData(pixels,0,0)
       }
-      // A transparent canvas composites over the CSS board. With additive
-      // blending an opaque black texel would still add opaque alpha.
-      // Keep premultiplied RGB and give the texel its minimum valid alpha.
-      const rgba=ctx.getImageData(0,0,size,size)
-      const data=rgba.data
-      for(let i=0;i<data.length;i+=4){
-        const peak=Math.max(data[i],data[i+1],data[i+2])
-        data[i+3]=data[i+3]*peak/255
-        if(!peak)continue
-        for(let c=i;c<i+3;c++)data[c]=data[c]*255/peak
-      }
-      ctx.putImageData(rgba,0,0)
+      additiveAlpha(ctx,size,size)
       art[name]=new Texture({source:new CanvasSource({resource:canvas,autoGenerateMipmaps:false})})
     }
     return art
@@ -45,4 +34,19 @@ export async function lightningArt(base:string){
     for(const texture of Object.values(art))texture.destroy(true)
     console.warn('Гроза недоступна, используется классический разряд',error)
   }
+}
+
+export function additiveAlpha(ctx:CanvasRenderingContext2D,width:number,height:number){
+  // A transparent canvas composites over the CSS board. With additive
+  // blending an opaque black texel would still add opaque alpha.
+  // Keep premultiplied RGB and give the texel its minimum valid alpha.
+  const rgba=ctx.getImageData(0,0,width,height)
+  const data=rgba.data
+  for(let i=0;i<data.length;i+=4){
+    const peak=Math.max(data[i],data[i+1],data[i+2])
+    data[i+3]=data[i+3]*peak/255
+    if(!peak)continue
+    for(let c=i;c<i+3;c++)data[c]=data[c]*255/peak
+  }
+  ctx.putImageData(rgba,0,0)
 }

@@ -91,16 +91,22 @@
     </div>
     <div id="magic-settings" role="tabpanel" aria-labelledby="magic-tab" hidden>
       <label>Заклинание<select id="spell">
+        <optgroup label="Молнии">
         <option value="bolt">A · Молния · 3 урона</option>
         <option value="chain">B · Цепная молния · 5 × 2</option>
         <option value="tempest">C · Гроза · по 2 всем существам</option>
         <option value="judgment">D · Кара небесная · 5 урона</option>
         <option value="spark">E · Электрический разряд · 1 урона</option>
+        </optgroup>
+        <optgroup label="Огонь">
+          <option value="fireball">Огненный шар · 3 урона</option>
+          <option value="meteor">Метеорит · 6 урона</option>
+        </optgroup>
       </select></label>
       <label id="bolt-audio">Звук попадания<select id="bolt-voice">
         <option value="dry">A · Сухой резкий треск</option>
         <option value="body">B · Треск с коротким низким ударом</option>
-        <option value="double">C · Двойной электрический пробой</option>
+        <option value="double" selected>C · Двойной электрический пробой</option>
       </select></label>
       <label id="chain-random" hidden>Seed цепочки
         <input id="chain-seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" placeholder="Авто · новый при каждом запуске">

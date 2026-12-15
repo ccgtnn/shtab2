@@ -1,7 +1,14 @@
+import {FireAudio,type FireMix} from './fireAudio.ts'
 import {StormMixer,type Mix} from './stormMixer.ts'
 import type { DeathKind } from './animation/death'
 import type { Hit } from './animation/arena'
 
+declare const __FIRE_MIX__:FireMix
+export const fireAudio=new FireAudio(__FIRE_MIX__)
+export function prepareFire(){
+  unlock()
+  if(audio&&bus)return fireAudio.connect(audio,bus,import.meta.env.BASE_URL)
+}
 declare const __STORM_MIX__:Mix
 export const mixer=new StormMixer(__STORM_MIX__)
 
@@ -29,6 +36,7 @@ export function unlock(){
   void mixer.connect(audio,bus,import.meta.env.BASE_URL)
 }
 export function silence(){
+  fireAudio.stop()
   mixer.stop()
   for(const source of active)source.stop()
   active.clear()
@@ -59,6 +67,7 @@ function noiseBuffer(ctx:AudioContext){
 export function play(hit:Hit,impact:boolean){
   if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,t=ctx.currentTime
+  if(hit.pulse?.kind==='fire')return
   if(hit.pulse?.storm){
     if(impact)mixer.contact(hit.pulse.storm.spell,hit.pulse.index)
     return
