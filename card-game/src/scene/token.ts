@@ -47,10 +47,10 @@ function disc(value:number,color:string){
 export class Badges extends Container {
   private attack?:Sprite
   private health:Sprite
-  constructor(ally:boolean,hp:number,hero:boolean){
+  constructor(attack:number,hp:number,hero:boolean){
     super()
     if(!hero){
-      this.attack=this.addChild(new Sprite(disc(ally?2:1,'#a2520e')))
+      this.attack=this.addChild(new Sprite(disc(attack,'#a2520e')))
       this.attack.anchor.set(.5)
     }
     this.health=this.addChild(new Sprite(disc(hp,'#a8263b')))

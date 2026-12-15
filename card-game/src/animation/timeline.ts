@@ -1,3 +1,4 @@
+import {ArenaSummon} from './arenaSummon.ts'
 import type {Strike} from './magic.ts'
 import type {FireKind} from './firePath.ts'
 import type {Impact} from './presets.ts'
@@ -23,6 +24,7 @@ const tintDuration=150
 
 export class Timeline{
   readonly hand=new HandMotion()
+  readonly summon:ArenaSummon
   readonly fire=new Fire()
   readonly magic=new Magic()
   readonly chains:Chains
@@ -40,6 +42,7 @@ export class Timeline{
     this.arena=arena
     this.settings=settings
     this.field=new Formation(arena)
+    this.summon=new ArenaSummon(arena,this.field,this.hand)
     this.chains=new Chains(arena,this.field,targetSeed)
   }
   get visualSeed(){return this.seed}
@@ -66,7 +69,8 @@ export class Timeline{
     return Math.round(255-64*t*t*(3-2*t))*0x010101
   }
   private updateFatigue(dt:number){
-    for(let id=0;id<this.arena.count;id++){
+    for(let id=0;id<this.arena.shown.length;id++){
+      if(!this.arena.friendly(id))continue
       const current=this.fatigue[id]??0
       if(!this.arena.spent.has(id)){
         this.fatigue[id]=Math.max(0,current-dt)
@@ -79,11 +83,12 @@ export class Timeline{
     }
   }
   get active(){
-    return this.hand.active||this.field.moving||this.chains.active||
+    return this.summon.active||this.hand.active||this.field.moving||this.chains.active||
       !!(this.fire.shots.length||this.magic.pending.length||this.echoes.length||this.arena.tracks.length||this.deaths.length)||
       this.fatigue.some((v,i)=>v!==(this.arena.spent.has(i)?tintDuration:0))
   }
   reset(w:number,h:number,seed=52,portrait=w<h){
+    this.summon.reset()
     this.fatigue=[]
     this.fire.clear()
     this.magic.clear()
@@ -99,12 +104,15 @@ export class Timeline{
   setFieldHeight(h:number,portrait?:boolean){this.field.setHeight(h,rowTransition,portrait)}
   setLayout(layout:Layout){
     this.field.setLayout(layout)
+    this.summon.sync()
     this.bounds.height=this.height
   }
   badgeScale(hero:boolean){return (hero?this.field.health:this.field.stats)/100}
   resize(w:number,h:number,portrait=w<h,layout?:Layout){
     this.bounds={width:w,height:h}
+    this.summon.cancel()
     this.field.reset(w,h,portrait,layout)
+    this.summon.sync()
     this.fire.resize(this.arena,this.points,this.bounds)
   }
   launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){
@@ -169,6 +177,7 @@ export class Timeline{
         this.echoes=this.echoes.filter(e=>e.age<lifetime(e.index,e.spell))
       }
       this.field.advance(step)
+      this.summon.advance(step)
       this.bounds.height=this.height
       this.updateFatigue(step)
       for(const d of this.deaths){
@@ -199,7 +208,7 @@ export class Timeline{
             spell:p.storm.spell,count:p.storm.count,neighbors:p.neighbors,age:0,fresh:true,...this.bounds})
         }
         for(const id of [from,to]){
-          if(id<0 || id>=this.arena.enemyHero || this.arena.shown[id]>0)continue
+          if(id<0 || this.arena.hero(id) || this.arena.shown[id]>0)continue
           const pose=id===from?m.attacker:m.target
           const kind=resolveKind(this.settings.kind,this.seed,id)
           const d={...this.settings,kind,seed:this.seed,id,x:pose.x,y:pose.y,angle:pose.angle,
@@ -210,6 +219,7 @@ export class Timeline{
           sides.add(id===from?0:1)
         }
       }
+      if(sides.has(0))this.summon.sync()
       for(const side of sides)this.field.move(side,this.settings.reflow,this.settings.inertia)
     }
     return contacts

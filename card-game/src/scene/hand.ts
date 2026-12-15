@@ -1,7 +1,7 @@
 import {Container,Graphics,Sprite,type Texture} from 'pixi.js'
 import type {HandMotion} from '../animation/hand'
 import {sparks} from './handEffects'
-import type {Card,CardSpell} from '../domain/cards'
+import type {Card} from '../domain/cards'
 import {cardFaces} from './card'
 import type {Textures} from '../workshop/render'
 
@@ -26,7 +26,11 @@ export class HandLayer extends Container {
   prepare(card:Card,image:HTMLImageElement|HTMLCanvasElement,color:string,legend:boolean){
     if(!this.faces.has(card))this.faces.set(card,cardFaces(card,image,this.frames,color,legend))
   }
-  draw(motion:HandMotion,playable:(id:number)=>CardSpell|undefined,selection?:number){
+  surfaces(card:Card){
+    const [mini,full]=this.faces.get(card)!
+    return {mini:mini.source.resource,full:full.source.resource}
+  }
+  draw(motion:HandMotion,playable:(id:number)=>boolean,selection?:number,floating?:number){
     sparks(this.particles,motion)
     this.glow.clear()
     this.selected.visible=false
@@ -42,6 +46,8 @@ export class HandLayer extends Container {
           sprite.anchor.set(.5)
           sprites.set(id,sprite)
         }
+        sprite.visible=id!==floating
+        if(!sprite.visible)continue
         sprite.position.set(p.x,p.y)
         const {width,height}=sprite.texture
         sprite.scale.set(Math.min(p.width/width,p.height/height))

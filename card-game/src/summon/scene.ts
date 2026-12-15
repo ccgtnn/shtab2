@@ -1,5 +1,5 @@
 import type {Card} from '../domain/cards'
-import {impact,progress,type SummonTable} from '../animation/summon'
+import {impact,progress,type SummonTable,type Arrival} from '../animation/summon'
 import {face,halo,ring} from './effects'
 import type {prepare} from './art'
 
@@ -75,18 +75,7 @@ export function draw(c:Pen,table:SummonTable,assets:Awaited<ReturnType<typeof pr
   sigil(c,radius,0,'#caa673')
   ring(c,radius*.69,'#aa8b63')
   c.restore()
-  const gap=table.gap
-  if(gap&&table.drag){
-    const color=assets.faces.get(table.drag.card)!.color
-    c.save()
-    c.translate(gap.x,gap.y)
-    halo(c,0,0,gap.r*1.7,color,.45+.15*Math.sin(clock*5))
-    sigil(c,gap.r,clock*.62,color)
-    c.fillStyle='#ffffff'
-    c.fillRect(-gap.r*.32,-1,gap.r*.64,2)
-    c.fillRect(-1,-gap.r*.32,2,gap.r*.64)
-    c.restore()
-  }
+  drawGap(c,table,assets,clock)
   const hero=table.hero
   c.save()
   c.translate(hero.x,hero.y-hero.r*.08)
@@ -108,6 +97,42 @@ export function draw(c:Pen,table:SummonTable,assets:Awaited<ReturnType<typeof pr
     stats(c,r*.9,unit.card)
     c.restore()
   }
+  drawArrival(c,a,assets,w,h,field,strength,dark)
+  c.restore()
+  for(const [id,{pose:p,card}] of table.motion.views){
+    if(table.floating?.id===id||!p.alpha)continue
+    const art=assets.faces.get(card.card)!
+    const width=Math.min(p.width,p.height*348/528)
+    c.save()
+    c.translate(p.x,p.y)
+    c.globalAlpha=p.alpha
+    c.drawImage(art.mini,-width/2,-p.height/2,width,p.height)
+    c.restore()
+  }
+  drawCarry(c,table,assets)
+}
+
+type Assets=Pick<Awaited<ReturnType<typeof prepare>>,'faces'|'fx'>
+type Preview=Pick<SummonTable,'drag'|'floating'> & {gap?:SummonTable['gap']}
+
+export function drawGap(c:Pen,table:Preview,assets:Assets,clock:number){
+  const gap=table.gap
+  if(gap&&table.drag){
+    const color=assets.faces.get(table.drag.card)!.color
+    c.save()
+    c.translate(gap.x,gap.y)
+    halo(c,0,0,gap.r*1.7,color,.45+.15*Math.sin(clock*5))
+    sigil(c,gap.r,clock*.62,color)
+    c.fillStyle='#ffffff'
+    c.fillRect(-gap.r*.32,-1,gap.r*.64,2)
+    c.fillRect(-1,-gap.r*.32,2,gap.r*.64)
+    c.restore()
+  }
+}
+
+export function drawArrival(c:Pen,a:Arrival|undefined,assets:Assets,w:number,h:number,field:number,strength:number,dark:number){
+  const t=a?progress(a):0
+  const at=a?impact[a.variant]:1
   if(a){
     const art=assets.faces.get(a.unit.card)!
     const {x,y,r}=a.unit.pose
@@ -140,17 +165,9 @@ export function draw(c:Pen,table:SummonTable,assets:Awaited<ReturnType<typeof pr
       c.restore()
     }
   }
-  c.restore()
-  for(const [id,{pose:p,card}] of table.motion.views){
-    if(table.floating?.id===id||!p.alpha)continue
-    const art=assets.faces.get(card.card)!
-    const width=Math.min(p.width,p.height*348/528)
-    c.save()
-    c.translate(p.x,p.y)
-    c.globalAlpha=p.alpha
-    c.drawImage(art.mini,-width/2,-p.height/2,width,p.height)
-    c.restore()
-  }
+}
+
+export function drawCarry(c:Pen,table:Preview,assets:Assets){
   const f=table.floating
   if(f){
     c.save()
@@ -158,7 +175,7 @@ export function draw(c:Pen,table:SummonTable,assets:Awaited<ReturnType<typeof pr
     c.rotate(f.angle)
     c.shadowBlur=16
     c.shadowColor=assets.faces.get(f.card)!.color
-    if(gap)c.globalAlpha=.75
+    if(table.gap)c.globalAlpha=.75
     c.drawImage(assets.faces.get(f.card)!.full,-f.width/2,-f.height/2,f.width,f.height)
     c.restore()
   }

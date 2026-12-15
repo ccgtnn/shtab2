@@ -1,4 +1,4 @@
-// Synthetic training fixture only. Match rules will come from the engine adapter.
+import type {Creature} from '../domain/cards.ts'
 import { presets, timing, type Impact } from './presets.ts'
 import { creatures, type Material } from './material.ts'
 import type {Circle} from '../scene/aim.ts'
@@ -16,6 +16,8 @@ export class Arena {
   tracks:Hit[]=[]
   spent=new Set<number>()
   shown:number[]=[]
+  private rows:number[][]=[[],[]]
+  private summoned=new Map<number,Creature>()
   private hp:number[]=[]
   constructor(count:number){
     this.reset(count)
@@ -25,6 +27,8 @@ export class Arena {
     this.tracks=[]
     this.spent.clear()
     this.count=count
+    this.summoned.clear()
+    this.rows=[0,1].map(side=>Array.from({length:count},(_,i)=>side*count+i))
     this.hp=Array.from({length:count*2},(_,i)=>i<count?4:i===count?2:5)
     for(const id of wounded)this.hp[id]=id<count?1:2
     this.hp.push(30,30)
@@ -32,7 +36,7 @@ export class Arena {
   }
   // Only the fixture and launch offsets vary. Damage and contacts use normal attacks.
   demo(mode:Demo,params:Impact,override?:Material){
-    const n=mode==='single'?this.count:7
+    const n=mode==='single'?(this.count||2):7
     const ids=mode==='triple'||mode==='sequence'?[1,3,5]:[Math.floor(n/2)]
     this.reset(n,ids.map(i=>n+i))
     ids.forEach((i,k)=>{
@@ -41,7 +45,27 @@ export class Arena {
     })
   }
   row(side:0|1){
-    return this.shown.flatMap((hp,id)=>hp>0 && Math.floor(id/this.count)===side?[id]:[])
+    return this.rows[side].filter(id=>this.shown[id]>0)
+  }
+  friendly(id:number){return this.rows[0].includes(id)}
+  hero(id:number){return id===this.enemyHero||id===this.ownHero}
+  card(id:number){return this.summoned.get(id)}
+  power(id:number){return this.card(id)?.attack??(this.friendly(id)?2:1)}
+  canInsert(slot:number){
+    const n=this.row(0).length
+    return !this.paused&&!this.closed&&n<7&&Number.isInteger(slot)&&slot>=0&&slot<=n
+  }
+  insert(card:Creature,slot:number,readyOnArrival=false){
+    if(!this.canInsert(slot))return
+    const id=this.hp.length
+    const next=this.row(0)[slot]
+    const row=this.rows[0]
+    row.splice(next===undefined?row.length:row.indexOf(next),0,id)
+    this.hp.push(card.health)
+    this.shown.push(card.health)
+    this.summoned.set(id,card)
+    if(!readyOnArrival)this.spent.add(id)
+    return id
   }
   busy(id:number){
     return this.tracks.some(t=>t.elapsed<t.times.release && (t.from===id||t.to===id))
@@ -61,16 +85,16 @@ export class Arena {
   get closed(){return !this.hp[this.enemyHero] || !this.hp[this.ownHero]}
   canTarget(id:number){
     return !this.paused && !this.closed &&
-      id>=this.count && id<=this.enemyHero && this.ready(id)
+      (this.rows[1].includes(id)||id===this.enemyHero) && this.ready(id)
   }
   attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
-    if(from>=this.count||!this.ready(from)||!this.canTarget(to))return false
+    if(!this.friendly(from)||!this.ready(from)||!this.canTarget(to))return false
     const hero=to===this.enemyHero
     const counter=hero?0:1
     const material=override??(hero?'flesh':creatures[to%creatures.length].material)
     this.spent.add(from)
     this.hp[from]-=counter
-    this.hp[to]=Math.max(0,this.hp[to]-2)
+    this.hp[to]=Math.max(0,this.hp[to]-this.power(from))
     this.tracks.push({material,counter,from,to,elapsed:0,params:{...params},times:timing(params)})
     return true
   }
