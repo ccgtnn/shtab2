@@ -1,3 +1,4 @@
+import {sphere} from './spheres.ts'
 import {markers,frameRadius} from './markers.ts'
 import {badgeOffset,layoutDefaults} from '../scene/layout.ts'
 import {arenaDisc,arenaPortrait,paintFace} from '../scene/tokenCanvas.ts'
@@ -47,7 +48,7 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
     c.translate(-56,-56)
     arenaDisc(c,s.hp,'#a8263b',94)
     c.restore()
-    return
+    return []
   }
   paintFace(c,image)
   c.translate(160,152)
@@ -106,17 +107,21 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
   paintMarkers(c,s,slots)
   paintStats(c,s,s.variant==='B'?steel:gold,style.edge)
   c.restore()
+  return slots
 }
 
 function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
-  for(const {kind,x,y,r:radius} of slots){
+  for(const {kind,x,y,r:radius,faction} of slots){
+    if(kind==='secret'){
+      c.drawImage(sphere(s.sphere,faction),x-radius,y-radius,radius*2,radius*2)
+      continue
+    }
     const quest=kind==='quest'
-    const mini=kind==='mini'
     const r=quest?36:26
     c.save()
     c.translate(x,y)
     c.scale(radius/r,radius/r)
-    const rim=metal(c,r,quest||mini?gold:steel)
+    const rim=metal(c,r,gold)
     const arc=(radius:number,fraction=1)=>{
       c.beginPath()
       c.arc(0,0,radius,-Math.PI/2,Math.PI*(2*fraction-.5))
@@ -129,10 +134,10 @@ function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
     c.stroke()
     arc(r-4)
     c.fillStyle=metal(c,r,quest?['#914618','#471e12','#241024']:
-      mini?['#168c89','#105255','#092333']:['#7854cd','#352365','#171438'])
+      ['#168c89','#105255','#092333'])
     c.fill()
     if(quest){
-      c.lineWidth=6
+      c.lineWidth=s.ring
       c.strokeStyle='#21162b'
       arc(r-8)
       c.stroke()
@@ -154,7 +159,7 @@ function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
     c.font=quest?'bold 46px Georgia, serif':'bold 36px Georgia, serif'
     c.textAlign='center'
     c.fillStyle=quest?'#fff4bf':'#f3faff'
-    c.fillText(kind==='secret'?'?':'!',0,quest?16:12)
+    c.fillText('!',0,quest?16:12)
     c.restore()
   }
 }

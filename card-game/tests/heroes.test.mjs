@@ -1,8 +1,10 @@
-import {markers} from '../src/heroes/markers.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {defaults,desktop,restore,fields} from '../src/heroes/settings.ts'
 import {badges,fitInk} from '../src/scene/statLayout.ts'
+import {markers,pick} from '../src/heroes/markers.ts'
+import {previewCard} from '../src/heroes/cards.ts'
+import {placement} from '../src/heroes/preview.ts'
 
 test('Hero stats hide zero attack and shield, keep health',()=>{
   assert.deepEqual(badges({...defaults,attack:0,armor:0}).map(b=>b.kind),['hp'])
@@ -57,7 +59,7 @@ test('Shield follows health along the right rim',()=>{
 test('Center goes to the main quest, otherwise the first available marker',()=>{
   assert.deepEqual(markers(defaults),[])
   for(const [quest,secrets,mini,kind] of [
-    [true,5,true,'quest'],[false,1,true,'secret'],[false,0,true,'mini'],[false,1,false,'secret'],
+    [true,5,1,'quest'],[false,1,1,'secret'],[false,0,1,'mini'],[false,1,0,'secret'],
   ]){
     const first=markers({...desktop,quest,secrets,mini})[0]
     assert.equal(first.kind,kind)
@@ -66,12 +68,12 @@ test('Center goes to the main quest, otherwise the first available marker',()=>{
   }
 })
 test('Markers alternate left and right on the frame without crossing stats',()=>{
-  for(let secrets=0;secrets<=5;secrets++)for(const quest of [true,false])for(const mini of [true,false])
+  for(let secrets=0;secrets<=5;secrets++)for(const quest of [true,false])for(const mini of [0,1,2,3])
   for(const ay of [-12,16])for(const ax of [-18,18])for(const x of [-14,14])for(const armor of [0,100]){
     const s={...desktop,secrets,quest,mini,ax,ay,x,y:-14,icons:120,shield:120,armor}
     const list=markers(s)
     assert.deepEqual(list.map(m=>m.kind),[
-      ...(quest?['quest']:[]),...Array(secrets).fill('secret'),...(mini?['mini']:[]),
+      ...(quest?['quest']:[]),...Array(secrets).fill('secret'),...Array(mini).fill('mini'),
     ])
     for(const [i,m] of list.entries()){
       assert.ok(Math.abs(Math.hypot(m.x,m.y+8)-136)<1e-8)
@@ -82,5 +84,71 @@ test('Markers alternate left and right on the frame without crossing stats',()=>
         assert.ok(Math.hypot(Math.max(0,Math.abs(m.x-b.x)-b.w),Math.max(0,Math.abs(m.y-b.y)-b.h))>m.r+2)
       }
     }
+  }
+})
+
+test('Classic positions and sizes survive at default spacing',()=>{
+  const [center,left,right]=markers({...defaults,quest:true,secrets:2})
+  assert.equal(center.r,36)
+  assert.equal(left.r,26)
+  assert.equal(left.x,-right.x)
+  assert.ok(Math.abs(right.x-136*Math.sin(28*Math.PI/180))<1e-6)
+})
+test('Nine markers fit at extreme sizes, spacing and shield height',()=>{
+  for(const angle of [12,24,42])for(const secretSize of [60,150])
+  for(const questSize of [60,150])for(const miniSize of [60,150]){
+    const s={...desktop,armor:100,quest:true,secrets:5,mini:3,icons:120,shield:120,y:-14,ay:-12,
+      angle,secretSize,questSize,miniSize}
+    const list=markers(s)
+    assert.equal(list.length,9)
+    for(const [i,m] of list.entries()){
+      assert.ok(m.r>0 && m.y<0)
+      for(const n of list.slice(i+1))assert.ok(Math.hypot(m.x-n.x,m.y-n.y)>m.r+n.r)
+      for(const b of badges(s))assert.ok(Math.hypot(Math.max(0,Math.abs(m.x-b.x)-b.w),Math.max(0,Math.abs(m.y-b.y)-b.h))>m.r+2)
+    }
+  }
+})
+test('Legacy mini switch migrates and new settings round trip',()=>{
+  assert.equal(restore({mini:true}).mini,1)
+  assert.equal(restore({mini:false}).mini,0)
+  const s={...desktop,mini:3,sphere:'B',faction:'Бирюзовый',angle:32,ring:9,questSize:150,miniSize:60,secretSize:120}
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s)
+  assert.deepEqual(restore({sphere:'Z',faction:'unknown'}),defaults)
+})
+
+test('Pointer selects the same card after a quest shifts its slot',()=>{
+  const s={...desktop,secrets:5,mini:3}
+  const initial=markers(s)
+  const moved=markers({...s,quest:true})
+  assert.equal(new Set(moved.map(m=>m.id)).size,9)
+  assert.equal(new Set(initial.slice(0,5).map(m=>m.faction)).size,3)
+  for(const m of initial){
+    const next=moved.find(n=>n.id===m.id)
+    assert.equal(next.faction,m.faction)
+    assert.equal(pick(moved,next.x,next.y),m.id)
+    assert.equal(previewCard(m.id,s).faction,m.faction)
+  }
+  assert.equal(pick(moved,0,0),undefined)
+  assert.equal(previewCard(initial[0].id,defaults),undefined)
+  assert.ok(markers({...s,faction:'Багровый'}).slice(0,5).every(m=>m.faction==='Багровый'))
+})
+test('Enemy secrets expose no identity, art, cost or effect, quests stay public',()=>{
+  const s={...desktop,quest:true,secrets:1,mini:1,ally:false}
+  const [main,secret,mini]=markers(s)
+  const hidden=previewCard(secret.id,s)
+  assert.deepEqual(Object.keys(hidden).sort(),['description','faction','hidden','title'])
+  assert.equal(hidden.title,'Секрет')
+  assert.ok(previewCard(secret.id,{...s,ally:true}).art)
+  assert.match(previewCard(main.id,s).description,/3 \/ 5/)
+  assert.ok(previewCard(mini.id,s).art)
+})
+
+test('Preview fits narrow screens and stays beside the hero when space permits',()=>{
+  for(const [w,h] of [[320,568],[720,360],[1440,900]]){
+    const hero={left:w/2-90,top:h/2-90,width:180,height:180}
+    const p=placement(w,h,hero,w/2,h/2-60)
+    assert.ok(p.left>=0 && p.top>=0 && p.left+p.width<=w && p.top+p.width*528/348<=h)
+    assert.ok(p.top>=h/2-36 || p.top+p.width*528/348<=h/2-84 || p.left+p.width<=w/2-24 || p.left>=w/2+24)
+    if(w>=720)assert.equal(p.score,0)
   }
 })

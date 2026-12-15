@@ -1,28 +1,50 @@
 import {badges} from '../scene/statLayout.ts'
-import type {Settings} from './settings.ts'
+import {instances} from './cards.ts'
+import type {Settings,Faction} from './settings.ts'
 
-type Marker={kind:'secret'|'quest'|'mini',x:number,y:number,r:number}
+export type Marker={id:string,kind:'secret'|'quest'|'mini',faction:Faction,x:number,y:number,r:number}
 export const frameRadius=136
+const rad=Math.PI/180
 
-export function markers(s:Settings){
-  const kinds:Marker['kind'][]=Array(s.secrets).fill('secret')
-  if(s.quest)kinds.unshift('quest')
-  if(s.mini)kinds.push('mini')
-  // Only right-hand slots can reach the shield. Keep both sides symmetric.
-  const pairs=Math.floor((kinds.length-1)/2)
-  const first=s.quest?28:24
-  const shield=pairs>0 && badges(s).find(b=>b.kind==='armor')
-  let scale=1
-  if(shield){
-    const angle=(first+24*(pairs-1))*Math.PI/180
-    while(scale>.5 && -8-frameRadius*Math.cos(angle*scale)+26*scale+4>shield.y-shield.h){
-      scale-=.025
+export function markers(s:Settings):Marker[]{
+  const cards=instances(s)
+  const stats=badges(s)
+  const sizes={quest:36*s.questSize/100,mini:26*s.miniSize/100,secret:26*s.secretSize/100}
+  // Keep opposite slots symmetric. A chord must fit both discs plus a small gap.
+  function arrange(scale:number){
+    const result:Marker[]=[]
+    let degrees=0
+    for(let i=0;i<cards.length;i++){
+      const {id,kind,faction}=cards[i]
+      const r=sizes[kind]*scale
+      if(i%2){
+        const adjacent=Math.max(result[i-1].r,result[Math.max(0,i-2)].r)
+        const pair=Math.max(r,cards[i+1]?sizes[cards[i+1].kind]*scale:0)
+        const minimum=2*Math.asin((adjacent+pair+2*scale)/(2*frameRadius))/rad
+        degrees+=Math.max(minimum,(s.angle+(i===1&&s.quest?4:0))*scale)
+      }
+      const angle=(i%2?-1:1)*degrees*rad
+      const x=frameRadius*Math.sin(angle),y=-8-frameRadius*Math.cos(angle)
+      if(degrees>86 || stats.some(b=>Math.hypot(Math.max(0,Math.abs(x-b.x)-b.w),
+        Math.max(0,Math.abs(y-b.y)-b.h))<=r+4))return
+      result.push({id,kind,faction,x,y,r})
     }
+    return result
   }
-  return kinds.map((kind,i)=>{
-    const step=Math.ceil(i/2)
-    const degrees=i===0?0:(i%2?-1:1)*(first+24*(step-1))
-    const angle=degrees*scale*Math.PI/180
-    return {kind,x:frameRadius*Math.sin(angle),y:-8-frameRadius*Math.cos(angle),r:(kind==='quest'?36:26)*scale}
-  })
+  // Bounded by nine cards, even at the largest requested size and spacing.
+  for(let step=40;step>=1;step--){
+    const layout=arrange(step/40)
+    if(layout)return layout
+  }
+  return []
+}
+
+export function pick(list:Marker[],x:number,y:number,padding=0){
+  let nearest:Marker|undefined
+  let distance=Infinity
+  for(const m of list){
+    const d=Math.hypot(x-m.x,y-m.y)
+    if(d<=m.r+padding && d<distance){nearest=m;distance=d}
+  }
+  return nearest?.id
 }

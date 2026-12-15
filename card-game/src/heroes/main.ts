@@ -1,7 +1,10 @@
+import {loadFrames} from '../workshop/render.ts'
+import {artworks} from './cards.ts'
+import {cardViewer,type Resources} from './preview.ts'
 import {heroes} from '../scene/layout.ts'
 import {ranges} from '../ranges.ts'
 import {drawHero} from './render.ts'
-import {defaults,desktop,faces,fields,restore,variants,type Settings} from './settings.ts'
+import {defaults,desktop,spheres,factions,faces,fields,restore,variants,type Settings} from './settings.ts'
 
 const stage=document.querySelector('section')!
 const panel=document.querySelector('details')!
@@ -9,7 +12,10 @@ const status=document.querySelector('output')!
 const fallback=document.querySelector('textarea')!
 const face=document.querySelector<HTMLSelectElement>('#face')!
 const side=document.querySelector<HTMLSelectElement>('#side')!
-const mini=document.querySelector<HTMLInputElement>('#mini')!
+const sphere=document.querySelector<HTMLSelectElement>('#sphere')!
+const faction=document.querySelector<HTMLSelectElement>('#faction')!
+for(const [value,title] of Object.entries(spheres))sphere.add(new Option(title,value))
+for(const value of factions)faction.add(new Option(value,value))
 const quest=document.querySelector<HTMLInputElement>('#quest')!
 const modes=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'))
 const names=Object.keys(variants) as Settings['variant'][]
@@ -27,7 +33,7 @@ let mode=0
 const current=()=>profiles[device]
 const controls=document.querySelector<HTMLElement>('#sliders')!
 const sliders=ranges(controls,fields,current,
-  name=>current().quest || (name!=='required'&&name!=='progress'))
+  name=>current().quest || !['required','progress','ring'].includes(name))
 const progress=controls.querySelectorAll('input')[fields.findIndex(([name])=>name==='progress')]
 const buttons=names.map(name=>{
   const button=document.createElement('button')
@@ -41,12 +47,14 @@ const buttons=names.map(name=>{
   document.querySelector('#styles')!.append(button)
   return button
 })
-const images=portraits.map(name=>{
-  face.add(new Option(faces[name],name))
+const viewer=cardViewer(stage,current)
+for(const name of portraits)face.add(new Option(faces[name],name))
+async function loadImage(file:string){
   const image=new Image()
-  image.src=import.meta.env.BASE_URL + 'art/' + name + '.webp'
+  image.src=import.meta.env.BASE_URL + 'art/' + file
+  await image.decode()
   return image
-})
+}
 const previews=names.map(()=>{
   const figure=document.createElement('figure')
   const canvas=document.createElement('canvas')
@@ -56,19 +64,22 @@ const previews=names.map(()=>{
   return {figure,canvas,label}
 })
 
-let ready=false
+let assets:Resources|undefined
 function render(){
   const s=current()
   document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
   face.value=s.face
   side.selectedIndex=s.ally?0:1
-  mini.checked=s.mini
+  sphere.value=s.sphere
+  faction.value=s.faction
   quest.checked=s.quest
   progress.max=String(s.required)
   sliders.forEach(update=>update())
   modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(names[i]===s.variant)))
-  if(!ready)return
+  if(!assets)return
+  viewer.reset(assets)
+  const portrait=assets.images.get(s.face)!
   const compare=mode===2
   stage.classList.toggle('compare',compare)
   const diameter=heroes(innerWidth,innerHeight)[0].r*2*s.size/100
@@ -79,7 +90,7 @@ function render(){
     const c=canvas.getContext('2d')!
     c.setTransform(2,0,0,2,448,448)
     c.clearRect(-224,-224,448,448)
-    drawHero(c,images[face.selectedIndex],{...s,variant})
+    viewer.register(canvas,drawHero(c,portrait,{...s,variant}))
     label.textContent=variant+' · '+variants[variant]
     return figure
   }))
@@ -93,7 +104,8 @@ function save(){
 }
 panel.oninput=()=>{
   const s=current()
-  s.mini=mini.checked
+  s.sphere=sphere.value as Settings['sphere']
+  s.faction=faction.value as Settings['faction']
   s.quest=quest.checked
   s.progress=Math.min(s.progress,s.required)
   s.face=portraits[face.selectedIndex]
@@ -126,7 +138,10 @@ window.addEventListener('resize',()=>{
   render()
 })
 new ResizeObserver(render).observe(stage)
-Promise.all(images.map(image=>image.decode())).then(()=>{
-  ready=true
+Promise.all([
+  loadFrames(loadImage),
+  Promise.all([...portraits,...artworks].map(async name=>[name,await loadImage(name+'.webp')] as const)),
+]).then(([textures,entries])=>{
+  assets={textures,images:new Map(entries)}
   render()
-}).catch(()=>{stage.textContent='Не удалось открыть портреты'})
+}).catch(()=>{stage.textContent='Не удалось открыть портреты или карты'})

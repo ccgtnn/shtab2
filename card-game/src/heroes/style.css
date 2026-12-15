@@ -41,3 +41,7 @@ textarea{width:100%}
   section{padding:4px}
 }
 @media(max-height:540px){header{display:none}nav{margin-top:6px}}
+
+#card-preview{position:fixed;z-index:5;pointer-events:none;filter:drop-shadow(0 8px 16px #000c)}
+#card-preview canvas{width:100%}
+section canvas{user-select:none;-webkit-touch-callout:none}
