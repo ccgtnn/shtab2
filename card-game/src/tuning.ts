@@ -1,3 +1,5 @@
+import {ranges} from './ranges'
+export {ranges} from './ranges'
 import { palettes, type Palette } from './animation/energy'
 import { deathDefaults,type Choice } from './animation/death'
 import type { Mode } from './animation/route'
@@ -145,28 +147,4 @@ export function tuning(){
   sync()
   const routeOptions=()=>({...profile(),color:palettes[style.palette].inner})
   return {params:():Impact=>current(),style,death,routeOptions}
-}
-
-export function ranges<K extends string>(sliders:HTMLElement,
-  fields:readonly (readonly [K,string,number,number,number,string])[],
-  current:()=>Record<K,number>,show:(name:K)=>boolean=()=>true){
-  return fields.map(([name,title,min,max,step,unit])=>{
-    const label=document.createElement('label')
-    const input=document.createElement('input')
-    const value=document.createElement('span')
-    Object.assign(input,{type:'range',min,max,step})
-    input.setAttribute('aria-label',title)
-    label.append(title,input,value)
-    sliders.append(label)
-    function update(){
-      label.hidden=!show(name)
-      input.value=String(current()[name])
-      value.textContent=input.value.replace('.',',')+unit
-    }
-    input.oninput=()=>{
-      current()[name]=input.valueAsNumber
-      update()
-    }
-    return update
-  })
 }

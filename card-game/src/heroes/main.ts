@@ -1,0 +1,119 @@
+import {heroes} from '../scene/layout.ts'
+import {ranges} from '../ranges.ts'
+import {drawHero} from './render.ts'
+import {defaults,faces,fields,restore,variants,type Settings} from './settings.ts'
+
+const stage=document.querySelector('section')!
+const panel=document.querySelector('details')!
+const status=document.querySelector('output')!
+const fallback=document.querySelector('textarea')!
+const face=document.querySelector<HTMLSelectElement>('#face')!
+const side=document.querySelector<HTMLSelectElement>('#side')!
+const modes=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'))
+const names=Object.keys(variants) as Settings['variant'][]
+const portraits=Object.keys(faces) as Settings['face'][]
+const key=(profile:string)=>'voidbreakers.sandbox.heroes.'+profile
+const profile=()=>innerWidth<=640&&innerHeight>=innerWidth?'phone':'desktop'
+function load(name:string){
+  try{return restore(JSON.parse(localStorage.getItem(key(name))??'null'))}
+  catch{return {...defaults}}
+}
+const profiles={phone:load('phone'),desktop:load('desktop')}
+let device:keyof typeof profiles=profile()
+let mode=0
+const current=()=>profiles[device]
+const sliders=ranges(document.querySelector('#sliders')!,fields,current)
+const buttons=names.map(name=>{
+  const button=document.createElement('button')
+  button.textContent=name
+  button.title=variants[name]
+  button.onclick=()=>{
+    current().variant=name
+    if(mode===2)mode=0
+    save()
+  }
+  document.querySelector('#styles')!.append(button)
+  return button
+})
+const images=portraits.map(name=>{
+  face.add(new Option(faces[name],name))
+  const image=new Image()
+  image.src=import.meta.env.BASE_URL + 'art/' + name + '.webp'
+  return image
+})
+const previews=names.map(()=>{
+  const figure=document.createElement('figure')
+  const canvas=document.createElement('canvas')
+  const label=document.createElement('figcaption')
+  canvas.width=canvas.height=896
+  figure.append(canvas,label)
+  return {figure,canvas,label}
+})
+
+let ready=false
+function render(){
+  const s=current()
+  document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
+  face.value=s.face
+  side.selectedIndex=s.ally?0:1
+  sliders.forEach(update=>update())
+  modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(names[i]===s.variant)))
+  if(!ready)return
+  const compare=mode===2
+  stage.classList.toggle('compare',compare)
+  const diameter=heroes(innerWidth,innerHeight)[0].r*2*s.size/100
+  const width=Math.min((stage.clientWidth-28)/(compare?2:1),diameter*1.4*(mode===1?2.5:1))
+  stage.replaceChildren(...(compare?names:[s.variant]).map((variant,i)=>{
+    const {figure,canvas,label}=previews[i]
+    canvas.style.width=width+'px'
+    const c=canvas.getContext('2d')!
+    c.setTransform(2,0,0,2,448,448)
+    c.clearRect(-224,-224,448,448)
+    drawHero(c,images[face.selectedIndex],{...s,variant})
+    label.textContent=variant+' · '+variants[variant]
+    return figure
+  }))
+}
+function save(){
+  fallback.hidden=true
+  status.value=''
+  try{localStorage.setItem(key(device),JSON.stringify(current()))}
+  catch{status.value='Хранилище недоступно. Настройки действуют до закрытия.'}
+  render()
+}
+panel.oninput=()=>{
+  current().face=portraits[face.selectedIndex]
+  current().ally=side.selectedIndex===0
+  save()
+}
+modes.forEach((button,index)=>button.onclick=()=>{mode=index;render()})
+document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{
+  profiles[device]={...defaults}
+  save()
+}
+document.querySelector<HTMLButtonElement>('#copy')!.onclick=async()=>{
+  fallback.value=JSON.stringify({profile:device,...current()},null,2)
+  try{
+    await navigator.clipboard.writeText(fallback.value)
+    fallback.hidden=true
+    status.value='Настройки скопированы'
+  }catch{
+    fallback.hidden=false
+    fallback.select()
+    status.value='Скопируйте выделенный текст'
+  }
+}
+window.addEventListener('resize',()=>{
+  if(device!==profile()){
+    device=profile()
+    fallback.hidden=true
+    status.value=''
+  }
+  render()
+})
+new ResizeObserver(render).observe(stage)
+Promise.all(images.map(image=>image.decode())).then(()=>{
+  ready=true
+  render()
+}).catch(()=>{stage.textContent='Не удалось открыть портреты'})

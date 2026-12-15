@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VoidBreakers II · Мастерская героев</title>
+  <link rel="stylesheet" href="../../src/heroes/style.css">
+</head>
+<body>
+  <main>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8</small><h1>Мастерская героев</h1></header>
+    <nav aria-label="Просмотр">
+      <button>Игровой</button><button>Крупно</button><button>Сравнить</button>
+    </nav>
+    <section aria-label="Облик героя">Загрузка портретов…</section>
+  </main>
+  <details open>
+    <summary>Настройки <small id="profile"></small></summary>
+    <div id="panel">
+      <div id="styles"></div>
+      <p>A — эталон арены. Влияют портрет, сторона, размер и здоровье.</p>
+      <label>Портрет<select id="face"></select></label>
+      <label>Сторона<select id="side"><option>Союзник</option><option>Противник</option></select></label>
+      <div id="sliders"></div>
+      <footer><button id="reset">Сбросить</button><button id="copy">Копировать</button></footer>
+      <output></output>
+      <textarea hidden readonly aria-label="Настройки для копирования"></textarea>
+    </div>
+  </details>
+  <script type="module" src="../../src/heroes/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+import {badgeOffset,layoutDefaults} from '../scene/layout.ts'
+import {arenaDisc,arenaPortrait,paintFace} from '../scene/tokenCanvas.ts'
+import {gold,metal,paintStats,steel} from '../scene/statPaint.ts'
+import type {Settings} from './settings.ts'
+
+type Context=CanvasRenderingContext2D
+const styles={
+  B:{width:6,edge:.085,rim:steel},
+  C:{width:20,edge:.17,rim:gold},
+  D:{width:15,edge:.13,rim:['#58647b','#182134','#090d15','#394052','#101320']},
+}
+
+function jewel(c:Context,x:number,y:number,r:number,color:string){
+  c.save()
+  c.translate(x,y)
+  c.beginPath()
+  c.moveTo(0,-r*1.4)
+  c.lineTo(r,0)
+  c.lineTo(0,r*1.4)
+  c.lineTo(-r,0)
+  c.closePath()
+  c.fillStyle=color
+  c.fill()
+  c.strokeStyle=metal(c,r,gold)
+  c.lineWidth=3
+  c.stroke()
+  c.beginPath()
+  c.moveTo(0,-r)
+  c.lineTo(0,0)
+  c.lineTo(-r*.7,0)
+  c.fillStyle='#fff9'
+  c.fill()
+  c.restore()
+}
+
+// Draw on demand in the same coordinate system as the 320px Pixi texture.
+export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
+  c.save()
+  c.translate(-160,-160)
+  if(s.variant==='A'){
+    arenaPortrait(c,image,s.ally)
+    const k=layoutDefaults.health/100
+    const {x,y}=badgeOffset(k)
+    c.translate(160+x,160+y)
+    c.scale(k,k)
+    c.translate(-56,-56)
+    arenaDisc(c,s.hp,'#a8263b',94)
+    c.restore()
+    return
+  }
+  paintFace(c,image)
+  c.translate(160,152)
+  const style=styles[s.variant]
+  const width=style.width*s.frame/100
+  const side=s.ally?'#72fbe0':'#ff9163'
+  const ring=(r:number,line:number,ink:string|CanvasGradient,start=0,end=Math.PI*2)=>{
+    c.beginPath()
+    c.arc(0,0,r,start,end)
+    c.strokeStyle=ink
+    c.lineWidth=line
+    c.stroke()
+  }
+  const outer=136+width/2
+  c.shadowBlur=s.glow*.32
+  c.shadowColor=side
+  ring(136,width+4,'#090d17')
+  c.shadowBlur=0
+  ring(136,width,metal(c,146,style.rim))
+  ring(136-width/2,3,side)
+  if(s.variant==='C'){
+    ring(136,width*.46,metal(c,140,steel))
+    for(let i=0;i<12;i++){
+      c.save()
+      c.rotate(i*Math.PI/6)
+      ring(outer+2,4,metal(c,150,gold),-1.73,-1.41)
+      jewel(c,0,-137,i%3?4:11,i%3?'#542f19':side)
+      c.restore()
+    }
+  }
+  if(s.variant==='D'){
+    ring(outer,3,metal(c,150,gold))
+    ring(136-width*.27,1.5,'#d39343')
+    for(const sign of [-1,1]){
+      c.save()
+      c.scale(sign,1)
+      for(const offset of [0,7]){
+        ring(outer+10+offset,offset?1:2,'#f8c467',-1.44+offset*.04,.42-offset*.05)
+      }
+      for(let i=0;i<7;i++)ring(136,4,'#ffd886',-.97+i*.12,-.945+i*.12)
+      c.rotate(.66)
+      jewel(c,0,-outer-10,7,'#ff9315')
+      c.restore()
+    }
+    c.shadowColor='#ff9814'
+    c.shadowBlur=s.glow*.22
+    jewel(c,0,-outer-4,15,'#ff9411')
+    c.shadowBlur=0
+  }
+  c.translate(0,8)
+  paintStats(c,s,s.variant==='B'?steel:gold,style.edge)
+  c.restore()
+}

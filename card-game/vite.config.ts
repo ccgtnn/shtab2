@@ -7,5 +7,6 @@ export default defineConfig(({mode})=>({
   build: { rollupOptions: { input: mode==='arena' ? 'sandbox/index.html'
     : mode==='cards' ? 'sandbox/cards/index.html'
     : mode==='summon' ? 'sandbox/summon/index.html'
-    : ['sandbox/index.html','sandbox/cards/index.html','sandbox/summon/index.html'] } },
+    : mode==='heroes' ? 'sandbox/heroes/index.html'
+    : ['sandbox/index.html','sandbox/heroes/index.html','sandbox/cards/index.html','sandbox/summon/index.html'] } },
 }))
