@@ -25,7 +25,10 @@ label{display:flex;align-items:center;justify-content:space-between;min-height:3
 select{padding:5px;width:56%}
 #sliders,footer{margin:12px 0;border-top:1px solid var(--line);padding-top:10px}
 #sliders label{display:grid;grid-template-columns:100px 1fr 44px;font-size:13px}
-input{width:100%;accent-color:#efbe72;margin:0}
+input{accent-color:#efbe72;margin:0}
+input[type=range]{width:100%}
+#quest{width:20px;height:20px}
+#sliders label[hidden]{display:none}
 span{text-align:right;font-variant-numeric:tabular-nums;color:var(--gold)}
 textarea{width:100%}
 @media(max-width:740px){

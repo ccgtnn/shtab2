@@ -12,7 +12,12 @@ export function badges(s:Stats){
   }
   if(s.armor){
     const h=43*s.shield/100
-    result.push({kind:'armor',value:s.armor,x:138+s.ax,y:-32+s.ay,h,w:h*(s.armor>=100?1.24:.94)})
+    const w=h*(s.armor>=100?1.24:.94)
+    const hp=result[0]
+    // Follow the health disc, keeping the wide shield clear of the face.
+    const x=Math.max(66+w,hp.x+24+s.ax)
+    const y=hp.y-r-h-(19-s.ay)
+    result.push({kind:'armor',value:s.armor,x,y,h,w})
   }
   return result
 }

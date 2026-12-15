@@ -1,3 +1,4 @@
+import {markers} from './markers.ts'
 import {badgeOffset,layoutDefaults} from '../scene/layout.ts'
 import {arenaDisc,arenaPortrait,paintFace} from '../scene/tokenCanvas.ts'
 import {gold,metal,paintStats,steel} from '../scene/statPaint.ts'
@@ -87,8 +88,10 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
         ring(outer+10+offset,offset?1:2,'#f8c467',-1.44+offset*.04,.42-offset*.05)
       }
       for(let i=0;i<7;i++)ring(136,4,'#ffd886',-.97+i*.12,-.945+i*.12)
-      c.rotate(.66)
-      jewel(c,0,-outer-10,7,'#ff9315')
+      if(s.secrets<(sign===1?4:3)){
+        c.rotate(.66)
+        jewel(c,0,-outer-10,7,'#ff9315')
+      }
       c.restore()
     }
     c.shadowColor='#ff9814'
@@ -97,6 +100,54 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
     c.shadowBlur=0
   }
   c.translate(0,8)
+  paintMarkers(c,s)
   paintStats(c,s,s.variant==='B'?steel:gold,style.edge)
   c.restore()
+}
+
+function paintMarkers(c:Context,s:Settings){
+  for(const {kind,x,y,r} of markers(s)){
+    const quest=kind==='quest'
+    c.save()
+    c.translate(x,y)
+    const rim=metal(c,r,quest?gold:steel)
+    const arc=(radius:number,fraction=1)=>{
+      c.beginPath()
+      c.arc(0,0,radius,-Math.PI/2,Math.PI*(2*fraction-.5))
+    }
+    arc(r-1)
+    c.fillStyle=rim
+    c.fill()
+    c.strokeStyle='#101222'
+    c.lineWidth=2
+    c.stroke()
+    arc(r-4)
+    c.fillStyle=metal(c,r,quest?['#914618','#471e12','#241024']:['#7854cd','#352365','#171438'])
+    c.fill()
+    if(quest){
+      c.lineWidth=6
+      c.strokeStyle='#21162b'
+      arc(r-8)
+      c.stroke()
+      if(s.progress){
+        arc(r-8,s.progress/s.required)
+        c.strokeStyle=s.progress===s.required?'#75ffcf':'#ffcd54'
+        c.stroke()
+      }
+      for(const sign of [-1,1])jewel(c,sign*(r-4),0,4,'#ffad21')
+    }else{
+      c.save()
+      c.setLineDash([5,4])
+      c.strokeStyle='#b3dfff'
+      c.lineWidth=2
+      arc(r-7)
+      c.stroke()
+      c.restore()
+    }
+    c.font=quest?'bold 46px Georgia, serif':'bold 36px Georgia, serif'
+    c.textAlign='center'
+    c.fillStyle=quest?'#fff4bf':'#f3faff'
+    c.fillText(quest?'!':'?',0,quest?16:12)
+    c.restore()
+  }
 }

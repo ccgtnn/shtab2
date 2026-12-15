@@ -1,7 +1,7 @@
 import {heroes} from '../scene/layout.ts'
 import {ranges} from '../ranges.ts'
 import {drawHero} from './render.ts'
-import {defaults,faces,fields,restore,variants,type Settings} from './settings.ts'
+import {defaults,desktop,faces,fields,restore,variants,type Settings} from './settings.ts'
 
 const stage=document.querySelector('section')!
 const panel=document.querySelector('details')!
@@ -9,20 +9,25 @@ const status=document.querySelector('output')!
 const fallback=document.querySelector('textarea')!
 const face=document.querySelector<HTMLSelectElement>('#face')!
 const side=document.querySelector<HTMLSelectElement>('#side')!
+const quest=document.querySelector<HTMLInputElement>('#quest')!
 const modes=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'))
 const names=Object.keys(variants) as Settings['variant'][]
 const portraits=Object.keys(faces) as Settings['face'][]
 const key=(profile:string)=>'voidbreakers.sandbox.heroes.'+profile
 const profile=()=>innerWidth<=640&&innerHeight>=innerWidth?'phone':'desktop'
-function load(name:string){
-  try{return restore(JSON.parse(localStorage.getItem(key(name))??'null'))}
-  catch{return {...defaults}}
+const presets={phone:defaults,desktop}
+function load(name:keyof typeof presets){
+  try{return restore(JSON.parse(localStorage.getItem(key(name))??'null'),presets[name])}
+  catch{return {...presets[name]}}
 }
 const profiles={phone:load('phone'),desktop:load('desktop')}
 let device:keyof typeof profiles=profile()
 let mode=0
 const current=()=>profiles[device]
-const sliders=ranges(document.querySelector('#sliders')!,fields,current)
+const controls=document.querySelector<HTMLElement>('#sliders')!
+const sliders=ranges(controls,fields,current,
+  name=>current().quest || (name!=='required'&&name!=='progress'))
+const progress=controls.querySelectorAll('input')[fields.findIndex(([name])=>name==='progress')]
 const buttons=names.map(name=>{
   const button=document.createElement('button')
   button.textContent=name
@@ -56,6 +61,8 @@ function render(){
   document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
   face.value=s.face
   side.selectedIndex=s.ally?0:1
+  quest.checked=s.quest
+  progress.max=String(s.required)
   sliders.forEach(update=>update())
   modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(names[i]===s.variant)))
@@ -83,13 +90,16 @@ function save(){
   render()
 }
 panel.oninput=()=>{
-  current().face=portraits[face.selectedIndex]
-  current().ally=side.selectedIndex===0
+  const s=current()
+  s.quest=quest.checked
+  s.progress=Math.min(s.progress,s.required)
+  s.face=portraits[face.selectedIndex]
+  s.ally=side.selectedIndex===0
   save()
 }
 modes.forEach((button,index)=>button.onclick=()=>{mode=index;render()})
 document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{
-  profiles[device]={...defaults}
+  profiles[device]={...presets[device]}
   save()
 }
 document.querySelector<HTMLButtonElement>('#copy')!.onclick=async()=>{
