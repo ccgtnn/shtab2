@@ -5,7 +5,7 @@ import type {Circle} from '../scene/aim.ts'
 import type {Storm} from './thunder.ts'
 export type Pulse={
   storm?:Storm,
-  chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike',
+  chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike'|'fire',
   origin:Circle,damage:number,neighbors:number[]
 }
 export type Demo='single'|'triple'|'sequence'|'seven'

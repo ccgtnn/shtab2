@@ -17,7 +17,7 @@ export class StormMixer{
   private generation=0
   private launch=0
   private decoded=false
-  boltVoice:BoltVoice='dry'
+  boltVoice:BoltVoice='double'
   constructor(mix:Mix){
     this.mix=mix
     this.profile(0)
@@ -38,11 +38,11 @@ export class StormMixer{
     return this.loading
   }
   // Defer the first launch, never individual layers of an already-running spell.
-  beforeCast(start:()=>void){
+  beforeCast(start:()=>void,extra?:Promise<void>){
     const ticket=++this.launch
-    if(!this.ctx||(this.decoded&&this.ctx.state==='running'))return start()
-    const resume=this.ctx.state==='suspended'?this.ctx.resume().catch(()=>{}):undefined
-    return Promise.all([this.loading,resume]).then(()=>{
+    if(!extra&&(!this.ctx||(this.decoded&&this.ctx.state==='running')))return start()
+    const resume=this.ctx?.state==='suspended'?this.ctx.resume().catch(()=>{}):undefined
+    return Promise.all([extra??this.loading,resume]).then(()=>{
       if(ticket===this.launch)start()
     })
   }

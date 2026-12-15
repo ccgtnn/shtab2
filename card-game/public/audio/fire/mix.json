@@ -1,0 +1,67 @@
+{
+  "fireball": {
+    "contactMs": 530,
+    "layers": [
+      {
+        "sample": "kindle",
+        "offsetMs": 0,
+        "gain": 0.38
+      },
+      {
+        "sample": "rush",
+        "offsetMs": 243,
+        "gain": 0.58
+      },
+      {
+        "sample": "flare",
+        "offsetMs": 530,
+        "gain": 0.87
+      },
+      {
+        "sample": "fracture",
+        "offsetMs": 534,
+        "gain": 0.32
+      },
+      {
+        "sample": "embers",
+        "offsetMs": 640,
+        "gain": 0.25
+      }
+    ]
+  },
+  "meteor": {
+    "contactMs": 920,
+    "layers": [
+      {
+        "sample": "descent",
+        "offsetMs": 0,
+        "gain": 0.54
+      },
+      {
+        "sample": "rush",
+        "offsetMs": 680,
+        "gain": 0.36
+      },
+      {
+        "sample": "fracture",
+        "offsetMs": 920,
+        "gain": 0.77
+      },
+      {
+        "sample": "boom",
+        "offsetMs": 932,
+        "gain": 0.78
+      },
+      {
+        "sample": "stones",
+        "offsetMs": 1010,
+        "gain": 0.44
+      },
+      {
+        "sample": "embers",
+        "offsetMs": 1230,
+        "gain": 0.28
+      }
+    ]
+  }
+}

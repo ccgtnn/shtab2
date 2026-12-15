@@ -195,7 +195,7 @@ test('spell accents keep natural tails, vary jumps and cancel previously schedul
   await connect()
   mixer.cue('shortCharge')
   mixer.contact('bolt',0)
-  assert.deepEqual(played.map(v=>v.buffer),['charge','crack','arc'])
+  assert.deepEqual(played.map(v=>v.buffer),['charge','crack','arc','crack','arc'])
   assert.ok(played[0].playbackRate.value>1)
   played.length=0
   for(let i=0;i<5;i++)mixer.contact(undefined,i)

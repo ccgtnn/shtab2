@@ -1,11 +1,13 @@
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
+import {FireLayer} from './scene/fire'
+import {fireArt} from './scene/fireArt'
 import {ThunderLayer} from './scene/thunder'
 import {cloudArt} from './scene/cloudArt'
 import {lightningArt} from './scene/lightningArt'
 import type {BoltVoice} from './stormMixer'
 import {soundPanel} from './soundPanel'
-import { mixer, playDeath, play, silence, unlock } from './audio'
+import { fireAudio, prepareFire, mixer, playDeath, play, silence, unlock } from './audio'
 import {magicPanel} from './magicPanel'
 import {chainPanel} from './chainPanel'
 import {wounded,type Scenario} from './animation/chains'
@@ -31,7 +33,7 @@ for(const [id,name] of Object.entries(materials))material.add(new Option(name,id
 let enabled=true
 async function start(){
   const app=new Application()
-  const lightning=lightningArt(import.meta.env.BASE_URL)
+  const resources=Promise.all([lightningArt(import.meta.env.BASE_URL),fireArt(import.meta.env.BASE_URL)])
   const art=await Promise.all([...creatures.map(c=>c.art),'irga','serafina'].map(async name=>{
     const img=new Image()
     img.src=import.meta.env.BASE_URL+'art/'+name+'.webp'
@@ -42,8 +44,10 @@ async function start(){
     resolution:Math.min(devicePixelRatio,2),antialias:true,autoStart:false})
   field.prepend(app.canvas)
   app.stage.sortableChildren=true
-  const textures=await lightning
-  const thunder=textures?new ThunderLayer(textures,cloudArt()):undefined
+  const [textures,flame]=await resources
+  const smoke=cloudArt()
+  const fire=flame?new FireLayer(flame,smoke):undefined
+  const thunder=textures?new ThunderLayer(textures,smoke):undefined
   const guide=new Guide()
   let aim:Aim|undefined
   const effects=new ImpactLayer()
@@ -54,6 +58,10 @@ async function start(){
   const timeline=new Timeline(arena,death,crypto.getRandomValues(new Uint32Array(1))[0])
   soundPanel(()=>enabled,()=>arena.paused)
   timeline.magic.onCue=cue=>{if(enabled&&!document.hidden)mixer.cue(cue)}
+  timeline.fire.rushAt=kind=>fireAudio.rushAt(kind)
+  timeline.fire.onCue=(shot,event)=>{
+    if(event==='cancel'||(enabled&&!document.hidden))fireAudio.cue(shot,event,Number(speed.value))
+  }
   const remnants=new DeathLayer()
   remnants.zIndex=1.2
   const override=()=>(material.value||undefined) as Material|undefined
@@ -70,10 +78,10 @@ async function start(){
     timeline.resize(w,h)
     render()
   }
-  function ready(launch:()=>void){
+  function ready(launch:()=>void,burning=false){
     if(!enabled)return launch()
     unlock()
-    mixer.beforeCast(launch)
+    mixer.beforeCast(launch,burning?prepareFire():undefined)
   }
   const voice=document.querySelector<HTMLSelectElement>('#bolt-voice')!
   voice.onchange=()=>{mixer.boltVoice=voice.value as BoltVoice}
@@ -97,7 +105,7 @@ async function start(){
     chosen=-1
     message.textContent=ok?'Выберите бойца':'Цель недоступна · Проверьте паузу и выбор цели'
     render()
-  },()=>({params:params(),material:override(),interval:panel.interval()}),ready)
+  },()=>({params:params(),material:override(),interval:panel.interval()}),ready,()=>{if(enabled)void prepareFire()},!!fire)
   const arrow=()=>chosen===arena.ownHero?magic.arrow(style):style
   function reset(demo?:Demo,scenario?:Scenario,injured:number[]=[]){
     pointer=undefined
@@ -137,6 +145,7 @@ async function start(){
     effects.light.zIndex=2
     effects.chain.zIndex=2.5
     app.stage.addChild(effects.light,effects.chain)
+    if(fire)app.stage.addChild(fire)
     if(thunder)app.stage.addChild(thunder.shade,thunder.sky,thunder)
     labels=arena.shown.map((_,i)=>{
       const l=new Text({text:friendly(i)?'−1':'−2',style:{fontFamily:'Georgia',fontSize:34,
@@ -167,6 +176,8 @@ async function start(){
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
     const storm=thunder?.draw(timeline,arena,units,app.screen.width,app.screen.height)
+    const burning=fire?.draw(timeline.fire.shots,arena,points,units,app.screen.width,app.screen.height)
+    if(burning&&!timeline.fire.shots.some(s=>s.to===arena.enemyHero))units[arena.enemyHero].zIndex=2.25
     effects.chain.mark(arena,units)
     panel.update(arena,timeline)
     remnants.sync(timeline.deaths,units)
@@ -177,14 +188,14 @@ async function start(){
       b.rotation=unit.rotation
       b.alpha=unit.alpha
       b.visible=unit.visible
-      b.zIndex=storm?2.3:guide.statsDepth(unit.zIndex,style.layer)
+      b.zIndex=storm||burning?2.3:guide.statsDepth(unit.zIndex,style.layer)
     })
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
     const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),arrow(),app.screen.width,app.screen.height)
-    round.hidden=!arena.roundOver||arena.paused||timeline.magic.pending.length>0||timeline.chains.active
+    round.hidden=!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=!round.hidden||aiming||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 

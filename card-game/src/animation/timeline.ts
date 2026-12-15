@@ -1,5 +1,6 @@
 import type { Arena,Hit } from './arena.ts'
 import {lifetime,type Echo} from './thunder.ts'
+import {Fire} from './fire.ts'
 import {Magic,sky} from './magic.ts'
 import {Chains} from './chains.ts'
 import { Formation } from './reflow.ts'
@@ -12,6 +13,7 @@ export function retainAim<T extends {id:number}>(aim:T|undefined,shown:number[])
   return aim && shown[aim.id]===0?undefined:aim
 }
 export class Timeline{
+  readonly fire=new Fire()
   readonly magic=new Magic()
   readonly chains:Chains
   private arena:Arena
@@ -38,8 +40,9 @@ export class Timeline{
       return Math.hypot(pos.x-x,pos.y-y)<=r
     })
   }
-  get active(){return !!(this.magic.pending.length||this.echoes.length||this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
+  get active(){return !!(this.fire.shots.length||this.magic.pending.length||this.echoes.length||this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
   reset(w:number,h:number,seed=52){
+    this.fire.clear()
     this.magic.clear()
     this.chains.clear()
     this.seed=seed
@@ -52,6 +55,7 @@ export class Timeline{
   resize(w:number,h:number){
     this.bounds={width:w,height:h}
     this.field.reset(w,h)
+    this.fire.resize(this.arena,this.points,this.bounds)
   }
   launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){
     this.routes.set(hit,prepare(rim(this.points[hit.from]),rim(this.points[hit.to]),options,snapshot,this.bounds,hit.params.lift))
@@ -93,10 +97,12 @@ export class Timeline{
   advance(dt:number,onDash?:(h:Hit)=>void,onDeathSound?:(d:Death,accent:boolean)=>void,onContact?:(h:Hit)=>void){
     const contacts:Hit[]=[]
     if(this.arena.paused||!this.active)return contacts
+    for(const s of this.fire.shots)s.fresh=false
     for(const echo of this.echoes)echo.fresh=false
     // Split at contacts so coalesced frames sample the same interrupted layout.
     while(dt>0){
       let step=this.chains.active?this.chains.boundary(dt):dt
+      step=this.fire.boundary(step,this.arena)
       step=this.magic.boundary(step,this.arena)
       for(const h of this.arena.tracks){
         const until=h.times.contact-h.elapsed
@@ -123,6 +129,7 @@ export class Timeline{
       const hits=this.arena.advance(step,onDash)
       if(this.chains.active)this.chains.advance(step)
       this.magic.advance(step,this.arena,this.points)
+      this.fire.advance(step,this.arena,this.points,this.bounds)
       dt-=step
       if(!hits.length)continue
       const sides=new Set<0|1>()
