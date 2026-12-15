@@ -36,11 +36,36 @@ function fit(p:Pose,{w,h}:HandArea):Pose{
 export class HandMotion {
   readonly views=new Map<number,Flight>()
   readonly previews=new Map<number,Flight>()
+  bursts:{pose:Pose,age:number}[]=[]
+  private lifted?:number
+  lift(id?:number){
+    if(this.lifted===id||!this.area)return
+    this.inspect()
+    const places=slots(this.area,[...this.views.values()].filter(v=>v.to.alpha).length)
+    let index=0
+    for(const [key,v] of this.views){
+      if(!v.to.alpha)continue
+      const slot=places[index++]
+      if(key!==id&&key!==this.lifted)continue
+      const y=key===id?this.area.field+slot.height*.25:slot.y
+      this.views.set(key,flight(v.card,v.pose,{...slot,y,alpha:1},150))
+    }
+    this.lifted=id
+  }
+  get raised(){return this.lifted}
+  consume(id:number){
+    const v=this.views.get(id)
+    if(!v)return
+    this.bursts.push({pose:v.pose,age:0})
+    this.views.delete(id)
+    this.previews.delete(id)
+    if(this.lifted===id)this.lifted=undefined
+  }
   private area?:HandArea
   private hold?:{id:number,left:number}
   private focused?:number
   get active(){
-    if(this.hold)return true
+    if(this.hold||this.bursts.length)return true
     for(const layer of [this.views,this.previews]){
       for(const v of layer.values())if(v.age<v.duration)return true
     }
@@ -52,6 +77,7 @@ export class HandMotion {
     let delay=65
     cards.forEach((card,i)=>{
       const to={...places[i],alpha:1}
+      if(card.id===this.lifted)to.y=area.field+to.height*.25
       const old=this.views.get(card.id)
       if(old){
         if(old.to.x!==to.x||old.to.y!==to.y||old.to.width!==to.width){
@@ -105,6 +131,7 @@ export class HandMotion {
   }
   get holding(){return !!this.hold}
   advance(dt:number){
+    if(this.bursts.length)this.bursts=this.bursts.filter(b=>(b.age+=dt)<460)
     for(const layer of [this.views,this.previews]){
       for(const [id,v] of layer){
         if(v.age<v.duration)advance(v,dt)

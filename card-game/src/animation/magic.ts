@@ -28,9 +28,13 @@ export class Magic{
     this.pending=[]
     this.serial=0
   }
+  canStart(arena:Arena,kind:Strike,to:number){
+    if(arena.paused||arena.closed)return false
+    if(kind==='tempest')return arena.row(1).length>0&&!this.pending.some(c=>c.kind===kind)
+    return arena.canTarget(to)&&!this.pending.some(c=>c.kind!=='tempest'&&c.to===to)
+  }
   start(arena:Arena,points:Circle[],kind:Strike,to:number,power:number,params:Impact,material?:Material){
-    if(arena.paused||arena.closed||!(kind==='tempest'?arena.row(1).length:arena.canTarget(to)))return false
-    if(this.pending.some(c=>kind==='tempest'?c.kind===kind:c.kind!=='tempest'&&c.to===to))return false
+    if(!this.canStart(arena,kind,to))return false
     if(kind==='tempest')this.onCue?.('begin')
     if(kind==='bolt')this.onCue?.('shortCharge')
     this.pending.push({kind,to,power,params:{...params},material,wait:spells[kind].charge,id:--this.serial})

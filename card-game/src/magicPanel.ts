@@ -48,8 +48,7 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
         document.querySelector('#chain-last')!.textContent='Последний seed · '+value
         ok=true
       }
-    }else if(burning(kind))ok=timeline.fire.start(arena,timeline.points,kind,to,power,params,material)
-    else ok=timeline.magic.start(arena,timeline.points,kind,to,power,params,material)
+    }else ok=timeline.startSpell(kind,to,power,params,material)
     if(ok){
       last={kind,power,demo,to,count:arena.count}
       repeat.disabled=false
@@ -77,5 +76,5 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
     describe()
     launch({...last,power:power.valueAsNumber/100},last.demo||last.count===arena.count?last.to:undefined)
   }
-  return {cast,arrow:(style:Settings):Settings=>({...style,style:'energy',palette:burning(current?.kind)?'gold':'ice',intensity:100})}
+  return {cast,arrow:(style:Settings,kind=current?.kind):Settings=>({...style,style:'energy',palette:burning(kind)?'gold':'ice',intensity:100})}
 }
