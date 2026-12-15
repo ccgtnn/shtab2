@@ -56,5 +56,8 @@ nav{flex-wrap:wrap}
 #states #replay{width:100%;color:var(--gold);margin-top:6px}
 #states div{display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center}
 #states label{justify-content:flex-start;gap:7px;font-size:13px}
-#states label:last-child{grid-column:1/-1;min-height:26px}
+#states div>label:not(:first-child),#states .drop{grid-column:1/-1;min-height:26px}
+#states div>label:has(select){justify-content:space-between}
+#states .drop{border:0;padding:0;margin:4px 0;min-width:0}
+#states .drop label{display:grid;grid-template-columns:64px minmax(0,1fr) 42px;min-height:28px}
 #states span{min-width:40px;font-size:12px}

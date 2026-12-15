@@ -1,9 +1,9 @@
 import {holdGesture} from '../src/heroes/touch.ts'
-import {stateNames,powerKey,demoPhase} from '../src/scene/states/model.ts'
+import {stateNames,powerKey,demoPhase,dropPose,bleedPhase} from '../src/scene/states/model.ts'
 import {frameClock} from '../src/heroes/timeline.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {defaults,desktop,restore,fields,limits,materials} from '../src/heroes/settings.ts'
+import {defaults,desktop,restore,fields,dropFields,limits,materials} from '../src/heroes/settings.ts'
 import {badges,fitInk} from '../src/scene/statLayout.ts'
 import {markers,pick} from '../src/heroes/markers.ts'
 import {previewCard} from '../src/heroes/cards.ts'
@@ -256,4 +256,36 @@ test('Demo runs through application and shatter, then restores the chosen state'
   }
   assert.equal(demoPhase(true,{start:0,action:'apply'},0).level,0)
   assert.equal(demoPhase(false,{start:0,action:'remove'},0).level,1)
+})
+
+test('Freeze defaults to full intensity while saved powers and styles take precedence',()=>{
+  for(const preset of [defaults,desktop]){
+    assert.equal(restore(null,preset).freezePower,100)
+    assert.equal(restore({freezePower:80},preset).freezePower,80)
+    for(const bleedStyle of ['A','B','C'])for(const divineStyle of ['A','B','C']){
+      const s={...preset,bleedStyle,divineStyle,dropX:-100,dropY:100,dropSize:200,dropGlow:0,dropPulse:false}
+      assert.deepEqual(restore(JSON.parse(JSON.stringify(s)),preset),s)
+    }
+  }
+  assert.deepEqual(restore({bleedStyle:'X',divineStyle:'Z',dropPulse:'false'}),defaults)
+  for(const [key,,min,max] of dropFields){
+    for(const n of [min,max])assert.equal(restore({[key]:n})[key],n)
+    for(const n of [min-1,max+1,min+.5])assert.equal(restore({[key]:n})[key],defaults[key])
+  }
+})
+test('Drop uses portrait units and a trigger pulses even with ambient motion disabled',()=>{
+  const s={...desktop,bleed:true,dropX:60,dropY:-80,dropPulse:false}
+  const demo={start:1,action:'play'}
+  const before={...s}
+  const base=dropPose(s,0,0)
+  assert.equal(Math.hypot(base.x,base.y),100)
+  assert.equal(dropPose({...s,dropSize:200},0,0).scale,base.scale*2)
+  assert.equal(dropPose({...s,dropSize:40},0,0).scale,base.scale*.4)
+  assert.deepEqual(dropPose(s,2,0),base)
+  const hit=bleedPhase(true,demo,1.5)
+  assert.ok(hit.burst>.9 && hit.level===1)
+  assert.ok(dropPose(s,1.5,hit.burst).scale>base.scale)
+  assert.equal(bleedPhase(true,demo,3).burst,0)
+  assert.equal(bleedPhase(false,{start:0,action:'remove'},.1).burst,0)
+  assert.deepEqual(s,before)
 })

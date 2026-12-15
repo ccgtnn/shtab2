@@ -1,13 +1,15 @@
+import type {Appearance} from './model.ts'
 import {noise,tau,type Pen} from '../../summon/stage.ts'
 
 export type Effect={
   stamp:(c:Pen)=>void
-  paint:(c:Pen,layer:HTMLCanvasElement,t:number,level:number,burst:number)=>void
+  paint:(c:Pen,layer:HTMLCanvasElement,t:number,level:number,burst:number,appearance:Appearance)=>void
 }
 
 // Local radius 100. Stamps are shared across portrait sizes and instances.
-const cache=new Map<Effect,HTMLCanvasElement>()
-export function stamp(effect:Effect){
+type Stamp=Pick<Effect,'stamp'>
+const cache=new Map<Stamp,HTMLCanvasElement>()
+export function stamp(effect:Stamp){
   let layer=cache.get(effect)
   if(!layer){
     layer=document.createElement('canvas')

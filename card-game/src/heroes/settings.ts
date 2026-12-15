@@ -1,4 +1,4 @@
-import {stateNames,powerKey} from '../scene/states/model.ts'
+import {stateNames,powerKey,type Style} from '../scene/states/model.ts'
 import {colors} from '../workshop/render.ts'
 export type Faction=keyof typeof colors
 
@@ -12,6 +12,12 @@ export function limits({secrets,mini,quest}:Pick<Settings,'secrets'|'mini'|'ques
   return {used:secrets+mini+Number(quest),secrets:free-mini,mini:Math.min(3,free-secrets),canQuest:secrets+mini<capacity}
 }
 export const faces={serafina:'Серафина',irga:'Ирга'}
+export const dropFields=[
+  ['dropX','Капля X',-110,110,1,'%'],
+  ['dropY','Капля Y',-110,110,1,'%'],
+  ['dropSize','Размер',40,200,1,'%'],
+  ['dropGlow','Свечение',0,100,1,'%'],
+] as const
 export const fields=[
   ['intensity','Интенсивность',0,100,1,'%'],
   ['speed','Скорость',25,200,5,'%'],
@@ -41,7 +47,9 @@ export const fields=[
 export const defaults={
   variant:'D' as keyof typeof variants,face:'serafina' as keyof typeof faces,ally:true,
   bleed:false,freeze:false,divine:false,barrier:false,
-  bleedPower:80,freezePower:80,divinePower:80,barrierPower:80,
+  bleedPower:80,freezePower:100,divinePower:80,barrierPower:80,
+  bleedStyle:'A' as Style,divineStyle:'B' as Style,
+  dropX:-76,dropY:24,dropSize:100,dropGlow:55,dropPulse:true,
   material:'C' as keyof typeof materials,animate:true,intensity:75,speed:100,
   sphere:'C' as keyof typeof spheres,faction:'Разные' as Faction|'Разные',
   secretSize:100,miniSize:100,questSize:100,angle:24,ring:6,
@@ -58,7 +66,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
   if(!saved)return result
   // Profiles from before indicators existed had no active quests or secrets.
   if(Object.keys(saved).length)Object.assign(result,{quest:false,secrets:0,mini:0})
-  for(const [name,,min,max] of fields){
+  for(const [name,,min,max] of [...fields,...dropFields]){
     const n=saved[name]
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
   }
@@ -79,6 +87,11 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
     const value=saved[key]
     if(typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=100)result[key]=value
   }
+  for(const name of ['bleedStyle','divineStyle'] as const){
+    const style=saved[name]
+    if(style==='A'||style==='B'||style==='C')result[name]=style
+  }
+  if(typeof saved.dropPulse==='boolean')result.dropPulse=saved.dropPulse
   if(typeof saved.animate==='boolean')result.animate=saved.animate
   if(typeof saved.material==='string'&&Object.hasOwn(materials,saved.material))result.material=saved.material
   if(typeof saved.ally==='boolean')result.ally=saved.ally
