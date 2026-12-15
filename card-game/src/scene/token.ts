@@ -1,4 +1,5 @@
-import { Sprite, Texture } from 'pixi.js'
+import { Container, Sprite, Texture } from 'pixi.js'
+import { badgeOffset } from './layout'
 
 // The portrait survives all health changes.
 export function portrait(image:HTMLImageElement, ally:boolean){
@@ -18,39 +19,50 @@ export function portrait(image:HTMLImageElement, ally:boolean){
   return Texture.from(canvas)
 }
 
-// Crop to the badge strip or a single hero health disc. Keys are bounded by fixture health.
+// Shared discs can be scaled independently of their distance from the pivot.
 const cache=new Map<string,Texture>()
-export function stats(ally:boolean,hp:number,hero:boolean){
-  const key=(hero?'hero':ally?'ally':'enemy')+hp
+function disc(value:number,color:string){
+  const key=color+value
   const existing=cache.get(key)
   if(existing)return existing
   const canvas=document.createElement('canvas')
-  canvas.width=hero?112:320
-  canvas.height=112
+  canvas.width=canvas.height=112
   const c=canvas.getContext('2d')!
-  c.translate(hero?-202:0,-200)
   c.font='bold 74px Georgia'
   c.textAlign='center'
-  for(const [x,color,value] of [[62,'#a2520e',ally?2:1],[258,'#a8263b',hp]] as const){
-    if(hero && x===62)continue
-    c.beginPath()
-    c.arc(x,255,51,0,Math.PI*2)
-    c.fillStyle=color
-    c.fill()
-    c.lineWidth=5
-    c.strokeStyle='#efca8d'
-    c.stroke()
-    c.fillStyle='white'
-    c.fillText(String(value),x,279)
-  }
+  c.beginPath()
+  c.arc(56,56,51,0,Math.PI*2)
+  c.fillStyle=color
+  c.fill()
+  c.lineWidth=5
+  c.strokeStyle='#efca8d'
+  c.stroke()
+  c.fillStyle='white'
+  c.fillText(String(value),56,80)
   const texture=Texture.from(canvas)
   cache.set(key,texture)
   return texture
 }
 
-export function badgeSprite(texture:Texture){
-  const badge=new Sprite(texture)
-  // Preserve the portrait pivot in cropped coordinates.
-  badge.anchor.set(texture.width===112?(160-202)/112:.5,(152-200)/112)
-  return badge
+export class Badges extends Container {
+  private attack?:Sprite
+  private health:Sprite
+  constructor(ally:boolean,hp:number,hero:boolean){
+    super()
+    if(!hero){
+      this.attack=this.addChild(new Sprite(disc(ally?2:1,'#a2520e')))
+      this.attack.anchor.set(.5)
+    }
+    this.health=this.addChild(new Sprite(disc(hp,'#a8263b')))
+    this.health.anchor.set(.5)
+  }
+  setHealth(hp:number){this.health.texture=disc(hp,'#a8263b')}
+  setSize(factor:number){
+    if(this.health.scale.x===factor&&this.health.y)return
+    const {x,y}=badgeOffset(factor)
+    this.health.position.set(x,y)
+    this.health.scale.set(factor)
+    this.attack?.position.set(-x,y)
+    this.attack?.scale.set(factor)
+  }
 }

@@ -80,7 +80,6 @@ export class ImpactLayer {
         const attacker=units[from]
         attacker.position.set(u.x,u.y)
         attacker.rotation=u.angle
-        attacker.alpha=u.alpha
         attacker.scale.set(a.r/140.5*u.scale)
         if(trail>.001 && m.flight){
           // Sample backwards from the visible rear rim, never ahead of the dash.

@@ -79,7 +79,7 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
   if(flight)keepOutside(position,target,a.r*scale+b.r)
   const settings=route?.settings
   return {
-    attacker:{x:position.x,y:position.y,scale,angle:safeBank(angle*((settings?.lean??100)/100),position,a.r*scale,route?.field),alpha:1-.44*smooth((back-.65)/.35)},
+    attacker:{x:position.x,y:position.y,scale,angle:safeBank(angle*((settings?.lean??100)/100),position,a.r*scale,route?.field)},
     target,point:{x:b.x-nx*b.r,y:b.y-ny*b.r},
     dx,dy,nx,ny,age,shake,flight,offset,color:settings?.color??0x9bfff4,
     trail:Math.sin(Math.PI*dash**2)**2*(settings?.trail??100)/100,

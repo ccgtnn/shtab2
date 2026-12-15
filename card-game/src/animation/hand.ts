@@ -1,0 +1,124 @@
+import type {CardInstance} from '../domain/cards.ts'
+import {enlarged,slots,rowTransition,type Box,type HandArea} from './handLayout.ts'
+
+type Pose=Box & {alpha:number}
+type Flight={card:CardInstance,pose:Pose,from:Pose,to:Pose,age:number,duration:number,draw:boolean}
+
+function flight(card:CardInstance,from:Pose,to:Pose,duration:number,delay=0,draw=false):Flight{
+  return {card,pose:from,from,to,duration,age:-delay,draw}
+}
+
+function advance(view:Flight,dt:number){
+  view.age+=dt
+  const {from:a,to:b,age,duration,draw}=view
+  if(age>=duration){view.pose=b;return}
+  if(age<=0)return
+  const t=age/duration
+  const u=draw?1-(1-t)**3:t*t*(3-2*t)
+  const arc=draw?Math.sin(Math.PI*t)*(1-t)*b.height*.48:0
+  const settle=draw?Math.sin(Math.PI*Math.max(0,(t-.62)/.38))*b.width*.032:0
+  view.pose={
+    x:a.x+(b.x-a.x)*u-settle,y:a.y+(b.y-a.y)*u-arc+settle,
+    width:a.width+(b.width-a.width)*u,height:a.height+(b.height-a.height)*u,
+    alpha:a.alpha+(b.alpha-a.alpha)*(draw?Math.min(1,t*4):u),
+  }
+}
+
+// The viewport may shrink during a preview, even on pause. Both endpoints
+// must fit so that every interpolated rectangle also stays on screen.
+function fit(p:Pose,{w,h}:HandArea):Pose{
+  const scale=Math.min(1,w/p.width,h/p.height)
+  const width=p.width*scale,height=p.height*scale
+  return {...p,width,height,x:Math.max(width/2,Math.min(w-width/2,p.x)),
+    y:Math.max(height/2,Math.min(h-height/2,p.y))}
+}
+
+export class HandMotion {
+  readonly views=new Map<number,Flight>()
+  readonly previews=new Map<number,Flight>()
+  private area?:HandArea
+  private hold?:{id:number,left:number}
+  private focused?:number
+  get active(){
+    if(this.hold)return true
+    for(const layer of [this.views,this.previews]){
+      for(const v of layer.values())if(v.age<v.duration)return true
+    }
+    return false
+  }
+  sync(cards:readonly CardInstance[],area:HandArea){
+    this.area=area
+    const places=slots(area,cards.length)
+    let delay=65
+    cards.forEach((card,i)=>{
+      const to={...places[i],alpha:1}
+      const old=this.views.get(card.id)
+      if(old){
+        if(old.to.x!==to.x||old.to.y!==to.y||old.to.width!==to.width){
+          const duration=area.columns===5&&old.to.y!==to.y?rowTransition:320
+          this.views.set(card.id,flight(card,old.pose,to,duration,0,old.draw&&old.age<old.duration))
+        }
+      }else{
+        const start={x:area.w-to.width*.25,y:area.field*.74,width:to.width*.64,height:to.height*.64,alpha:0}
+        this.views.set(card.id,flight(card,start,to,510,delay,true))
+        delay+=52
+      }
+    })
+    for(const [id,v] of this.views){
+      if(!v.to.alpha||cards.some(c=>c.id===id))continue
+      if(this.hold?.id===id||this.focused===id)this.inspect(undefined)
+      const p=v.pose
+      if(!p.alpha)this.views.delete(id)
+      else this.views.set(id,flight(v.card,p,{...p,alpha:0,y:p.y+10,width:p.width*.75,height:p.height*.75},180))
+    }
+    for(const [id,v] of this.previews){
+      const slot=this.views.get(id)?.to
+      if(!slot)continue
+      const to=v.to.alpha?{...enlarged(area,slot.x),alpha:1}:{...slot,alpha:0}
+      this.previews.set(id,flight(v.card,fit(v.pose,area),fit(to,area),190))
+    }
+  }
+  hit(x:number,y:number){
+    for(const [id,{pose:p,to}] of this.views){
+      if(to.alpha&&p.alpha>.5&&Math.abs(x-p.x)<=p.width/2&&Math.abs(y-p.y)<=p.height/2)return id
+    }
+  }
+  inspect(id?:number,hold=false){
+    if(hold&&id!==undefined){
+      if(!this.hold)this.hold={id,left:180}
+      else this.hold.id=id
+      return
+    }
+    this.hold=undefined
+    if(this.focused===id)return
+    const previous=this.focused
+    this.focused=id
+    if(previous!==undefined){
+      const old=this.previews.get(previous),slot=this.views.get(previous)
+      if(old&&slot)this.previews.set(previous,flight(old.card,old.pose,{...slot.to,alpha:0},180))
+    }
+    if(id===undefined||!this.area)return
+    const view=this.views.get(id)
+    if(!view)return
+    const from=this.previews.get(id)?.pose??{...view.pose,alpha:0}
+    this.previews.set(id,flight(view.card,fit(from,this.area),{...enlarged(this.area,view.to.x),alpha:1},220))
+  }
+  get holding(){return !!this.hold}
+  advance(dt:number){
+    for(const layer of [this.views,this.previews]){
+      for(const [id,v] of layer){
+        if(v.age<v.duration)advance(v,dt)
+        if(v.age>=v.duration&&!v.to.alpha)layer.delete(id)
+      }
+    }
+    if(this.hold){
+      this.hold.left-=dt
+      if(this.hold.left<=0){
+        const {id,left}=this.hold
+        this.inspect(id)
+        const view=this.previews.get(id)
+        if(view)advance(view,-left)
+      }
+    }
+  }
+}
