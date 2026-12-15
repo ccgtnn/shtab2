@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VoidBreakers II · Призыв</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <div><small>VOIDBREAKERS II</small><h1>Призыв существ</h1></div>
+  <button id="sound" aria-pressed="true">Звук ✓</button>
+  <details>
+    <summary aria-label="Настройки">☷</summary>
+    <section>
+      <label>Призыв<select id="variant"><option value="A">A · Материализация</option><option value="B">B · Тяжёлое приземление</option><option value="C">C · Разлом</option>
+        <option value="D">D · Небесный удар</option>
+        <option value="E">E · Врата Бездны</option>
+        <option value="F">F · Перерождение</option>
+        <option value="M">M · Грозовое воплощение</option>
+        <option value="random">Случайный вариант</option></select></label>
+      <label class="toggle"><input type="checkbox" id="legendary">Легендарный</label>
+      <label>Скорость<select id="speed"><option value=".25">×0,25</option><option value=".5">×0,5</option><option value="1" selected>×1</option><option value="1.5">×1,5</option><option value="2">×2</option></select></label>
+      <label>Эффекты<input id="strength" type="range" min="0" max="150" value="100" step="5"><output></output></label>
+      <label>Встряска<input id="shake" type="range" min="0" max="150" value="60" step="5"><output></output></label>
+      <label>Затемнение<input id="dark" type="range" min="0" max="100" value="75" step="5"><output></output></label>
+      <label>Вступление<input id="intro" type="range" min="300" max="450" step="10" value="380"><output></output></label>
+      <label>Призыв<input id="duration" type="range" min="450" max="2000" step="10" value="620"><output></output></label>
+      <label>Существа<input id="count" type="range" min="0" max="7" value="3"><output></output></label>
+      <label class="toggle"><input type="checkbox" id="auto">Автоповтор</label>
+      <div><button id="replay" disabled>Повтор</button><button id="reset">Сброс</button></div>
+    </section>
+  </details>
+</header>
+<main>
+  <canvas aria-label="Перетащите карту к союзному ряду"></canvas>
+  <div id="title"></div>
+  <p role="status">Загрузка карт…</p>
+  <footer>Рука</footer>
+</main>
+<script type="module" src="../../src/summon/main.ts"></script>
+</body>
+</html>
