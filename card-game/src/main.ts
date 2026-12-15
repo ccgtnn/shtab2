@@ -1,8 +1,10 @@
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
 import {ThunderLayer} from './scene/thunder'
+import {cloudArt} from './scene/cloudArt'
 import {lightningArt} from './scene/lightningArt'
-import { chargeSound, playDeath, play, silence, unlock } from './audio'
+import {soundPanel} from './soundPanel'
+import { mixer, playDeath, play, silence, unlock } from './audio'
 import {magicPanel} from './magicPanel'
 import {chainPanel} from './chainPanel'
 import {wounded,type Scenario} from './animation/chains'
@@ -40,7 +42,7 @@ async function start(){
   field.prepend(app.canvas)
   app.stage.sortableChildren=true
   const textures=await lightning
-  const thunder=textures?new ThunderLayer(textures):undefined
+  const thunder=textures?new ThunderLayer(textures,cloudArt()):undefined
   const guide=new Guide()
   let aim:Aim|undefined
   const effects=new ImpactLayer()
@@ -49,6 +51,8 @@ async function start(){
   let chosen=-1, pointer:number|undefined
   let units:Sprite[]=[],badges:Sprite[]=[],labels:Text[]=[]
   const timeline=new Timeline(arena,death)
+  soundPanel(()=>enabled,()=>arena.paused)
+  timeline.magic.onCue=cue=>{if(enabled&&!document.hidden)mixer.cue(cue)}
   const remnants=new DeathLayer()
   remnants.zIndex=1.2
   const override=()=>(material.value||undefined) as Material|undefined
@@ -122,7 +126,7 @@ async function start(){
     effects.light.zIndex=2
     effects.chain.zIndex=2.5
     app.stage.addChild(effects.light,effects.chain)
-    if(thunder)app.stage.addChild(thunder.shade,thunder)
+    if(thunder)app.stage.addChild(thunder.shade,thunder.sky,thunder)
     labels=arena.shown.map((_,i)=>{
       const l=new Text({text:friendly(i)?'−1':'−2',style:{fontFamily:'Georgia',fontSize:34,
         fontWeight:'bold',fill:0xffebc0,stroke:{color:0x571629,width:5}}})
@@ -152,7 +156,6 @@ async function start(){
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
     const storm=thunder?.draw(timeline,arena,units,app.screen.width,app.screen.height)
-    if(enabled&&!arena.paused)chargeSound(timeline.chains.charge,timeline.magic.pending[0])
     effects.chain.mark(arena,units)
     panel.update(arena,timeline)
     remnants.sync(timeline.deaths,units)

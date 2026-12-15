@@ -1,7 +1,9 @@
-import {spells,type Cast} from './animation/magic.ts'
-import {introMs} from './animation/thunder.ts'
+import {StormMixer,type Mix} from './stormMixer.ts'
 import type { DeathKind } from './animation/death'
 import type { Hit } from './animation/arena'
+
+declare const __STORM_MIX__:Mix
+export const mixer=new StormMixer(__STORM_MIX__)
 
 // Noise sweep, body pitch multiplier and resonant partials in Hz.
 const timbres={
@@ -24,38 +26,10 @@ export function unlock(){
     bus.connect(audio.destination)
   }
   if(audio.state==='suspended')void audio.resume()
-}
-// Follow game time even when speed changes mid-charge.
-let hum:{osc:OscillatorNode,level:GainNode}|undefined
-export function chargeSound(charge?:{elapsed:number,power:number},cast?:Cast){
-  const low=cast&&(cast.kind==='tempest'||cast.kind==='judgment')
-  if(cast){
-    const duration=spells[cast.kind].charge
-    charge={elapsed:introMs*(1-cast.wait/duration),power:cast.power}
-  }
-  if(!charge?.power||!audio||!bus||audio.state!=='running'||document.hidden){
-    if(hum){
-      hum.osc.stop()
-      hum.osc.disconnect()
-      hum.level.disconnect()
-      hum=undefined
-    }
-    return
-  }
-  if(!hum){
-    const osc=audio.createOscillator(),level=audio.createGain()
-    osc.type='triangle'
-    level.gain.value=0
-    osc.connect(level).connect(bus)
-    osc.start()
-    hum={osc,level}
-  }
-  const u=charge.elapsed/introMs
-  hum.osc.frequency.setTargetAtTime(low?48+93*u*u:190+880*u*u,audio.currentTime,.009)
-  hum.level.gain.setTargetAtTime((low ? .185:.095)*charge.power*u,audio.currentTime,.006)
+  void mixer.connect(audio,bus,import.meta.env.BASE_URL)
 }
 export function silence(){
-  chargeSound()
+  mixer.stop()
   for(const source of active)source.stop()
   active.clear()
 }
@@ -85,32 +59,8 @@ function noiseBuffer(ctx:AudioContext){
 export function play(hit:Hit,impact:boolean){
   if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,t=ctx.currentTime
-  const spell=hit.pulse?.storm?.spell
-  if(spell){
-    // One bus accent per cast, including a full row. Secondary strikes are silent.
-    if(!impact||hit.pulse!.index!==0)return
-    const heavy=spell==='judgment',area=spell==='tempest',weak=spell==='spark'
-    const crack=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
-    crack.buffer=noiseBuffer(ctx)
-    filter.type='bandpass'
-    filter.frequency.setValueAtTime(weak?6100:8400,t)
-    filter.frequency.exponentialRampToValueAtTime(weak?2600:670,t+(weak ? .042:.13))
-    envelope(ctx,bus,t,crack,crack.connect(filter),weak ? .36:.67,.001,weak ? .055:.17)
-    if(weak)return
-    const bass=ctx.createOscillator(),length=heavy ? .78:area ? .62:.28
-    bass.type='triangle'
-    bass.frequency.setValueAtTime(heavy?91:area?124:182,t)
-    bass.frequency.exponentialRampToValueAtTime(heavy?31:43,t+length)
-    envelope(ctx,bus,t,bass,bass,heavy||area ? .52:.29,.009,length)
-    if(area||heavy){
-      const rumble=ctx.createBufferSource(),low=ctx.createBiquadFilter()
-      rumble.buffer=noiseBuffer(ctx)
-      rumble.playbackRate.value=.49
-      low.type='lowpass'
-      low.frequency.setValueAtTime(760,t)
-      low.frequency.exponentialRampToValueAtTime(110,t+length)
-      envelope(ctx,bus,t,rumble,rumble.connect(low),.84,.044,length)
-    }
+  if(hit.pulse?.storm){
+    if(impact)mixer.contact(hit.pulse.storm.spell,hit.pulse.index)
     return
   }
   const kind=hit.pulse?.kind
@@ -135,19 +85,6 @@ export function play(hit:Hit,impact:boolean){
   envelope(ctx,mix,t,air,air.connect(band),impact ? attack:.12,impact ? .002:length*.62,length)
   if(!impact)return
   if(kind==='bolt'){
-    const pulse=hit.pulse!
-    if(pulse.storm){
-      const click=ctx.createOscillator(),hz=1370*1.105**pulse.index
-      click.frequency.setValueAtTime(hz,t)
-      click.frequency.exponentialRampToValueAtTime(hz*.72,t+.046)
-      envelope(ctx,mix,t,click,click,.14,.001,.065)
-      if(pulse.index===4){
-        const bass=ctx.createOscillator()
-        bass.frequency.setValueAtTime(118,t)
-        bass.frequency.exponentialRampToValueAtTime(37,t+.34)
-        envelope(ctx,mix,t,bass,bass,.36,.009,.45)
-      }
-    }
     const zap=ctx.createBufferSource(),high=ctx.createBiquadFilter()
     zap.buffer=noiseBuffer(ctx)
     high.type='bandpass'

@@ -1,12 +1,23 @@
-import type {Sprite} from 'pixi.js'
+import type {Sprite,Texture} from 'pixi.js'
 import {clamp} from '../animation/death.ts'
 import {introMs,peak,reveal,type Echo} from '../animation/thunder.ts'
 import type {Timeline} from '../animation/timeline.ts'
 import type {Arena} from '../animation/arena.ts'
+import type {LightningArt} from './lightningArt.ts'
+import {TempestLayer} from './tempest.ts'
 import {Electricity} from './electricity.ts'
 import {chargeSpell,lead,discharge} from './spells.ts'
 
 export class ThunderLayer extends Electricity{
+  readonly sky:TempestLayer
+  constructor(art:LightningArt,plates:Texture[]=[]){
+    super(art)
+    this.sky=new TempestLayer(art,plates)
+  }
+  override destroy(){
+    this.sky.destroy()
+    super.destroy()
+  }
   private echo(e:Echo,arena:Arena,units:Sprite[],w:number,h:number,level:number){
     const {age,index,seed}=e,power=e.power*level
     const sx=w/e.width,sy=h/e.height,scale=Math.min(sx,sy)
@@ -30,9 +41,9 @@ export class ThunderLayer extends Electricity{
   draw(t:Timeline,arena:Arena,units:Sprite[],w:number,h:number){
     const charge=t.chains.charge
     const active=!!(charge||t.magic.pending.length||t.echoes.length||arena.tracks.some(h=>h.pulse?.storm&&h.elapsed<h.times.contact))
+    if(active||this.sky.visible)this.sky.draw(t,arena,w,h)
     if(!this.begin(active))return false
-    let darkness=0
-    for(const cast of t.magic.pending)darkness=Math.max(darkness,chargeSpell(this,cast,t,arena))
+    for(const cast of t.magic.pending)if(cast.kind!=='tempest')chargeSpell(this,cast,t,arena)
     let dim=0
     if(charge){
       const u=charge.elapsed/introMs
@@ -42,10 +53,11 @@ export class ThunderLayer extends Electricity{
     for(const hit of arena.tracks){
       const p=hit.pulse
       if(!p?.storm||hit.elapsed>=hit.times.contact)continue
+      if(p.storm.spell==='tempest')continue
       const {a,m}=t.sample(hit),power=p.storm.power
       const u=reveal(hit.elapsed,hit.times.contact)
       if(p.storm.spell){
-        darkness=Math.max(darkness,lead(this,hit,a,m.point,t.visualSeed))
+        lead(this,hit,a,m.point,t.visualSeed)
         continue
       }
       if(!p.index)dim=power
@@ -57,11 +69,10 @@ export class ThunderLayer extends Electricity{
     for(const e of t.echoes)if(!e.spell)total+=peak(e)*e.power
     const level=Math.min(1,1.5/(total||1))
     for(const e of t.echoes){
-      if(e.spell==='tempest')darkness=Math.max(darkness,.2*clamp(e.power)*(1-clamp(e.age/410)))
       if(!e.spell&&!e.index)dim=e.power*(1-clamp(e.age/210))
       this.echo(e,arena,units,w,h,level)
     }
-    darkness=Math.max(darkness,.12*clamp(dim))
+    const darkness=.12*clamp(dim)
     if(darkness>0)this.shade.rect(-8,-8,w+16,h+16).fill({color:0x000000,alpha:darkness})
     return active
   }

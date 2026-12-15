@@ -19,6 +19,20 @@
       <button role="tab" id="death-tab" aria-controls="death-settings" aria-selected="false" tabindex="-1">Гибель</button>
       <button role="tab" id="chain-tab" aria-controls="chain-settings" aria-selected="false" tabindex="-1">Цепочки</button>
       <button role="tab" id="magic-tab" aria-controls="magic-settings" aria-selected="false" tabindex="-1">Магия</button>
+      <button role="tab" id="sound-tab" aria-controls="sound-settings" aria-selected="false" tabindex="-1">Звук</button>
+    </div>
+    <div id="sound-settings" role="tabpanel" aria-labelledby="sound-tab" hidden>
+      <label>Профиль грозы<select>
+        <option value="0">Баланс</option><option value="1">Вблизи</option>
+        <option value="2">Вдали</option><option value="custom" disabled>Свои уровни</option>
+      </select></label>
+      <div class="mix"></div>
+      <div class="chain-actions">
+        <button id="mix-all">▶ Вместе</button><button id="mix-stop">Стоп</button>
+        <button id="mix-reset">Сброс</button><button id="mix-copy">Копировать</button>
+      </div>
+      <input id="levels" aria-label="Уровни" readonly hidden>
+      <output aria-live="polite"></output>
     </div>
     <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab">
       <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>

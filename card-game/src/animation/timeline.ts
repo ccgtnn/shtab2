@@ -103,7 +103,12 @@ export class Timeline{
         if(until>0)step=Math.min(step,until)
       }
       if(this.echoes.length){
-        for(const echo of this.echoes)echo.age+=step
+        for(const echo of this.echoes){
+          if(echo.spell==='judgment')for(const at of [75,150]){
+            if(echo.age<at&&echo.age+step>=at)this.magic.onCue?.('crack')
+          }
+          echo.age+=step
+        }
         this.echoes=this.echoes.filter(e=>e.age<lifetime(e.index,e.spell))
       }
       this.field.advance(step)

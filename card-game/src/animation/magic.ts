@@ -5,10 +5,11 @@ import {rim,type Circle} from '../scene/aim.ts'
 
 export const spells={
   bolt:{damage:3,charge:270,dash:85,tail:430},
-  tempest:{damage:2,charge:390,dash:60,tail:490},
+  tempest:{damage:2,charge:690,dash:60,tail:850},
   judgment:{damage:5,charge:440,dash:65,tail:760},
   spark:{damage:1,charge:0,dash:34,tail:156},
 }
+export type Cue='shortCharge'|'begin'|'charge'|'arc'|'crack'
 export type Strike=keyof typeof spells
 export type Spell=Strike|'chain'
 export type Cast={kind:Strike,to:number,power:number,params:Impact,material?:Material,wait:number,id:number}
@@ -20,6 +21,7 @@ export function sky(b:Circle,kind:Strike,index:number):Circle{
 
 // A cast only acquires targets at launch. The storm reserves its surviving row atomically.
 export class Magic{
+  onCue?:(cue:Cue)=>void
   pending:Cast[]=[]
   private serial=0
   clear(){
@@ -29,13 +31,23 @@ export class Magic{
   start(arena:Arena,points:Circle[],kind:Strike,to:number,power:number,params:Impact,material?:Material){
     if(arena.paused||arena.closed||!(kind==='tempest'?arena.row(1).length:arena.canTarget(to)))return false
     if(this.pending.some(c=>kind==='tempest'?c.kind===kind:c.kind!=='tempest'&&c.to===to))return false
+    if(kind==='tempest')this.onCue?.('begin')
+    if(kind==='bolt')this.onCue?.('shortCharge')
     this.pending.push({kind,to,power,params:{...params},material,wait:spells[kind].charge,id:--this.serial})
     this.advance(0,arena,points)
     return true
   }
   boundary(dt:number,arena:Arena){
     if(!this.pending.length)return dt
-    for(const cast of this.pending)if(cast.wait>0)dt=Math.min(dt,cast.wait)
+    for(const c of this.pending){
+      if(c.wait>0)dt=Math.min(dt,c.wait)
+      if(c.kind==='tempest'){
+        for(const at of [260,570]){
+          const until=c.wait-(spells.tempest.charge-at)
+          if(until>0)dt=Math.min(dt,until)
+        }
+      }
+    }
     for(const h of arena.tracks){
       const left=h.times.release-h.elapsed
       if(left>0)dt=Math.min(dt,left)
@@ -47,11 +59,19 @@ export class Magic{
     this.pending=this.pending.filter(c=>{
       const {kind,power,params}=c,area=kind==='tempest',weak=kind==='spark'
       if(arena.closed||(!area&&!arena.shown[c.to]))return false
+      const before=c.wait
       c.wait=Math.max(0,c.wait-dt)
+      if(area){
+        if(!arena.row(1).length)return false
+        const crossed=(ms:number)=>before>spells.tempest.charge-ms&&c.wait<=spells.tempest.charge-ms
+        if(crossed(260))this.onCue?.('charge')
+        if(crossed(570))this.onCue?.('arc')
+      }
       if(c.wait)return true
       const ids=area?arena.row(1):[c.to]
       if(!ids.length)return false
       if(ids.some(id=>arena.busy(id)))return true
+      if(kind==='bolt')this.onCue?.('arc')
       const {dash,damage}=spells[kind]
       const impact={...params,dash,sparks:area||weak?0:params.sparks,
         recoil:weak ? .07:area ? .19:kind==='judgment' ? .51:.36,

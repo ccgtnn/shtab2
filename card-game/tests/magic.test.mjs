@@ -45,7 +45,7 @@ test('tempest changes the entire live row atomically, excludes heroes and shares
   const {a,t,cast}=setup()
   const hp=a.shown.slice()
   cast('tempest')
-  t.advance(449)
+  t.advance(749)
   assert.deepEqual(a.shown,hp)
   const ids=a.row(1),snapshots=[]
   const hits=t.advance(1,undefined,undefined,()=>snapshots.push(a.shown.slice()))
@@ -58,13 +58,13 @@ test('tempest changes the entire live row atomically, excludes heroes and shares
   assert.ok(a.attack(0,a.enemyHero))
   t.advance(1300)
   cast('tempest')
-  assert.deepEqual(t.advance(450).map(h=>h.to),[8,9,11,12])
+  assert.deepEqual(t.advance(750).map(h=>h.to),[8,9,11,12])
 })
 
 test('tempest waits for a competing attack and omits its victim, keeping one contact time',()=>{
   const {a,t,cast}=setup()
   cast('tempest')
-  t.advance(300)
+  t.advance(600)
   assert.ok(a.attack(1,7))
   t.advance(200)
   assert.equal(a.shown[8],5)
@@ -191,7 +191,7 @@ test('repeat keeps spell and target, aiming overrides only the temporary arrow',
 test('reset clears a live cloud and suspended afterglow without delayed callbacks',()=>{
   for(const kind of ['tempest','judgment']){
     const {a,t,reset,cast}=setup()
-    for(const ms of [170,530]){
+    for(const ms of [170,830]){
       cast(kind)
       t.advance(ms)
       a.paused=true
