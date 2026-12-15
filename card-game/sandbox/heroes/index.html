@@ -8,11 +8,16 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.8g</small><h1>Мастерская героев</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8h</small><h1>Мастерская героев</h1></header>
     <nav aria-label="Просмотр">
       <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button>
     </nav>
     <section aria-label="Облик героя">Загрузка портретов…</section>
+    <div id="quick">
+      <button id="apply" disabled>Получить урон</button>
+      <button id="again" disabled>Повтор</button>
+      <button id="undo" disabled>Вернуть</button>
+    </div>
   </main>
   <details open>
     <summary>Настройки <small id="profile"></small></summary>
@@ -21,6 +26,23 @@
       <p>A — эталон арены. Влияют портрет, сторона, размер, здоровье и состояния.</p>
       <label>Рамка C<select id="material"></select></label>
       <label>Анимация рамки<input id="animate" type="checkbox"></label>
+      <details id="combat">
+        <summary>Боевые реакции</summary>
+        <label>Реакция<select id="action"></select></label>
+        <label>Удар<select id="hitStyle"><option value="A">A · Арена</option><option value="B">B · Импульс</option><option value="C">C · Тяжёлый</option></select></label>
+        <div id="reactionRanges"></div>
+        <label>Автоповтор<input type="checkbox" id="loopReaction"></label>
+        <button id="restoreStats">Восстановить характеристики</button>
+        <p>Три сценария брони подставляют временный щит. Для пробития нужен урон от 2. Здоровье остаётся не ниже 1.</p>
+        <label>Критическое здоровье<input type="checkbox" id="critical"></label>
+        <div id="criticalRanges"></div>
+      </details>
+      <fieldset id="cloakPanel">
+        <legend>Маскировка</legend>
+        <label>Включить<input type="checkbox" id="cloak"></label>
+        <label>Стиль<select id="cloakStyle"><option value="A">A · Дым</option><option value="B">B · Силуэт</option><option value="C">C · Преломление</option></select></label>
+        <div id="cloakRanges"></div>
+      </fieldset>
       <fieldset id="change">
         <legend>Замена героя</legend>
         <label>Вариант<select></select></label>

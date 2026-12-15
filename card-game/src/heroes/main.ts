@@ -1,3 +1,4 @@
+import {reactionControls} from './reactionControls.ts'
 import {changeControls} from './changeControls.ts'
 import {loadFrames} from '../workshop/render.ts'
 import {artworks} from './cards.ts'
@@ -43,6 +44,7 @@ const profiles={phone:load('phone'),desktop:load('desktop')}
 let device:keyof typeof profiles=profile()
 let mode=0
 const current=()=>profiles[device]
+const combat=reactionControls(current,clock.seconds,render)
 const change=changeControls(current,clock.seconds,render,stage,face)
 let demos:Demos={}
 const syncStates=stateControls(current,name=>{
@@ -90,6 +92,7 @@ let assets:Resources|undefined
 function render(){
   const s=current()
   document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
+  combat.sync(!!assets)
   change.sync(!!assets)
   syncStates()
   face.value=s.face
@@ -123,12 +126,14 @@ function render(){
   const views=mode===3?finishes.map(material=>({...s,variant:'C' as const,material})):
     (mode===2?names:[s.variant]).map(variant=>({...s,variant}))
   const painters:Painter[]=[]
+  const reaction=combat.animation()
+  if(reaction)painters.push(reaction.advance)
   const transfer=change.transfer(assets.images)
   const states=stateLayer(s,demos,clock.seconds())
   stage.replaceChildren(...views.map((view,i)=>{
     const {figure,canvas,label,draw}=previews[i]
     canvas.style.width=width+'px'
-    const {slots,paint}=draw(portrait,view,states,transfer)
+    const {slots,paint}=draw(portrait,view,states,transfer,reaction)
     if(paint)painters.push(paint)
     viewer.register(canvas,slots)
     label.textContent=view.variant==='C'&&(mode===3||view.material!=='C')?
@@ -148,6 +153,8 @@ function save(){
 panel.oninput=e=>{
   const s=current()
   if(e.target===face)change.reset()
+  if(e.target===slider('hp')||e.target===slider('attack')||e.target===slider('armor')||
+    (e.target instanceof Element&&e.target.closest('#reactionRanges')))combat.cancel()
   if(e.target===material){
     s.variant='C'
     if(mode===3)mode=0
@@ -167,6 +174,7 @@ document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{
   demos={}
   change.reset()
   profiles[device]={...presets[device]}
+  combat.reset()
   save()
 }
 document.querySelector<HTMLButtonElement>('#copy')!.onclick=async()=>{
@@ -186,6 +194,7 @@ window.addEventListener('resize',()=>{
     demos={}
     change.reset()
     device=profile()
+    combat.reset()
     fallback.hidden=true
     status.value=''
   }

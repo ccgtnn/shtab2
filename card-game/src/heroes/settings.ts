@@ -1,3 +1,4 @@
+import type {Action,Style as ReactionStyle} from '../animation/reaction.ts'
 import {particleLimit,type Kind} from '../animation/heroChange.ts'
 import {stateNames,powerKey,type Style} from '../scene/states/model.ts'
 import {colors} from '../workshop/render.ts'
@@ -54,7 +55,29 @@ export const fields=[
   ['ax','Щит X',-18,18,1,''],
   ['ay','Щит Y',-12,16,1,''],
 ] as const
+export const reactions={
+  damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',
+  heal:'Лечение',guard:'Получить броню',buff:'Получить атаку',
+} satisfies Record<Action,string>
+export const reactionFields=[
+  ['amount','Величина',1,50,1,''],
+  ['reactionPower','Сила',0,100,1,'%'],
+  ['reactionSpeed','Скорость',25,200,5,'%'],
+  ['reactionShake','Встряска',0,100,1,'%'],
+] as const
+export const cloakFields=[
+  ['transparency','Прозрачность',0,100,1,'%'],
+  ['cloakPower','Сила дымки',0,100,1,'%'],
+  ['cloakSpeed','Скорость',25,200,5,'%'],
+] as const
+export const criticalFields=[
+  ['criticalAt','Порог ОЗ',1,100,1,''],
+  ['criticalPower','Свечение',0,100,1,'%'],
+] as const
 export const defaults={
+  reaction:'damage' as Action,amount:7,hitStyle:'A' as ReactionStyle,reactionPower:85,reactionSpeed:100,reactionShake:45,
+  cloak:false,cloakStyle:'A' as ReactionStyle,transparency:58,cloakPower:75,cloakSpeed:100,
+  critical:true,criticalAt:10,criticalPower:70,
   variant:'D' as keyof typeof variants,face:'serafina' as keyof typeof faces,ally:true,
   changeKind:'A' as Kind,changeDuration:1500,changePower:80,particles:96,changeSpeed:100,shake:30,dimming:55,
   bleed:false,freeze:false,divine:false,barrier:false,
@@ -78,7 +101,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
   if(!saved)return result
   // Profiles from before indicators existed had no active quests or secrets.
   if(Object.keys(saved).length)Object.assign(result,{quest:false,secrets:0,mini:0})
-  for(const [name,,min,max] of [...fields,...dropFields,...changeFields]){
+  for(const [name,,min,max] of [...fields,...dropFields,...changeFields,...reactionFields,...cloakFields,...criticalFields]){
     const n=saved[name]
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
   }
@@ -102,6 +125,15 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
   for(const name of ['bleedStyle','divineStyle'] as const){
     const style=saved[name]
     if(style==='A'||style==='B'||style==='C')result[name]=style
+  }
+  if(typeof saved.reaction==='string'&&Object.hasOwn(reactions,saved.reaction))result.reaction=saved.reaction
+  for(const key of ['cloak','critical'] as const){
+    const value=saved[key]
+    if(typeof value==='boolean')result[key]=value
+  }
+  for(const key of ['hitStyle','cloakStyle'] as const){
+    const value=saved[key]
+    if(value==='A'||value==='B'||value==='C')result[key]=value
   }
   if(typeof saved.dropPulse==='boolean')result.dropPulse=saved.dropPulse
   if(typeof saved.changeKind==='string'&&Object.hasOwn(changes,saved.changeKind))result.changeKind=saved.changeKind

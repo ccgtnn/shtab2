@@ -1,3 +1,6 @@
+import {cloak,criticalHealth} from '../scene/states/cloak.ts'
+import {reactionLight,reactionBadges,recoil} from '../scene/reaction.ts'
+import type {Frame,Preview} from '../animation/reaction.ts'
 import {paintChange} from '../scene/heroChange.ts'
 import type {ChangeFrame} from '../animation/heroChange.ts'
 import {stateLayer} from '../scene/states/index.ts'
@@ -40,7 +43,7 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context){
+function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context,demo?:Preview){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){
@@ -50,6 +53,12 @@ function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Contex
       c=foreground
       c.save()
       c.translate(-160,-160)
+    }
+    if(demo){
+      c.save()
+      c.translate(160,160)
+      paintStats(c,s,steel,.085,false)
+      c.restore()
     }
     const k=layoutDefaults.health/100
     const {x,y}=badgeOffset(k)
@@ -62,7 +71,9 @@ function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Contex
   }
   paintFace(c,image)
   c.translate(160,152)
-  const slots=markers(s)
+  // Reserve the widest badge layout for the full effect, including shield break.
+  const slots=markers(demo?{...s,armor:Math.max(demo.before.armor,demo.after.armor),
+    attack:Math.max(demo.before.attack,demo.after.attack)}:s)
   const style=styles[s.variant]
   const width=style.width*s.frame/100
   const side=s.ally?'#72fbe0':'#ff9163'
@@ -182,6 +193,7 @@ function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
   }
 }
 
+type Combat={plan?:Preview,level:(now:number)=>number,frame:()=>Frame|undefined}
 type Transfer={other:HTMLImageElement,frame:()=>ChangeFrame<Settings['face']>|undefined}
 // Each surface reuses its layers across both directions and all automatic repeats.
 export function heroSurface(canvas:HTMLCanvasElement){
@@ -210,10 +222,10 @@ export function heroSurface(canvas:HTMLCanvasElement){
     c.setTransform(2,0,0,2,448,448)
     c.clearRect(-224,-224,448,448)
   }
-  return (image:HTMLImageElement,s:Settings,states:ReturnType<typeof stateLayer>,transfer?:Transfer)=>{
+  return (image:HTMLImageElement,s:Settings,states:ReturnType<typeof stateLayer>,transfer?:Transfer,combat?:Combat)=>{
     const material=s.material
     const moving=s.variant==='C'&&material!=='C'&&s.animate&&s.intensity>0
-    if(!moving&&!states&&!transfer){
+    if(!moving&&!states&&!transfer&&!combat){
       clear(target)
       return {slots:drawHero(target,image,s)}
     }
@@ -226,17 +238,27 @@ export function heroSurface(canvas:HTMLCanvasElement){
     if(transfer){
       alternate??=layer()
       clear(alternate)
-      drawHero(alternate,transfer.other,s,overlay)
+      drawHero(alternate,transfer.other,s,overlay,combat?.plan)
       clear(overlay)
       crop(image,radius)
       crop(transfer.other,radius)
     }
-    const slots=drawHero(base,image,s,overlay)
+    if(combat&&!transfer)crop(image,radius)
+    let lastStats=combat?.plan?.before
+    const slots=drawHero(base,image,{...s,...lastStats},overlay,combat?.plan)
     return {slots,paint(time:number,seconds:number){
       clear(target)
+      const reaction=combat?.frame()
+      if(reaction&&lastStats!==reaction.stats){
+        lastStats=reaction.stats
+        clear(base)
+        clear(overlay)
+        drawHero(base,image,{...s,...lastStats},overlay,reaction)
+      }
       const frame=transfer?.frame()
       const changed=frame&&frame.face!==s.face
       target.save()
+      if(reaction)recoil(target,reaction,radius,s.reactionShake)
       if(frame?.energy){
         const shake=s.shake*.095*frame.energy**3
         target.translate(shake*Math.sin(frame.t*106),shake*Math.cos(frame.t*83))
@@ -246,11 +268,18 @@ export function heroSurface(canvas:HTMLCanvasElement){
         const portrait=crops.get(changed?transfer.other:image)!
         paintChange(target,portrait,0,-8,radius,frame,s)
       }
+      const opacity=combat?.level(seconds)??0
+      if(opacity)cloak(target,crops.get(changed?transfer!.other:image)!,0,-8,radius,s,opacity,seconds)
+      const warning=s.critical&&s.criticalPower>0&&(reaction?.stats.hp??s.hp)<=s.criticalAt
+      if(warning)criticalHealth(target,0,-8,radius,s.criticalPower,seconds)
+      if(reaction)reactionLight(target,reaction,0,-8,radius,s.reactionPower)
       if(moving)highlights(target,material,width,time,s.intensity)
       const running=states?.(target,0,-8,frameRadius,seconds)
       target.drawImage(overlay.canvas,-224,-224,448,448)
+      if(reaction&&reaction.running)reactionBadges(target,reaction,{...s,...reaction.stats},s.reactionPower,
+        s.variant==='A'?badgeOffset(layoutDefaults.health/100):undefined)
       target.restore()
-      return moving||!!running||!!frame?.running
+      return warning||opacity>0||s.cloak||!!reaction?.running||moving||!!running||!!frame?.running
     }}
   }
 }

@@ -24,6 +24,10 @@ let audio:AudioContext|undefined
 let noise:AudioBuffer|undefined
 const active=new Set<AudioScheduledSourceNode>()
 export function unlock(){
+  unlockImpact()
+  if(audio&&bus)return mixer.connect(audio,bus,import.meta.env.BASE_URL)
+}
+export function unlockImpact(){
   if(!window.AudioContext)return
   audio??=new AudioContext()
   if(!bus){
@@ -33,7 +37,6 @@ export function unlock(){
     bus.connect(audio.destination)
   }
   if(audio.state==='suspended')void audio.resume()
-  return mixer.connect(audio,bus,import.meta.env.BASE_URL)
 }
 export function silence(){
   fireAudio.stop()
@@ -63,8 +66,8 @@ function noiseBuffer(ctx:AudioContext){
   return noise
 }
 
-// Only the arena triggers sounds. Web Audio shapes the short one-shot envelopes.
-export function play(hit:Hit,impact:boolean){
+// Web Audio shapes the short one-shot envelopes.
+export function play(hit:Pick<Hit,'material'|'params'|'pulse'>,impact:boolean){
   if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,t=ctx.currentTime
   if(hit.pulse?.kind==='fire')return

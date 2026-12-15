@@ -68,3 +68,12 @@ nav{flex-wrap:wrap}
 #change button:first-of-type{width:100%;color:var(--gold);margin:6px 0}
 #change button:disabled{opacity:.48;cursor:default}
 .parameters label{display:grid;grid-template-columns:94px minmax(0,1fr) 56px;min-height:29px;font-size:12px}
+#quick{display:flex;justify-content:center;gap:5px;padding:5px 2px 8px;flex-wrap:wrap}
+#quick button{min-height:40px;font-size:13px;padding:6px 8px}
+#apply,#combat summary,#cloakPanel legend{color:var(--gold)}
+#quick button:disabled{opacity:.5;cursor:default}
+#combat,#combat:not([open]){width:100%;max-height:none;overflow:visible;border:0}
+#combat summary{position:static;padding:10px;border-radius:6px}
+#cloakPanel{margin:12px 0;min-width:0;border:1px solid var(--line);border-radius:7px}
+#panel [id$=Ranges] label{display:grid;grid-template-columns:101px minmax(0,1fr) 42px;font-size:12px}
+#restoreStats{width:100%;font-size:13px}
