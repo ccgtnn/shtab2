@@ -18,6 +18,8 @@ export class Formation{
   private arena:Arena
   private w=0
   private h=0
+  height=0
+  private fromHeight=0
   private portrait=false
   reset(w:number,h:number,portrait=w<h,layout=this.layout){
     this.layout=layout
@@ -26,7 +28,7 @@ export class Formation{
     this.portrait=portrait
     this.shifts.clear()
     this.w=w
-    this.h=h
+    this.height=this.h=h
     const n=this.arena.count
     this.points=[...positions(w,h,n,0,portrait,layout),...positions(w,h,n,1,portrait,layout),...heroes(w,h,layout)]
     for(const side of [0,1] as const){
@@ -35,10 +37,20 @@ export class Formation{
       ids.forEach((id,i)=>this.points[id]=slots[i])
     }
   }
+  setHeight(h:number,duration:number,portrait=this.portrait){
+    if(this.h===h&&this.portrait===portrait)return
+    this.portrait=portrait
+    this.h=h
+    this.transition(this.layout,duration)
+  }
   setLayout(layout:Layout){
+    this.transition(layout,150)
+    if(this.arena.paused)this.advance(150)
+  }
+  private transition(layout:Layout,duration:number){
+    this.fromHeight=this.height
     this.from={...this.layout,stats:this.stats,health:this.health}
     this.layout=layout
-    const duration=150
     this.move(0,duration,0)
     this.move(1,duration,0)
     const moves=heroes(this.w,this.h,layout).map((end,i)=>{
@@ -46,7 +58,6 @@ export class Formation{
       return {id,start:this.points[id],end}
     })
     this.shifts.set(2,{moves,elapsed:0,duration,inertia:0})
-    if(this.arena.paused)this.advance(duration)
   }
   move(side:0|1,duration:number,inertia:number){
     const ids=this.arena.row(side)
@@ -61,6 +72,7 @@ export class Formation{
       // Smoothstep plus a small late overshoot, zero velocity at either end.
       const ease=t*t*(3-2*t)
       if(side===2){
+        this.height=t===1?this.h:this.fromHeight+(this.h-this.fromHeight)*ease
         this.stats=this.from.stats+(this.layout.stats-this.from.stats)*ease
         this.health=this.from.health+(this.layout.health-this.from.health)*ease
       }

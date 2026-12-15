@@ -1,5 +1,5 @@
 import type {CardInstance} from '../domain/cards.ts'
-import {enlarged,slots,type Box,type HandArea} from './handLayout.ts'
+import {enlarged,slots,rowTransition,type Box,type HandArea} from './handLayout.ts'
 
 type Pose=Box & {alpha:number}
 type Flight={card:CardInstance,pose:Pose,from:Pose,to:Pose,age:number,duration:number,draw:boolean}
@@ -54,8 +54,10 @@ export class HandMotion {
       const to={...places[i],alpha:1}
       const old=this.views.get(card.id)
       if(old){
-        if(old.to.x!==to.x||old.to.y!==to.y||old.to.width!==to.width)
-          this.views.set(card.id,flight(card,old.pose,to,320,0,old.draw&&old.age<old.duration))
+        if(old.to.x!==to.x||old.to.y!==to.y||old.to.width!==to.width){
+          const duration=area.columns===5&&old.to.y!==to.y?rowTransition:320
+          this.views.set(card.id,flight(card,old.pose,to,duration,0,old.draw&&old.age<old.duration))
+        }
       }else{
         const start={x:area.w-to.width*.25,y:area.field*.74,width:to.width*.64,height:to.height*.64,alpha:0}
         this.views.set(card.id,flight(card,start,to,510,delay,true))

@@ -1,3 +1,4 @@
+import {rowTransition} from './handLayout.ts'
 import type {Layout} from '../scene/layout.ts'
 import {HandMotion} from './hand.ts'
 import type { Arena,Hit } from './arena.ts'
@@ -14,6 +15,8 @@ import { rim,type Circle } from '../scene/aim.ts'
 export function retainAim<T extends {id:number}>(aim:T|undefined,shown:number[]){
   return aim && shown[aim.id]===0?undefined:aim
 }
+const tintDuration=150
+
 export class Timeline{
   readonly hand=new HandMotion()
   readonly fire=new Fire()
@@ -23,6 +26,7 @@ export class Timeline{
   private settings:DeathSettings
   private field:Formation
   private seed=52
+  private fatigue:number[]=[]
   private bounds={width:0,height:0}
   private routes=new WeakMap<Hit,Route>()
   private anchors=new WeakMap<Hit,{a:Circle,b:Circle}>()
@@ -43,8 +47,30 @@ export class Timeline{
       return Math.hypot(pos.x-x,pos.y-y)<=r
     })
   }
-  get active(){return this.hand.active||!!(this.fire.shots.length||this.magic.pending.length||this.echoes.length||this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
+  tint(id:number){
+    const t=(this.fatigue[id]??0)/tintDuration
+    return Math.round(255-64*t*t*(3-2*t))*0x010101
+  }
+  private updateFatigue(dt:number){
+    for(let id=0;id<this.arena.count;id++){
+      const current=this.fatigue[id]??0
+      if(!this.arena.spent.has(id)){
+        this.fatigue[id]=Math.max(0,current-dt)
+        continue
+      }
+      // If release falls inside this frame, darken only for the remaining time.
+      const attack=this.arena.tracks.find(hit=>!hit.pulse&&hit.from===id&&hit.elapsed<hit.times.release)
+      const returning=attack?Math.min(dt,attack.times.release-attack.elapsed):0
+      this.fatigue[id]=Math.min(tintDuration,Math.max(0,current-returning)+(dt-returning))
+    }
+  }
+  get active(){
+    return this.hand.active||this.field.moving||this.chains.active||
+      !!(this.fire.shots.length||this.magic.pending.length||this.echoes.length||this.arena.tracks.length||this.deaths.length)||
+      this.fatigue.some((v,i)=>v!==(this.arena.spent.has(i)?tintDuration:0))
+  }
   reset(w:number,h:number,seed=52,portrait=w<h){
+    this.fatigue=[]
     this.fire.clear()
     this.magic.clear()
     this.chains.clear()
@@ -55,7 +81,12 @@ export class Timeline{
     this.anchors=new WeakMap()
     this.resize(w,h,portrait)
   }
-  setLayout(layout:Layout){this.field.setLayout(layout)}
+  get height(){return this.field.height}
+  setFieldHeight(h:number,portrait?:boolean){this.field.setHeight(h,rowTransition,portrait)}
+  setLayout(layout:Layout){
+    this.field.setLayout(layout)
+    this.bounds.height=this.height
+  }
   badgeScale(hero:boolean){return (hero?this.field.health:this.field.stats)/100}
   resize(w:number,h:number,portrait=w<h,layout?:Layout){
     this.bounds={width:w,height:h}
@@ -124,6 +155,8 @@ export class Timeline{
         this.echoes=this.echoes.filter(e=>e.age<lifetime(e.index,e.spell))
       }
       this.field.advance(step)
+      this.bounds.height=this.height
+      this.updateFatigue(step)
       for(const d of this.deaths){
         const before=d.age
         d.age+=step

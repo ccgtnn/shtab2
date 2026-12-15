@@ -1,6 +1,6 @@
 import {Hand,type Card} from './domain/cards'
 import {handArea,type HandArea} from './animation/handLayout'
-import type {HandMotion} from './animation/hand'
+import type {Timeline} from './animation/timeline'
 import {HandLayer} from './scene/hand'
 import {handInput} from './handInput'
 
@@ -17,8 +17,9 @@ const demo:Card[]=[
   {kind:'creature',name:'Скиталец',art:'06',cost:1,attack:1,health:2,description:'Идёт по следам разлома.'},
 ]
 
-export function handPanel(field:HTMLElement,motion:HandMotion,art:Map<string,HTMLImageElement|HTMLCanvasElement>,
+export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTMLImageElement|HTMLCanvasElement>,
   resize:()=>void,render:()=>void){
+  const motion=timeline.hand
   const hand=new Hand()
   const layer=new HandLayer()
   const samples=demo.filter(c=>art.has(c.art))
@@ -35,7 +36,7 @@ export function handPanel(field:HTMLElement,motion:HandMotion,art:Map<string,HTM
     remove.disabled=n===0
     remove.textContent=selected===undefined?'Убрать последнюю':'Убрать выбранную'
   }
-  const cancel=handInput(field,motion,()=>show.checked?area.field:Infinity,id=>{
+  const cancel=handInput(field,motion,()=>show.checked?timeline.height:Infinity,id=>{
     if(selected===id)return
     selected=id
     update()
@@ -43,15 +44,13 @@ export function handPanel(field:HTMLElement,motion:HandMotion,art:Map<string,HTM
   })
   const phone=()=>innerWidth<=640&&innerHeight>=innerWidth
   function layout(){
-    area=handArea(field.clientWidth,field.clientHeight,phone())
+    area=handArea(field.clientWidth,field.clientHeight,phone(),hand.cards.length)
     layer.visible=show.checked
     if(show.checked){
       for(const {card} of hand.cards)layer.prepare(card,art.get(card.art)!)
       motion.sync(hand.cards,area)
     }else cancel()
-    const height=show.checked?area.field:area.h
-    field.parentElement!.style.setProperty('--middle',height/2+'px')
-    return height
+    return show.checked?area.field:area.h
   }
   function set(n:number){
     while(hand.cards.length<Math.min(n,10))hand.add(samples[next++%samples.length])
@@ -59,17 +58,19 @@ export function handPanel(field:HTMLElement,motion:HandMotion,art:Map<string,HTM
     if(!hand.cards.some(c=>c.id===selected))selected=undefined
     update()
   }
+  const portrait=()=>area.w<area.h||(show.checked&&phone())
+  function refresh(){
+    if(!phone()&&show.checked!==layer.visible)return resize()
+    const height=layout()
+    if(phone())timeline.setFieldHeight(height,portrait())
+    render()
+  }
   function change(n:number){
     set(n)
-    if(!show.checked){
-      show.checked=true
-      resize()
-    }else{
-      layout()
-      render()
-    }
+    show.checked=true
+    refresh()
   }
-  show.onchange=resize
+  show.onchange=refresh
   count.oninput=()=>change(Number(count.value))
   draw.onclick=()=>change(hand.cards.length+1)
   remove.onclick=()=>{
@@ -79,7 +80,12 @@ export function handPanel(field:HTMLElement,motion:HandMotion,art:Map<string,HTM
   document.querySelector<HTMLButtonElement>('#hand-fill')!.onclick=()=>change(10)
   document.querySelector<HTMLButtonElement>('#hand-clear')!.onclick=()=>change(0)
   set(Number(count.value))
-  return {layer,layout,portrait:()=>area.w<area.h||(show.checked&&phone()),draw(x:number,y:number){
+  let lastHeight=0
+  return {layer,layout,portrait,get baseHeight(){return area.baseHeight},draw(x:number,y:number){
+    if(lastHeight!==timeline.height){
+      lastHeight=timeline.height
+      field.parentElement!.style.setProperty('--middle',lastHeight/2+'px')
+    }
     layer.position.set(-x,-y)
     layer.draw(motion,selected)
     return layer.visible&&motion.previews.size>0

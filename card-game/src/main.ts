@@ -78,17 +78,16 @@ async function start(){
   for(const [key,texture] of Object.entries({core:flame?.core,rock:flame?.rock,orb:textures?.orb,flash:textures?.flash})){
     if(texture)images.set(key,texture.source.resource)
   }
-  const hand=handPanel(field,timeline.hand,images,resize,render)
+  const hand=handPanel(field,timeline,images,resize,render)
   const layout=layoutPanel(settings=>{
-    timeline.setLayout(settings)
+    timeline.setLayout({...settings,baseHeight:hand.baseHeight})
     render()
   })
-  let battleHeight=0
   function resize(){
     const w=field.clientWidth,h=field.clientHeight
     app.renderer.resize(w,h)
-    battleHeight=hand.layout()
-    timeline.resize(w,battleHeight,hand.portrait(),layout())
+    const height=hand.layout()
+    timeline.resize(w,height,hand.portrait(),{...layout(),baseHeight:hand.baseHeight})
     render()
   }
   function ready(launch:()=>void,burning=false){
@@ -172,6 +171,7 @@ async function start(){
     resize()
   }
   function render(){
+    const battleHeight=timeline.height
     const points=timeline.points
     effects.clear()
     units.forEach((s,i)=>{
@@ -182,7 +182,8 @@ async function start(){
       s.zIndex=friendly(i)&&busy?1:.2
       s.rotation=0
       s.scale.set(r/160)
-      s.alpha=arena.spent.has(i)&&!busy ? .56 : 1
+      s.alpha=1
+      s.tint=timeline.tint(i)
       s.visible=arena.shown[i]>0
       labels[i].visible=false
     })
@@ -235,7 +236,7 @@ async function start(){
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
-    if(arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=battleHeight)return
+    if(arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=timeline.height)return
     if(enabled)unlock()
     const next=sample(e)
     const i=next.id
