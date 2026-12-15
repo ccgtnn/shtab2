@@ -7,6 +7,7 @@ const modules = {
   domain: ['Карты', 'domain/cards', 'hand', 'src/domain/**'],
   animation: ['Шкала и движение', 'animation/timeline', 'arena combat chains', 'src/animation/**'],
   scene: ['Отрисовка и ввод', 'scene/layout', 'arena combat', 'src/scene/**'],
+  cards: ['Мастерская карт', 'workshop/main', 'cards', 'src/workshop/** sandbox/cards/* scripts/standalone.mjs vite.config.ts'],
   hand: ['Рука игрока', 'handInput', 'hand', 'src/**/hand*.ts src/{scene/card,domain/cards}.ts'],
   combat: ['Атака и гибель', 'animation/arena', 'arena combat',
     'src/scene/deaths/** src/**/{arena,aim,guide,impact,death,afterlife,motion,route,reflow,elements,material,presets,contour}.ts'],
@@ -27,7 +28,7 @@ if (!arg) {
 
 const { default: ts } = await import('typescript')
 const files = new Set(globSync(['src/**/*.*', 'tests/*.mjs', 'scripts/*.mjs',
-  'sandbox/index.html', 'vite.config.ts', 'public/audio/*/mix.json']))
+  'sandbox/index.html', 'sandbox/cards/*', 'vite.config.ts', 'public/audio/*/mix.json']))
 function dependencies(file) {
   if (!/\.(ts|mjs|html)$/.test(file)) return []
   const source = readFileSync(file, 'utf8')

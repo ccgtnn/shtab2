@@ -4,13 +4,14 @@ import { build } from 'vite'
 
 // Только для этой сборки заменяем вычисляемые пути в загрузчиках на data URL.
 // Загрузка Image и декодирование fetch(...).arrayBuffer() остаются штатными.
-const loaders = new Map([
+const cards = process.argv[2] === 'cards'
+const loaders = new Map((cards ? [['src/workshop/main.ts', 'art']] : [
   ['src/main.ts', 'art'],
   ['src/scene/fireArt.ts', 'art/fire'],
   ['src/scene/lightningArt.ts', 'art/lightning'],
   ['src/stormMixer.ts', 'audio/storm'],
   ['src/fireAudio.ts', 'audio/fire'],
-].map(([file, dir]) => [resolve(file).replaceAll('\\', '/'), dir]))
+]).map(([file, dir]) => [resolve(file).replaceAll('\\', '/'), dir]))
 const mime = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' }
 let count = 0
 const resources = {
@@ -20,7 +21,7 @@ const resources = {
     const dir = loaders.get(id)
     if (!dir) return
     const urls = {}
-    for (const file of globSync('public/' + dir + '/*.*')) {
+    for (const file of globSync(cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}' : 'public/' + dir + '/*.*')) {
       const type = mime[extname(file)]
       if (!type) continue
       const key = file.replaceAll('\\', '/').slice('public/'.length)
@@ -37,6 +38,7 @@ const resources = {
 
 // Используем вход и оба define микшеров из vite.config.ts. dist/ не затрагиваем.
 const { output } = await build({
+  mode: cards ? 'cards' : 'arena',
   base: './',
   plugins: [resources],
   build: {
@@ -54,8 +56,9 @@ const html = page.source
   .replace(/<script [^>]*src="[^"]+"[^>]*><\/script>/,
     () => '<script type="module">' + js.code.replace(/<\/script/gi, '<\\/script') + '</script>')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css.source + '</style>')
-if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || !html.includes('data:audio/mpeg'))
+if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || (cards ? count !== 11 || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
   throw new Error('Не удалось встроить ресурсы')
 mkdirSync('standalone', { recursive: true })
-writeFileSync('standalone/index.html', html)
-console.log('standalone/index.html', Buffer.byteLength(html), 'байт, ресурсов', count)
+const target = cards ? 'standalone/cards.html' : 'standalone/index.html'
+writeFileSync(target, html)
+console.log(target, Buffer.byteLength(html), 'байт, ресурсов', count)
