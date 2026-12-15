@@ -1,3 +1,5 @@
+import {holdGesture} from '../src/heroes/touch.ts'
+import {stateNames,powerKey,demoPhase} from '../src/scene/states/model.ts'
 import {frameClock} from '../src/heroes/timeline.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -44,7 +46,7 @@ test('Profiles reject invalid keys, fractional and out-of-range values',()=>{
 
 test('Desktop preset fills missing values without replacing saved choices',()=>{
   assert.deepEqual(restore(null,desktop),{...defaults,variant:'C',sphere:'B',
-    secretSize:113,questSize:102,angle:29,secrets:4,quest:true,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14})
+    secretSize:113,questSize:102,angle:29,material:'C3',secrets:5,quest:false,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14})
   assert.deepEqual(restore({...defaults,variant:'C'},desktop),{...defaults,variant:'C'})
   assert.equal(restore({progress:21,required:7}).progress,7)
   assert.equal(restore({quest:'yes'}).quest,false)
@@ -210,6 +212,10 @@ test('Materials share one frame clock and skip hidden time',()=>{
     visibility()
     advance(8000)
     assert.deepEqual(times,[0,0,1.5,1.5,1.5,1.5])
+    assert.equal(clock.seconds(),1)
+    clock([()=>false],100)
+    advance(8100)
+    assert.equal(frames.size,0)
     clock([],100)
     assert.equal(frames.size,0)
   }finally{
@@ -217,4 +223,37 @@ test('Materials share one frame clock and skip hidden time',()=>{
     delete globalThis.requestAnimationFrame
     delete globalThis.cancelAnimationFrame
   }
+})
+
+test('A vertical drag on a 320 × 568 preview scrolls until the hold wins',()=>{
+  const drag=holdGesture(80,152)
+  assert.equal(drag.move(81,135),'scroll')
+  assert.equal(drag.hold(),false)
+  const hold=holdGesture(80,152)
+  assert.equal(hold.move(82,150),'pending')
+  assert.equal(hold.hold(),true)
+  assert.equal(hold.move(50,128),'inspect')
+  assert.equal(hold.move(102,111),'inspect')
+})
+test('Independent states restore without changing accepted appearance',()=>{
+  const saved={...desktop,material:'C',secrets:4,quest:true}
+  for(const name of stateNames){
+    const key=powerKey(name)
+    saved[name]=true
+    saved[key]=stateNames.indexOf(name)*30
+    assert.equal(restore({[key]:101})[key],defaults[key])
+    assert.equal(restore({[name]:'false'})[name],false)
+  }
+  assert.deepEqual(restore(saved,desktop),saved)
+  assert.deepEqual(markers(saved),markers({...saved,bleed:false,freeze:false,divine:false,barrier:false}))
+})
+test('Demo runs through application and shatter, then restores the chosen state',()=>{
+  for(const enabled of [true,false]){
+    const demo={start:10,action:'play'}
+    assert.equal(demoPhase(enabled,demo,10.5).level,1)
+    assert.ok(demoPhase(enabled,demo,11.2).burst>0)
+    assert.deepEqual(demoPhase(enabled,demo,12),{level:Number(enabled),burst:0,running:false})
+  }
+  assert.equal(demoPhase(true,{start:0,action:'apply'},0).level,0)
+  assert.equal(demoPhase(false,{start:0,action:'remove'},0).level,1)
 })

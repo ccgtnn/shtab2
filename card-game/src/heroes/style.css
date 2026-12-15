@@ -50,3 +50,11 @@ nav{flex-wrap:wrap}
 #sliders label{grid-template-columns:112px minmax(0,1fr) 42px}
 .materials figcaption{font:14px system-ui}
 @media(max-width:450px){nav button{font-size:12px;padding:8px 5px}}
+#states{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:8px 10px;min-width:0}
+#states legend{color:var(--gold)}
+#states button{padding:5px 8px;font-size:12px}
+#states #replay{width:100%;color:var(--gold);margin-top:6px}
+#states div{display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center}
+#states label{justify-content:flex-start;gap:7px;font-size:13px}
+#states label:last-child{grid-column:1/-1;min-height:26px}
+#states span{min-width:40px;font-size:12px}

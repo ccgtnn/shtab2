@@ -1,3 +1,4 @@
+import {stateNames,powerKey} from '../scene/states/model.ts'
 import {colors} from '../workshop/render.ts'
 export type Faction=keyof typeof colors
 
@@ -39,6 +40,8 @@ export const fields=[
 ] as const
 export const defaults={
   variant:'D' as keyof typeof variants,face:'serafina' as keyof typeof faces,ally:true,
+  bleed:false,freeze:false,divine:false,barrier:false,
+  bleedPower:80,freezePower:80,divinePower:80,barrierPower:80,
   material:'C' as keyof typeof materials,animate:true,intensity:75,speed:100,
   sphere:'C' as keyof typeof spheres,faction:'Разные' as Faction|'Разные',
   secretSize:100,miniSize:100,questSize:100,angle:24,ring:6,
@@ -47,7 +50,7 @@ export const defaults={
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
 export const desktop:Settings={...defaults,variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,
-  secrets:4,quest:true,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14}
+  material:'C3',secrets:5,quest:false,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14}
 export type Settings=typeof defaults
 
 export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|number}>|null,preset=defaults,onOverflow?:()=>void){
@@ -68,6 +71,13 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
     onOverflow?.()
     result.secrets=Math.min(result.secrets,capacity-Number(result.quest))
     result.mini=limits(result).mini
+  }
+  for(const name of stateNames){
+    const enabled=saved[name]
+    if(typeof enabled==='boolean')result[name]=enabled
+    const key=powerKey(name)
+    const value=saved[key]
+    if(typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=100)result[key]=value
   }
   if(typeof saved.animate==='boolean')result.animate=saved.animate
   if(typeof saved.material==='string'&&Object.hasOwn(materials,saved.material))result.material=saved.material

@@ -1,3 +1,4 @@
+import {holdGesture} from './touch.ts'
 import {cardSurface,colors,drawCard,ornament,type Textures} from '../workshop/render.ts'
 import {previewCard} from './cards.ts'
 import {pick,type Marker} from './markers.ts'
@@ -57,7 +58,7 @@ export function cardViewer(stage:HTMLElement,current:()=>Settings){
   let assets:Resources
   let timer:number|undefined
   let pointer:number|undefined
-  let active=false
+  let gesture:ReturnType<typeof holdGesture>|undefined
   let shown:string|undefined
   let pending:ReturnType<typeof locate>
 
@@ -69,16 +70,16 @@ export function cardViewer(stage:HTMLElement,current:()=>Settings){
     window.clearTimeout(timer)
     pending=undefined
     pointer=undefined
-    active=false
+    gesture=undefined
     hide()
   }
-  function locate(e:PointerEvent){
+  function locate(e:PointerEvent|Touch){
     const canvas=e.target
     if(!(canvas instanceof HTMLCanvasElement))return
     const box=canvas.getBoundingClientRect()
     const unit=448/box.width
     const id=pick(targets.get(canvas)??[],(e.clientX-box.left)*unit-224,
-      (e.clientY-box.top)*unit-224,e.pointerType==='mouse'?0:7*unit)
+      (e.clientY-box.top)*unit-224,'pointerType' in e?0:7*unit)
     if(id)return {id,box,canvas,x:e.clientX,y:e.clientY}
   }
   function show(hit:ReturnType<typeof locate>){
@@ -91,34 +92,39 @@ export function cardViewer(stage:HTMLElement,current:()=>Settings){
     overlay.replaceChildren(canvas)
     shown=hit.id
   }
-  stage.onpointerdown=e=>{
-    if(e.pointerType==='mouse'||!e.isPrimary)return
-    const hit=locate(e)
-    if(!hit)return
-    close()
-    pointer=e.pointerId
-    pending=hit
-    hit.canvas.setPointerCapture(pointer)
-    timer=window.setTimeout(()=>{active=true;show(pending)},180)
-  }
   stage.onpointermove=e=>{
-    if(e.pointerType==='mouse'&&pointer===undefined)return show(locate(e))
-    if(e.pointerId!==pointer)return
-    const hit=locate(e)
-    if(active)show(hit)
-    else pending=hit
+    if(e.pointerType==='mouse'&&pointer===undefined)show(locate(e))
   }
   stage.onpointerleave=e=>{if(e.pointerType==='mouse')hide()}
-  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
-    if(e.pointerId===pointer)close()
-  }
+  stage.addEventListener('touchstart',e=>{
+    close()
+    if(e.touches.length!==1)return
+    const touch=e.touches[0]
+    pending=locate(touch)
+    if(!pending)return
+    pointer=touch.identifier
+    gesture=holdGesture(touch.clientX,touch.clientY)
+    timer=window.setTimeout(()=>{if(gesture?.hold())show(pending)},180)
+  },{passive:true})
+  stage.addEventListener('touchmove',e=>{
+    const touch=e.touches[0]
+    if(!gesture||touch.identifier!==pointer)return
+    const phase=gesture.move(touch.clientX,touch.clientY)
+    if(phase==='scroll')return close()
+    if(phase==='inspect'){
+      if(!e.cancelable)return close()
+      e.preventDefault()
+      show(locate(touch))
+    }
+  },{passive:false})
+  stage.addEventListener('touchend',close)
+  stage.addEventListener('touchcancel',close)
   stage.onscroll=close
   window.addEventListener('blur',close)
   return {
     reset(resources:Resources){close();targets.clear();assets=resources},
     register(canvas:HTMLCanvasElement,list:Marker[]){
       targets.set(canvas,list)
-      canvas.style.touchAction=list.length?'none':'auto'
     },
   }
 }

@@ -8,7 +8,7 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.8d</small><h1>Мастерская героев</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8e</small><h1>Мастерская героев</h1></header>
     <nav aria-label="Просмотр">
       <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button>
     </nav>
@@ -18,9 +18,13 @@
     <summary>Настройки <small id="profile"></small></summary>
     <div id="panel">
       <div id="styles"></div>
-      <p>A — эталон арены. Влияют портрет, сторона, размер и здоровье.</p>
+      <p>A — эталон арены. Влияют портрет, сторона, размер, здоровье и состояния.</p>
       <label>Рамка C<select id="material"></select></label>
       <label>Анимация рамки<input id="animate" type="checkbox"></label>
+      <fieldset id="states">
+        <legend>Состояния героя</legend>
+        <button id="replay">Повторить вместе</button>
+      </fieldset>
       <label>Портрет<select id="face"></select></label>
       <label>Сторона<select id="side"><option>Союзник</option><option>Противник</option></select></label>
       <label>Секреты<select id="sphere"></select></label>

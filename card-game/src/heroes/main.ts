@@ -3,7 +3,10 @@ import {artworks} from './cards.ts'
 import {cardViewer,type Resources} from './preview.ts'
 import {heroes} from '../scene/layout.ts'
 import {ranges} from '../ranges.ts'
-import {frameClock} from './timeline.ts'
+import {stateLayer} from '../scene/states/index.ts'
+import type {Demos} from '../scene/states/model.ts'
+import {stateControls} from './stateControls.ts'
+import {frameClock,type Painter} from './timeline.ts'
 import {heroSurface} from './render.ts'
 import {defaults,desktop,limits,capacity,materials,spheres,factions,faces,fields,restore,variants,type Settings} from './settings.ts'
 
@@ -39,6 +42,14 @@ const profiles={phone:load('phone'),desktop:load('desktop')}
 let device:keyof typeof profiles=profile()
 let mode=0
 const current=()=>profiles[device]
+let demos:Demos={}
+const syncStates=stateControls(current,name=>{
+  demos[name]={start:clock.seconds(),action:current()[name]?'apply':'remove'}
+},names=>{
+  demos={}
+  for(const name of names)demos[name]={start:clock.seconds(),action:'play'}
+  render()
+})
 const controls=document.querySelector<HTMLElement>('#sliders')!
 const sliders=ranges(controls,fields,current,
   name=>current().quest || !['required','progress','ring'].includes(name))
@@ -77,6 +88,7 @@ let assets:Resources|undefined
 function render(){
   const s=current()
   document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
+  syncStates()
   face.value=s.face
   side.selectedIndex=s.ally?0:1
   sphere.value=s.sphere
@@ -107,11 +119,12 @@ function render(){
   const width=Math.min((stage.clientWidth-28)/(compare?2:1),diameter*1.4*(mode===1?2.5:mode===3?1.45:1))
   const views=mode===3?finishes.map(material=>({...s,variant:'C' as const,material})):
     (mode===2?names:[s.variant]).map(variant=>({...s,variant}))
-  const painters:((time:number)=>void)[]=[]
+  const painters:Painter[]=[]
+  const states=stateLayer(s,demos,clock.seconds())
   stage.replaceChildren(...views.map((view,i)=>{
     const {figure,canvas,label,draw}=previews[i]
     canvas.style.width=width+'px'
-    const {slots,paint}=draw(portrait,view)
+    const {slots,paint}=draw(portrait,view,states)
     if(paint)painters.push(paint)
     viewer.register(canvas,slots)
     label.textContent=view.variant==='C'&&(mode===3||view.material!=='C')?
@@ -145,6 +158,7 @@ panel.oninput=e=>{
 }
 modes.forEach((button,index)=>button.onclick=()=>{mode=index;render()})
 document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{
+  demos={}
   profiles[device]={...presets[device]}
   save()
 }
@@ -162,6 +176,7 @@ document.querySelector<HTMLButtonElement>('#copy')!.onclick=async()=>{
 }
 window.addEventListener('resize',()=>{
   if(device!==profile()){
+    demos={}
     device=profile()
     fallback.hidden=true
     status.value=''

@@ -1,12 +1,18 @@
-// Keep a single phase across view changes, pauses and speed changes.
+export type Painter=(phase:number,seconds:number)=>boolean|void
+
+// One clock. Frame speed only scales material motion, never a status demonstration.
 export function frameClock(){
-  let time=0,previous:number|undefined,request=0,speed=1
-  let painters:((time:number)=>void)[]=[]
+  let phase=0,seconds=0,previous:number|undefined,request=0,speed=1
+  let painters:Painter[]=[]
   function tick(now:number){
-    if(previous!==undefined)time+=(now-previous)*speed/1000
+    const elapsed=previous===undefined?0:(now-previous)/1000
+    phase+=elapsed*speed
+    seconds+=elapsed
     previous=now
-    for(const paint of painters)paint(time)
-    request=requestAnimationFrame(tick)
+    let running=false
+    for(const paint of painters)if(paint(phase,seconds)!==false)running=true
+    if(running)request=requestAnimationFrame(tick)
+    else painters=[]
   }
   function sync(){
     cancelAnimationFrame(request)
@@ -14,9 +20,11 @@ export function frameClock(){
     if(!document.hidden&&painters.length)request=requestAnimationFrame(tick)
   }
   document.addEventListener('visibilitychange',sync)
-  return (next:typeof painters,percent:number)=>{
+  function update(next:Painter[],percent:number){
     painters=next
     speed=percent/100
     sync()
   }
+  update.seconds=()=>seconds
+  return update
 }

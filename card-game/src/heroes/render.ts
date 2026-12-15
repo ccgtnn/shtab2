@@ -1,3 +1,4 @@
+import {stateLayer} from '../scene/states/index.ts'
 import {finish,highlights} from './materials.ts'
 import {sphere} from './spheres.ts'
 import {markers,frameRadius} from './markers.ts'
@@ -42,6 +43,12 @@ function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Contex
   c.translate(-160,-160)
   if(s.variant==='A'){
     arenaPortrait(c,image,s.ally)
+    if(foreground){
+      c.restore()
+      c=foreground
+      c.save()
+      c.translate(-160,-160)
+    }
     const k=layoutDefaults.health/100
     const {x,y}=badgeOffset(k)
     c.translate(160+x,160+y)
@@ -73,14 +80,14 @@ function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Contex
   if(material==='C')ring(frameRadius,width,metal(c,146,style.rim))
   else finish(c,material,width,image)
   ring(frameRadius-width/2,3,side)
+  if(s.variant==='C'&&material==='C')ring(frameRadius,width*.46,metal(c,140,steel))
+  if(foreground){
+    c.restore()
+    c=foreground
+    c.save()
+    c.translate(0,-8)
+  }
   if(s.variant==='C'){
-    if(material==='C')ring(frameRadius,width*.46,metal(c,140,steel))
-    if(foreground){
-      c.restore()
-      c=foreground
-      c.save()
-      c.translate(0,-8)
-    }
     for(let i=0;i<12;i++){
       c.save()
       c.rotate(i*Math.PI/6)
@@ -186,9 +193,10 @@ export function heroSurface(canvas:HTMLCanvasElement){
     c.setTransform(2,0,0,2,448,448)
     c.clearRect(-224,-224,448,448)
   }
-  return (image:HTMLImageElement,s:Settings)=>{
+  return (image:HTMLImageElement,s:Settings,states:ReturnType<typeof stateLayer>)=>{
     const material=s.material
-    if(s.variant!=='C'||material==='C'||!s.animate||!s.intensity){
+    const moving=s.variant==='C'&&material!=='C'&&s.animate&&s.intensity>0
+    if(!moving&&!states){
       clear(target)
       return {slots:drawHero(target,image,s)}
     }
@@ -198,11 +206,13 @@ export function heroSurface(canvas:HTMLCanvasElement){
     clear(overlay)
     const slots=drawHero(base,image,s,overlay)
     const width=styles.C.width*s.frame/100
-    return {slots,paint(time:number){
+    return {slots,paint(time:number,seconds:number){
       clear(target)
       target.drawImage(base.canvas,-224,-224,448,448)
-      highlights(target,material,width,time,s.intensity)
+      if(moving)highlights(target,material,width,time,s.intensity)
+      const running=states?.(target,0,-8,frameRadius,seconds)
       target.drawImage(overlay.canvas,-224,-224,448,448)
+      return moving||!!running
     }}
   }
 }
