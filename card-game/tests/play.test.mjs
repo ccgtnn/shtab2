@@ -136,7 +136,7 @@ for(const pointerType of ['mouse','touch']){
     send('down',start)
     send('move',slot(3))
     send('move',slot(4))
-    assert.equal(selected,4)
+    assert.equal(selected,pointerType==='touch'?4:6)
     time.advance(200)
     assert.equal(time.hand.previews.has(4),pointerType==='touch')
     send('up',slot(4))
@@ -242,4 +242,25 @@ test('pinned card stays within the resized field and closes when removed',t=>{
   motion.sync(hand.cards,handArea(480,280,false,5))
   assert.equal(motion.pinned,false)
   assert.equal(motion.previews.size,0)
+})
+
+test('1280×720 mouse drag keeps Fireball when the diagonal crosses Steel Guard',t=>{
+  const {time,hand,motion,actions,send,slot}=controls(t,'mouse')
+  const spell={kind:'spell',spell:'fireball',name:'Огненный шар',cost:3,art:'core',description:''}
+  const guard={kind:'creature',name:'Стальной страж',cost:4,attack:2,health:6,art:'12',description:''}
+  while(hand.cards.length)hand.remove()
+  for(const card of [guard,spell,guard,spell,guard,spell,guard,spell,guard])hand.add(card)
+  const area=handArea(1280,720,false,9)
+  time.resize(area.w,area.field,false)
+  motion.sync(hand.cards,area)
+  time.advance(1200)
+  const id=hand.cards[1].id
+  const start=slot(id),target={x:640,y:360}
+  const crossing={x:start.x+(target.x-start.x)*.2,y:start.y+(target.y-start.y)*.2}
+  assert.equal(motion.hit(crossing.x,crossing.y),hand.cards[2].id)
+  send('pointerdown',start)
+  send('pointermove',crossing)
+  send('pointermove',target)
+  send('pointerup',target)
+  assert.deepEqual(actions,[['select',id],['aim',id],['end',true]])
 })

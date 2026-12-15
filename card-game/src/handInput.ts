@@ -94,6 +94,8 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
       drag.aiming=false
       gesture.end()
     }
+    // Mouse drags keep the pressed card. Touch can slide between previews.
+    if(e.pointerType==='mouse')return
     const id=motion.hit(x,y)
     if(id===undefined)return
     const source=motion.views.get(drag.id)?.to
@@ -107,7 +109,7 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     crossing=undefined
     if(id!==drag.id)gesture.select(id)
     drag.id=id
-    if(e.pointerType!=='mouse')motion.inspect(id,motion.holding)
+    motion.inspect(id,motion.holding)
   })
   field.addEventListener('pointerup',e=>{
     if(e.pointerType==='mouse'&&motion.pinned){dismiss();return}
