@@ -10,7 +10,7 @@ type Gesture={
 // must not pick up the card it passes on its way to the battlefield.
 export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,gesture:Gesture){
   let drag:{pointer:number,id:number,aiming:boolean}|undefined
-  let crossing:{since:number,id:number}|undefined
+  let crossing:{x:number,y:number}|undefined
   function point(e:PointerEvent){
     const rect=field.getBoundingClientRect()
     return {x:e.clientX-rect.left,y:e.clientY-rect.top}
@@ -41,10 +41,6 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     if(drag.pointer!==e.pointerId)return
     e.stopImmediatePropagation()
     if(y<bottom()){
-      if(crossing&&e.timeStamp-crossing.since>=150){
-        drag.id=crossing.id
-        gesture.select(drag.id)
-      }
       crossing=undefined
       motion.inspect()
       drag.aiming=gesture.aim(drag.id,e)
@@ -59,12 +55,10 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     const source=motion.views.get(drag.id)?.to
     const next=motion.views.get(id)?.to
     if(source&&next&&next.y<source.y-source.height*.5){
-      crossing??={since:e.timeStamp,id}
-      crossing.id=id
-      if(e.timeStamp-crossing.since<150){
-        motion.inspect(id,motion.holding)
-        return
-      }
+      // Only a deliberate sideways slide in this row changes the selection.
+      crossing??={x,y}
+      const dx=Math.abs(x-crossing.x)
+      if(dx<source.width*.4||dx<=Math.abs(y-crossing.y))return
     }
     crossing=undefined
     if(id!==drag.id)gesture.select(id)

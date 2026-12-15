@@ -87,7 +87,7 @@ test('independent targets launch in parallel, free magic leaves mana and cards a
 })
 
 for(const pointerType of ['mouse','touch']){
-  test(pointerType+' previews, pulls through the upper row, cancels and confirms once',async t=>{
+  for(const delay of [0,400])test(pointerType+' pulls through the upper row in '+delay+' ms, cancels and confirms once',async t=>{
     const {handInput}=await import('../src/handInput.ts')
     globalThis.window=new EventTarget()
     t.after(()=>{delete globalThis.window})
@@ -104,8 +104,11 @@ for(const pointerType of ['mouse','touch']){
         if(event&&play(selected,time.targetAt({x:event.clientX,y:event.clientY})))confirmed++
       },
     })
+    let stamp=0
     function send(type,{x,y}){
-      field.dispatchEvent(Object.assign(new Event('pointer'+type),{
+      const event=new Event('pointer'+type)
+      Object.defineProperty(event,'timeStamp',{value:stamp})
+      field.dispatchEvent(Object.assign(event,{
         clientX:x,clientY:y,pointerType,pointerId:1,button:0,isPrimary:true,
       }))
     }
@@ -115,7 +118,10 @@ for(const pointerType of ['mouse','touch']){
     time.advance(200)
     assert.ok(time.hand.previews.has(6))
     send('move',slot(3))
+    stamp+=delay
+    time.advance(delay)
     send('move',target)
+    assert.equal(selected,6)
     assert.equal(time.hand.raised,6)
     time.advance(160)
     send('move',start)
@@ -128,6 +134,18 @@ for(const pointerType of ['mouse','touch']){
     send('up',target)
     assert.equal(hand.mana,10)
     send('down',start)
+    send('move',slot(3))
+    send('move',slot(4))
+    assert.equal(selected,4)
+    time.advance(200)
+    assert.ok(time.hand.previews.has(4))
+    send('up',slot(4))
+    send('down',start)
+    send('move',slot(3))
+    stamp+=delay
+    time.advance(delay)
+    send('move',{x:start.x,y:slot(3).y-8})
+    assert.equal(selected,6)
     send('move',target)
     send('up',target)
     send('up',target)
