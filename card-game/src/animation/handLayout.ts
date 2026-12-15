@@ -13,12 +13,12 @@ export function handArea(w:number,h:number,phone:boolean){
 export type HandArea=ReturnType<typeof handArea>
 
 export function slots(area:HandArea,count:number):Box[]{
-  const {w,h,field,columns,gap,width,height}=area
+  const {w,h,columns,gap,width,height}=area
   return Array.from({length:count},(_,i)=>{
     const row=Math.floor(i/columns)
     const length=Math.min(columns,count-row*columns)
     return {width,height,x:w/2+(i%columns-(length-1)/2)*(width+gap),
-      y:(h+field)/2+(count>columns?row-.5:0)*(height+gap)}
+      y:h-9-height/2-(count>columns&&row===0?height+gap:0)}
   })
 }
 

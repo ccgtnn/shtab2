@@ -288,7 +288,7 @@ async function start(){
     pointer=undefined
     aim=undefined
     render()
-    pause.textContent=arena.paused?'Дальше':'Пауза'
+    pause.textContent=arena.paused?'Продолжить':'Пауза'
   }
   sound.onclick=()=>{
     enabled=!enabled

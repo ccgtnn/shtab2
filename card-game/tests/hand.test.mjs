@@ -12,6 +12,7 @@ for(const [w,h,phone] of [[320,410,true],[360,490,true],[390,686,true],[480,700,
     for(let n=0;n<=10;n++){
       const row=slots(area,n)
       assert.equal(row.length,n)
+      if(n)assert.equal(row.at(-1).y+area.height/2,h-9)
       const ys=new Set(row.map(p=>p.y))
       assert.equal(ys.size,Math.ceil(n/(phone?5:10)))
       for(const y of ys){

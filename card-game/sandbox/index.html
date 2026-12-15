@@ -14,13 +14,22 @@
   <summary aria-label="Настройки" title="Настройки">☷</summary>
   <section>
     <div class="tabs" role="tablist" aria-label="Настройки">
-      <button role="tab" id="impact-tab" aria-controls="impact-settings" aria-selected="true">Удар</button>
+      <button role="tab" id="general-tab" aria-controls="general-settings" aria-selected="true">Общее</button>
+      <button role="tab" id="impact-tab" aria-controls="impact-settings" aria-selected="false" tabindex="-1">Удар</button>
       <button role="tab" id="aim-tab" aria-controls="aim-settings" aria-selected="false" tabindex="-1">Прицеливание</button>
       <button role="tab" id="death-tab" aria-controls="death-settings" aria-selected="false" tabindex="-1">Гибель</button>
       <button role="tab" id="chain-tab" aria-controls="chain-settings" aria-selected="false" tabindex="-1">Цепочки</button>
       <button role="tab" id="magic-tab" aria-controls="magic-settings" aria-selected="false" tabindex="-1">Магия</button>
       <button role="tab" id="sound-tab" aria-controls="sound-settings" aria-selected="false" tabindex="-1">Звук</button>
       <button role="tab" id="hand-tab" aria-controls="hand-settings" aria-selected="false" tabindex="-1">Рука</button>
+    </div>
+    <div id="general-settings" role="tabpanel" aria-labelledby="general-tab">
+      <div class="chain-actions">
+        <label>Состав поля<select id="size"><option value="2">2 × 2</option><option value="6">6 × 6</option><option value="7">7 × 7</option></select></label>
+        <label>Скорость<select id="speed"><option value="1">×1</option><option value=".5">×0,5</option><option value=".25">×0,25</option><option value="1.5">×1,5</option><option value="2">×2</option></select></label>
+        <button id="pause">Пауза</button>
+        <button id="sound" aria-pressed="true">Звук ✓</button>
+      </div>
     </div>
     <div id="hand-settings" role="tabpanel" aria-labelledby="hand-tab" hidden>
       <div class="hand-options">
@@ -46,7 +55,7 @@
       <input id="levels" aria-label="Уровни" readonly hidden>
       <output aria-live="polite"></output>
     </div>
-    <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab">
+    <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab" hidden>
       <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
       <label>Траектория атаки<select id="route">
         <option value="straight">A · Прямая</option>
@@ -162,10 +171,5 @@
   <div id="field"><output id="chain-state" hidden></output><div id="status" role="status">Загрузка арены…</div></div>
   <button id="round" hidden>Следующий раунд</button>
 </main>
-<footer>
- <label>Состав<select id="size"><option value="2">2 × 2</option><option value="6">6 × 6</option><option value="7">7 × 7</option></select></label>
- <label>Скорость<select id="speed"><option value="1">×1</option><option value=".5">×0,5</option><option value=".25">×0,25</option><option value="1.5">×1,5</option><option value="2">×2</option></select></label>
- <button id="pause">Пауза</button><button id="sound" aria-pressed="true">Звук ✓</button>
-</footer>
 <script type="module" src="../src/main.ts"></script>
 </body></html>
