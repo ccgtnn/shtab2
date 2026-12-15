@@ -1,5 +1,9 @@
+import {StormMixer,type Mix} from './stormMixer.ts'
 import type { DeathKind } from './animation/death'
 import type { Hit } from './animation/arena'
+
+declare const __STORM_MIX__:Mix
+export const mixer=new StormMixer(__STORM_MIX__)
 
 // Noise sweep, body pitch multiplier and resonant partials in Hz.
 const timbres={
@@ -22,8 +26,10 @@ export function unlock(){
     bus.connect(audio.destination)
   }
   if(audio.state==='suspended')void audio.resume()
+  void mixer.connect(audio,bus,import.meta.env.BASE_URL)
 }
 export function silence(){
+  mixer.stop()
   for(const source of active)source.stop()
   active.clear()
 }
@@ -52,7 +58,19 @@ function noiseBuffer(ctx:AudioContext){
 // Only the arena triggers sounds. Web Audio shapes the short one-shot envelopes.
 export function play(hit:Hit,impact:boolean){
   if(!audio||!bus||audio.state!=='running')return
-  const ctx=audio, mix=bus, t=ctx.currentTime
+  const ctx=audio,t=ctx.currentTime
+  if(hit.pulse?.storm){
+    if(impact)mixer.contact(hit.pulse.storm.spell,hit.pulse.index)
+    return
+  }
+  const kind=hit.pulse?.kind
+  let mix:AudioNode=bus
+  if(kind){
+    const level=ctx.createGain()
+    level.gain.value=kind==='wave' ? .21:kind==='blast' ? .46:.78
+    level.connect(bus)
+    mix=level
+  }
   const {decay,dash}=hit.params
   const variation=impact ? .96+Math.random()*.08:1
   const pitch=hit.params.pitch*variation
@@ -66,6 +84,19 @@ export function play(hit:Hit,impact:boolean){
   const attack=hit.material==='shield' ? .16:.33
   envelope(ctx,mix,t,air,air.connect(band),impact ? attack:.12,impact ? .002:length*.62,length)
   if(!impact)return
+  if(kind==='bolt'){
+    const zap=ctx.createBufferSource(),high=ctx.createBiquadFilter()
+    zap.buffer=noiseBuffer(ctx)
+    high.type='bandpass'
+    high.frequency.setValueAtTime(8500,t)
+    high.frequency.exponentialRampToValueAtTime(1250,t+.09)
+    envelope(ctx,mix,t,zap,zap.connect(high),.38,.002,.095)
+  }else if(kind==='blast'){
+    const boom=ctx.createOscillator()
+    boom.frequency.setValueAtTime(154,t)
+    boom.frequency.exponentialRampToValueAtTime(39,t+.21)
+    envelope(ctx,mix,t,boom,boom,.28,.008,.25)
+  }
   const glass=hit.material==='shield'
   tone.partials.forEach((hz,i)=>{
     const ring=ctx.createOscillator()

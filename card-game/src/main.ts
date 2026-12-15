@@ -1,6 +1,14 @@
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
-import { playDeath, play, silence, unlock } from './audio'
+import {ThunderLayer} from './scene/thunder'
+import {cloudArt} from './scene/cloudArt'
+import {lightningArt} from './scene/lightningArt'
+import type {BoltVoice} from './stormMixer'
+import {soundPanel} from './soundPanel'
+import { mixer, playDeath, play, silence, unlock } from './audio'
+import {magicPanel} from './magicPanel'
+import {chainPanel} from './chainPanel'
+import {wounded,type Scenario} from './animation/chains'
 import { Guide } from './scene/guide'
 import { tuning } from './tuning'
 import { ImpactLayer } from './scene/impact'
@@ -23,6 +31,7 @@ for(const [id,name] of Object.entries(materials))material.add(new Option(name,id
 let enabled=true
 async function start(){
   const app=new Application()
+  const lightning=lightningArt(import.meta.env.BASE_URL)
   const art=await Promise.all([...creatures.map(c=>c.art),'irga','serafina'].map(async name=>{
     const img=new Image()
     img.src=import.meta.env.BASE_URL+'art/'+name+'.webp'
@@ -33,6 +42,8 @@ async function start(){
     resolution:Math.min(devicePixelRatio,2),antialias:true,autoStart:false})
   field.prepend(app.canvas)
   app.stage.sortableChildren=true
+  const textures=await lightning
+  const thunder=textures?new ThunderLayer(textures,cloudArt()):undefined
   const guide=new Guide()
   let aim:Aim|undefined
   const effects=new ImpactLayer()
@@ -40,7 +51,9 @@ async function start(){
   let visualSeed=52
   let chosen=-1, pointer:number|undefined
   let units:Sprite[]=[],badges:Sprite[]=[],labels:Text[]=[]
-  const timeline=new Timeline(arena,death)
+  const timeline=new Timeline(arena,death,crypto.getRandomValues(new Uint32Array(1))[0])
+  soundPanel(()=>enabled,()=>arena.paused)
+  timeline.magic.onCue=cue=>{if(enabled&&!document.hidden)mixer.cue(cue)}
   const remnants=new DeathLayer()
   remnants.zIndex=1.2
   const override=()=>(material.value||undefined) as Material|undefined
@@ -57,19 +70,54 @@ async function start(){
     timeline.resize(w,h)
     render()
   }
-  function reset(demo?:Demo){
+  function ready(launch:()=>void){
+    if(!enabled)return launch()
+    unlock()
+    mixer.beforeCast(launch)
+  }
+  const voice=document.querySelector<HTMLSelectElement>('#bolt-voice')!
+  voice.onchange=()=>{mixer.boltVoice=voice.value as BoltVoice}
+  const panel=chainPanel(mode=>{
+    if(mode==='lightning')ready(()=>reset(undefined,mode))
+    else reset(undefined,mode)
+  },!!thunder)
+  panel.debug.onchange=()=>panel.update(arena,timeline)
+  const magic=magicPanel(arena,timeline,!!thunder,(demo,wound)=>{
+    if(enabled)unlock()
+    pointer=undefined
+    aim=undefined
+    chosen=-1
+    guide.reset()
+    if(demo){size.value='7';reset(undefined,undefined,wound?wounded('wave'):[])}
+  },()=>{
+    chosen=arena.ownHero
+    message.textContent='Выберите цель заклинания'
+    render()
+  },ok=>{
+    chosen=-1
+    message.textContent=ok?'Выберите бойца':'Цель недоступна · Проверьте паузу и выбор цели'
+    render()
+  },()=>({params:params(),material:override(),interval:panel.interval()}),ready)
+  const arrow=()=>chosen===arena.ownHero?magic.arrow(style):style
+  function reset(demo?:Demo,scenario?:Scenario,injured:number[]=[]){
     pointer=undefined
     aim=undefined
     chosen=-1
     silence()
     pause.textContent='Пауза'
-    if(demo){
+    if(scenario){
+      if(enabled)unlock()
+      size.value='7'
+      arena.reset(7,wounded(scenario))
+    }else if(demo){
       if(enabled)unlock()
       arena.demo(demo,params(),override())
       size.value=String(arena.count)
-    }else arena.reset(Number(size.value))
+    }else arena.reset(Number(size.value),injured)
     timeline.reset(field.clientWidth,field.clientHeight,visualSeed++)
     for(const hit of arena.tracks)timeline.launch(hit,routeOptions())
+    if(scenario)timeline.chains.start(scenario,panel.interval(),params(),override(),panel.power())
+    effects.chain.reset()
     remnants.sync([],units)
     app.stage.removeChildren()
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
@@ -87,7 +135,9 @@ async function start(){
     })
     app.stage.addChild(guide.head)
     effects.light.zIndex=2
-    app.stage.addChild(effects.light)
+    effects.chain.zIndex=2.5
+    app.stage.addChild(effects.light,effects.chain)
+    if(thunder)app.stage.addChild(thunder.shade,thunder.sky,thunder)
     labels=arena.shown.map((_,i)=>{
       const l=new Text({text:friendly(i)?'−1':'−2',style:{fontFamily:'Georgia',fontSize:34,
         fontWeight:'bold',fill:0xffebc0,stroke:{color:0x571629,width:5}}})
@@ -116,6 +166,9 @@ async function start(){
     for(const hit of arena.tracks){
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
+    const storm=thunder?.draw(timeline,arena,units,app.screen.width,app.screen.height)
+    effects.chain.mark(arena,units)
+    panel.update(arena,timeline)
     remnants.sync(timeline.deaths,units)
     badges.forEach((b,i)=>{
       const unit=units[i]
@@ -124,14 +177,14 @@ async function start(){
       b.rotation=unit.rotation
       b.alpha=unit.alpha
       b.visible=unit.visible
-      b.zIndex=guide.statsDepth(unit.zIndex,style.layer)
+      b.zIndex=storm?2.3:guide.statsDepth(unit.zIndex,style.layer)
     })
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
-    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),style,app.screen.width,app.screen.height)
-    round.hidden=!arena.roundOver||arena.paused
+    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),arrow(),app.screen.width,app.screen.height)
+    round.hidden=!arena.roundOver||arena.paused||timeline.magic.pending.length>0||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=!round.hidden||aiming||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=!round.hidden||aiming||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -181,6 +234,11 @@ async function start(){
       render()
       return
     }
+    if(chosen===arena.ownHero){
+      if(i===chosen)render()
+      else magic.cast(i)
+      return
+    }
     if(arena.attack(chosen,i,params(),override())){
       timeline.launch(arena.tracks.at(-1)!,routeOptions(),guide.snapshot(chosen,i))
       chosen=-1
@@ -196,6 +254,7 @@ async function start(){
     message.textContent='Выберите бойца'
     render()
   }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
   pause.onclick=()=>{
     arena.paused=!arena.paused
     if(arena.paused){
@@ -233,12 +292,16 @@ async function start(){
   document.querySelector('#aim-reset')!.addEventListener('click',()=>render())
   reset()
   new ResizeObserver(resize).observe(field)
+  const accents=new Set<string>()
   app.ticker.add(ticker=>{
     if(arena.paused||document.hidden||(!timeline.active&&!guide.animating))return
     const dt=ticker.deltaMS*Number(speed.value)
-    guide.advance(dt,style)
+    guide.advance(dt,arrow())
+    accents.clear()
     const contacts=timeline.advance(dt,track=>{if(enabled)play(track,false)},(d,accent)=>{
-      if(enabled)playDeath(d.kind,accent,d.duration/1000)
+      const cue=d.kind+accent
+      if(enabled&&!accents.has(cue))playDeath(d.kind,accent,d.duration/1000)
+      accents.add(cue)
     },track=>{if(enabled)play(track,true)})
     for(const contact of contacts){
       for(const i of contact.counter?[contact.from,contact.to]:[contact.to]){
@@ -246,6 +309,7 @@ async function start(){
       }
     }
     if(aim && !retainAim(aim,arena.shown)){
+      if(chosen===arena.ownHero)chosen=-1
       aim=undefined
       pointer=undefined
       guide.reset()

@@ -17,6 +17,22 @@
       <button role="tab" id="impact-tab" aria-controls="impact-settings" aria-selected="true">Удар</button>
       <button role="tab" id="aim-tab" aria-controls="aim-settings" aria-selected="false" tabindex="-1">Прицеливание</button>
       <button role="tab" id="death-tab" aria-controls="death-settings" aria-selected="false" tabindex="-1">Гибель</button>
+      <button role="tab" id="chain-tab" aria-controls="chain-settings" aria-selected="false" tabindex="-1">Цепочки</button>
+      <button role="tab" id="magic-tab" aria-controls="magic-settings" aria-selected="false" tabindex="-1">Магия</button>
+      <button role="tab" id="sound-tab" aria-controls="sound-settings" aria-selected="false" tabindex="-1">Звук</button>
+    </div>
+    <div id="sound-settings" role="tabpanel" aria-labelledby="sound-tab" hidden>
+      <label>Профиль грозы<select>
+        <option value="0">Баланс</option><option value="1">Вблизи</option>
+        <option value="2">Вдали</option><option value="custom" disabled>Свои уровни</option>
+      </select></label>
+      <div class="mix"></div>
+      <div class="chain-actions">
+        <button id="mix-all">▶ Вместе</button><button id="mix-stop">Стоп</button>
+        <button id="mix-reset">Сброс</button><button id="mix-copy">Копировать</button>
+      </div>
+      <input id="levels" aria-label="Уровни" readonly hidden>
+      <output aria-live="polite"></output>
     </div>
     <div id="impact-settings" role="tabpanel" aria-labelledby="impact-tab">
       <label>Материал цели<select id="material"><option value="">Автоматически (по существу)</option></select></label>
@@ -73,16 +89,64 @@
         <button data-demo="seven">7 → 6</button>
       </fieldset>
     </div>
+    <div id="magic-settings" role="tabpanel" aria-labelledby="magic-tab" hidden>
+      <label>Заклинание<select id="spell">
+        <option value="bolt">A · Молния · 3 урона</option>
+        <option value="chain">B · Цепная молния · 5 × 2</option>
+        <option value="tempest">C · Гроза · по 2 всем существам</option>
+        <option value="judgment">D · Кара небесная · 5 урона</option>
+        <option value="spark">E · Электрический разряд · 1 урона</option>
+      </select></label>
+      <label id="bolt-audio">Звук попадания<select id="bolt-voice">
+        <option value="dry">A · Сухой резкий треск</option>
+        <option value="body">B · Треск с коротким низким ударом</option>
+        <option value="double">C · Двойной электрический пробой</option>
+      </select></label>
+      <label id="chain-random" hidden>Seed цепочки
+        <input id="chain-seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" placeholder="Авто · новый при каждом запуске">
+        <span id="chain-last" aria-live="polite"></span>
+      </label>
+      <div class="sliders"><label>Интенсивность<input id="magic-power" type="range" min="0" max="150" value="100"><span id="magic-percent"></span></label></div>
+      <label class="debug-toggle"><input type="checkbox" id="fresh-magic" checked> Новая серия 7 × 7</label>
+      <div class="chain-actions">
+        <button id="cast">Запустить</button>
+        <button id="recast" disabled>Повторить</button>
+      </div>
+      <small id="magic-info"></small>
+    </div>
+    <div id="chain-settings" role="tabpanel" aria-labelledby="chain-tab" hidden>
+      <label>Сценарий<select id="scenario">
+        <option value="wave">A · Волна</option>
+        <option value="lightning" selected>B · Цепная молния</option>
+        <option value="explosion">C · Предсмертный взрыв</option>
+        <option value="domino">D · Домино</option>
+        <option value="parallel">E · Параллельные цепочки</option>
+        <option value="multi">F · Многократный удар</option>
+      </select></label>
+      <label id="bolt-style" hidden>Разряд<select id="bolt-mode">
+        <option value="classic">Классика</option>
+        <option value="storm" selected>Гроза</option>
+      </select></label>
+      <div class="sliders">
+        <label id="bolt-power" hidden>Интенсивность<input type="range" id="intensity" min="0" max="150" value="100"><span id="percent"></span></label>
+        <label>Интервал<input type="range" id="interval" min="0" max="500" step="10" value="120"><span id="delay"></span></label></div>
+      <label class="debug-toggle"><input type="checkbox" id="debug"> Показывать цепочки и занятых</label>
+      <div class="chain-actions">
+        <button id="run-chain">Запустить</button>
+        <button id="repeat-chain" disabled>Повторить</button>
+      </div>
+      <small>Новая серия 7 × 7. Во время цепочки можно атаковать свободные цели.</small>
+    </div>
   </section>
 </details>
 <button id="reset">↻ Сброс</button></header>
 <main>
-  <div id="field"><div id="status" role="status">Загрузка арены…</div></div>
+  <div id="field"><output id="chain-state" hidden></output><div id="status" role="status">Загрузка арены…</div></div>
   <button id="round" hidden>Следующий раунд</button>
 </main>
 <footer>
  <label>Состав<select id="size"><option value="2">2 × 2</option><option value="6">6 × 6</option><option value="7">7 × 7</option></select></label>
- <label>Скорость<select id="speed"><option value="1">×1</option><option value=".5">×0,5</option><option value=".25">×0,25</option></select></label>
+ <label>Скорость<select id="speed"><option value="1">×1</option><option value=".5">×0,5</option><option value=".25">×0,25</option><option value="1.5">×1,5</option><option value="2">×2</option></select></label>
  <button id="pause">Пауза</button><button id="sound" aria-pressed="true">Звук ✓</button>
 </footer>
 <script type="module" src="../src/main.ts"></script>
