@@ -1,3 +1,4 @@
+import {HandMotion} from './hand.ts'
 import type { Arena,Hit } from './arena.ts'
 import {lifetime,type Echo} from './thunder.ts'
 import {Fire} from './fire.ts'
@@ -13,6 +14,7 @@ export function retainAim<T extends {id:number}>(aim:T|undefined,shown:number[])
   return aim && shown[aim.id]===0?undefined:aim
 }
 export class Timeline{
+  readonly hand=new HandMotion()
   readonly fire=new Fire()
   readonly magic=new Magic()
   readonly chains:Chains
@@ -40,8 +42,8 @@ export class Timeline{
       return Math.hypot(pos.x-x,pos.y-y)<=r
     })
   }
-  get active(){return !!(this.fire.shots.length||this.magic.pending.length||this.echoes.length||this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
-  reset(w:number,h:number,seed=52){
+  get active(){return this.hand.active||!!(this.fire.shots.length||this.magic.pending.length||this.echoes.length||this.chains.active||this.arena.tracks.length||this.deaths.length||this.field.moving)}
+  reset(w:number,h:number,seed=52,portrait=w<h){
     this.fire.clear()
     this.magic.clear()
     this.chains.clear()
@@ -50,11 +52,11 @@ export class Timeline{
     this.deaths=[]
     this.routes=new WeakMap()
     this.anchors=new WeakMap()
-    this.resize(w,h)
+    this.resize(w,h,portrait)
   }
-  resize(w:number,h:number){
+  resize(w:number,h:number,portrait=w<h){
     this.bounds={width:w,height:h}
-    this.field.reset(w,h)
+    this.field.reset(w,h,portrait)
     this.fire.resize(this.arena,this.points,this.bounds)
   }
   launch(hit:Hit,options:RouteOptions,snapshot?:Snapshot){
@@ -97,6 +99,7 @@ export class Timeline{
   advance(dt:number,onDash?:(h:Hit)=>void,onDeathSound?:(d:Death,accent:boolean)=>void,onContact?:(h:Hit)=>void){
     const contacts:Hit[]=[]
     if(this.arena.paused||!this.active)return contacts
+    this.hand.advance(dt)
     for(const s of this.fire.shots)s.fresh=false
     for(const echo of this.echoes)echo.fresh=false
     // Split at contacts so coalesced frames sample the same interrupted layout.

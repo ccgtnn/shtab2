@@ -1,6 +1,6 @@
 // Positions in CSS pixels. Index order is always the logical neighbour order.
-export function positions(w:number, h:number, n:number, side:0|1) {
-  const stagger = n === 7 && w < h
+export function positions(w:number, h:number, n:number, side:0|1, portrait=w<h) {
+  const stagger = n === 7 && portrait
   const sign = side ? -1 : 1
   const r = Math.min(67, stagger ? Math.min(.093*w,.064*h) : Math.min(.131*h,.46*w/n))
   const pitch = stagger ? w*.129 : Math.min(2.42*r,(w-2.2*r)/Math.max(1,n-1))

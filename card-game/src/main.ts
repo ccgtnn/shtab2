@@ -1,3 +1,4 @@
+import {handPanel} from './handPanel'
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
 import {FireLayer} from './scene/fire'
@@ -72,10 +73,18 @@ async function start(){
     return portrait(art[index],friendly(i)||i===arena.ownHero)
   }
   const numbers=(i:number)=>stats(friendly(i),arena.shown[i],i>=arena.enemyHero)
+  const images=new Map<string,HTMLCanvasElement|HTMLImageElement>()
+  creatures.forEach(({art:name},i)=>images.set(name,art[i]))
+  for(const [key,texture] of Object.entries({core:flame?.core,rock:flame?.rock,orb:textures?.orb,flash:textures?.flash})){
+    if(texture)images.set(key,texture.source.resource)
+  }
+  const hand=handPanel(field,timeline.hand,images,resize,render)
+  let battleHeight=0
   function resize(){
     const w=field.clientWidth,h=field.clientHeight
     app.renderer.resize(w,h)
-    timeline.resize(w,h)
+    battleHeight=hand.layout()
+    timeline.resize(w,battleHeight,hand.portrait())
     render()
   }
   function ready(launch:()=>void,burning=false){
@@ -122,12 +131,13 @@ async function start(){
       arena.demo(demo,params(),override())
       size.value=String(arena.count)
     }else arena.reset(Number(size.value),injured)
-    timeline.reset(field.clientWidth,field.clientHeight,visualSeed++)
+    timeline.reset(field.clientWidth,hand.layout(),visualSeed++,hand.portrait())
     for(const hit of arena.tracks)timeline.launch(hit,routeOptions())
     if(scenario)timeline.chains.start(scenario,panel.interval(),params(),override(),panel.power())
     effects.chain.reset()
     remnants.sync([],units)
     app.stage.removeChildren()
+    app.stage.addChild(hand.layer)
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
     badges.forEach(b=>b.destroy())
     labels.forEach(l=>l.destroy())
@@ -175,8 +185,8 @@ async function start(){
     for(const hit of arena.tracks){
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
-    const storm=thunder?.draw(timeline,arena,units,app.screen.width,app.screen.height)
-    const burning=fire?.draw(timeline.fire.shots,arena,points,units,app.screen.width,app.screen.height)
+    const storm=thunder?.draw(timeline,arena,units,app.screen.width,battleHeight)
+    const burning=fire?.draw(timeline.fire.shots,arena,points,units,app.screen.width,battleHeight)
     if(burning&&!timeline.fire.shots.some(s=>s.to===arena.enemyHero))units[arena.enemyHero].zIndex=2.25
     effects.chain.mark(arena,units)
     panel.update(arena,timeline)
@@ -192,10 +202,11 @@ async function start(){
     })
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
-    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),arrow(),app.screen.width,app.screen.height)
-    round.hidden=!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
+    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),arrow(),app.screen.width,battleHeight)
+    const inspecting=hand.draw(app.stage.x,app.stage.y)
+    round.hidden=inspecting||!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=inspecting||!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -219,7 +230,7 @@ async function start(){
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
-    if(arena.paused||arena.closed||pointer!==undefined)return
+    if(arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=battleHeight)return
     if(enabled)unlock()
     const next=sample(e)
     const i=next.id

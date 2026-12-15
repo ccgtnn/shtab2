@@ -20,6 +20,18 @@
       <button role="tab" id="chain-tab" aria-controls="chain-settings" aria-selected="false" tabindex="-1">Цепочки</button>
       <button role="tab" id="magic-tab" aria-controls="magic-settings" aria-selected="false" tabindex="-1">Магия</button>
       <button role="tab" id="sound-tab" aria-controls="sound-settings" aria-selected="false" tabindex="-1">Звук</button>
+      <button role="tab" id="hand-tab" aria-controls="hand-settings" aria-selected="false" tabindex="-1">Рука</button>
+    </div>
+    <div id="hand-settings" role="tabpanel" aria-labelledby="hand-tab" hidden>
+      <div class="hand-options">
+        <label class="debug-toggle"><input type="checkbox" id="hand-show">Показать руку</label>
+        <div class="sliders"><label>Карт<input type="range" id="hand-count" min="0" max="10" value="5"><output id="hand-value">5</output></label></div>
+      </div>
+      <div class="chain-actions">
+        <button id="hand-draw">Добрать карту</button><button id="hand-remove">Убрать последнюю</button>
+        <button id="hand-fill">Заполнить</button><button id="hand-clear">Очистить</button>
+      </div>
+      <small>Нажмите на карту для выбора. Для просмотра удерживайте палец или наведите мышь.</small>
     </div>
     <div id="sound-settings" role="tabpanel" aria-labelledby="sound-tab" hidden>
       <label>Профиль грозы<select>

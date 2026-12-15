@@ -14,21 +14,23 @@ export class Formation{
   private arena:Arena
   private w=0
   private h=0
-  reset(w:number,h:number){
+  private portrait=false
+  reset(w:number,h:number,portrait=w<h){
+    this.portrait=portrait
     this.shifts.clear()
     this.w=w
     this.h=h
     const n=this.arena.count
-    this.points=[...positions(w,h,n,0),...positions(w,h,n,1),...heroes(w,h)]
+    this.points=[...positions(w,h,n,0,portrait),...positions(w,h,n,1,portrait),...heroes(w,h)]
     for(const side of [0,1] as const){
       const ids=this.arena.row(side)
-      const slots=positions(w,h,ids.length,side)
+      const slots=positions(w,h,ids.length,side,this.portrait)
       ids.forEach((id,i)=>this.points[id]=slots[i])
     }
   }
   move(side:0|1,duration:number,inertia:number){
     const ids=this.arena.row(side)
-    const slots=positions(this.w,this.h,ids.length,side)
+    const slots=positions(this.w,this.h,ids.length,side,this.portrait)
     const moves=ids.map((id,i)=>({id,start:this.points[id],end:slots[i]}))
     this.shifts.set(side,{moves,elapsed:0,duration,inertia})
   }
