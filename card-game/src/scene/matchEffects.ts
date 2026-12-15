@@ -2,12 +2,11 @@ import type {Pose,Variants} from '../animation/heroMatch.ts'
 import type {Style} from '../animation/reaction.ts'
 import {fade,pulse,tau,wave,type Pen} from '../summon/stage.ts'
 import {halo,ring} from '../summon/effects.ts'
-import {gold,metal} from './statPaint.ts'
-import {dust,flakes,crownLayout,crownPiece} from './matchGeometry.ts'
+import {dust,flakes,crownLayout} from './matchGeometry.ts'
 import {deathEffect,type Fragments} from './matchDeath.ts'
 
 type Options=Variants & {matchPower:number,matchShake:number,matchParticles:number}
-type Art={live:HTMLCanvasElement,base:HTMLCanvasElement,fragments:()=>Fragments}
+type Art={crest:HTMLImageElement,live:HTMLCanvasElement,base:HTMLCanvasElement,fragments:()=>Fragments}
 
 function layer(c:Pen,image:HTMLCanvasElement,opacity:number){
   if(opacity<=0)return
@@ -110,57 +109,24 @@ function entrance(c:Pen,art:Art,kind:Style,t:number,power:number,count:number){
   motes(c,count,t,color,power,kind==='A')
 }
 
-function crown(c:Pen,t:number,power:number){
-  const {origin,show}=crownLayout(t,power)
-  if(!show)return
+function crown(c:Pen,crest:HTMLImageElement,t:number,power:number){
+  const {top,width,height,show}=crownLayout(t,crest.naturalHeight/crest.naturalWidth)
+  if(!show||!power)return
   c.save()
-  c.translate(0,origin)
-  c.globalAlpha=power*show
-  halo(c,0,0,98,'#ffba38',.55)
-  const rim=metal(c,27,gold)
-  for(let i=-2;i<=2;i++){
-    const {x,y,scale,angle,height:h}=crownPiece(i,t)
-    c.save()
-    c.translate(x,y)
-    c.scale(scale,scale)
-    c.rotate(angle)
-    c.beginPath()
-    c.moveTo(-14,14)
-    c.lineTo(-16,-9)
-    c.lineTo(-7,-3)
-    c.lineTo(0,-h)
-    c.lineTo(7,-3)
-    c.lineTo(16,-9)
-    c.lineTo(14,14)
-    c.closePath()
-    c.fillStyle=rim
-    c.fill()
-    c.strokeStyle='#fff2b1'
-    c.lineWidth=1.6
-    c.stroke()
-    c.beginPath()
-    c.moveTo(0,-16)
-    c.lineTo(6,-4)
-    c.lineTo(0,7)
-    c.lineTo(-6,-4)
-    c.closePath()
-    c.fillStyle=i?'#34f3ff':'#ed355e'
-    c.fill()
-    c.stroke()
-    halo(c,0,-h,10,'#fffcce',.95)
-    c.restore()
-  }
+  // The ornament may overlap the metal, never the circular portrait.
+  c.beginPath()
+  c.rect(-224,top,448,224-top)
+  c.moveTo(136,-8)
+  c.arc(0,-8,136,0,tau)
+  c.clip('evenodd')
+  c.globalAlpha=show*Math.min(1,power*2)
+  c.drawImage(crest,-width/2,top,width,height)
+  halo(c,0,top+height*.5,28,'#fff6dc',power*pulse(t,.42,.085))
   c.restore()
 }
 function triumph(c:Pen,art:Art,kind:Style,t:number,power:number,count:number){
   const energy=kind==='B',color=energy?'#6dffef':'#ffcb59'
   const strength=power*fade(t,0,.2)*(1-fade(t,.68,1))
-  c.save()
-  if(kind==='C'){
-    const {y,scale}=crownLayout(t,power)
-    c.translate(0,y)
-    c.scale(scale,scale)
-  }
   halo(c,0,0,224,color,strength)
   c.save()
   c.globalAlpha=strength
@@ -182,15 +148,14 @@ function triumph(c:Pen,art:Art,kind:Style,t:number,power:number,count:number){
   layer(c,art.live,1)
   if(energy)halo(c,0,-8,199,color,power*.68*pulse(t,.33,.043))
   motes(c,count,t,color,strength)
-  c.restore()
-  if(kind==='C')crown(c,t,power)
+  if(kind==='C')crown(c,art.crest,t,power)
 }
 export function paintMoment(c:Pen,art:Art,{effect,t}:Pose,s:Options){
   if(effect==='gone')return
   if(effect==='idle'){layer(c,art.live,1);return}
   const kind=s[effect],power=s.matchPower/100,count=Math.min(dust.length,s.matchParticles)
   const peak=effect==='death'?.05:effect==='victory'?.33:kind==='C'?.68:.8
-  const shake=s.matchShake*.12*pulse(t,peak,.073)
+  const shake=effect==='victory'&&kind==='C'?0:s.matchShake*.12*pulse(t,peak,.073)
   c.save()
   c.translate(shake*Math.sin(t*137),shake*Math.cos(t*103))
   if(effect==='entrance')entrance(c,art,kind,t,power,count)

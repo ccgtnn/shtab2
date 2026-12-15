@@ -64,6 +64,8 @@ test('single death, large jumps and speed changes keep one frame per cycle and p
   assert.equal(scenario(s).after.hp,1)
 })
 test('desktop changes only apply as defaults; match settings persist and validate',()=>{
+  assert.deepEqual([desktop.entranceVoice,desktop.deathVoice,desktop.victoryVoice,desktop.matchVolume],['A','C','A',85])
+  assert.equal(defaults.deathVoice,'A')
   assert.deepEqual([desktop.reaction,desktop.cloak,desktop.cloakStyle],['buff',false,'C'])
   assert.deepEqual([defaults.reaction,defaults.cloak,defaults.cloakStyle],['damage',false,'A'])
   const saved={...defaults,entrance:'B',death:'C',victory:'B',matchLoop:true,deathMs:2300}
@@ -98,18 +100,18 @@ test('deterministic fractures and ash disappear completely; particles remain bou
   }
 })
 
-test('crown clears a maximum quest and the top edge throughout assembly, even at full shake',async()=>{
-  const {crownPiece,crownLayout}=await import('../src/scene/matchGeometry.ts')
+test('crest descends to the upper rim without changing proportions or clipping the top',async()=>{
+  const {crownLayout,crestHeadroom}=await import('../src/scene/matchGeometry.ts')
+  let last=-Infinity
   for(let n=0;n<=1000;n++){
-    const t=n/1000,{origin,y,scale,show}=crownLayout(t,1)
-    if(!show)continue
-    const badgeTop=y-(144+54)*scale
-    for(let i=-2;i<=2;i++){
-      const p=crownPiece(i,t)
-      const top=origin+p.y-(p.height+10)*p.scale
-      const bottom=origin+p.y+(15+16*Math.abs(Math.sin(p.angle)))*p.scale
-      assert.ok(top-12>=-224)
-      assert.ok(bottom<badgeTop)
-    }
+    const {top,width,height,show}=crownLayout(n/1000,427/640)
+    assert.ok(top>=-crestHeadroom && width<=448)
+    assert.ok(Math.abs(height/width-427/640)<1e-9)
+    assert.ok(show>=0 && show<=1)
+    if(n===0||n===1000)assert.equal(show,0)
+    const tip=top+height*.75
+    assert.ok(tip>=last-1e-8)
+    last=tip
   }
+  assert.ok(last>=-144 && last<=-136)
 })

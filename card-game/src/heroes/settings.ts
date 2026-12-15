@@ -111,6 +111,7 @@ export const defaults={
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
 export const desktop:Settings={...defaults,
+  deathVoice:'C',
   entrance:'A',death:'C',victory:'C',entranceMs:1200,deathMs:2250,victoryMs:2850,matchPower:64,
   reaction:'buff',cloak:false,cloakStyle:'C',variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,
   bleed:true,dropX:51,dropY:-42,dropSize:111,dropGlow:37,faction:'Бирюзовый',shield:95,

@@ -44,7 +44,7 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-export function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context,demo?:Preview,bare=false){
+export function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){
@@ -136,13 +136,13 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?
   }
   if(bare){c.restore();return []}
   c.translate(0,8)
-  paintMarkers(c,s,slots)
+  if(withMarkers)paintMarkers(c,s,slots)
   paintStats(c,s,s.variant==='B'?steel:gold,style.edge)
   c.restore()
   return slots
 }
 
-function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
+export function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
   for(const {kind,x,y,r:radius,faction} of slots){
     if(kind==='secret'){
       c.drawImage(sphere(s.sphere,faction),x-radius,y-radius,radius*2,radius*2)
@@ -225,10 +225,10 @@ export function heroSurface(canvas:HTMLCanvasElement){
     c.setTransform(2,0,0,2,448,448)
     c.clearRect(-224,-224,448,448)
   }
-  return (image:HTMLImageElement,s:Settings,states:ReturnType<typeof stateLayer>,transfer?:Transfer,combat?:Combat)=>{
+  return (image:HTMLImageElement,s:Settings,states:ReturnType<typeof stateLayer>,transfer?:Transfer,combat?:Combat,withMarkers=true)=>{
     const material=s.material
     const moving=s.variant==='C'&&material!=='C'&&s.animate&&s.intensity>0
-    if(!moving&&!states&&!transfer&&!combat){
+    if(!moving&&!states&&!transfer&&!combat&&withMarkers){
       clear(target)
       return {slots:drawHero(target,image,s)}
     }
@@ -248,7 +248,7 @@ export function heroSurface(canvas:HTMLCanvasElement){
     }
     if(combat&&!transfer)crop(image,radius)
     let lastStats=combat?.plan?.before
-    const slots=drawHero(base,image,{...s,...lastStats},overlay,combat?.plan)
+    const slots=drawHero(base,image,{...s,...lastStats},overlay,combat?.plan,false,withMarkers)
     return {slots,paint(time:number,seconds:number){
       clear(target)
       const reaction=combat?.frame()

@@ -1,3 +1,4 @@
+import divineUrl from './divine.webp?inline'
 import {matchControls} from './matchControls.ts'
 import {reactionControls} from './reactionControls.ts'
 import {changeControls} from './changeControls.ts'
@@ -76,8 +77,11 @@ const buttons=names.map(name=>{
 const viewer=cardViewer(stage,current)
 for(const name of portraits)face.add(new Option(faces[name],name))
 async function loadImage(file:string){
+  return decodeImage(import.meta.env.BASE_URL + 'art/' + file)
+}
+async function decodeImage(url:string){
   const image=new Image()
-  image.src=import.meta.env.BASE_URL + 'art/' + file
+  image.src=url
   await image.decode()
   return image
 }
@@ -217,7 +221,8 @@ new ResizeObserver(render).observe(stage)
 Promise.all([
   loadFrames(loadImage),
   Promise.all([...portraits,...artworks].map(async name=>[name,await loadImage(name+'.webp')] as const)),
-]).then(([textures,entries])=>{
-  assets={textures,images:new Map(entries)}
+  decodeImage(divineUrl),
+]).then(([textures,entries,crest])=>{
+  assets={textures,images:new Map<string,HTMLImageElement>(entries).set('divineCrest',crest)}
   render()
 }).catch(()=>{stage.textContent='Не удалось открыть портреты или карты'})
