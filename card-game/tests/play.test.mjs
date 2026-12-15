@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {handInput} from '../src/handInput.ts'
 import assert from 'node:assert/strict'
 import {Hand} from '../src/domain/cards.ts'
 import {Timeline} from '../src/animation/timeline.ts'
@@ -88,7 +89,6 @@ test('independent targets launch in parallel, free magic leaves mana and cards a
 
 for(const pointerType of ['mouse','touch']){
   for(const delay of [0,400])test(pointerType+' pulls through the upper row in '+delay+' ms, cancels and confirms once',async t=>{
-    const {handInput}=await import('../src/handInput.ts')
     globalThis.window=new EventTarget()
     t.after(()=>{delete globalThis.window})
     const {time,hand,play}=setup()
@@ -116,7 +116,7 @@ for(const pointerType of ['mouse','touch']){
     const start=slot(6),target=time.points[4]
     send('down',start)
     time.advance(200)
-    assert.ok(time.hand.previews.has(6))
+    assert.equal(time.hand.previews.has(6),pointerType==='touch')
     send('move',slot(3))
     stamp+=delay
     time.advance(delay)
@@ -138,7 +138,7 @@ for(const pointerType of ['mouse','touch']){
     send('move',slot(4))
     assert.equal(selected,4)
     time.advance(200)
-    assert.ok(time.hand.previews.has(4))
+    assert.equal(time.hand.previews.has(4),pointerType==='touch')
     send('up',slot(4))
     send('down',start)
     send('move',slot(3))
@@ -154,3 +154,92 @@ for(const pointerType of ['mouse','touch']){
     assert.equal(hand.cards.at(-1).id,5)
   })
 }
+
+function controls(t,pointerType){
+  globalThis.window=new EventTarget()
+  t.after(()=>{delete globalThis.window})
+  const {time,hand}=setup()
+  const motion=time.hand
+  const field=Object.assign(new EventTarget(),{
+    getBoundingClientRect:()=>({left:12,top:8}),setPointerCapture(){},
+  })
+  const actions=[]
+  handInput(field,motion,()=>time.height,{
+    select:id=>actions.push(['select',id]),
+    aim(id){actions.push(['aim',id]);return true},
+    end:e=>actions.push(['end',!!e]),
+  })
+  function send(type,{x,y},button=0){
+    const event=new Event(type,{cancelable:true})
+    field.dispatchEvent(Object.assign(event,{clientX:x+12,clientY:y+8,
+      pointerType,pointerId:1,button,buttons:0,isPrimary:true}))
+    return event.defaultPrevented
+  }
+  return {time,hand,motion,actions,send,slot:id=>motion.views.get(id).pose}
+}
+
+test('mouse hover, right-button hold, local menus and dismissal',t=>{
+  const {time,hand,motion,actions,send,slot}=controls(t,'mouse')
+  const area=handArea(1200,700,false,6)
+  time.resize(area.w,area.field,false)
+  motion.sync(hand.cards,area)
+  time.advance(1000)
+  const empty={x:4,y:5}
+  send('pointermove',slot(1))
+  assert.equal(motion.hovered,1)
+  assert.equal(motion.previews.size,0)
+  assert.equal(send('contextmenu',empty,2),false)
+  for(const [i,id] of [1,6,1,1,1].entries()){
+    const source=slot(id)
+    send('pointerdown',source,2)
+    assert.equal(send('contextmenu',source,2),true)
+    time.advance(300)
+    const p=motion.previews.get(id).pose
+    assert.ok(id===1?p.x-p.width/2>source.x:p.x+p.width/2<source.x)
+    assert.ok(p.y+p.height/2<source.y && p.y>=p.height/2)
+    send('pointermove',empty)
+    send('pointerleave',empty)
+    assert.equal(send('contextmenu',p,2),true)
+    time.advance(300)
+    assert.deepEqual(motion.previews.get(id).pose,p)
+    if(id===6)window.dispatchEvent(Object.assign(new Event('keydown'),{key:'Escape'}))
+    else if(i===0)send('pointerup',empty,2)
+    else if(i===2)send('lostpointercapture',empty)
+    else if(i===3)window.dispatchEvent(Object.assign(new Event('mouseup'),{button:2}))
+    else send('pointercancel',source)
+    assert.equal(motion.pinned,false)
+    time.advance(300)
+    assert.equal(motion.previews.size,0)
+    assert.equal(time.height,area.field)
+    assert.deepEqual(actions,[])
+  }
+})
+
+test('touch slides after hold, closes on release and casts even with no move sample',t=>{
+  const {time,motion,send,slot,actions}=controls(t,'touch')
+  send('pointerdown',slot(1))
+  time.advance(400)
+  send('pointermove',slot(2))
+  time.advance(400)
+  assert.deepEqual([...motion.previews.keys()],[2])
+  send('pointerup',slot(2))
+  time.advance(200)
+  assert.equal(motion.previews.size,0)
+  send('pointerdown',slot(6))
+  send('pointerup',time.points[4])
+  assert.deepEqual(actions.slice(-2),[['aim',6],['end',true]])
+})
+
+test('pinned card stays within the resized field and closes when removed',t=>{
+  const {time,hand,motion,send,slot}=controls(t,'mouse')
+  send('pointerdown',slot(5),2)
+  for(const [w,h] of [[1280,720],[320,410],[480,280]]){
+    motion.sync(hand.cards,handArea(w,h,false,6))
+    const {x,y,width,height}=motion.previews.get(5).pose
+    assert.ok(x>=width/2&&x+width/2<=w&&y>=height/2&&y+height/2<=h)
+  }
+  hand.remove(5)
+  motion.sync(hand.cards,handArea(480,280,false,5))
+  assert.equal(motion.pinned,false)
+  assert.equal(motion.previews.size,0)
+})

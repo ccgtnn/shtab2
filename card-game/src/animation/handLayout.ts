@@ -32,3 +32,13 @@ export function enlarged({w,field}:HandArea,x:number):Box{
   const edge=width/2+8
   return {x:Math.max(edge,Math.min(w-edge,x)),y:field-10-height/2,width,height}
 }
+
+// The preview is an overlay in field-local CSS pixels, independent of the rows.
+export function besideCursor({w,h}:HandArea,x:number,y:number):Box{
+  const gap=12
+  const width=Math.max(1,Math.min(300,w-16,(h-16)*348/528))
+  const height=width*528/348
+  const left=x+gap+width<=w-8?x+gap:x-gap-width
+  return {width,height,x:width/2+Math.max(8,Math.min(w-width-8,left)),
+    y:height/2+Math.max(8,Math.min(h-height-8,y-gap-height))}
+}

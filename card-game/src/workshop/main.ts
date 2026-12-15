@@ -1,5 +1,5 @@
 import { gallery, kinds, miniSize } from './layout.ts'
-import { drawCard, labels, ornament, type Textures } from './render.ts'
+import { cardSurface, drawCard, labels, ornament, colors, loadFrames } from './render.ts'
 
 const samples={
   creature:{title:'Страж разлома',description:'Провокация. При получении урона восстанавливает 1 здоровье вашему герою.',cost:3},
@@ -10,7 +10,6 @@ const long={
   title:'Хранитель расколотого небосвода',
   description:'В конце вашего хода восстанавливает два здоровья всем дружественным существам, которые получили урон в этом раунде.',
 }
-const colors={'Бирюзовый':'#48e1de','Багровый':'#ff4769','Фиолетовый':'#bb8aff'}
 const checkbox=document.querySelector('input')!
 const status=document.querySelector('p')!
 let selected=0
@@ -24,9 +23,7 @@ async function load(file:string){
 }
 
 async function start(){
-  const names=['silver','gold','mana','attack','health','legend','spell','weapon'] as const
-  const textures=Object.fromEntries(await Promise.all(names.map(async key=>
-    [key,await load('cards/'+key+'.webp')]))) as Textures
+  const textures=await loadFrames(load)
   const [creature,spell,weapon]=await Promise.all(['08.webp','fire/fire-core.jpg','12.webp'].map(load))
   const art={creature,spell,weapon}
   status.hidden=true
@@ -50,14 +47,9 @@ async function start(){
     return b
   })
   function slot(group:string){
-    const canvas=document.createElement('canvas')
-    const scale=group==='hand'?1:2
-    canvas.width=348*scale
-    canvas.height=528*scale
-    const ctx=canvas.getContext('2d')!
-    ctx.setTransform(scale,0,0,scale,24*scale,48*scale)
+    const ctx=cardSurface(group==='hand')
     const b=button(group,'',()=>{selected=Number(b.dataset.index)})
-    b.append(canvas)
+    b.append(ctx.canvas)
     return {b,ctx}
   }
   const cards=gallery.map(()=>slot('gallery'))

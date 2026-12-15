@@ -21,13 +21,17 @@ const resources = {
     const dir = loaders.get(id)
     if (!dir) return
     const urls = {}
-    for (const file of globSync(cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}' : 'public/' + dir + '/*.*')) {
+    const pattern = cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}'
+      : dir === 'art' ? 'public/art/{*.webp,cards/*.webp}' : 'public/' + dir + '/*.*'
+    for (const file of globSync(pattern)) {
       const type = mime[extname(file)]
       if (!type) continue
       const key = file.replaceAll('\\', '/').slice('public/'.length)
       urls[key] = 'data:' + type + ';base64,' + readFileSync(file, 'base64')
       count++
     }
+    if (dir === 'art' && Object.keys(urls).filter(key => key.startsWith('art/cards/')).length !== 8)
+      this.error('Неполный комплект текстур карт')
     const source = code.replace(/(?:import\.meta\.env\.BASE_URL|base)\s*\+\s*('[^']+'[^)\n;]*)/g,
       (match, path) => path.startsWith("'" + dir + "/") ? 'embedded[' + path + ']' : match)
     if (!Object.keys(urls).length || source === code) this.error('Проверь загрузку ' + dir)

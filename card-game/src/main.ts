@@ -1,3 +1,4 @@
+import {loadFrames} from './workshop/render'
 import {Mana} from './scene/handEffects'
 import {layoutPanel} from './layoutPanel'
 import {handPanel} from './handPanel'
@@ -37,12 +38,16 @@ let enabled=true
 async function start(){
   const app=new Application()
   const resources=Promise.all([lightningArt(import.meta.env.BASE_URL),fireArt(import.meta.env.BASE_URL)])
-  const art=await Promise.all([...creatures.map(c=>c.art),'irga','serafina'].map(async name=>{
+  async function loadArt(file:string){
     const img=new Image()
-    img.src=import.meta.env.BASE_URL+'art/'+name+'.webp'
+    img.src=import.meta.env.BASE_URL+'art/'+file
     await img.decode()
     return img
-  }))
+  }
+  const [frames,art]=await Promise.all([
+    loadFrames(loadArt),
+    Promise.all([...creatures.map(c=>c.art),'irga','serafina'].map(name=>loadArt(name+'.webp'))),
+  ])
   await app.init({resizeTo:field,backgroundAlpha:0,autoDensity:true,
     resolution:Math.min(devicePixelRatio,2),antialias:true,autoStart:false})
   field.prepend(app.canvas)
@@ -81,7 +86,7 @@ async function start(){
   }
   const mana=new Mana()
   mana.zIndex=2
-  const hand=handPanel(field,timeline,images,resize,render,{
+  const hand=handPanel(field,timeline,images,frames,resize,render,{
     warm:kind=>enabled?(kind==='fireball'||kind==='meteor'?prepareFire():unlock()):undefined,
     target:e=>targetAt(local(e)),
     available:(kind,to)=>timeline.canCast(kind,to),
@@ -258,7 +263,7 @@ async function start(){
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
-    if(hand.aiming||arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=timeline.height)return
+    if(e.button!==0||hand.aiming||arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=timeline.height)return
     if(enabled)unlock()
     const next=sample(e)
     const i=next.id

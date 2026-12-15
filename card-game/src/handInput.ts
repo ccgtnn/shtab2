@@ -8,40 +8,84 @@ type Gesture={
 
 // Capture the pointer across gaps. A vertical pull from the lower row
 // must not pick up the card it passes on its way to the battlefield.
-export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,gesture:Gesture){
+export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,gesture:Gesture,render:()=>void=()=>{}){
   let drag:{pointer:number,id:number,aiming:boolean}|undefined
   let crossing:{x:number,y:number}|undefined
-  function point(e:PointerEvent){
+  let menuPoint:{x:number,y:number}|undefined
+  function point(e:MouseEvent){
     const rect=field.getBoundingClientRect()
     return {x:e.clientX-rect.left,y:e.clientY-rect.top}
+  }
+  function hover(id?:number){
+    if(motion.hovered===id)return
+    motion.hovered=id
+    render()
+  }
+  function dismiss(){
+    if(!motion.pinned)return
+    motion.inspect()
+    render()
   }
   function cancel(){
     const aiming=drag?.aiming
     drag=undefined
+    motion.hovered=undefined
     motion.inspect()
     if(aiming)gesture.end()
   }
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()})
+  // With multiple mouse buttons, pointerup only fires on the final release.
+  window.addEventListener('mouseup',e=>{if(e.button===2)dismiss()},true)
+  window.addEventListener('pointerdown',e=>{
+    if(motion.pinned&&!field.contains(e.target as Node))dismiss()
+  },true)
+  field.addEventListener('contextmenu',e=>{
+    const {x,y}=point(e)
+    // A native menu can fire after release has closed the preview.
+    const closed=menuPoint&&Math.hypot(menuPoint.x-x,menuPoint.y-y)<2
+    menuPoint=undefined
+    if(closed||motion.insidePreview(x,y)||(y>=bottom()&&motion.hit(x,y)!==undefined))e.preventDefault()
+  })
   field.addEventListener('pointerdown',e=>{
     const {x,y}=point(e)
-    if(y<bottom()||drag||!e.isPrimary||e.button!==0)return
-    const id=motion.hit(x,y)
+    menuPoint=undefined
+    if(drag||!e.isPrimary)return
+    const id=y>=bottom()?motion.hit(x,y):undefined
+    const inside=motion.pinned&&motion.insidePreview(x,y)
+    if(e.button===2&&e.pointerType==='mouse'){
+      if(inside)menuPoint={x,y}
+      if(!motion.pinned&&id!==undefined){
+        field.setPointerCapture(e.pointerId)
+        motion.inspect(id,false,{x,y})
+        render()
+      }
+      if(inside||id!==undefined)e.stopImmediatePropagation()
+      return
+    }
+    if(inside){
+      e.stopImmediatePropagation()
+      return
+    }
+    dismiss()
+    if(e.button!==0)return
     if(id===undefined)return
     crossing=undefined
     drag={pointer:e.pointerId,id,aiming:false}
     field.setPointerCapture(e.pointerId)
     gesture.select(id)
-    motion.inspect(id,e.pointerType!=='mouse')
+    if(e.pointerType!=='mouse')motion.inspect(id,true)
   })
   field.addEventListener('pointermove',e=>{
     const {x,y}=point(e)
     if(!drag){
-      if(e.pointerType==='mouse'&&!e.buttons)motion.inspect(y>=bottom()?motion.hit(x,y):undefined)
+      if(e.pointerType==='mouse'&&!e.buttons)hover(y>=bottom()&&!motion.insidePreview(x,y)?motion.hit(x,y):undefined)
       return
     }
     if(drag.pointer!==e.pointerId)return
     e.stopImmediatePropagation()
     if(y<bottom()){
       crossing=undefined
+      hover()
       motion.inspect()
       drag.aiming=gesture.aim(drag.id,e)
       return
@@ -63,18 +107,22 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     crossing=undefined
     if(id!==drag.id)gesture.select(id)
     drag.id=id
-    motion.inspect(id,motion.holding)
+    if(e.pointerType!=='mouse')motion.inspect(id,motion.holding)
   })
   field.addEventListener('pointerup',e=>{
+    if(e.pointerType==='mouse'&&motion.pinned){dismiss();return}
     if(drag?.pointer!==e.pointerId)return
-    const {aiming}=drag
+    const {id,aiming}=drag
     drag=undefined
-    if(aiming)gesture.end(point(e).y<bottom()?e:undefined)
-    if(aiming||e.pointerType!=='mouse')motion.inspect()
+    motion.inspect()
+    // Fast flicks may reach the target between the last move and pointerup.
+    const above=point(e).y<bottom()
+    if(aiming||(above&&gesture.aim(id,e)))gesture.end(above?e:undefined)
+    if(above)hover()
   })
-  field.addEventListener('lostpointercapture',e=>{if(drag?.pointer===e.pointerId)cancel()})
-  field.addEventListener('pointercancel',e=>{if(drag?.pointer===e.pointerId)cancel()})
-  field.addEventListener('pointerleave',()=>{if(!drag)cancel()})
-  window.addEventListener('blur',cancel)
+  field.addEventListener('lostpointercapture',e=>{if(e.pointerType==='mouse')dismiss();if(drag?.pointer===e.pointerId)cancel()})
+  field.addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')dismiss();if(drag?.pointer===e.pointerId)cancel()})
+  field.addEventListener('pointerleave',()=>hover())
+  window.addEventListener('blur',()=>{cancel();render()})
   return cancel
 }

@@ -1,5 +1,5 @@
 import type {CardInstance} from '../domain/cards.ts'
-import {enlarged,slots,rowTransition,type Box,type HandArea} from './handLayout.ts'
+import {besideCursor,enlarged,slots,rowTransition,type Box,type HandArea} from './handLayout.ts'
 
 type Pose=Box & {alpha:number}
 type Flight={card:CardInstance,pose:Pose,from:Pose,to:Pose,age:number,duration:number,draw:boolean}
@@ -57,6 +57,7 @@ export class HandMotion {
     const v=this.views.get(id)
     if(!v)return
     this.bursts.push({pose:v.pose,age:0})
+    if(this.focused===id||this.hold?.id===id)this.inspect()
     this.views.delete(id)
     this.previews.delete(id)
     if(this.lifted===id)this.lifted=undefined
@@ -64,6 +65,16 @@ export class HandMotion {
   private area?:HandArea
   private hold?:{id:number,left:number}
   private focused?:number
+  hovered?:number
+  private anchor?:{x:number,y:number}
+  get pinned(){return this.anchor!==undefined}
+  insidePreview(x:number,y:number){
+    const box=this.focused===undefined?undefined:this.previews.get(this.focused)?.to
+    return !!box&&Math.abs(x-box.x)<=box.width/2&&Math.abs(y-box.y)<=box.height/2
+  }
+  private target(area:HandArea,x:number){
+    return this.anchor?besideCursor(area,this.anchor.x,this.anchor.y):enlarged(area,x)
+  }
   get active(){
     if(this.hold||this.bursts.length)return true
     for(const layer of [this.views,this.previews]){
@@ -100,8 +111,9 @@ export class HandMotion {
     for(const [id,v] of this.previews){
       const slot=this.views.get(id)?.to
       if(!slot)continue
-      const to=v.to.alpha?{...enlarged(area,slot.x),alpha:1}:{...slot,alpha:0}
-      this.previews.set(id,flight(v.card,fit(v.pose,area),fit(to,area),190))
+      const to=v.to.alpha?{...this.target(area,slot.x),alpha:1}:{...slot,alpha:0}
+      this.previews.set(id,this.anchor&&v.to.alpha?flight(v.card,to,to,0):
+        flight(v.card,fit(v.pose,area),fit(to,area),190))
     }
   }
   hit(x:number,y:number){
@@ -109,7 +121,7 @@ export class HandMotion {
       if(to.alpha&&p.alpha>.5&&Math.abs(x-p.x)<=p.width/2&&Math.abs(y-p.y)<=p.height/2)return id
     }
   }
-  inspect(id?:number,hold=false){
+  inspect(id?:number,hold=false,anchor?:{x:number,y:number}){
     if(hold&&id!==undefined){
       if(!this.hold)this.hold={id,left:180}
       else this.hold.id=id
@@ -118,6 +130,8 @@ export class HandMotion {
     this.hold=undefined
     if(this.focused===id)return
     const previous=this.focused
+    if(this.anchor&&previous!==undefined)this.previews.delete(previous)
+    this.anchor=anchor
     this.focused=id
     if(previous!==undefined){
       const old=this.previews.get(previous),slot=this.views.get(previous)
@@ -127,7 +141,8 @@ export class HandMotion {
     const view=this.views.get(id)
     if(!view)return
     const from=this.previews.get(id)?.pose??{...view.pose,alpha:0}
-    this.previews.set(id,flight(view.card,fit(from,this.area),{...enlarged(this.area,view.to.x),alpha:1},220))
+    const to={...this.target(this.area,view.to.x),alpha:1}
+    this.previews.set(id,anchor?flight(view.card,to,to,0):flight(view.card,fit(from,this.area),to,220))
   }
   get holding(){return !!this.hold}
   advance(dt:number){
