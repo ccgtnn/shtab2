@@ -1,4 +1,59 @@
-import {readdirSync} from 'node:fs'
-for(const dir of ['src','tests','sandbox']){
- for(const f of readdirSync(dir,{recursive:true}))if(f.includes('.'))console.log(dir+'/'+f)
+import { globSync, readFileSync } from 'node:fs'
+import { posix as path } from 'node:path'
+
+// Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
+const modules = {
+  app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],
+  domain: ['Карты', 'domain/cards', 'hand', 'src/domain/**'],
+  animation: ['Шкала и движение', 'animation/timeline', 'arena combat chains', 'src/animation/**'],
+  scene: ['Отрисовка и ввод', 'scene/layout', 'arena combat', 'src/scene/**'],
+  hand: ['Рука игрока', 'handInput', 'hand', 'src/**/hand*.ts src/{scene/card,domain/cards}.ts'],
+  combat: ['Атака и гибель', 'animation/arena', 'arena combat',
+    'src/scene/deaths/** src/**/{arena,aim,guide,impact,death,afterlife,motion,route,reflow,elements,material,presets,contour}.ts'],
+  chains: ['Цепочки', 'animation/chains', 'chains', 'src/**/chain*.ts src/**/energy.ts'],
+  magic: ['Заклинания', 'magicPanel', 'storm fire', 'src/**/{magic*,spells,thunder,tempest,electricity,*Art,fire*}.ts'],
+  fire: ['Огонь', 'animation/fire', 'fire', 'src/**/fire*.ts src/magicPanel.ts public/audio/fire/mix.json'],
+  storm: ['Гроза', 'animation/tempest', 'storm',
+    'src/**/{tempest,thunder,electricity,cloudArt,lightningArt,magic,magicPanel,stormMixer}.ts public/audio/storm/mix.json'],
+  audio: ['Звук и микшеры', 'audio', 'storm fire standalone', 'src/{audio,fireAudio,stormMixer,soundPanel}.ts public/audio/*/mix.json'],
+}
+
+const arg = process.argv[2]?.replaceAll('\\', '/').replace(/^\.\//, '')
+if (!arg) {
+  for (const [name, [purpose, entry]] of Object.entries(modules))
+    console.log(name, '—', purpose, '· src/' + entry + '.ts')
+  process.exit(0)
+}
+
+const { default: ts } = await import('typescript')
+const files = new Set(globSync(['src/**/*.*', 'tests/*.mjs', 'scripts/*.mjs',
+  'sandbox/index.html', 'vite.config.ts', 'public/audio/*/mix.json']))
+function dependencies(file) {
+  if (!/\.(ts|mjs|html)$/.test(file)) return []
+  const source = readFileSync(file, 'utf8')
+  const imports = file.endsWith('.html')
+    ? Array.from(source.matchAll(/(?:src|href)="([^"]+)"/g), match => match[1])
+    : ts.preProcessFile(source, true, true).importedFiles.map(ref => ref.fileName)
+  return imports.filter(name => name.startsWith('.')).map(name => {
+    const base = path.join(path.dirname(file), name)
+    return [base, base + '.ts', base + '/index.ts'].find(candidate => files.has(candidate))
+  }).filter(Boolean)
+}
+function show(label, names) {
+  console.log(label, [...new Set(names)].sort().join(' ') || '—')
+}
+const tests = [...files].filter(file => file.startsWith('tests/'))
+if (Object.hasOwn(modules, arg)) {
+  const [, , docs, patterns] = modules[arg]
+  const related = new Set(globSync(patterns.split(' ')).filter(file => files.has(file)))
+  show('Файлы', related)
+  show('Тесты', tests.filter(test => dependencies(test).some(file => related.has(file))
+    || test === 'tests/boundaries.test.mjs' || (arg === 'app' && test === 'tests/pages.test.mjs')))
+  show('Документы', docs.split(' ').map(name => 'docs/' + name + '.md'))
+} else if (files.has(arg)) {
+  show('Зависимости', dependencies(arg))
+  show('Потребители', [...files].filter(file => dependencies(file).includes(arg)))
+} else {
+  console.error('Неизвестный модуль или путь. Карта модулей — npm run ctx')
+  process.exitCode = 1
 }
