@@ -61,6 +61,7 @@ export const reactions={
   damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',
   heal:'Лечение',boost:'Усилить здоровье',guard:'Получить броню',buff:'Получить атаку',
 } satisfies Record<Action,string>
+export const matchAudioFields=[['matchVolume','Громкость',0,100,1,'%']] as const
 export const matchFields=[
   ['entranceMs','Появление',500,3000,50,' мс'],
   ['deathMs','Гибель',600,3500,50,' мс'],
@@ -89,6 +90,7 @@ export const criticalFields=[
 ] as const
 export const defaults={
   entrance:'A' as ReactionStyle,death:'A' as ReactionStyle,victory:'A' as ReactionStyle,
+  entranceVoice:'A' as ReactionStyle,deathVoice:'A' as ReactionStyle,victoryVoice:'A' as ReactionStyle,matchVolume:85,
   entranceMs:1200,deathMs:1600,victoryMs:1800,matchPower:85,matchParticles:96,
   matchShake:35,matchDim:45,matchSpeed:100,matchLoop:false,
   guardVoice:'A' as ReactionStyle,breakVoice:'A' as ReactionStyle,armorVolume:100,
@@ -108,7 +110,9 @@ export const defaults={
   hp:30,baseHP:30,maxHP:30,attack:0,armor:0,size:100,frame:100,glow:45,
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
-export const desktop:Settings={...defaults,reaction:'buff',cloak:true,cloakStyle:'C',variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,
+export const desktop:Settings={...defaults,
+  entrance:'A',death:'C',victory:'C',entranceMs:1200,deathMs:2250,victoryMs:2850,matchPower:64,
+  reaction:'buff',cloak:false,cloakStyle:'C',variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,
   bleed:true,dropX:51,dropY:-42,dropSize:111,dropGlow:37,faction:'Бирюзовый',shield:95,
   material:'C3',secrets:5,quest:false,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14}
 export type Settings=typeof defaults
@@ -118,7 +122,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
   if(!saved)return result
   // Profiles from before indicators existed had no active quests or secrets.
   if(Object.keys(saved).length)Object.assign(result,{quest:false,secrets:0,mini:0})
-  for(const [name,,min,max] of [...fields,...dropFields,...changeFields,...reactionFields,...armorFields,...matchFields,...cloakFields,...criticalFields]){
+  for(const [name,,min,max] of [...fields,...dropFields,...changeFields,...reactionFields,...armorFields,...matchFields,...matchAudioFields,...cloakFields,...criticalFields]){
     const n=saved[name]
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
   }
@@ -150,7 +154,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
     const value=saved[key]
     if(typeof value==='boolean')result[key]=value
   }
-  for(const key of ['hitStyle','cloakStyle','guardVoice','breakVoice','entrance','death','victory'] as const){
+  for(const key of ['hitStyle','cloakStyle','guardVoice','breakVoice','entrance','death','victory','entranceVoice','deathVoice','victoryVoice'] as const){
     const value=saved[key]
     if(value==='A'||value==='B'||value==='C')result[key]=value
   }

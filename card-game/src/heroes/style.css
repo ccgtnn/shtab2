@@ -103,3 +103,5 @@ nav{flex-wrap:wrap}
   nav{gap:3px}
   nav button{font-size:11px;padding:8px 3px}
 }
+#matchMusic,#matchMusic:not([open]){width:100%;max-height:none;overflow:visible;border:0}
+#matchMusic summary{position:static;padding:10px;border-radius:6px;color:var(--gold)}

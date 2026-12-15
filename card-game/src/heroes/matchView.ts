@@ -18,7 +18,7 @@ function surface(){
   const live=buffer(),base=buffer(),draw=heroSurface(live)
   return (image:HTMLImageElement,s:Settings,dying:boolean,now:number)=>{
     let fragments:Fragments|undefined
-    const art={base,live,fragments:()=>fragments??=cutFrame(base)}
+    const art={base,live,fragments:()=>fragments??=cutFrame(base,s.death==='B')}
     const c=base.getContext('2d')!
     c.setTransform(2,0,0,2,448,448)
     c.clearRect(-224,-224,448,448)

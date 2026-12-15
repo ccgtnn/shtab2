@@ -11,6 +11,7 @@ test('both entrants share one cue and settle together',()=>{
   assert.deepEqual(half.ally,{effect:'entrance',t:.5})
   assert.deepEqual(half.enemy,half.ally)
   assert.equal(half.cues.length,1)
+  assert.deepEqual(track.sample(1.96,false).cues,[{effect:'entrance',ms:960,accent:true}])
   assert.deepEqual(track.sample(2.2,false),resting)
 })
 test('winner waits until the loser is gone, then remains visible',()=>{
@@ -24,6 +25,7 @@ test('winner waits until the loser is gone, then remains visible',()=>{
     assert.equal(next[loser].effect,'gone')
     assert.equal(next[winner].effect,'victory')
     assert.deepEqual(next.cues.map(e=>e.effect),['victory'])
+    assert.equal(track.sample(2.4,false).cues[0].accent,true)
     const final=track.sample(20,false)
     assert.equal(final[winner].effect,'idle')
     assert.equal(final[loser].effect,'gone')
@@ -38,7 +40,8 @@ test('draw removes both without triumph, cancel restores, replay starts fresh',(
     const first=track.sample(i*3,true)
     assert.deepEqual(first.ally,first.enemy)
     assert.deepEqual(first.cues.map(e=>e.effect),['death'])
-    const end=track.sample(i*3+2,false)
+    assert.deepEqual(track.sample(i*3+2.1,false).cues,[{effect:'death',ms:2070,accent:true}])
+    const end=track.sample(i*3+2.5,false)
     assert.equal(end.ally.effect,'gone')
     assert.equal(end.enemy.effect,'gone')
     assert.deepEqual(end.cues,[])
@@ -47,21 +50,21 @@ test('draw removes both without triumph, cancel restores, replay starts fresh',(
   }
 })
 test('single death, large jumps and speed changes keep one frame per cycle and preserve stats',()=>{
-  const s=Object.freeze({...desktop,hp:2,armor:0,matchSpeed:200,reaction:'damage'})
+  const s=Object.freeze({...defaults,hp:2,armor:0,matchSpeed:200,reaction:'damage'})
   const track=new MatchTrack()
   track.start('death',0,s)
   assert.equal(track.sample(.8,false).ally.effect,'gone')
   assert.equal(track.sample(10,false).enemy.effect,'idle')
   track.start('win',0,s)
   const now=(4100*100+2000)/2000
-  assert.deepEqual(track.sample(now,true).cues.map(e=>e.effect),['death','victory'])
+  assert.deepEqual(track.sample(now,true).cues.map(e=>[e.effect,!!e.accent]),[['death',false],['death',true],['victory',false]])
   assert.deepEqual(track.sample(now,true).cues,[])
   assert.equal(track.sample(now+.8,false).running,false)
   assert.equal(s.hp,2)
   assert.equal(scenario(s).after.hp,1)
 })
 test('desktop changes only apply as defaults; match settings persist and validate',()=>{
-  assert.deepEqual([desktop.reaction,desktop.cloak,desktop.cloakStyle],['buff',true,'C'])
+  assert.deepEqual([desktop.reaction,desktop.cloak,desktop.cloakStyle],['buff',false,'C'])
   assert.deepEqual([defaults.reaction,defaults.cloak,defaults.cloakStyle],['damage',false,'A'])
   const saved={...defaults,entrance:'B',death:'C',victory:'B',matchLoop:true,deathMs:2300}
   assert.deepEqual(restore(JSON.parse(JSON.stringify(saved)),desktop),saved)
@@ -77,6 +80,7 @@ test('changing speed mid-effect keeps the playhead continuous without duplicate 
   const next=track.sample(.45,false,200)
   assert.equal(next.ally.t,.5)
   assert.deepEqual(next.cues,[])
+  assert.equal(track.sample(.63,false,200).cues[0].accent,true)
   assert.deepEqual(track.sample(.75,false,200),resting)
 })
 test('deterministic fractures and ash disappear completely; particles remain bounded',async()=>{
@@ -91,5 +95,21 @@ test('deterministic fractures and ash disappear completely; particles remain bou
   for(const f of flakes){
     assert.equal(drift(f,0).scale,1)
     assert.equal(drift(f,1).scale,0)
+  }
+})
+
+test('crown clears a maximum quest and the top edge throughout assembly, even at full shake',async()=>{
+  const {crownPiece,crownLayout}=await import('../src/scene/matchGeometry.ts')
+  for(let n=0;n<=1000;n++){
+    const t=n/1000,{origin,y,scale,show}=crownLayout(t,1)
+    if(!show)continue
+    const badgeTop=y-(144+54)*scale
+    for(let i=-2;i<=2;i++){
+      const p=crownPiece(i,t)
+      const top=origin+p.y-(p.height+10)*p.scale
+      const bottom=origin+p.y+(15+16*Math.abs(Math.sin(p.angle)))*p.scale
+      assert.ok(top-12>=-224)
+      assert.ok(bottom<badgeTop)
+    }
   }
 })

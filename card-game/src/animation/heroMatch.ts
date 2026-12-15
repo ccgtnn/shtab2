@@ -4,7 +4,7 @@ export type Effect='entrance'|'death'|'victory'
 export type Scenario=Effect|'start'|'win'|'loss'|'draw'
 export type Timing={entranceMs:number,deathMs:number,victoryMs:number,matchSpeed:number}
 export type Pose={effect:Effect|'idle'|'gone',t:number}
-export type Cue={effect:Effect,ms:number}
+export type Cue={effect:Effect,ms:number,accent?:true}
 export type Sample={ally:Pose,enemy:Pose,cues:Cue[],running:boolean}
 export type Variants=Record<Effect,Style>
 
@@ -12,13 +12,18 @@ const idle:Pose={effect:'idle',t:0}
 const gone:Pose={effect:'gone',t:1}
 export const resting:Sample={ally:idle,enemy:idle,cues:[],running:false}
 
-export function schedule(action:Scenario,s:Timing){
+export function schedule(action:Scenario,s:Timing & Partial<Variants>){
   const ending=action==='win'||action==='loss'
   const first:Effect=action==='start'?'entrance':ending||action==='draw'?'death':action
   const duration=s[`${first}Ms`]
   const length=duration+(ending?s.victoryMs:0)
-  const events:Cue[]=[{effect:first,ms:first==='death'?0:duration*.16}]
-  if(ending)events.push({effect:'victory',ms:duration})
+  const events:Cue[]=[]
+  function add(effect:Effect,start:number,ms:number){
+    const peak=effect==='entrance'?(s.entrance==='C'?.68:.8):effect==='death'?.92:.42
+    events.push({effect,ms:start},{effect,ms:Math.round(start+ms*peak),accent:true})
+  }
+  add(first,0,duration)
+  if(ending)add('victory',duration,s.victoryMs)
   return {action,first,duration,length,events,speed:s.matchSpeed/100}
 }
 

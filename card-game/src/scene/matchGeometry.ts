@@ -42,3 +42,16 @@ export function drift(tile:typeof flakes[number],t:number){
   return {x:tile.x+u*(45+tile.seed*91)+Math.sin(6*u)*12,
     y:tile.y-u*(107+tile.seed*72),scale:(1-u)**1.5}
 }
+
+// Keep the fully assembled crown above even a 150% quest badge.
+// The portrait settles first and returns only after the jewels fade.
+export function crownLayout(t:number,power:number){
+  const lift=smooth(t/.12)*smooth((1-t)/.12)*(power>0?1:0)
+  return {y:38*lift,scale:1-.16*lift,origin:-163,
+    show:smooth((t-.12)/.15)*smooth((.88-t)/.14)}
+}
+export function crownPiece(i:number,t:number){
+  const u=smooth((t-.12-.035*Math.abs(i))/.31)
+  return {x:i*(24+33*(1-u)),y:-26*(1-u)+Math.abs(i)*4,
+    scale:.84*(.32+.68*u),angle:i*.16,height:i===0?39:29}
+}

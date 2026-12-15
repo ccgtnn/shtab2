@@ -15,7 +15,7 @@ function cuts(){
 }
 
 // Cropped textures are reused across frames and automatic repeats.
-export function cutFrame(base:HTMLCanvasElement){
+export function cutFrame(base:HTMLCanvasElement,pull:boolean){
   return cuts().map((path,i)=>{
     const xs=sectors[i].points.map(p=>p.x),ys=sectors[i].points.map(p=>p.y)
     const x=Math.floor(Math.min(...xs))-1,y=Math.floor(Math.min(...ys))-1
@@ -27,7 +27,18 @@ export function cutFrame(base:HTMLCanvasElement){
     c.setTransform(2,0,0,2,-2*x,-2*y)
     c.clip(path)
     c.drawImage(base,-224,-224,448,448)
-    return {x,y,w,h,image,path}
+    // Intersect the seam with actual fragment alpha, including frame ornaments.
+    const edge=document.createElement('canvas')
+    edge.width=image.width
+    edge.height=image.height
+    const pen=edge.getContext('2d')!
+    pen.setTransform(2,0,0,2,-2*x,-2*y)
+    pen.strokeStyle=pull?'#b587ff':'#ffdfad'
+    pen.lineWidth=3
+    pen.stroke(path)
+    pen.globalCompositeOperation='destination-in'
+    pen.drawImage(image,x,y,w,h)
+    return {x,y,w,h,image,edge}
   })
 }
 export type Fragments=ReturnType<typeof cutFrame>
@@ -41,13 +52,10 @@ function pieces(c:Pen,paths:Fragments,t:number,pull:boolean,power:number){
     c.rotate(p.turn)
     c.scale(p.scale,p.scale)
     c.translate(-part.x,-part.y)
-    const {image,x,y,w,h,path}=paths[i]
+    const {image,x,y,w,h,edge}=paths[i]
     c.drawImage(image,x,y,w,h)
-    c.clip(path)
     c.globalAlpha*=power*(1-t)
-    c.strokeStyle=pull?'#b587ff':'#ffdfad'
-    c.lineWidth=3
-    c.stroke(path)
+    c.drawImage(edge,x,y,w,h)
     c.restore()
   }
 }
@@ -56,12 +64,24 @@ function ash(c:Pen,base:HTMLCanvasElement,t:number,power:number){
   for(const f of flakes){
     const p=drift(f,t)
     if(!p.scale)continue
-    const w=p.scale*16
+    const u=1-p.scale
+    const w=16*p.scale*(1+u*(f.seed-.5)*.72)
+    c.save()
+    if(u>0){
+      c.globalAlpha*=1-u*(.47+.48*f.seed)
+      c.translate(p.x+w/2,p.y+w/2)
+      c.rotate((f.seed-.5)*u*3)
+      c.beginPath()
+      c.roundRect(-w/2,-w/2,w,w,w*.46*u)
+      c.clip()
+      c.translate(-p.x-w/2,-p.y-w/2)
+    }
     c.drawImage(base,(f.x+224)*k,(f.y+224)*k,16*k,16*k,p.x,p.y,w,w)
-    if(p.scale<1){
-      c.fillStyle='rgba(255,200,120,'+power*(1-p.scale)+')'
+    if(u>0){
+      c.fillStyle='rgba(255,200,120,'+power*u+')'
       c.fillRect(p.x,p.y,w,w)
     }
+    c.restore()
   }
 }
 function vortex(c:Pen,t:number,power:number){
@@ -98,7 +118,7 @@ export function deathEffect(c:Pen,{base,live,fragments}:{base:HTMLCanvasElement,
     if(kind==='A'){
       c.save()
       c.beginPath()
-      c.arc(0,-8,155,0,tau)
+      c.arc(0,-8,136,0,tau)
       c.clip()
       c.globalAlpha=power
       c.strokeStyle='#ffedc0'
@@ -126,6 +146,11 @@ export function deathEffect(c:Pen,{base,live,fragments}:{base:HTMLCanvasElement,
     const y=pull?Math.sin(angle)*r:m.y*114
     c.globalAlpha=power*(pull?Math.sin(Math.PI*u):m.alpha)
     c.fillStyle=pull?'#e7c4ff':i%3?'#ffb751':'#fff7e4'
-    c.fillRect(x,y,d.size,d.size)
+    if(kind==='C'){
+      c.globalAlpha*=.4+.6*d.depth
+      c.beginPath()
+      c.ellipse(x,y,d.size*.58,d.size*(.2+.3*d.seed),d.angle+u*3,0,tau)
+      c.fill()
+    }else c.fillRect(x,y,d.size,d.size)
   }
 }

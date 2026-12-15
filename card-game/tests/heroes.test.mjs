@@ -45,7 +45,7 @@ test('Profiles reject invalid keys, fractional and out-of-range values',()=>{
 })
 
 test('Desktop preset fills missing values without replacing saved choices',()=>{
-  assert.deepEqual(restore(null,desktop),{...defaults,reaction:'buff',cloak:true,cloakStyle:'C',variant:'C',sphere:'B',
+  assert.deepEqual(restore(null,desktop),{...defaults,death:'C',victory:'C',deathMs:2250,victoryMs:2850,matchPower:64,reaction:'buff',cloak:false,cloakStyle:'C',variant:'C',sphere:'B',
     bleed:true,dropX:51,dropY:-42,dropSize:111,dropGlow:37,faction:'Бирюзовый',shield:95,
     secretSize:113,questSize:102,angle:29,material:'C3',secrets:5,quest:false,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14})
   assert.deepEqual(restore({...defaults,variant:'C'},desktop),{...defaults,variant:'C'})

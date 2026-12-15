@@ -3,7 +3,7 @@ import type {Style} from '../animation/reaction.ts'
 import {fade,pulse,tau,wave,type Pen} from '../summon/stage.ts'
 import {halo,ring} from '../summon/effects.ts'
 import {gold,metal} from './statPaint.ts'
-import {dust,flakes} from './matchGeometry.ts'
+import {dust,flakes,crownLayout,crownPiece} from './matchGeometry.ts'
 import {deathEffect,type Fragments} from './matchDeath.ts'
 
 type Options=Variants & {matchPower:number,matchShake:number,matchParticles:number}
@@ -111,18 +111,19 @@ function entrance(c:Pen,art:Art,kind:Style,t:number,power:number,count:number){
 }
 
 function crown(c:Pen,t:number,power:number){
-  const show=fade(t,0,.24)*(1-fade(t,.76,1))
+  const {origin,show}=crownLayout(t,power)
+  if(!show)return
   c.save()
-  c.translate(0,-181+16*(1-show))
+  c.translate(0,origin)
   c.globalAlpha=power*show
   halo(c,0,0,98,'#ffba38',.55)
   const rim=metal(c,27,gold)
   for(let i=-2;i<=2;i++){
-    const u=fade(t,.04+.045*Math.abs(i),.36+.05*Math.abs(i))
+    const {x,y,scale,angle,height:h}=crownPiece(i,t)
     c.save()
-    c.translate(i*(24+33*(1-u)),-48*(1-u)+Math.abs(i)*4)
-    c.rotate(i*.16)
-    const h=i===0?39:29
+    c.translate(x,y)
+    c.scale(scale,scale)
+    c.rotate(angle)
     c.beginPath()
     c.moveTo(-14,14)
     c.lineTo(-16,-9)
@@ -149,13 +150,17 @@ function crown(c:Pen,t:number,power:number){
     halo(c,0,-h,10,'#fffcce',.95)
     c.restore()
   }
-  c.fillStyle=rim
-  c.fillRect(-60,12,120,8)
   c.restore()
 }
 function triumph(c:Pen,art:Art,kind:Style,t:number,power:number,count:number){
   const energy=kind==='B',color=energy?'#6dffef':'#ffcb59'
   const strength=power*fade(t,0,.2)*(1-fade(t,.68,1))
+  c.save()
+  if(kind==='C'){
+    const {y,scale}=crownLayout(t,power)
+    c.translate(0,y)
+    c.scale(scale,scale)
+  }
   halo(c,0,0,224,color,strength)
   c.save()
   c.globalAlpha=strength
@@ -177,6 +182,7 @@ function triumph(c:Pen,art:Art,kind:Style,t:number,power:number,count:number){
   layer(c,art.live,1)
   if(energy)halo(c,0,-8,199,color,power*.68*pulse(t,.33,.043))
   motes(c,count,t,color,strength)
+  c.restore()
   if(kind==='C')crown(c,t,power)
 }
 export function paintMoment(c:Pen,art:Art,{effect,t}:Pose,s:Options){

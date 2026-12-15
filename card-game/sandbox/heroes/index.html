@@ -8,7 +8,7 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.8i</small><h1>Мастерская героев</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8i1</small><h1>Мастерская героев</h1></header>
     <nav aria-label="Просмотр">
       <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button><button>Партия</button>
     </nav>
@@ -53,6 +53,26 @@
         </select></label>
         <label>Автоповтор<input id="matchLoop" type="checkbox"></label>
         <div id="matchRanges"></div>
+        <details id="matchMusic">
+          <summary>Звуки партии</summary>
+          <div id="musicRanges"></div>
+          <label>Появление<select id="entranceVoice">
+            <option value="A">A · Магическая материализация</option>
+            <option value="B">B · Разлом</option>
+            <option value="C">C · Небесное явление</option>
+          </select></label>
+          <label>Гибель<select id="deathVoice">
+            <option value="A">A · Разрушение</option>
+            <option value="B">B · Бездна</option>
+            <option value="C">C · Рассеивание</option>
+          </select></label>
+          <label>Победа<select id="victoryVoice">
+            <option value="A">A · Фанфара</option>
+            <option value="B">B · Эпический аккорд</option>
+            <option value="C">C · Корона</option>
+          </select></label>
+          <p id="matchAudioError" role="status" hidden>Не удалось воспроизвести звук партии.</p>
+        </details>
       </fieldset>
       <div id="styles"></div>
       <p>A — эталон арены. Влияют портрет, сторона, размер, здоровье и состояния.</p>
