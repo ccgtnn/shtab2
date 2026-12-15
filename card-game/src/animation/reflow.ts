@@ -6,6 +6,7 @@ type Move={id:number,start:Circle,end:Circle}
 type Shift={moves:Move[],elapsed:number,duration:number,inertia:number}
 export class Formation{
   points:Circle[]=[]
+  private gap=-1
   private shifts=new Map<0|1|2,Shift>()
   private layout=layoutDefaults
   private from=this.layout
@@ -27,10 +28,13 @@ export class Formation{
     this.health=layout.health
     this.portrait=portrait
     this.shifts.clear()
+    this.gap=-1
     this.w=w
     this.height=this.h=h
     const n=this.arena.count
     this.points=[...positions(w,h,n,0,portrait,layout),...positions(w,h,n,1,portrait,layout),...heroes(w,h,layout)]
+    // Retain a pose for dead summons still referenced by a hit or sprite.
+    while(this.points.length<this.arena.shown.length)this.points.push(this.points[this.arena.ownHero])
     for(const side of [0,1] as const){
       const ids=this.arena.row(side)
       const slots=positions(w,h,ids.length,side,this.portrait,this.layout)
@@ -59,9 +63,20 @@ export class Formation{
     })
     this.shifts.set(2,{moves,elapsed:0,duration,inertia:0})
   }
+  expanded(){
+    const n=this.arena.row(0).length
+    return n<7?positions(this.w,this.height,n+1,0,this.portrait,this.layout):[]
+  }
+  preview(slot:number){
+    if(this.gap===slot)return
+    this.gap=slot
+    this.move(0,160,0)
+  }
   move(side:0|1,duration:number,inertia:number){
     const ids=this.arena.row(side)
-    const slots=positions(this.w,this.h,ids.length,side,this.portrait,this.layout)
+    const gap=side===0?this.gap:-1
+    const slots=positions(this.w,this.h,ids.length+(gap>=0?1:0),side,this.portrait,this.layout)
+    if(gap>=0)slots.splice(gap,1)
     const moves=ids.map((id,i)=>({id,start:this.points[id],end:slots[i]}))
     this.shifts.set(side,{moves,elapsed:0,duration,inertia})
   }

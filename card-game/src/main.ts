@@ -1,3 +1,4 @@
+import {variants} from './animation/summon'
 import {loadFrames} from './workshop/render'
 import {Mana} from './scene/handEffects'
 import {layoutPanel} from './layoutPanel'
@@ -73,9 +74,11 @@ async function start(){
   const remnants=new DeathLayer()
   remnants.zIndex=1.2
   const override=()=>(material.value||undefined) as Material|undefined
-  const friendly=(i:number)=>i<arena.count
+  const friendly=(i:number)=>arena.friendly(i)
   function makeTexture(i:number){
-    const hero=i>=arena.enemyHero
+    const card=arena.card(i)
+    if(card)return portrait(art[creatures.findIndex(c=>c.art===card.art)],true)
+    const hero=arena.hero(i)
     const index=hero?creatures.length+i-arena.enemyHero:i%creatures.length
     return portrait(art[index],friendly(i)||i===arena.ownHero)
   }
@@ -86,7 +89,17 @@ async function start(){
   }
   const mana=new Mana()
   mana.zIndex=2
+  // Rotate the available demonstrations without assigning abilities to cards.
+  const demos=flame&&textures?variants:variants.slice(0,5)
+  let variant=0
+  timeline.summon.variantFor=()=>demos[variant++%demos.length]
   const hand=handPanel(field,timeline,images,frames,resize,render,{
+    local,
+    fx:{
+      core:flame?.core.source.resource,burst:flame?.burst.source.resource,trail:flame?.trail.source.resource,
+      orb:textures?.orb.source.resource,flash:textures?.flash.source.resource,
+      streak:textures?.streak.source.resource,ring:textures?.ring.source.resource,
+    },
     warm:kind=>enabled?(kind==='fireball'||kind==='meteor'?prepareFire():unlock()):undefined,
     target:e=>targetAt(local(e)),
     available:(kind,to)=>timeline.canCast(kind,to),
@@ -166,31 +179,31 @@ async function start(){
     labels.forEach(l=>l.destroy())
     guide.reset()
     app.stage.addChild(guide.rings,guide.contour.graphics,guide.shaft,effects.trails,remnants)
-    units=arena.shown.map((_,i)=>{
-      const s=new Sprite(makeTexture(i))
-      s.anchor.set(.5,152/320)
-      return app.stage.addChild(s)
-    })
-    badges=arena.shown.map((_,i)=>{
-      return app.stage.addChild(new Badges(friendly(i),arena.shown[i],i>=arena.enemyHero))
-    })
+    units=[]
+    labels=[]
+    badges=[]
     app.stage.addChild(guide.head)
     effects.light.zIndex=2
     effects.chain.zIndex=2.5
     app.stage.addChild(effects.light,effects.chain)
     if(fire)app.stage.addChild(fire)
     if(thunder)app.stage.addChild(thunder.shade,thunder.sky,thunder)
-    labels=arena.shown.map((_,i)=>{
-      const l=new Text({text:friendly(i)?'−1':'−2',style:{fontFamily:'Georgia',fontSize:34,
-        fontWeight:'bold',fill:0xffebc0,stroke:{color:0x571629,width:5}}})
-      l.zIndex=3
-      l.anchor.set(.5)
-      return app.stage.addChild(l)
-    })
     message.textContent='Выберите бойца или проведите им к цели'
     resize()
   }
+  function addUnit(i:number){
+    const s=new Sprite(makeTexture(i))
+    s.anchor.set(.5,152/320)
+    units.push(app.stage.addChild(s))
+    badges.push(app.stage.addChild(new Badges(arena.power(i),arena.shown[i],arena.hero(i))))
+    const l=new Text({text:'',style:{fontFamily:'Georgia',fontSize:34,
+      fontWeight:'bold',fill:0xffebc0,stroke:{color:0x571629,width:5}}})
+    l.zIndex=3
+    l.anchor.set(.5)
+    labels.push(app.stage.addChild(l))
+  }
   function render(){
+    while(units.length<arena.shown.length)addUnit(units.length)
     const battleHeight=timeline.height
     const points=timeline.points
     effects.clear()
@@ -204,10 +217,14 @@ async function start(){
       s.scale.set(r/160)
       s.alpha=1
       s.tint=timeline.tint(i)
-      s.visible=arena.shown[i]>0
+      s.visible=arena.shown[i]>0&&i!==timeline.summon.arriving
       labels[i].visible=false
     })
     for(const hit of arena.tracks){
+      if(!hit.pulse){
+        labels[hit.to].text='−'+arena.power(hit.from)
+        labels[hit.from].text='−'+hit.counter
+      }
       effects.draw(hit,timeline,units,labels,hit.to===arena.enemyHero&&!arena.shown[hit.to])
     }
     const storm=thunder?.draw(timeline,arena,units,app.screen.width,battleHeight)
@@ -220,7 +237,7 @@ async function start(){
       const unit=units[i]
       b.position.copyFrom(unit.position)
       b.scale.copyFrom(unit.scale)
-      b.setSize(timeline.badgeScale(i>=arena.enemyHero))
+      b.setSize(timeline.badgeScale(arena.hero(i)))
       b.rotation=unit.rotation
       b.alpha=unit.alpha
       b.visible=unit.visible
@@ -237,9 +254,9 @@ async function start(){
       arrow(),app.screen.width,battleHeight)
     mana.draw(points[arena.ownHero],hand.mana,timeline.hand)
     const inspecting=hand.draw(app.stage.x,app.stage.y)
-    round.hidden=!!drag||inspecting||!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
+    round.hidden=timeline.summon.active||!!drag||inspecting||!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=!!drag||inspecting||!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=timeline.summon.active||!!drag||inspecting||!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -263,7 +280,7 @@ async function start(){
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
-    if(e.button!==0||hand.aiming||arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=timeline.height)return
+    if(e.button!==0||timeline.summon.drag||hand.aiming||arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=timeline.height)return
     if(enabled)unlock()
     const next=sample(e)
     const i=next.id

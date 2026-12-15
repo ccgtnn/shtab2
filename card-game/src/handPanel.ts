@@ -1,3 +1,5 @@
+import {SummonOverlay} from './scene/summon'
+import type {Effects} from './summon/art'
 import {Hand,type Card,type CardSpell} from './domain/cards'
 import {handArea,type HandArea} from './animation/handLayout'
 import type {Timeline} from './animation/timeline'
@@ -21,6 +23,8 @@ const demo:Sample[]=[
 
 export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTMLImageElement|HTMLCanvasElement>,
   frames:Textures,resize:()=>void,render:()=>void,casting:{
+    fx:Effects
+    local:(e:PointerEvent)=>{x:number,y:number}
     warm:(kind:CardSpell)=>Promise<void>|undefined
     target:(event:PointerEvent)=>number
     available:(kind:CardSpell,to:number)=>boolean
@@ -32,6 +36,13 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
   const layer=new HandLayer(frames)
   const samples=demo.filter(c=>art.has(c.art))
   for(const card of samples)layer.prepare(card,art.get(card.art)!,colors[card.faction],!!card.legend)
+  const summon=timeline.summon
+  const overlay=new SummonOverlay(field,casting.fx)
+  for(const card of samples){
+    if(card.kind!=='creature')continue
+    const {mini,full}=layer.surfaces(card)
+    overlay.faces.set(card,{image:art.get(card.art) as HTMLImageElement,mini,full,gold:full,color:colors[card.faction]})
+  }
   const show=document.querySelector<HTMLInputElement>('#hand-show')!
   const count=document.querySelector<HTMLInputElement>('#hand-count')!
   const value=document.querySelector<HTMLOutputElement>('#hand-value')!
@@ -53,6 +64,17 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
   let generation=0
   const pending=new Set<number>()
   function end(event?:PointerEvent){
+    if(summon.drag){
+      if(event&&summon.drop(hand,casting.local(event))){
+        selected=undefined
+        update()
+        refresh()
+      }else{
+        summon.cancel()
+        render()
+      }
+      return
+    }
     const request=aiming
     aiming=undefined
     motion.lift()
@@ -88,6 +110,13 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
       render()
     },
     aim(id,event){
+      if(summon.drag||hand.creature(id)){
+        const begin=!summon.drag
+        const ok=summon.aim(hand,id,casting.local(event),event.pointerType!=='mouse',area)
+        if(begin&&ok)casting.begin()
+        render()
+        return ok
+      }
       const kind=playable(id)
       if(!kind){
         end()
@@ -159,7 +188,8 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
       field.parentElement!.style.setProperty('--middle',lastHeight/2+'px')
     }
     layer.position.set(-x,-y)
-    layer.draw(motion,playable,selected)
+    layer.draw(motion,id=>!!playable(id)||summon.available(hand,id),selected,summon.floating?.id)
+    overlay.draw(summon,area,timeline.height,x,y)
     return layer.visible&&motion.previews.size>0
   }}
 }

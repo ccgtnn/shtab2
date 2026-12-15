@@ -33,7 +33,6 @@ async function start(){
     canvas.height=Math.round(h*dpr)
     ctx.setTransform(dpr,0,0,dpr,0,0)
     table.resize(w,h,w<=640&&innerHeight>=w)
-    canvas.parentElement!.style.setProperty('--hand',h-table.area.field+'px')
   }
   function controls(){
     dirty=true

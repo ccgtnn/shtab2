@@ -26,7 +26,7 @@ export function insertion(points:Circle[],p:Point){
 }
 
 type Unit={card:Card,pose:Circle}
-type Carry=Box & {id:number,card:Card,angle:number}
+export type Carry=Box & {id:number,card:Card,angle:number}
 export type Arrival={unit:Unit,from:Carry,elapsed:number,duration:number,variant:Variant,intro:number}
 const travel=(a:Arrival)=>a.duration-(a.variant==='D'?50:0)
 export function progress(a:Arrival){
@@ -34,20 +34,53 @@ export function progress(a:Arrival){
   const freeze=Math.min(a.duration-ms,Math.max(0,a.elapsed-at))
   return Math.max(0,(a.elapsed-freeze)/ms)
 }
-export class SummonTable {
+export abstract class CardCarry {
+  area=handArea(1,1,false,5)
+  protected pointer?:Point
+  protected returning?:Carry
+  drag?:Carry
+  abstract get motion():Timeline['hand']
+  get floating(){return this.drag??this.returning}
+  private get cardWidth(){return Math.min(150,this.area.width*1.48,this.area.field*.36)}
+  protected anchor(p:Point,touch:boolean){
+    const width=this.cardWidth
+    return {x:Math.max(width/2,Math.min(this.area.w-width/2,p.x)),
+      y:Math.max(width*.76,p.y-(touch?width*.78+12:0))}
+  }
+  protected advanceCarry(dt:number){
+    const f=this.floating
+    if(f){
+      const home=this.motion.views.get(f.id)?.to
+      const dest=this.drag?this.pointer:home
+      if(!home)this.returning=undefined
+      if(dest&&home){
+        const t=1-Math.exp(-dt/(this.drag?36:56))
+        const w=this.drag?this.cardWidth:home.width
+        f.angle=mix(f.angle,Math.max(-.23,Math.min(.23,(dest.x-f.x)*.004)),1-Math.exp(-dt/65))
+        f.x=mix(f.x,dest.x,t)
+        f.y=mix(f.y,dest.y,t)
+        f.width=mix(f.width,w,t)
+        f.height=mix(f.height,this.drag?w*1.52:home.height,t)
+        if(this.returning&&Math.hypot(home.x-f.x,home.y-f.y)<1)this.returning=undefined
+      }
+    }
+  }
+}
+
+export function arrival(unit:Unit,from:Carry,variant:Variant,duration=620,intro=0):Arrival{
+  return {unit,from,elapsed:-intro,duration,variant,intro}
+}
+
+export class SummonTable extends CardCarry {
   readonly hand=new Hand()
   readonly units:Unit[]=[]
-  area=handArea(1,1,false,5)
   hero:Circle={x:0,y:0,r:0}
   private normal:Circle[]=[]
   private expanded:Circle[]=[]
   private next=0
-  private pointer?:Point
-  private returning?:Carry
   private last?:Unit
   private time:Timeline
   private deck:Card[]
-  drag?:Carry
   arrival?:Arrival
   slot=-1
   variant:Variant='A'
@@ -60,13 +93,13 @@ export class SummonTable {
   onVoice?:(card:Card)=>void
   onSound?:(event:'lift'|'shift'|'cancel'|Variant|'impact'|'intro'|'strike'|'ignite')=>void
   constructor(time:Timeline,deck:Card[]){
+    super()
     this.time=time
     this.deck=deck
   }
   get motion(){return this.time.hand}
   get gap(){return this.expanded[this.slot]}
   get replayable(){return !!this.last&&!this.drag&&!this.arrival}
-  get floating(){return this.drag??this.returning}
   private arrange(){
     const {w,field,columns}=this.area
     this.normal=row(w,field,this.units.length,columns===5)
@@ -107,12 +140,6 @@ export class SummonTable {
     this.onSound?.('lift')
     return true
   }
-  private get cardWidth(){return Math.min(150,this.area.width*1.48,this.area.field*.36)}
-  private anchor(p:Point,touch:boolean){
-    const width=this.cardWidth
-    return {x:Math.max(width/2,Math.min(this.area.w-width/2,p.x)),
-      y:Math.max(width*.76,p.y-(touch?width*.78+12:0))}
-  }
   move(p:Point,touch:boolean){
     if(!this.drag)return
     this.pointer=this.anchor(p,touch)
@@ -151,27 +178,13 @@ export class SummonTable {
     const variant=this.variantFor?.(unit.card)??this.variant
     const intro=this.legendary?Math.max(300,Math.min(450,this.intro)):0
     const duration=intro?Math.max(1200-intro,Math.min(1800-intro,this.duration)):this.duration
-    this.arrival={unit,from,elapsed:-intro,duration,variant,intro}
+    this.arrival=arrival(unit,from,variant,duration,intro)
     this.wait=0
     this.onSound?.(intro?'intro':variant)
   }
   advance(dt:number){
     this.time.advance(dt)
-    const f=this.floating
-    if(f){
-      const home=this.motion.views.get(f.id)?.to
-      const dest=this.drag?this.pointer:home
-      if(dest&&home){
-        const t=1-Math.exp(-dt/(this.drag?36:56))
-        const w=this.drag?this.cardWidth:home.width
-        f.angle=mix(f.angle,Math.max(-.23,Math.min(.23,(dest.x-f.x)*.004)),1-Math.exp(-dt/65))
-        f.x=mix(f.x,dest.x,t)
-        f.y=mix(f.y,dest.y,t)
-        f.width=mix(f.width,w,t)
-        f.height=mix(f.height,this.drag?w*1.52:home.height,t)
-        if(this.returning&&Math.hypot(home.x-f.x,home.y-f.y)<1)this.returning=undefined
-      }
-    }
+    this.advanceCarry(dt)
     this.units.forEach(({pose},i)=>{
       const dest=this.slot<0?this.normal[i]:this.expanded[i+(i>=this.slot?1:0)]
       for(const key of ['x','y','r'] as const)pose[key]=mix(pose[key],dest[key],1-Math.exp(-dt/58))

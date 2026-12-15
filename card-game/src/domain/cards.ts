@@ -6,6 +6,7 @@ export type Card = {
   cost:number
 } & ({kind:'spell',spell:CardSpell} | {kind:'creature',attack:number,health:number})
 
+export type Creature=Extract<Card,{kind:'creature'}>
 export type CardInstance={readonly id:number,readonly card:Card}
 
 export class Hand {
@@ -24,6 +25,19 @@ export class Hand {
     this.current-=card.cost
     this.remove(id)
     return true
+  }
+  creature(id:number){
+    const card=this.items.find(item=>item.id===id)?.card
+    return card?.kind==='creature'&&card.cost<=this.current?card:undefined
+  }
+  summon(id:number,place:(card:Creature)=>number|undefined){
+    const card=this.creature(id)
+    if(!card)return
+    const unit=place(card)
+    if(unit===undefined)return
+    this.current-=card.cost
+    this.remove(id)
+    return unit
   }
   private serial=0
   private items:CardInstance[]=[]
