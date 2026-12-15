@@ -97,7 +97,7 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:Face,art:HTMLImageEle
   function gem(key:'mana'|'attack'|'health',value:number){
     const [x,y,width,height]=boxes[key]
     ctx.drawImage(textures[key],x,y,width,height)
-    const cx=x+width/2, cy=y+height/2+(key==='mana'?9:2)
+    const cx=x+width/2, cy=y+height/2+2
     ctx.font='900 '+(mini?55:45)+'px Arial, sans-serif'
     ctx.lineJoin='round'
     ctx.lineWidth=mini?10:6

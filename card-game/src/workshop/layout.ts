@@ -6,7 +6,7 @@ export const gallery = [false,true].flatMap(legend=>kinds.map(kind=>({kind,legen
 // Body origin (0,0). Reserve space for gem tips and the astrolabe.
 export const boxes = {
   legend:[57,-43,186,186*1000/2464],
-  mana:[-20,-20,78,74], attack:[-20,400,76,77], health:[246,404,74,70],
+  mana:[-23,-21,84,76], attack:[-20,400,76,77], health:[246,404,74,70],
 } as const
 
 export function miniSize(w:number,h:number){
