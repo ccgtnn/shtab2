@@ -1,45 +1,80 @@
 import type {HandMotion} from './animation/hand'
 
-// Keep the pointer captured while crossing gaps or moving between rows.
-export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,select:(id:number)=>void){
-  let pointer:number|undefined
+type Gesture={
+  select:(id:number)=>void
+  aim:(id:number,event:PointerEvent)=>boolean
+  end:(event?:PointerEvent)=>void
+}
+
+// Capture the pointer across gaps. A vertical pull from the lower row
+// must not pick up the card it passes on its way to the battlefield.
+export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,gesture:Gesture){
+  let drag:{pointer:number,id:number,aiming:boolean}|undefined
+  let crossing:{x:number,y:number}|undefined
   function point(e:PointerEvent){
     const rect=field.getBoundingClientRect()
     return {x:e.clientX-rect.left,y:e.clientY-rect.top}
   }
   function cancel(){
-    pointer=undefined
+    const aiming=drag?.aiming
+    drag=undefined
     motion.inspect()
+    if(aiming)gesture.end()
   }
   field.addEventListener('pointerdown',e=>{
     const {x,y}=point(e)
-    if(y<bottom())return
-    if(pointer!==undefined||!e.isPrimary)return
+    if(y<bottom()||drag||!e.isPrimary||e.button!==0)return
     const id=motion.hit(x,y)
     if(id===undefined)return
-    pointer=e.pointerId
-    field.setPointerCapture(pointer)
-    select(id)
+    crossing=undefined
+    drag={pointer:e.pointerId,id,aiming:false}
+    field.setPointerCapture(e.pointerId)
+    gesture.select(id)
     motion.inspect(id,e.pointerType!=='mouse')
   })
   field.addEventListener('pointermove',e=>{
-    if(pointer!==undefined?pointer!==e.pointerId:e.pointerType!=='mouse'||!!e.buttons)return
     const {x,y}=point(e)
-    const id=y>=bottom()?motion.hit(x,y):undefined
-    if(id!==undefined){
-      if(pointer!==undefined)select(id)
-      motion.inspect(id,motion.holding)
-    }else if(pointer===undefined||y<bottom())motion.inspect()
-    if(pointer===e.pointerId)e.stopImmediatePropagation()
+    if(!drag){
+      if(e.pointerType==='mouse'&&!e.buttons)motion.inspect(y>=bottom()?motion.hit(x,y):undefined)
+      return
+    }
+    if(drag.pointer!==e.pointerId)return
+    e.stopImmediatePropagation()
+    if(y<bottom()){
+      crossing=undefined
+      motion.inspect()
+      drag.aiming=gesture.aim(drag.id,e)
+      return
+    }
+    if(drag.aiming){
+      drag.aiming=false
+      gesture.end()
+    }
+    const id=motion.hit(x,y)
+    if(id===undefined)return
+    const source=motion.views.get(drag.id)?.to
+    const next=motion.views.get(id)?.to
+    if(source&&next&&next.y<source.y-source.height*.5){
+      // Only a deliberate sideways slide in this row changes the selection.
+      crossing??={x,y}
+      const dx=Math.abs(x-crossing.x)
+      if(dx<source.width*.4||dx<=Math.abs(y-crossing.y))return
+    }
+    crossing=undefined
+    if(id!==drag.id)gesture.select(id)
+    drag.id=id
+    motion.inspect(id,motion.holding)
   })
   field.addEventListener('pointerup',e=>{
-    if(pointer!==e.pointerId)return
-    pointer=undefined
-    if(e.pointerType!=='mouse')motion.inspect()
+    if(drag?.pointer!==e.pointerId)return
+    const {aiming}=drag
+    drag=undefined
+    if(aiming)gesture.end(point(e).y<bottom()?e:undefined)
+    if(aiming||e.pointerType!=='mouse')motion.inspect()
   })
-  field.addEventListener('lostpointercapture',e=>{if(pointer===e.pointerId)cancel()})
-  field.addEventListener('pointercancel',e=>{if(pointer===e.pointerId)cancel()})
-  field.addEventListener('pointerleave',()=>{if(pointer===undefined)cancel()})
+  field.addEventListener('lostpointercapture',e=>{if(drag?.pointer===e.pointerId)cancel()})
+  field.addEventListener('pointercancel',e=>{if(drag?.pointer===e.pointerId)cancel()})
+  field.addEventListener('pointerleave',()=>{if(!drag)cancel()})
   window.addEventListener('blur',cancel)
   return cancel
 }

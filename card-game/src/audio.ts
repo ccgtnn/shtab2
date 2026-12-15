@@ -33,7 +33,7 @@ export function unlock(){
     bus.connect(audio.destination)
   }
   if(audio.state==='suspended')void audio.resume()
-  void mixer.connect(audio,bus,import.meta.env.BASE_URL)
+  return mixer.connect(audio,bus,import.meta.env.BASE_URL)
 }
 export function silence(){
   fireAudio.stop()

@@ -1,4 +1,4 @@
-import {Hand,type Card} from './domain/cards'
+import {Hand,type Card,type CardSpell} from './domain/cards'
 import {handArea,type HandArea} from './animation/handLayout'
 import type {Timeline} from './animation/timeline'
 import {HandLayer} from './scene/hand'
@@ -6,19 +6,25 @@ import {handInput} from './handInput'
 
 const demo:Card[]=[
   {kind:'creature',name:'Ловчий Бездны',art:'02',cost:2,attack:3,health:2,description:'При атаке наносит 3 урона цели.'},
-  {kind:'spell',name:'Огненный шар',art:'core',cost:3,description:'Наносит 3 урона выбранному врагу.'},
+  {kind:'spell',spell:'fireball',name:'Огненный шар',art:'core',cost:3,description:'Наносит 3 урона выбранному врагу.'},
   {kind:'creature',name:'Стальной страж',art:'12',cost:4,attack:2,health:6,description:'Его броня держит удар.'},
-  {kind:'spell',name:'Кара небесная',art:'orb',cost:5,description:'Первый разряд наносит 5 урона.'},
+  {kind:'spell',spell:'judgment',name:'Кара небесная',art:'orb',cost:5,description:'Первый разряд наносит 5 урона.'},
   {kind:'creature',name:'Каменный исполин',art:'08',cost:6,attack:6,health:7,description:'Бьёт на 6 урона.'},
-  {kind:'spell',name:'Метеорит',art:'rock',cost:6,description:'Наносит 6 урона одной цели.'},
+  {kind:'spell',spell:'meteor',name:'Метеорит',art:'rock',cost:6,description:'Наносит 6 урона одной цели.'},
   {kind:'creature',name:'Хранитель врат',art:'01',cost:3,attack:2,health:4,description:'На страже прохода между мирами.'},
-  {kind:'spell',name:'Разряд',art:'flash',cost:1,description:'Наносит 1 урон выбранному врагу.'},
+  {kind:'spell',spell:'spark',name:'Разряд',art:'flash',cost:1,description:'Наносит 1 урон выбранному врагу.'},
   {kind:'creature',name:'Железный дозор',art:'13',cost:5,attack:5,health:4,description:'Держит пост до конца битвы.'},
   {kind:'creature',name:'Скиталец',art:'06',cost:1,attack:1,health:2,description:'Идёт по следам разлома.'},
 ]
 
 export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTMLImageElement|HTMLCanvasElement>,
-  resize:()=>void,render:()=>void){
+  resize:()=>void,render:()=>void,casting:{
+    warm:(kind:CardSpell)=>Promise<void>|undefined
+    target:(event:PointerEvent)=>number
+    available:(kind:CardSpell,to:number)=>boolean
+    launch:(kind:CardSpell,to:number)=>boolean
+    begin:()=>void
+  }){
   const motion=timeline.hand
   const hand=new Hand()
   const layer=new HandLayer()
@@ -28,20 +34,84 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
   const value=document.querySelector<HTMLOutputElement>('#hand-value')!
   const remove=document.querySelector<HTMLButtonElement>('#hand-remove')!
   const draw=document.querySelector<HTMLButtonElement>('#hand-draw')!
+  const mana=document.querySelector<HTMLInputElement>('#hand-mana')!
+  const amount=document.querySelector<HTMLOutputElement>('#mana-value')!
   let area:HandArea,selected:number|undefined,next=0
   function update(){
+    mana.value=amount.value=String(hand.mana)
     const n=hand.cards.length
     count.value=value.value=String(n)
     draw.disabled=n===10
     remove.disabled=n===0
     remove.textContent=selected===undefined?'Убрать последнюю':'Убрать выбранную'
   }
-  const cancel=handInput(field,motion,()=>show.checked?timeline.height:Infinity,id=>{
-    if(selected===id)return
-    selected=id
+  let aiming:{id:number,kind:CardSpell,event:PointerEvent}|undefined
+  let audio:Promise<void>|undefined
+  let generation=0
+  const pending=new Set<number>()
+  function end(event?:PointerEvent){
+    const request=aiming
+    aiming=undefined
+    motion.lift()
+    if(!request||!event)return
+    const {id,kind}=request
+    const to=casting.target(event)
+    if(!casting.available(kind,to))return
+    const token=generation
+    pending.add(id)
+    // Decoding can finish after a reset, a death, a mana change or another cast.
+    function confirm(){
+      if(token!==generation)return
+      pending.delete(id)
+      if(!hand.play(id,spell=>casting.launch(spell,to)))return
+      motion.consume(id)
+      if(selected===id)selected=undefined
+      update()
+      refresh()
+    }
+    if(audio)void audio.then(confirm,confirm)
+    else confirm()
+  }
+  function playable(id:number){
+    const kind=hand.spell(id)
+    if(kind&&!pending.has(id)&&timeline.points.some((_,i)=>casting.available(kind,i)))return kind
+  }
+  const cancel=handInput(field,motion,()=>show.checked?timeline.height:Infinity,{
+    select(id){
+      const kind=hand.spell(id)
+      selected=id
+      audio=kind?casting.warm(kind):undefined
+      update()
+      render()
+    },
+    aim(id,event){
+      const kind=playable(id)
+      if(!kind){
+        end()
+        return false
+      }
+      if(!aiming){
+        casting.begin()
+        motion.lift(id)
+      }
+      aiming={id,kind,event}
+      render()
+      return true
+    },
+    end,
+  })
+  function interrupt(){
+    generation++
+    pending.clear()
+    cancel()
+  }
+  function setMana(n:number){
+    hand.setMana(n)
     update()
     render()
-  })
+  }
+  mana.oninput=()=>setMana(mana.valueAsNumber)
+  document.querySelector<HTMLButtonElement>('#mana-restore')!.onclick=()=>setMana(10)
   const phone=()=>innerWidth<=640&&innerHeight>=innerWidth
   function layout(){
     area=handArea(field.clientWidth,field.clientHeight,phone(),hand.cards.length)
@@ -49,7 +119,7 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
     if(show.checked){
       for(const {card} of hand.cards)layer.prepare(card,art.get(card.art)!)
       motion.sync(hand.cards,area)
-    }else cancel()
+    }else interrupt()
     return show.checked?area.field:area.h
   }
   function set(n:number){
@@ -81,13 +151,13 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
   document.querySelector<HTMLButtonElement>('#hand-clear')!.onclick=()=>change(0)
   set(Number(count.value))
   let lastHeight=0
-  return {layer,layout,portrait,get baseHeight(){return area.baseHeight},draw(x:number,y:number){
+  return {layer,layout,portrait,interrupt,get mana(){return hand.mana},get aiming(){return aiming},get baseHeight(){return area.baseHeight},draw(x:number,y:number){
     if(lastHeight!==timeline.height){
       lastHeight=timeline.height
       field.parentElement!.style.setProperty('--middle',lastHeight/2+'px')
     }
     layer.position.set(-x,-y)
-    layer.draw(motion,selected)
+    layer.draw(motion,playable,selected)
     return layer.visible&&motion.previews.size>0
   }}
 }

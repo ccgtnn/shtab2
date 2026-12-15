@@ -1,3 +1,4 @@
+import {Mana} from './scene/handEffects'
 import {layoutPanel} from './layoutPanel'
 import {handPanel} from './handPanel'
 import { aimAt, type Aim } from './scene/aim'
@@ -78,7 +79,20 @@ async function start(){
   for(const [key,texture] of Object.entries({core:flame?.core,rock:flame?.rock,orb:textures?.orb,flash:textures?.flash})){
     if(texture)images.set(key,texture.source.resource)
   }
-  const hand=handPanel(field,timeline,images,resize,render)
+  const mana=new Mana()
+  mana.zIndex=2
+  const hand=handPanel(field,timeline,images,resize,render,{
+    warm:kind=>enabled?(kind==='fireball'||kind==='meteor'?prepareFire():unlock()):undefined,
+    target:e=>targetAt(local(e)),
+    available:(kind,to)=>timeline.canCast(kind,to),
+    launch:(kind,to)=>timeline.startSpell(kind,to,1,params(),override()),
+    begin(){
+      chosen=-1
+      aim=undefined
+      guide.reset()
+      message.textContent='Выберите бойца'
+    },
+  })
   const layout=layoutPanel(settings=>{
     timeline.setLayout({...settings,baseHeight:hand.baseHeight})
     render()
@@ -118,11 +132,12 @@ async function start(){
     message.textContent=ok?'Выберите бойца':'Цель недоступна · Проверьте паузу и выбор цели'
     render()
   },()=>({params:params(),material:override(),interval:panel.interval()}),ready,()=>{if(enabled)void prepareFire()},!!fire)
-  const arrow=()=>chosen===arena.ownHero?magic.arrow(style):style
+  const arrow=()=>hand.aiming||chosen===arena.ownHero?magic.arrow(style,hand.aiming?.kind):style
   function reset(demo?:Demo,scenario?:Scenario,injured:number[]=[]){
     pointer=undefined
     aim=undefined
     chosen=-1
+    hand.interrupt()
     silence()
     pause.textContent='Пауза'
     if(scenario){
@@ -140,7 +155,7 @@ async function start(){
     effects.chain.reset()
     remnants.sync([],units)
     app.stage.removeChildren()
-    app.stage.addChild(hand.layer)
+    app.stage.addChild(hand.layer,mana)
     units.forEach(u=>u.destroy({texture:true,textureSource:true}))
     badges.forEach(b=>b.destroy({children:true}))
     labels.forEach(l=>l.destroy())
@@ -208,11 +223,18 @@ async function start(){
     })
     const limit=Math.max(1,Math.hypot(effects.x,effects.y)/6)
     app.stage.position.set(effects.x/limit,effects.y/limit)
-    const aiming=guide.draw(points,chosen,aim,i=>arena.canTarget(i),arrow(),app.screen.width,battleHeight)
+    const drag=hand.aiming
+    const origin=drag?arena.ownHero:chosen
+    // Re-sample the live formation even when the finger hasn't moved.
+    const cursor=drag?aimAt(undefined,{x:drag.event.clientX,y:drag.event.clientY},
+      local(drag.event),targetAt,0,points,origin):aim
+    const aiming=guide.draw(points,origin,cursor,i=>drag?timeline.canCast(drag.kind,i):arena.canTarget(i),
+      arrow(),app.screen.width,battleHeight)
+    mana.draw(points[arena.ownHero],hand.mana,timeline.hand)
     const inspecting=hand.draw(app.stage.x,app.stage.y)
-    round.hidden=inspecting||!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
+    round.hidden=!!drag||inspecting||!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=inspecting||!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=!!drag||inspecting||!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
     app.render()
   }
 
@@ -236,7 +258,7 @@ async function start(){
   }
   field.onpointerleave=()=>{if(pointer===undefined){aim=undefined;render()}}
   field.onpointerdown=e=>{
-    if(arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=timeline.height)return
+    if(hand.aiming||arena.paused||arena.closed||pointer!==undefined||e.clientY-field.getBoundingClientRect().top>=timeline.height)return
     if(enabled)unlock()
     const next=sample(e)
     const i=next.id
@@ -282,10 +304,11 @@ async function start(){
     message.textContent='Выберите бойца'
     render()
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){hand.interrupt();silence()}})
   pause.onclick=()=>{
     arena.paused=!arena.paused
     if(arena.paused){
+      hand.interrupt()
       silence()
       guide.reset()
       if(chosen>=0)message.textContent='Выберите бойца'

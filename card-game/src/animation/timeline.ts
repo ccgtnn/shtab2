@@ -1,3 +1,7 @@
+import type {Strike} from './magic.ts'
+import type {FireKind} from './firePath.ts'
+import type {Impact} from './presets.ts'
+import type {Material} from './material.ts'
 import {rowTransition} from './handLayout.ts'
 import type {Layout} from '../scene/layout.ts'
 import {HandMotion} from './hand.ts'
@@ -40,6 +44,16 @@ export class Timeline{
   }
   get visualSeed(){return this.seed}
   get points(){return this.field.points}
+  canCast(kind:Strike|FireKind,to:number){
+    return kind==='fireball'||kind==='meteor'
+      ?this.fire.canStart(this.arena,to)
+      :this.magic.canStart(this.arena,kind,to)
+  }
+  startSpell(kind:Strike|FireKind,to:number,power:number,params:Impact,material?:Material){
+    return kind==='fireball'||kind==='meteor'
+      ?this.fire.start(this.arena,this.points,kind,to,power,params,material)
+      :this.magic.start(this.arena,this.points,kind,to,power,params,material)
+  }
   targetAt(pos:{x:number,y:number}){
     return this.points.findIndex((slot,i)=>{
       if(!this.arena.shown[i]||this.arena.busy(i))return false
