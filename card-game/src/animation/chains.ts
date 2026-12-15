@@ -3,6 +3,7 @@ import type {Impact} from './presets.ts'
 import type {Material} from './material.ts'
 import {rim,type Circle} from '../scene/aim.ts'
 
+import {ChainSeeds} from './chainTargets.ts'
 import {introMs} from './thunder.ts'
 
 export type Scenario='wave'|'lightning'|'explosion'|'domino'|'parallel'|'multi'
@@ -25,7 +26,9 @@ export class Chains{
   private pending:Job[]=[]
   private links:Link[]=[]
   private serial=0
-  constructor(arena:Arena,board:Board){
+  private seeds:ChainSeeds
+  constructor(arena:Arena,board:Board,initialSeed=0){
+    this.seeds=new ChainSeeds(initialSeed)
     this.arena=arena
     this.board=board
   }
@@ -44,13 +47,16 @@ export class Chains{
     const first=this.pending.find(j=>j.run.power!==undefined && !j.index && j.wait>0)
     if(first)return {power:first.run.power!,elapsed:introMs-first.wait,source:first.run.path?this.arena.ownHero:0}
   }
-  start(mode:Scenario,interval:number,params:Impact,material?:Material,stormPower?:number,first?:number){
+  start(mode:Scenario,interval:number,params:Impact,material?:Material,stormPower?:number,first?:number,replay?:number){
     const power=mode==='lightning'?stormPower:undefined
-    let path:number[]|undefined
+    let selection:ReturnType<ChainSeeds['choose']>|undefined
     if(mode==='lightning'&&first!==undefined){
       const row=this.arena.row(1)
-      path=[first,...row.filter(i=>i>first),...row.filter(i=>i<first)]
+      if(this.arena.shown[this.arena.enemyHero])row.push(this.arena.enemyHero)
+      if(!row.includes(first))return
+      selection=this.seeds.choose(first,row,replay)
     }
+    const path=selection?.path
     const group=(targets:number[])=>{
       const run={id:++this.serial,mode,interval,params:{...params},material,power,path}
       for(const to of targets)this.pending.push({run,to,index:0,wait:power===undefined?0:introMs})
@@ -59,6 +65,7 @@ export class Chains{
     else if(mode==='parallel'){group([7]);group([13])}
     else group([mode==='lightning'?path?.[0]??7:10])
     this.dispatch()
+    return selection?.seed
   }
   // The timeline also splits at ordinary attack contacts and releases.
   boundary(dt:number){
@@ -103,7 +110,15 @@ export class Chains{
   private dispatch(){
     const wait:Job[]=[]
     for(const job of this.pending){
-      const {run,to,index}=job
+      const {run,index}=job
+      // Only the player-selected first target cancels the whole chain on death.
+      // Keep busy candidates queued. Remove dead IDs before assigning the next source.
+      if(run.path&&index>0){
+        while(run.path.length>index&&!this.arena.shown[run.path[index]])run.path.splice(index,1)
+        if(index>=run.path.length)continue
+        job.to=run.path[index]
+      }
+      const to=job.to
       if(!this.arena.shown[to]||this.arena.closed)continue
       if(job.wait>0||this.arena.busy(to)){wait.push(job);continue}
       const {mode}=run

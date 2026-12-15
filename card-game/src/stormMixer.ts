@@ -2,7 +2,8 @@ import type {Cue,Strike} from './animation/magic.ts'
 
 export type Mix={keys:string[],times:number[],profiles:number[][]}
 type Layer='wind'|'distant'|'charge'|'arc'|'crack'|'close'|'roll'
-type Voice={source:AudioBufferSourceNode,gain:GainNode,key:string,preview:boolean}
+export type BoltVoice='dry'|'body'|'double'
+type Voice={source:AudioScheduledSourceNode,gain:GainNode,key:string,preview:boolean}
 export const percent=(v:number)=>Number.isFinite(v)?Math.min(100,Math.max(0,Math.round(v))):0
 
 export class StormMixer{
@@ -14,6 +15,9 @@ export class StormMixer{
   private bus?:AudioNode
   private loading?:Promise<void>
   private generation=0
+  private launch=0
+  private decoded=false
+  boltVoice:BoltVoice='dry'
   constructor(mix:Mix){
     this.mix=mix
     this.profile(0)
@@ -30,8 +34,17 @@ export class StormMixer{
       }catch{
         // Failed layers stay silent. Never replay a cue when decoding finishes.
       }
-    })).then(()=>{})
+    })).then(()=>{this.decoded=true})
     return this.loading
+  }
+  // Defer the first launch, never individual layers of an already-running spell.
+  beforeCast(start:()=>void){
+    const ticket=++this.launch
+    if(!this.ctx||(this.decoded&&this.ctx.state==='running'))return start()
+    const resume=this.ctx.state==='suspended'?this.ctx.resume().catch(()=>{}):undefined
+    return Promise.all([this.loading,resume]).then(()=>{
+      if(ticket===this.launch)start()
+    })
   }
   profile(index:number){
     const values=this.mix.profiles[index]??this.mix.profiles[0]
@@ -52,6 +65,7 @@ export class StormMixer{
   }
   stop(previewOnly=false){
     this.generation++
+    if(!previewOnly)this.launch++
     for(const v of this.voices)if(!previewOnly||v.preview)this.release(v,true)
   }
   private play(key:string,time:number,preview=false,rate=1){
@@ -90,16 +104,44 @@ export class StormMixer{
     }else if(cue==='shortCharge')this.play('charge',now,false,1.75)
     else this.play(cue,now)
   }
+  private thump(now:number){
+    const ctx=this.ctx
+    if(!ctx||!this.bus||ctx.state!=='running')return
+    // A short pitched body under the crack, without a thunder sample.
+    const source=ctx.createOscillator(),gain=ctx.createGain()
+    source.frequency.setValueAtTime(165,now)
+    source.frequency.exponentialRampToValueAtTime(68,now+.078)
+    const peak=.005*(this.levels.get('crack')??0)
+    gain.gain.setValueAtTime(0,now)
+    gain.gain.linearRampToValueAtTime(peak,now+.003)
+    gain.gain.linearRampToValueAtTime(0,now+.085)
+    source.connect(gain).connect(this.bus)
+    const v={source,gain,key:'body',preview:false}
+    this.voices.add(v)
+    source.onended=()=>this.release(v,false)
+    source.start(now)
+    source.stop(now+.09)
+  }
   contact(spell:Strike|undefined,index:number){
     const now=this.ctx?.currentTime??0
     const play=(key:Layer,delay=0,rate=1)=>this.play(key,now+delay,false,rate)
     if(!spell){
-      play('crack',0,.94+index*.035)
-      if(index===4)play('close')
+      const pitch=[1,.96,1.04,.99,1.07][index]??1
+      play('arc',0,1.56*pitch)
+      play('crack',0,1.24*pitch)
       return
     }
     if(index!==0)return
-    if(spell==='bolt')return play('close')
+    if(spell==='bolt'){
+      play('crack',0,1.28)
+      play('arc',0,1.53)
+      if(this.boltVoice==='body')this.thump(now)
+      if(this.boltVoice==='double'){
+        play('crack',.068,1.12)
+        play('arc',.068,1.8)
+      }
+      return
+    }
     play('crack')
     if(spell==='spark')return
     const at=(key:Layer)=>this.mix.times[this.mix.keys.indexOf(key)]

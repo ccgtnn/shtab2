@@ -23,12 +23,16 @@ function audio(t,fail=false){
       if(fail&&key==='arc')throw Error('bad mp3')
       return key
     },
-    createGain(){return {gain:{},connect(node){assert.equal(node,bus)},disconnect(){this.off=true}}},
+    createOscillator(){
+      return Object.assign(this.createBufferSource(),{buffer:'body',
+        frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}}})
+    },
+    createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(node){assert.equal(node,bus)},disconnect(){this.off=true}}},
     createBufferSource(){
       return {
         playbackRate:{},connect(g){return this.level=g},
         start(at){this.at=at;played.push(this)},
-        stop(){this.stopped=true},disconnect(){this.off=true}
+        stop(time){this.stopped=true;this.until=time},disconnect(){this.off=true}
       }
     }
   }
@@ -39,7 +43,7 @@ function audio(t,fail=false){
 
 test('Balance, mixer boundaries, live gains, solo, full preview and stop including future sources',async t=>{
   const {mixer,connect,played}=audio(t)
-  assert.deepEqual([...mixer.levels.values()],[19,10,12,16,42,77,38])
+  assert.deepEqual([...mixer.levels.values()],[0,10,12,16,42,77,38])
   assert.deepEqual([-1,0,99.8,250,NaN,Infinity].map(percent),[0,0,100,100,0,0])
   await connect()
   await mixer.preview()
@@ -119,7 +123,7 @@ test('one seven-layer mix at the actual contact, independent of speed and busy r
 })
 
 test('large dt crosses cues once, triple judgment cracks share one damaging event',()=>{
-  for(const [kind,expected] of [['tempest',['begin','charge','arc']],['judgment',['crack','crack']],['bolt',['shortCharge','arc']],['spark',[]]]){
+  for(const [kind,expected] of [['tempest',['begin','charge','arc']],['judgment',['crack','crack']],['bolt',['shortCharge']],['spark',[]]]){
     const {t,cast}=board()
     const cues=[]
     t.magic.onCue=c=>cues.push(c)
@@ -190,14 +194,13 @@ test('spell accents keep natural tails, vary jumps and cancel previously schedul
   const {mixer,played,connect}=audio(t)
   await connect()
   mixer.cue('shortCharge')
-  mixer.cue('arc')
   mixer.contact('bolt',0)
-  assert.deepEqual(played.map(v=>v.buffer),['charge','arc','close'])
+  assert.deepEqual(played.map(v=>v.buffer),['charge','crack','arc'])
   assert.ok(played[0].playbackRate.value>1)
   played.length=0
   for(let i=0;i<5;i++)mixer.contact(undefined,i)
-  assert.deepEqual(played.map(v=>v.buffer),['crack','crack','crack','crack','crack','close'])
-  assert.equal(new Set(played.slice(0,5).map(v=>v.playbackRate.value)).size,5)
+  assert.deepEqual(played.map(v=>v.buffer),Array(5).fill(['arc','crack']).flat())
+  assert.equal(new Set(played.filter(v=>v.buffer==='crack').map(v=>v.playbackRate.value)).size,5)
   played.length=0
   mixer.contact('spark',0)
   mixer.contact('judgment',0)
@@ -207,4 +210,37 @@ test('spell accents keep natural tails, vary jumps and cancel previously schedul
   mixer.cue('begin')
   assert.ok(played.slice(0,6).every(v=>v.stopped))
   assert.ok(played.slice(-2).every(v=>!v.stopped))
+})
+
+test('three bolt contacts use crack and arc with no thunder, body stops at 90 ms',async t=>{
+  const {mixer,connect,played}=audio(t)
+  await connect()
+  for(const variant of ['dry','body','double']){
+    mixer.boltVoice=variant
+    mixer.contact('bolt',0)
+    const extra=variant==='body'?['body']:variant==='double'?['crack','arc']:[]
+    assert.deepEqual(played.map(v=>v.buffer),['crack','arc',...extra])
+    if(variant==='body')assert.equal(played[2].until,.09)
+    if(variant==='double')assert.deepEqual(played.map(v=>v.at),[0,0,.068,.068])
+    mixer.stop()
+    played.length=0
+  }
+})
+
+test('cold launch waits for all available layers, wind is opt-in and pending casts cancel',async t=>{
+  const {mixer,connect,played}=audio(t)
+  for(let i=0;i<3;i++){
+    mixer.profile(i)
+    assert.equal(mixer.levels.get('wind'),0)
+  }
+  mixer.set('wind',21)
+  const loading=connect()
+  const stale=mixer.beforeCast(()=>assert.fail('reset must cancel a launch'))
+  mixer.stop()
+  const start=mixer.beforeCast(()=>mixer.cue('begin'))
+  assert.equal(played.length,0)
+  await Promise.all([loading,stale,start])
+  assert.deepEqual(played.map(v=>v.buffer),['wind','distant'])
+  assert.equal(played[0].level.gain.value,.87*21/100)
+  assert.equal(played[1].at,played[0].at)
 })

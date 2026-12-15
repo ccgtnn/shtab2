@@ -71,7 +71,6 @@ export class Magic{
       const ids=area?arena.row(1):[c.to]
       if(!ids.length)return false
       if(ids.some(id=>arena.busy(id)))return true
-      if(kind==='bolt')this.onCue?.('arc')
       const {dash,damage}=spells[kind]
       const impact={...params,dash,sparks:area||weak?0:params.sparks,
         recoil:weak ? .07:area ? .19:kind==='judgment' ? .51:.36,

@@ -8,14 +8,18 @@ import type {Settings} from './scene/aim'
 type Request={kind:Spell,power:number,demo:boolean}
 export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
   prepare:(demo:boolean,wounded:boolean)=>void,aim:()=>void,finish:(ok:boolean)=>void,
-  settings:()=>{params:Impact,material?:Material,interval:number}){
+  settings:()=>{params:Impact,material?:Material,interval:number},
+  ready:(launch:()=>void)=>void=launch=>launch()){
   const select=document.querySelector<HTMLSelectElement>('#spell')!
   const power=document.querySelector<HTMLInputElement>('#magic-power')!
   const fresh=document.querySelector<HTMLInputElement>('#fresh-magic')!
   const info=document.querySelector<HTMLElement>('#magic-info')!
   const start=document.querySelector<HTMLButtonElement>('#cast')!
   const repeat=document.querySelector<HTMLButtonElement>('#recast')!
+  const seed=document.querySelector<HTMLInputElement>('#chain-seed')!
   const describe=()=>{
+    document.querySelector<HTMLElement>('#bolt-audio')!.hidden=select.value!=='bolt'
+    document.querySelector<HTMLElement>('#chain-random')!.hidden=select.value!=='chain'
     document.querySelector('#magic-percent')!.textContent=power.value+'%'
     info.textContent=!available?'Текстуры недоступны. Попробуйте обновить страницу.':
       select.value==='tempest'?'Удар по всем живым существам противника.':
@@ -31,7 +35,9 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
     let ok=false
     if(kind==='chain'){
       if(arena.canTarget(to)){
-        timeline.chains.start('lightning',interval,params,material,power,to)
+        const value=timeline.chains.start('lightning',interval,params,material,power,to,
+          seed.value===''?undefined:seed.valueAsNumber)
+        document.querySelector('#chain-last')!.textContent='Последний seed · '+value
         ok=true
       }
     }else ok=timeline.magic.start(arena,timeline.points,kind,to,power,params,material)
@@ -42,7 +48,11 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
     finish(ok)
   }
   function launch(request:Request,to?:number){
+    if(request.kind==='chain'&&!seed.reportValidity())return
     document.querySelector<HTMLDetailsElement>('#tuning')!.open=false
+    ready(()=>begin(request,to))
+  }
+  function begin(request:Request,to?:number){
     current=request
     prepare(request.demo,request.kind==='tempest')
     if(arena.paused||arena.closed)return finish(false)

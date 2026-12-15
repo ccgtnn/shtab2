@@ -86,10 +86,10 @@ test('a lethal attack during charge cancels the selected target without redirect
   }
 })
 
-test('directed chain starts at the allied hero, wraps once, and preserves all five contacts',()=>{
-  for(const [first,path] of [[12,[12,13,7,8,9]],[14,[14,7,8,9,10]]]){
-    const {a,t,cast}=setup()
-    cast('chain',first)
+test('seeded chain starts at the allied hero and crosses creature → hero → creature',()=>{
+  for(const [first,path] of [[12,[12,8,13,14,10]],[14,[14,8,12,13,10]]]){
+    const {a,t}=setup()
+    t.chains.start('lightning',120,presets.medium,undefined,1,first,1)
     assert.equal(t.chains.charge.source,a.ownHero)
     for(let i=0;i<5;i++){
       const [h]=t.advance(i?250:400)
@@ -204,4 +204,46 @@ test('reset clears a live cloud and suspended afterglow without delayed callback
       assert.ok(!t.echoes.length&&!t.deaths.length)
     }
   }
+})
+
+test('automatic seeds survive reset and explicit replay ignores the visual seed and frame rate',()=>{
+  const {a,t,reset}=setup()
+  let previous
+  for(let i=0;i<36;i++){
+    reset()
+    const seed=t.chains.start('lightning',0,presets.light,undefined,1,11)
+    const path=t.advance(5000).map(h=>h.to)
+    assert.equal(path[0],11)
+    assert.equal(new Set(path).size,5)
+    assert.ok(path.every(id=>id>=7&&id<=a.enemyHero))
+    assert.notDeepEqual(path,previous)
+    previous=path
+    reset()
+    t.reset(820,400,102+i)
+    t.chains.start('lightning',0,presets.light,undefined,.5,11,seed)
+    const replay=[]
+    while(t.active)replay.push(...t.advance(16.67).map(h=>h.to))
+    assert.deepEqual(replay,path)
+  }
+})
+
+test('dead candidates are skipped before launch and after selection, a busy survivor waits',()=>{
+  for(const id of [8,13]){
+    const {a,t}=setup()
+    // Seed 1 normally visits 12,8,13,hero,10. Intervene just before the next launch.
+    t.chains.start('lightning',120,presets.medium,undefined,1,12,1)
+    const before=t.advance(id===8?500:750)
+    assert.ok(a.attack(0,id))
+    const waiting=t.advance(100)
+    assert.equal(waiting.length,0)
+    const hits=[...before,...t.advance(5000)].filter(h=>h.pulse)
+    assert.deepEqual(hits.map(h=>h.to),id===8?[12,8,13,14,10]:[12,8,14,10,9])
+    assert.deepEqual(hits.map(h=>h.pulse.storm.source),[a.ownHero,...hits.slice(0,-1).map(h=>h.to)])
+    assert.ok(!t.active)
+  }
+  const {a,t}=setup(2)
+  assert.ok(a.attack(0,2))
+  t.advance(1000)
+  t.chains.start('lightning',0,presets.medium,undefined,1,3,42)
+  assert.deepEqual(t.advance(5000).map(h=>h.to),[3,a.enemyHero])
 })

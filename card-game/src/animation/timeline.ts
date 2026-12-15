@@ -23,11 +23,11 @@ export class Timeline{
   private anchors=new WeakMap<Hit,{a:Circle,b:Circle}>()
   echoes:Echo[]=[]
   deaths:Death[]=[]
-  constructor(arena:Arena,settings:DeathSettings){
+  constructor(arena:Arena,settings:DeathSettings,targetSeed=0){
     this.arena=arena
     this.settings=settings
     this.field=new Formation(arena)
-    this.chains=new Chains(arena,this.field)
+    this.chains=new Chains(arena,this.field,targetSeed)
   }
   get visualSeed(){return this.seed}
   get points(){return this.field.points}

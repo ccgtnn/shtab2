@@ -76,3 +76,5 @@ details[open] summary{color:#211c2a;background:#edc68b}
   #tuning .tabs button{font-size:12px}
   .mix label{grid-template-columns:74px minmax(0,1fr) 38px}
 }
+#chain-seed{display:block;width:100%;margin:6px 0;padding:10px;border:1px solid #906b4a;border-radius:10px;background:#18151f;color:#ffdc98;min-height:44px;user-select:text}
+#chain-last{color:#cea978;font-size:12px}

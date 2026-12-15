@@ -3,6 +3,7 @@ import { Application, Sprite, Text } from 'pixi.js'
 import {ThunderLayer} from './scene/thunder'
 import {cloudArt} from './scene/cloudArt'
 import {lightningArt} from './scene/lightningArt'
+import type {BoltVoice} from './stormMixer'
 import {soundPanel} from './soundPanel'
 import { mixer, playDeath, play, silence, unlock } from './audio'
 import {magicPanel} from './magicPanel'
@@ -50,7 +51,7 @@ async function start(){
   let visualSeed=52
   let chosen=-1, pointer:number|undefined
   let units:Sprite[]=[],badges:Sprite[]=[],labels:Text[]=[]
-  const timeline=new Timeline(arena,death)
+  const timeline=new Timeline(arena,death,crypto.getRandomValues(new Uint32Array(1))[0])
   soundPanel(()=>enabled,()=>arena.paused)
   timeline.magic.onCue=cue=>{if(enabled&&!document.hidden)mixer.cue(cue)}
   const remnants=new DeathLayer()
@@ -69,7 +70,17 @@ async function start(){
     timeline.resize(w,h)
     render()
   }
-  const panel=chainPanel(mode=>reset(undefined,mode),!!thunder)
+  function ready(launch:()=>void){
+    if(!enabled)return launch()
+    unlock()
+    mixer.beforeCast(launch)
+  }
+  const voice=document.querySelector<HTMLSelectElement>('#bolt-voice')!
+  voice.onchange=()=>{mixer.boltVoice=voice.value as BoltVoice}
+  const panel=chainPanel(mode=>{
+    if(mode==='lightning')ready(()=>reset(undefined,mode))
+    else reset(undefined,mode)
+  },!!thunder)
   panel.debug.onchange=()=>panel.update(arena,timeline)
   const magic=magicPanel(arena,timeline,!!thunder,(demo,wound)=>{
     if(enabled)unlock()
@@ -86,7 +97,7 @@ async function start(){
     chosen=-1
     message.textContent=ok?'Выберите бойца':'Цель недоступна · Проверьте паузу и выбор цели'
     render()
-  },()=>({params:params(),material:override(),interval:panel.interval()}))
+  },()=>({params:params(),material:override(),interval:panel.interval()}),ready)
   const arrow=()=>chosen===arena.ownHero?magic.arrow(style):style
   function reset(demo?:Demo,scenario?:Scenario,injured:number[]=[]){
     pointer=undefined
