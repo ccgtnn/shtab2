@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "bundle": "vite build",
     "verify": "npm test && npm run build",
-    "ctx": "node scripts/context.mjs"
+    "ctx": "node scripts/context.mjs",
+    "test:compact": "node scripts/test-compact.mjs",
+    "standalone": "node scripts/standalone.mjs"
   },
   "dependencies": {
     "pixi.js": "^8.23.0"

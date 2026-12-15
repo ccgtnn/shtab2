@@ -1,0 +1,61 @@
+import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { extname, resolve } from 'node:path'
+import { build } from 'vite'
+
+// Только для этой сборки заменяем вычисляемые пути в загрузчиках на data URL.
+// Загрузка Image и декодирование fetch(...).arrayBuffer() остаются штатными.
+const loaders = new Map([
+  ['src/main.ts', 'art'],
+  ['src/scene/fireArt.ts', 'art/fire'],
+  ['src/scene/lightningArt.ts', 'art/lightning'],
+  ['src/stormMixer.ts', 'audio/storm'],
+  ['src/fireAudio.ts', 'audio/fire'],
+].map(([file, dir]) => [resolve(file).replaceAll('\\', '/'), dir]))
+const mime = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' }
+let count = 0
+const resources = {
+  name: 'standalone-resources',
+  enforce: 'pre',
+  transform(code, id) {
+    const dir = loaders.get(id)
+    if (!dir) return
+    const urls = {}
+    for (const file of globSync('public/' + dir + '/*.*')) {
+      const type = mime[extname(file)]
+      if (!type) continue
+      const key = file.replaceAll('\\', '/').slice('public/'.length)
+      urls[key] = 'data:' + type + ';base64,' + readFileSync(file, 'base64')
+      count++
+    }
+    const source = code.replace(/(?:import\.meta\.env\.BASE_URL|base)\s*\+\s*('[^']+'[^)\n;]*)/g,
+      (match, path) => path.startsWith("'" + dir + "/") ? 'embedded[' + path + ']' : match)
+    if (!Object.keys(urls).length || source === code) this.error('Проверь загрузку ' + dir)
+    loaders.delete(id)
+    return 'const embedded = ' + JSON.stringify(urls) + '\n' + source
+  },
+}
+
+// Используем вход и оба define микшеров из vite.config.ts. dist/ не затрагиваем.
+const { output } = await build({
+  base: './',
+  plugins: [resources],
+  build: {
+    write: false, copyPublicDir: false, modulePreload: false, cssCodeSplit: false,
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+})
+const js = output.find(item => item.type === 'chunk')
+const css = output.find(item => item.fileName.endsWith('.css'))
+const page = output.find(item => item.fileName.endsWith('.html'))
+if (loaders.size || !js || !css || !page || output.length !== 3 || js.imports.length || js.dynamicImports.length)
+  throw new Error('Ожидались все загрузчики, один JS без импортов, CSS и HTML')
+
+const html = page.source
+  .replace(/<script [^>]*src="[^"]+"[^>]*><\/script>/,
+    () => '<script type="module">' + js.code.replace(/<\/script/gi, '<\\/script') + '</script>')
+  .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css.source + '</style>')
+if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || !html.includes('data:audio/mpeg'))
+  throw new Error('Не удалось встроить ресурсы')
+mkdirSync('standalone', { recursive: true })
+writeFileSync('standalone/index.html', html)
+console.log('standalone/index.html', Buffer.byteLength(html), 'байт, ресурсов', count)
