@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VoidBreakers II · Мастерская героев</title>
+  <link rel="stylesheet" href="../../src/heroes/style.css">
+</head>
+<body>
+  <main>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8i2</small><h1>Мастерская героев</h1></header>
+    <nav aria-label="Просмотр">
+      <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button><button>Партия</button>
+    </nav>
+    <section aria-label="Облик героя">Загрузка портретов…</section>
+    <div id="matchBar" role="group" aria-label="Сценарии партии">
+      <button>Один герой</button>
+      <button data-action="start">Начало партии</button>
+      <button data-action="win">Победа</button>
+      <button data-action="loss">Поражение</button>
+      <button data-action="draw">Ничья</button>
+      <button data-solo data-action="entrance">Появление</button>
+      <button data-solo data-action="death">Гибель</button>
+      <button data-solo data-action="victory">Победа</button>
+      <button data-replay>Повтор</button>
+      <button data-restore>Восстановить</button>
+    </div>
+    <div id="quick">
+      <button id="apply" disabled>Получить урон</button>
+      <button id="again" disabled>Повтор</button>
+      <button id="undo" disabled>Вернуть</button>
+    </div>
+  </main>
+  <details open>
+    <summary>Настройки <small id="profile"></small></summary>
+    <div id="panel">
+      <fieldset id="matchSettings">
+        <legend>Партия · эффекты героев</legend>
+        <label>Появление<select id="entrance">
+          <option value="A">A · Материализация</option>
+          <option value="B">B · Портал Разлома</option>
+          <option value="C">C · Небесное нисхождение</option>
+        </select></label>
+        <label>Гибель<select id="death">
+          <option value="A">A · Раскол</option>
+          <option value="B">B · Поглощение Бездной</option>
+          <option value="C">C · Рассеивание</option>
+        </select></label>
+        <label>Победа<select id="victory">
+          <option value="A">A · Золотое сияние</option>
+          <option value="B">B · Энергетический триумф</option>
+          <option value="C">C · Корона</option>
+        </select></label>
+        <label>Автоповтор<input id="matchLoop" type="checkbox"></label>
+        <div id="matchRanges"></div>
+        <details id="matchMusic">
+          <summary>Звуки партии</summary>
+          <div id="musicRanges"></div>
+          <label>Появление<select id="entranceVoice">
+            <option value="A">A · Магическая материализация</option>
+            <option value="B">B · Разлом</option>
+            <option value="C">C · Небесное явление</option>
+          </select></label>
+          <label>Гибель<select id="deathVoice">
+            <option value="A">A · Разрушение</option>
+            <option value="B">B · Бездна</option>
+            <option value="C">C · Рассеивание</option>
+          </select></label>
+          <label>Победа<select id="victoryVoice">
+            <option value="A">A · Фанфара</option>
+            <option value="B">B · Эпический аккорд</option>
+            <option value="C">C · Корона</option>
+          </select></label>
+          <p id="matchAudioError" role="status" hidden>Не удалось воспроизвести звук партии.</p>
+        </details>
+      </fieldset>
+      <div id="styles"></div>
+      <p>A — эталон арены. Влияют портрет, сторона, размер, здоровье и состояния.</p>
+      <label>Рамка C<select id="material"></select></label>
+      <label>Анимация рамки<input id="animate" type="checkbox"></label>
+      <details id="combat">
+        <summary>Боевые реакции</summary>
+        <label>Реакция<select id="action"></select></label>
+        <label>Удар<select id="hitStyle"><option value="A">A · Арена</option><option value="B">B · Импульс</option><option value="C">C · Тяжёлый</option></select></label>
+        <p id="healthPreview"></p>
+        <div id="reactionRanges"></div>
+        <fieldset id="armorAudio">
+          <legend>Звуки брони</legend>
+          <label>Получение<select id="guardVoice">
+            <option value="A">A · Сталь</option>
+            <option value="B">B · Зачарованная броня</option>
+            <option value="C">C · Энергетическая защита</option>
+          </select></label>
+          <div class="audition" id="listenGuard"></div>
+          <label>Разрушение<select id="breakVoice">
+            <option value="A">A · Разрыв металла</option>
+            <option value="B">B · Раскол зачарованного щита</option>
+            <option value="C">C · Тяжёлое разрушение</option>
+          </select></label>
+          <div class="audition" id="listenBreak"></div>
+          <div id="armorRanges"></div>
+          <p id="audioError" role="status" hidden>Не удалось воспроизвести звук брони.</p>
+        </fieldset>
+        <label>Автоповтор<input type="checkbox" id="loopReaction"></label>
+        <button id="restoreStats">Восстановить характеристики</button>
+        <p>Три сценария брони подставляют временный щит. Для пробития нужен урон от 2. Здоровье остаётся не ниже 1.</p>
+        <label>Критическое здоровье<input type="checkbox" id="critical"></label>
+        <div id="criticalRanges"></div>
+      </details>
+      <fieldset id="cloakPanel">
+        <legend>Маскировка</legend>
+        <label>Включить<input type="checkbox" id="cloak"></label>
+        <label>Стиль<select id="cloakStyle"><option value="A">A · Дым</option><option value="B">B · Силуэт</option><option value="C">C · Преломление</option></select></label>
+        <div id="cloakRanges"></div>
+      </fieldset>
+      <fieldset id="change">
+        <legend>Замена героя</legend>
+        <label>Вариант<select></select></label>
+        <button disabled>Заменить героя</button>
+        <button disabled>Повторить</button>
+        <button disabled>Отмена</button>
+        <label>Автоповтор<input type="checkbox" disabled></label>
+        <div class="parameters"></div>
+      </fieldset>
+      <fieldset id="states">
+        <legend>Состояния героя</legend>
+        <button id="replay">Повторить вместе</button>
+      </fieldset>
+      <label>Портрет<select id="face"></select></label>
+      <label>Сторона<select id="side"><option>Союзник</option><option>Противник</option></select></label>
+      <label>Секреты<select id="sphere"></select></label>
+      <label>Фракция<select id="faction"></select></label>
+      <p>Наведите курсор на знак или удерживайте его пальцем, чтобы увидеть карту.</p>
+      <p id="migration" hidden>В сохранении больше пяти знаков. Оставлены первые пять в порядке показа. Изменения запишутся при настройке.</p>
+      <div id="capacity" aria-live="polite"></div>
+      <label>Основное задание<input id="quest" type="checkbox"></label>
+      <div id="sliders"></div>
+      <footer><button id="reset">Сбросить</button><button id="copy">Копировать</button></footer>
+      <output></output>
+      <textarea hidden readonly aria-label="Настройки для копирования"></textarea>
+    </div>
+  </details>
+  <script type="module" src="../../src/heroes/main.ts"></script>
+</body>
+</html>

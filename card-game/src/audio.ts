@@ -24,6 +24,10 @@ let audio:AudioContext|undefined
 let noise:AudioBuffer|undefined
 const active=new Set<AudioScheduledSourceNode>()
 export function unlock(){
+  unlockImpact()
+  if(audio&&bus)return mixer.connect(audio,bus,import.meta.env.BASE_URL)
+}
+export function unlockImpact(){
   if(!window.AudioContext)return
   audio??=new AudioContext()
   if(!bus){
@@ -33,7 +37,7 @@ export function unlock(){
     bus.connect(audio.destination)
   }
   if(audio.state==='suspended')void audio.resume()
-  return mixer.connect(audio,bus,import.meta.env.BASE_URL)
+  return {ctx:audio,mix:bus}
 }
 export function silence(){
   fireAudio.stop()
@@ -63,8 +67,8 @@ function noiseBuffer(ctx:AudioContext){
   return noise
 }
 
-// Only the arena triggers sounds. Web Audio shapes the short one-shot envelopes.
-export function play(hit:Hit,impact:boolean){
+// Web Audio shapes the short one-shot envelopes.
+export function play(hit:Pick<Hit,'material'|'params'|'pulse'>,impact:boolean){
   if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,t=ctx.currentTime
   if(hit.pulse?.kind==='fire')return
@@ -235,4 +239,28 @@ function resonances(ctx:AudioContext,mix:AudioNode,buffer:AudioBuffer,
     air(7600,1200,.25,.003,.22)
     for(const hz of [1780,2950,4820])tone(hz,hz*.95,.048,.002,.12+hz/40000)
   }else air(800,6800,.26,.021,Math.min(.14,duration*.32))
+}
+
+export function playAbsorb(volume:number){
+  if(!audio||!bus||audio.state!=='running'||!volume)return
+  const ctx=audio,mix=bus,now=ctx.currentTime
+  const scale=volume/100
+  function note(delay:number,hz:number,endHz:number,gain:number,length:number){
+    const source=ctx.createOscillator(),t=now+delay
+    source.frequency.setValueAtTime(hz,t)
+    source.frequency.exponentialRampToValueAtTime(endHz,t+Math.min(.055,length*.65))
+    envelope(ctx,mix,t,source,source,gain*scale,.003,length)
+  }
+  function crunch(delay:number,hz:number,gain:number,length:number){
+    const source=ctx.createBufferSource(),band=ctx.createBiquadFilter()
+    source.buffer=noiseBuffer(ctx)
+    band.type='bandpass'
+    band.frequency.value=hz
+    band.Q.value=.8
+    envelope(ctx,mix,now+delay,source,source.connect(band),gain*scale,.002,length)
+  }
+  crunch(0,790,.32,.08)
+  note(0,290,105,.26,.14)
+  note(0,782,745,.12,.095)
+  note(.008,1280,1230,.055,.065)
 }
