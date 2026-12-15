@@ -20,7 +20,7 @@ export const fields=[
 ] as const
 export const defaults={
   variant:'D' as keyof typeof variants,face:'serafina' as keyof typeof faces,ally:true,
-  secrets:0,quest:false,progress:3,required:5,
+  secrets:0,mini:false,quest:false,progress:3,required:5,
   hp:30,attack:0,armor:0,size:100,frame:100,glow:45,
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
@@ -35,6 +35,7 @@ export function restore(saved:Partial<Settings>|null,preset=defaults){
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
   }
   result.progress=Math.min(result.progress,result.required)
+  if(typeof saved.mini==='boolean')result.mini=saved.mini
   if(typeof saved.quest==='boolean')result.quest=saved.quest
   if(typeof saved.ally==='boolean')result.ally=saved.ally
   if(typeof saved.face==='string'&&Object.hasOwn(faces,saved.face))result.face=saved.face

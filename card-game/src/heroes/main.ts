@@ -9,6 +9,7 @@ const status=document.querySelector('output')!
 const fallback=document.querySelector('textarea')!
 const face=document.querySelector<HTMLSelectElement>('#face')!
 const side=document.querySelector<HTMLSelectElement>('#side')!
+const mini=document.querySelector<HTMLInputElement>('#mini')!
 const quest=document.querySelector<HTMLInputElement>('#quest')!
 const modes=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'))
 const names=Object.keys(variants) as Settings['variant'][]
@@ -61,6 +62,7 @@ function render(){
   document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
   face.value=s.face
   side.selectedIndex=s.ally?0:1
+  mini.checked=s.mini
   quest.checked=s.quest
   progress.max=String(s.required)
   sliders.forEach(update=>update())
@@ -91,6 +93,7 @@ function save(){
 }
 panel.oninput=()=>{
   const s=current()
+  s.mini=mini.checked
   s.quest=quest.checked
   s.progress=Math.min(s.progress,s.required)
   s.face=portraits[face.selectedIndex]

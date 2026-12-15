@@ -27,7 +27,7 @@ select{padding:5px;width:56%}
 #sliders label{display:grid;grid-template-columns:100px 1fr 44px;font-size:13px}
 input{accent-color:#efbe72;margin:0}
 input[type=range]{width:100%}
-#quest{width:20px;height:20px}
+input[type=checkbox]{width:20px;height:20px}
 #sliders label[hidden]{display:none}
 span{text-align:right;font-variant-numeric:tabular-nums;color:var(--gold)}
 textarea{width:100%}

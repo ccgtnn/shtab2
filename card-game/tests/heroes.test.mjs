@@ -54,20 +54,32 @@ test('Shield follows health along the right rim',()=>{
     assert.ok(shield.x-shield.w>=66)
   }
 })
-test('Upper arc leaves room for crystal, quest, face and three-digit stats',()=>{
-  for(let secrets=0;secrets<=5;secrets++)for(const quest of [true,false]){
-    const list=markers({secrets,quest})
-    assert.equal(list.filter(m=>m.kind==='secret').length,secrets)
-    assert.equal(list.filter(m=>m.kind==='quest').length,Number(quest))
+test('Center goes to the main quest, otherwise the first available marker',()=>{
+  assert.deepEqual(markers(defaults),[])
+  for(const [quest,secrets,mini,kind] of [
+    [true,5,true,'quest'],[false,1,true,'secret'],[false,0,true,'mini'],[false,1,false,'secret'],
+  ]){
+    const first=markers({...desktop,quest,secrets,mini})[0]
+    assert.equal(first.kind,kind)
+    assert.equal(first.x,0)
+    assert.equal(first.y,-144)
+  }
+})
+test('Markers alternate left and right on the frame without crossing stats',()=>{
+  for(let secrets=0;secrets<=5;secrets++)for(const quest of [true,false])for(const mini of [true,false])
+  for(const ay of [-12,16])for(const ax of [-18,18])for(const x of [-14,14])for(const armor of [0,100]){
+    const s={...desktop,secrets,quest,mini,ax,ay,x,y:-14,icons:120,shield:120,armor}
+    const list=markers(s)
+    assert.deepEqual(list.map(m=>m.kind),[
+      ...(quest?['quest']:[]),...Array(secrets).fill('secret'),...(mini?['mini']:[]),
+    ])
     for(const [i,m] of list.entries()){
-      assert.ok(Math.abs(m.x)+m.r<224 && Math.abs(m.y)+m.r<224)
-      assert.ok(Math.hypot(m.x,m.y+8)>m.r+100)
-      assert.ok(Math.hypot(m.x,m.y+158)>m.r+25)
+      assert.ok(Math.abs(Math.hypot(m.x,m.y+8)-136)<1e-8)
+      assert.equal(Math.sign(m.x),i===0?0:i%2?-1:1)
+      if(i>1)assert.ok(Math.abs(m.x)>Math.abs(list[i-2].x))
       for(const n of list.slice(i+1))assert.ok(Math.hypot(m.x-n.x,m.y-n.y)>m.r+n.r)
-      for(const ay of [-12,16])for(const ax of [-18,18])for(const x of [-14,14]){
-        for(const b of badges({...desktop,ax,ay,x,y:-14,icons:120,shield:120,armor:100})){
-          assert.ok(Math.hypot(Math.max(0,Math.abs(m.x-b.x)-b.w),Math.max(0,Math.abs(m.y-b.y)-b.h))>m.r+2)
-        }
+      for(const b of badges(s)){
+        assert.ok(Math.hypot(Math.max(0,Math.abs(m.x-b.x)-b.w),Math.max(0,Math.abs(m.y-b.y)-b.h))>m.r+2)
       }
     }
   }

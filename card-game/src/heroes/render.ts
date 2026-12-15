@@ -1,4 +1,4 @@
-import {markers} from './markers.ts'
+import {markers,frameRadius} from './markers.ts'
 import {badgeOffset,layoutDefaults} from '../scene/layout.ts'
 import {arenaDisc,arenaPortrait,paintFace} from '../scene/tokenCanvas.ts'
 import {gold,metal,paintStats,steel} from '../scene/statPaint.ts'
@@ -51,6 +51,7 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
   }
   paintFace(c,image)
   c.translate(160,152)
+  const slots=markers(s)
   const style=styles[s.variant]
   const width=style.width*s.frame/100
   const side=s.ally?'#72fbe0':'#ff9163'
@@ -61,15 +62,15 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
     c.lineWidth=line
     c.stroke()
   }
-  const outer=136+width/2
+  const outer=frameRadius+width/2
   c.shadowBlur=s.glow*.32
   c.shadowColor=side
-  ring(136,width+4,'#090d17')
+  ring(frameRadius,width+4,'#090d17')
   c.shadowBlur=0
-  ring(136,width,metal(c,146,style.rim))
-  ring(136-width/2,3,side)
+  ring(frameRadius,width,metal(c,146,style.rim))
+  ring(frameRadius-width/2,3,side)
   if(s.variant==='C'){
-    ring(136,width*.46,metal(c,140,steel))
+    ring(frameRadius,width*.46,metal(c,140,steel))
     for(let i=0;i<12;i++){
       c.save()
       c.rotate(i*Math.PI/6)
@@ -80,37 +81,42 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
   }
   if(s.variant==='D'){
     ring(outer,3,metal(c,150,gold))
-    ring(136-width*.27,1.5,'#d39343')
+    ring(frameRadius-width*.27,1.5,'#d39343')
     for(const sign of [-1,1]){
       c.save()
       c.scale(sign,1)
       for(const offset of [0,7]){
         ring(outer+10+offset,offset?1:2,'#f8c467',-1.44+offset*.04,.42-offset*.05)
       }
-      for(let i=0;i<7;i++)ring(136,4,'#ffd886',-.97+i*.12,-.945+i*.12)
-      if(s.secrets<(sign===1?4:3)){
+      for(let i=0;i<7;i++)ring(frameRadius,4,'#ffd886',-.97+i*.12,-.945+i*.12)
+      if(!slots.some(m=>m.x*sign>0)){
         c.rotate(.66)
         jewel(c,0,-outer-10,7,'#ff9315')
       }
       c.restore()
     }
-    c.shadowColor='#ff9814'
-    c.shadowBlur=s.glow*.22
-    jewel(c,0,-outer-4,15,'#ff9411')
-    c.shadowBlur=0
+    if(!slots.length){
+      c.shadowColor='#ff9814'
+      c.shadowBlur=s.glow*.22
+      jewel(c,0,-outer-4,15,'#ff9411')
+      c.shadowBlur=0
+    }
   }
   c.translate(0,8)
-  paintMarkers(c,s)
+  paintMarkers(c,s,slots)
   paintStats(c,s,s.variant==='B'?steel:gold,style.edge)
   c.restore()
 }
 
-function paintMarkers(c:Context,s:Settings){
-  for(const {kind,x,y,r} of markers(s)){
+function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
+  for(const {kind,x,y,r:radius} of slots){
     const quest=kind==='quest'
+    const mini=kind==='mini'
+    const r=quest?36:26
     c.save()
     c.translate(x,y)
-    const rim=metal(c,r,quest?gold:steel)
+    c.scale(radius/r,radius/r)
+    const rim=metal(c,r,quest||mini?gold:steel)
     const arc=(radius:number,fraction=1)=>{
       c.beginPath()
       c.arc(0,0,radius,-Math.PI/2,Math.PI*(2*fraction-.5))
@@ -122,7 +128,8 @@ function paintMarkers(c:Context,s:Settings){
     c.lineWidth=2
     c.stroke()
     arc(r-4)
-    c.fillStyle=metal(c,r,quest?['#914618','#471e12','#241024']:['#7854cd','#352365','#171438'])
+    c.fillStyle=metal(c,r,quest?['#914618','#471e12','#241024']:
+      mini?['#168c89','#105255','#092333']:['#7854cd','#352365','#171438'])
     c.fill()
     if(quest){
       c.lineWidth=6
@@ -147,7 +154,7 @@ function paintMarkers(c:Context,s:Settings){
     c.font=quest?'bold 46px Georgia, serif':'bold 36px Georgia, serif'
     c.textAlign='center'
     c.fillStyle=quest?'#fff4bf':'#f3faff'
-    c.fillText(quest?'!':'?',0,quest?16:12)
+    c.fillText(kind==='secret'?'?':'!',0,quest?16:12)
     c.restore()
   }
 }
