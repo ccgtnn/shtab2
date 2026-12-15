@@ -11,8 +11,8 @@ export const steel=['#fffef1','#8594a6','#273344','#c6deec','#566275']
 export const gold=['#fff7c1','#dda550','#72401a','#ffd87c','#9c5924']
 
 // Local origin is the token pivot. No dependency on portraits or game rules.
-export function paintStats(c:Context,s:Stats,rim:readonly string[],edge:number,showHealth=true){
-  for(const {kind,value,x,y,w,h} of badges(s)){
+export function paintStats(c:Context,s:Stats,rim:readonly string[],edge:number,showHealth=true,layout=badges(s)){
+  for(const {kind,value,x,y,w,h} of layout){
     if(!showHealth&&kind==='hp')continue
     c.save()
     c.translate(x,y)

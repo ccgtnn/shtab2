@@ -1,0 +1,19 @@
+section{display:block;padding:0;position:relative;overflow:hidden}
+section canvas{position:absolute;width:100%;height:100%;inset:0}
+#caption{margin:4px 0 12px;color:var(--gold)}
+#panel details,#panel details:not([open]){width:100%;max-height:none;overflow:visible;border:0;margin:5px 0}
+#panel summary{position:static;color:var(--gold);padding:11px;border-radius:6px}
+#panel label{min-height:40px}
+#sliders label:has(input[type=number]){display:flex}
+input[type=number]{font:inherit;width:80px;padding:6px;border:1px solid var(--line);border-radius:5px;background:#192439}
+input[type=range]{height:34px}
+#field{border-bottom:1px solid var(--line);padding-bottom:6px}
+#field button{width:100%}
+#field button:disabled{opacity:.55}
+@media(max-width:740px){
+  #panel{padding:6px 12px}
+  #caption{margin:2px 0 5px}
+  h1{font-size:20px}
+  select,input[type=number]{font-size:16px}
+}
+#choices label[hidden]{display:none}
