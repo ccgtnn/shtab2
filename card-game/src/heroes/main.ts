@@ -3,8 +3,9 @@ import {artworks} from './cards.ts'
 import {cardViewer,type Resources} from './preview.ts'
 import {heroes} from '../scene/layout.ts'
 import {ranges} from '../ranges.ts'
-import {drawHero} from './render.ts'
-import {defaults,desktop,spheres,factions,faces,fields,restore,variants,type Settings} from './settings.ts'
+import {frameClock} from './timeline.ts'
+import {heroSurface} from './render.ts'
+import {defaults,desktop,limits,capacity,materials,spheres,factions,faces,fields,restore,variants,type Settings} from './settings.ts'
 
 const stage=document.querySelector('section')!
 const panel=document.querySelector('details')!
@@ -16,6 +17,13 @@ const sphere=document.querySelector<HTMLSelectElement>('#sphere')!
 const faction=document.querySelector<HTMLSelectElement>('#faction')!
 for(const [value,title] of Object.entries(spheres))sphere.add(new Option(title,value))
 for(const value of factions)faction.add(new Option(value,value))
+const material=document.querySelector<HTMLSelectElement>('#material')!
+const animate=document.querySelector<HTMLInputElement>('#animate')!
+const finishes=Object.keys(materials) as Settings['material'][]
+for(const id of finishes)material.add(new Option(id+' · '+materials[id],id))
+const counter=document.querySelector<HTMLElement>('#capacity')!
+const migrated=new Set<string>()
+const clock=frameClock()
 const quest=document.querySelector<HTMLInputElement>('#quest')!
 const modes=Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'))
 const names=Object.keys(variants) as Settings['variant'][]
@@ -24,7 +32,7 @@ const key=(profile:string)=>'voidbreakers.sandbox.heroes.'+profile
 const profile=()=>innerWidth<=640&&innerHeight>=innerWidth?'phone':'desktop'
 const presets={phone:defaults,desktop}
 function load(name:keyof typeof presets){
-  try{return restore(JSON.parse(localStorage.getItem(key(name))??'null'),presets[name])}
+  try{return restore(JSON.parse(localStorage.getItem(key(name))??'null'),presets[name],()=>migrated.add(name))}
   catch{return {...presets[name]}}
 }
 const profiles={phone:load('phone'),desktop:load('desktop')}
@@ -34,14 +42,15 @@ const current=()=>profiles[device]
 const controls=document.querySelector<HTMLElement>('#sliders')!
 const sliders=ranges(controls,fields,current,
   name=>current().quest || !['required','progress','ring'].includes(name))
-const progress=controls.querySelectorAll('input')[fields.findIndex(([name])=>name==='progress')]
+const inputs=controls.querySelectorAll('input')
+const slider=(key:typeof fields[number][0])=>inputs[fields.findIndex(([name])=>name===key)]
 const buttons=names.map(name=>{
   const button=document.createElement('button')
   button.textContent=name
   button.title=variants[name]
   button.onclick=()=>{
     current().variant=name
-    if(mode===2)mode=0
+    if(mode>=2)mode=0
     save()
   }
   document.querySelector('#styles')!.append(button)
@@ -55,13 +64,13 @@ async function loadImage(file:string){
   await image.decode()
   return image
 }
-const previews=names.map(()=>{
+const previews=finishes.map(()=>{
   const figure=document.createElement('figure')
   const canvas=document.createElement('canvas')
   const label=document.createElement('figcaption')
   canvas.width=canvas.height=896
   figure.append(canvas,label)
-  return {figure,canvas,label}
+  return {figure,canvas,label,draw:heroSurface(canvas)}
 })
 
 let assets:Resources|undefined
@@ -72,38 +81,60 @@ function render(){
   side.selectedIndex=s.ally?0:1
   sphere.value=s.sphere
   faction.value=s.faction
+  material.value=s.material
+  animate.checked=s.animate
+  const cap=limits(s)
+  counter.textContent='Занято '+cap.used+'/'+capacity+(cap.used===capacity?' · Чтобы добавить знак, освободите место.':'')
+  document.querySelector<HTMLElement>('#migration')!.hidden=!migrated.has(device)
   quest.checked=s.quest
-  progress.max=String(s.required)
+  quest.disabled=!cap.canQuest
+  for(const name of ['secrets','mini'] as const){
+    const input=slider(name)
+    input.max=String(cap[name])
+    input.disabled=cap[name]===0
+  }
+  slider('progress').max=String(s.required)
   sliders.forEach(update=>update())
   modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(names[i]===s.variant)))
   if(!assets)return
   viewer.reset(assets)
   const portrait=assets.images.get(s.face)!
-  const compare=mode===2
+  const compare=mode>=2
   stage.classList.toggle('compare',compare)
+  stage.classList.toggle('materials',mode===3)
   const diameter=heroes(innerWidth,innerHeight)[0].r*2*s.size/100
-  const width=Math.min((stage.clientWidth-28)/(compare?2:1),diameter*1.4*(mode===1?2.5:1))
-  stage.replaceChildren(...(compare?names:[s.variant]).map((variant,i)=>{
-    const {figure,canvas,label}=previews[i]
+  const width=Math.min((stage.clientWidth-28)/(compare?2:1),diameter*1.4*(mode===1?2.5:mode===3?1.45:1))
+  const views=mode===3?finishes.map(material=>({...s,variant:'C' as const,material})):
+    (mode===2?names:[s.variant]).map(variant=>({...s,variant}))
+  const painters:((time:number)=>void)[]=[]
+  stage.replaceChildren(...views.map((view,i)=>{
+    const {figure,canvas,label,draw}=previews[i]
     canvas.style.width=width+'px'
-    const c=canvas.getContext('2d')!
-    c.setTransform(2,0,0,2,448,448)
-    c.clearRect(-224,-224,448,448)
-    viewer.register(canvas,drawHero(c,portrait,{...s,variant}))
-    label.textContent=variant+' · '+variants[variant]
+    const {slots,paint}=draw(portrait,view)
+    if(paint)painters.push(paint)
+    viewer.register(canvas,slots)
+    label.textContent=view.variant==='C'&&(mode===3||view.material!=='C')?
+      view.material+' · '+materials[view.material]:view.variant+' · '+variants[view.variant]
     return figure
   }))
+  clock(painters,s.speed)
 }
 function save(){
   fallback.hidden=true
   status.value=''
-  try{localStorage.setItem(key(device),JSON.stringify(current()))}
+  try{localStorage.setItem(key(device),JSON.stringify(current()));migrated.delete(device)}
   catch{status.value='Хранилище недоступно. Настройки действуют до закрытия.'}
   render()
 }
-panel.oninput=()=>{
+panel.oninput=e=>{
   const s=current()
+  if(e.target===material){
+    s.variant='C'
+    if(mode===3)mode=0
+  }
+  s.material=material.value as Settings['material']
+  s.animate=animate.checked
   s.sphere=sphere.value as Settings['sphere']
   s.faction=faction.value as Settings['faction']
   s.quest=quest.checked

@@ -8,9 +8,9 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.8c</small><h1>Мастерская героев</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8d</small><h1>Мастерская героев</h1></header>
     <nav aria-label="Просмотр">
-      <button>Игровой</button><button>Крупно</button><button>Сравнить</button>
+      <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button>
     </nav>
     <section aria-label="Облик героя">Загрузка портретов…</section>
   </main>
@@ -19,11 +19,15 @@
     <div id="panel">
       <div id="styles"></div>
       <p>A — эталон арены. Влияют портрет, сторона, размер и здоровье.</p>
+      <label>Рамка C<select id="material"></select></label>
+      <label>Анимация рамки<input id="animate" type="checkbox"></label>
       <label>Портрет<select id="face"></select></label>
       <label>Сторона<select id="side"><option>Союзник</option><option>Противник</option></select></label>
       <label>Секреты<select id="sphere"></select></label>
       <label>Фракция<select id="faction"></select></label>
       <p>Наведите курсор на знак или удерживайте его пальцем, чтобы увидеть карту.</p>
+      <p id="migration" hidden>В сохранении больше пяти знаков. Оставлены первые пять в порядке показа. Изменения запишутся при настройке.</p>
+      <div id="capacity" aria-live="polite"></div>
       <label>Основное задание<input id="quest" type="checkbox"></label>
       <div id="sliders"></div>
       <footer><button id="reset">Сбросить</button><button id="copy">Копировать</button></footer>

@@ -1,3 +1,4 @@
+import {finish,highlights} from './materials.ts'
 import {sphere} from './spheres.ts'
 import {markers,frameRadius} from './markers.ts'
 import {badgeOffset,layoutDefaults} from '../scene/layout.ts'
@@ -36,7 +37,7 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
+function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){
@@ -66,12 +67,20 @@ export function drawHero(c:Context,image:HTMLImageElement,s:Settings){
   const outer=frameRadius+width/2
   c.shadowBlur=s.glow*.32
   c.shadowColor=side
-  ring(frameRadius,width+4,'#090d17')
+  const material=s.variant==='C'?s.material:'C'
+  ring(frameRadius,width+4,material==='C1'?'#12253b55':'#090d17')
   c.shadowBlur=0
-  ring(frameRadius,width,metal(c,146,style.rim))
+  if(material==='C')ring(frameRadius,width,metal(c,146,style.rim))
+  else finish(c,material,width,image)
   ring(frameRadius-width/2,3,side)
   if(s.variant==='C'){
-    ring(frameRadius,width*.46,metal(c,140,steel))
+    if(material==='C')ring(frameRadius,width*.46,metal(c,140,steel))
+    if(foreground){
+      c.restore()
+      c=foreground
+      c.save()
+      c.translate(0,-8)
+    }
     for(let i=0;i<12;i++){
       c.save()
       c.rotate(i*Math.PI/6)
@@ -161,5 +170,39 @@ function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
     c.fillStyle=quest?'#fff4bf':'#f3faff'
     c.fillText('!',0,quest?16:12)
     c.restore()
+  }
+}
+
+// A preview owns at most two reusable layers, independent of animation duration.
+export function heroSurface(canvas:HTMLCanvasElement){
+  const target=canvas.getContext('2d')!
+  function layer(){
+    const buffer=document.createElement('canvas')
+    buffer.width=buffer.height=canvas.width
+    return buffer.getContext('2d')!
+  }
+  let back:Context|undefined,front:Context|undefined
+  function clear(c:Context){
+    c.setTransform(2,0,0,2,448,448)
+    c.clearRect(-224,-224,448,448)
+  }
+  return (image:HTMLImageElement,s:Settings)=>{
+    const material=s.material
+    if(s.variant!=='C'||material==='C'||!s.animate||!s.intensity){
+      clear(target)
+      return {slots:drawHero(target,image,s)}
+    }
+    const base=back??=layer()
+    const overlay=front??=layer()
+    clear(base)
+    clear(overlay)
+    const slots=drawHero(base,image,s,overlay)
+    const width=styles.C.width*s.frame/100
+    return {slots,paint(time:number){
+      clear(target)
+      target.drawImage(base.canvas,-224,-224,448,448)
+      highlights(target,material,width,time,s.intensity)
+      target.drawImage(overlay.canvas,-224,-224,448,448)
+    }}
   }
 }

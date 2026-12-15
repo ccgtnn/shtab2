@@ -1,6 +1,7 @@
+import {frameClock} from '../src/heroes/timeline.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {defaults,desktop,restore,fields} from '../src/heroes/settings.ts'
+import {defaults,desktop,restore,fields,limits,materials} from '../src/heroes/settings.ts'
 import {badges,fitInk} from '../src/scene/statLayout.ts'
 import {markers,pick} from '../src/heroes/markers.ts'
 import {previewCard} from '../src/heroes/cards.ts'
@@ -42,7 +43,8 @@ test('Profiles reject invalid keys, fractional and out-of-range values',()=>{
 })
 
 test('Desktop preset fills missing values without replacing saved choices',()=>{
-  assert.deepEqual(restore(null,desktop),{...defaults,attack:26,armor:26,digits:88,x:-10,y:-4,ay:12})
+  assert.deepEqual(restore(null,desktop),{...defaults,variant:'C',sphere:'B',
+    secretSize:113,questSize:102,angle:29,secrets:4,quest:true,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14})
   assert.deepEqual(restore({...defaults,variant:'C'},desktop),{...defaults,variant:'C'})
   assert.equal(restore({progress:21,required:7}).progress,7)
   assert.equal(restore({quest:'yes'}).quest,false)
@@ -74,7 +76,7 @@ test('Markers alternate left and right on the frame without crossing stats',()=>
     const list=markers(s)
     assert.deepEqual(list.map(m=>m.kind),[
       ...(quest?['quest']:[]),...Array(secrets).fill('secret'),...Array(mini).fill('mini'),
-    ])
+    ].slice(0,5))
     for(const [i,m] of list.entries()){
       assert.ok(Math.abs(Math.hypot(m.x,m.y+8)-136)<1e-8)
       assert.equal(Math.sign(m.x),i===0?0:i%2?-1:1)
@@ -94,13 +96,13 @@ test('Classic positions and sizes survive at default spacing',()=>{
   assert.equal(left.x,-right.x)
   assert.ok(Math.abs(right.x-136*Math.sin(28*Math.PI/180))<1e-6)
 })
-test('Nine markers fit at extreme sizes, spacing and shield height',()=>{
+test('Five markers fit at extreme sizes, spacing and shield height',()=>{
   for(const angle of [12,24,42])for(const secretSize of [60,150])
   for(const questSize of [60,150])for(const miniSize of [60,150]){
-    const s={...desktop,armor:100,quest:true,secrets:5,mini:3,icons:120,shield:120,y:-14,ay:-12,
+    const s={...desktop,armor:100,quest:true,secrets:2,mini:2,icons:120,shield:120,y:-14,ay:-12,
       angle,secretSize,questSize,miniSize}
     const list=markers(s)
-    assert.equal(list.length,9)
+    assert.equal(list.length,5)
     for(const [i,m] of list.entries()){
       assert.ok(m.r>0 && m.y<0)
       for(const n of list.slice(i+1))assert.ok(Math.hypot(m.x-n.x,m.y-n.y)>m.r+n.r)
@@ -111,16 +113,16 @@ test('Nine markers fit at extreme sizes, spacing and shield height',()=>{
 test('Legacy mini switch migrates and new settings round trip',()=>{
   assert.equal(restore({mini:true}).mini,1)
   assert.equal(restore({mini:false}).mini,0)
-  const s={...desktop,mini:3,sphere:'B',faction:'Бирюзовый',angle:32,ring:9,questSize:150,miniSize:60,secretSize:120}
+  const s={...desktop,secrets:1,mini:3,sphere:'B',faction:'Бирюзовый',angle:32,ring:9,questSize:150,miniSize:60,secretSize:120}
   assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s)
   assert.deepEqual(restore({sphere:'Z',faction:'unknown'}),defaults)
 })
 
 test('Pointer selects the same card after a quest shifts its slot',()=>{
-  const s={...desktop,secrets:5,mini:3}
+  const s={...desktop,quest:false,secrets:3,mini:1}
   const initial=markers(s)
   const moved=markers({...s,quest:true})
-  assert.equal(new Set(moved.map(m=>m.id)).size,9)
+  assert.equal(new Set(moved.map(m=>m.id)).size,5)
   assert.equal(new Set(initial.slice(0,5).map(m=>m.faction)).size,3)
   for(const m of initial){
     const next=moved.find(n=>n.id===m.id)
@@ -130,7 +132,7 @@ test('Pointer selects the same card after a quest shifts its slot',()=>{
   }
   assert.equal(pick(moved,0,0),undefined)
   assert.equal(previewCard(initial[0].id,defaults),undefined)
-  assert.ok(markers({...s,faction:'Багровый'}).slice(0,5).every(m=>m.faction==='Багровый'))
+  assert.ok(markers({...s,faction:'Багровый'}).slice(0,3).every(m=>m.faction==='Багровый'))
 })
 test('Enemy secrets expose no identity, art, cost or effect, quests stay public',()=>{
   const s={...desktop,quest:true,secrets:1,mini:1,ally:false}
@@ -150,5 +152,69 @@ test('Preview fits narrow screens and stays beside the hero when space permits',
     assert.ok(p.left>=0 && p.top>=0 && p.left+p.width<=w && p.top+p.width*528/348<=h)
     assert.ok(p.top>=h/2-36 || p.top+p.width*528/348<=h/2-84 || p.left+p.width<=w/2-24 || p.left>=w/2+24)
     if(w>=720)assert.equal(p.score,0)
+  }
+})
+
+test('Dynamic limits preserve every occupied slot and cap legacy profiles in display order',()=>{
+  for(const quest of [false,true])for(let secrets=0;secrets<=5;secrets++)for(let mini=0;mini<=3;mini++){
+    const old={quest,secrets,mini}
+    const count=secrets+mini+Number(quest)
+    let warned=false
+    const s=restore(old,desktop,()=>{warned=true})
+    const cap=limits(s)
+    assert.equal(warned,count>5)
+    assert.equal(cap.used,Math.min(count,5))
+    assert.equal(s.quest,quest)
+    assert.equal(s.secrets,Math.min(secrets,5-Number(quest)))
+    assert.equal(s.mini,cap.used-s.secrets-Number(quest))
+    assert.equal(cap.secrets,5-s.mini-Number(quest))
+    assert.equal(cap.mini,Math.min(3,5-s.secrets-Number(quest)))
+    assert.equal(cap.canQuest,s.secrets+s.mini<5)
+    assert.deepEqual(old,{quest,secrets,mini})
+  }
+})
+test('Frame choices round trip without moving markers or stats',()=>{
+  for(const material of Object.keys(materials)){
+    const s={...desktop,material,animate:false,intensity:73,speed:145}
+    assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s)
+    assert.deepEqual(markers(s),markers(desktop))
+    assert.deepEqual(badges(s),badges(desktop))
+  }
+  assert.equal(restore({material:'unknown'}).material,'C')
+  const legacy=restore({variant:'D',mini:true,attack:7},desktop)
+  assert.deepEqual([legacy.variant,legacy.secrets,legacy.quest,legacy.mini,legacy.attack],['D',0,false,1,7])
+})
+
+test('Materials share one frame clock and skip hidden time',()=>{
+  const frames=new Map()
+  let visibility,sequence=0
+  const times=[]
+  globalThis.document={hidden:false,addEventListener:(_,fn)=>{visibility=fn}}
+  globalThis.requestAnimationFrame=fn=>{frames.set(++sequence,fn);return sequence}
+  globalThis.cancelAnimationFrame=id=>frames.delete(id)
+  function advance(now){
+    assert.equal(frames.size,1)
+    const fn=frames.get(sequence)
+    frames.clear()
+    fn(now)
+  }
+  try{
+    const clock=frameClock()
+    clock([t=>times.push(t),t=>times.push(t)],150)
+    advance(0)
+    advance(1000)
+    document.hidden=true
+    visibility()
+    assert.equal(frames.size,0)
+    document.hidden=false
+    visibility()
+    advance(8000)
+    assert.deepEqual(times,[0,0,1.5,1.5,1.5,1.5])
+    clock([],100)
+    assert.equal(frames.size,0)
+  }finally{
+    delete globalThis.document
+    delete globalThis.requestAnimationFrame
+    delete globalThis.cancelAnimationFrame
   }
 })

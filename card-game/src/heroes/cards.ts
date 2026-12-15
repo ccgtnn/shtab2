@@ -1,4 +1,4 @@
-import type {Settings,Faction} from './settings.ts'
+import {capacity,type Settings,type Faction} from './settings.ts'
 
 type Card={id:string,kind:'secret'|'quest'|'mini',faction:Faction,art:string,title:string,description:string,cost:number}
 
@@ -22,7 +22,7 @@ export function instances(s:Settings){
   const faction=s.faction
   return [...(s.quest?[quest]:[]),
     ...secrets.slice(0,s.secrets).map(c=>faction==='Разные'?c:{...c,faction}),
-    ...minis.slice(0,s.mini)]
+    ...minis.slice(0,s.mini)].slice(0,capacity)
 }
 
 export function previewCard(id:string,s:Settings){

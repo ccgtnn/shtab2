@@ -4,8 +4,16 @@ export type Faction=keyof typeof colors
 export const spheres={A:'A · Печать',B:'B · Стекло',C:'C · Чары'}
 export const factions=['Разные',...Object.keys(colors)] as const
 export const variants={A:'Арена',B:'Минимализм',C:'Фэнтези',D:'VoidBreakers'}
+export const materials={C:'Классика',C1:'Магическое стекло',C2:'Энергия',C3:'Обсидиан',C4:'Небесный металл'}
+export const capacity=5
+export function limits({secrets,mini,quest}:Pick<Settings,'secrets'|'mini'|'quest'>){
+  const free=capacity-Number(quest)
+  return {used:secrets+mini+Number(quest),secrets:free-mini,mini:Math.min(3,free-secrets),canQuest:secrets+mini<capacity}
+}
 export const faces={serafina:'Серафина',irga:'Ирга'}
 export const fields=[
+  ['intensity','Интенсивность',0,100,1,'%'],
+  ['speed','Скорость',25,200,5,'%'],
   ['hp','Здоровье',1,100,1,''],
   ['attack','Атака',0,100,1,''],
   ['armor','Броня',0,100,1,''],
@@ -31,18 +39,22 @@ export const fields=[
 ] as const
 export const defaults={
   variant:'D' as keyof typeof variants,face:'serafina' as keyof typeof faces,ally:true,
+  material:'C' as keyof typeof materials,animate:true,intensity:75,speed:100,
   sphere:'C' as keyof typeof spheres,faction:'Разные' as Faction|'Разные',
   secretSize:100,miniSize:100,questSize:100,angle:24,ring:6,
   secrets:0,mini:0,quest:false,progress:3,required:5,
   hp:30,attack:0,armor:0,size:100,frame:100,glow:45,
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
-export const desktop={...defaults,attack:26,armor:26,digits:88,x:-10,y:-4,ay:12}
+export const desktop:Settings={...defaults,variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,
+  secrets:4,quest:true,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14}
 export type Settings=typeof defaults
 
-export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|number}>|null,preset=defaults){
+export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|number}>|null,preset=defaults,onOverflow?:()=>void){
   const result={...preset}
   if(!saved)return result
+  // Profiles from before indicators existed had no active quests or secrets.
+  if(Object.keys(saved).length)Object.assign(result,{quest:false,secrets:0,mini:0})
   for(const [name,,min,max] of fields){
     const n=saved[name]
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
@@ -52,6 +64,13 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
   if(typeof saved.sphere==='string'&&Object.hasOwn(spheres,saved.sphere))result.sphere=saved.sphere
   if(saved.faction&&factions.includes(saved.faction))result.faction=saved.faction
   if(typeof saved.quest==='boolean')result.quest=saved.quest
+  if(limits(result).used>capacity){
+    onOverflow?.()
+    result.secrets=Math.min(result.secrets,capacity-Number(result.quest))
+    result.mini=limits(result).mini
+  }
+  if(typeof saved.animate==='boolean')result.animate=saved.animate
+  if(typeof saved.material==='string'&&Object.hasOwn(materials,saved.material))result.material=saved.material
   if(typeof saved.ally==='boolean')result.ally=saved.ally
   if(typeof saved.face==='string'&&Object.hasOwn(faces,saved.face))result.face=saved.face
   if(typeof saved.variant==='string'&&Object.hasOwn(variants,saved.variant))result.variant=saved.variant

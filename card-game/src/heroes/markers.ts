@@ -31,7 +31,7 @@ export function markers(s:Settings):Marker[]{
     }
     return result
   }
-  // Bounded by nine cards, even at the largest requested size and spacing.
+  // Bounded by five cards, even at the largest requested size and spacing.
   for(let step=40;step>=1;step--){
     const layout=arrange(step/40)
     if(layout)return layout
