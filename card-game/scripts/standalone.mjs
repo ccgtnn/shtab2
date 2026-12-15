@@ -5,7 +5,8 @@ import { build } from 'vite'
 // Только для этой сборки заменяем вычисляемые пути в загрузчиках на data URL.
 // Загрузка Image и декодирование fetch(...).arrayBuffer() остаются штатными.
 const cards = process.argv[2] === 'cards'
-const loaders = new Map((cards ? [['src/workshop/main.ts', 'art']] : [
+const summon = process.argv[2] === 'summon'
+const loaders = new Map((summon ? [['src/summon/art.ts','art'],['src/summon/audio.ts','audio']] : cards ? [['src/workshop/main.ts', 'art']] : [
   ['src/main.ts', 'art'],
   ['src/scene/fireArt.ts', 'art/fire'],
   ['src/scene/lightningArt.ts', 'art/lightning'],
@@ -21,13 +22,19 @@ const resources = {
     const dir = loaders.get(id)
     if (!dir) return
     const urls = {}
-    const pattern = cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}'
+    const pattern = summon ? (dir === 'art'
+      ? 'public/art/{fire/*.jpg,lightning/*.jpg,cards/*.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,serafina.webp}'
+      : 'public/audio/{fire,storm}/*.mp3')
+      : cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}'
       : dir === 'art' ? 'public/art/{*.webp,cards/*.webp}' : 'public/' + dir + '/*.*'
     for (const file of globSync(pattern)) {
       const type = mime[extname(file)]
       if (!type) continue
       const key = file.replaceAll('\\', '/').slice('public/'.length)
-      urls[key] = 'data:' + type + ';base64,' + readFileSync(file, 'base64')
+      const bytes = readFileSync(file)
+      // The school textures have .jpg names but contain WebP data.
+      const media = summon && bytes.toString('ascii', 8, 12) === 'WEBP' ? 'image/webp' : type
+      urls[key] = 'data:' + media + ';base64,' + bytes.toString('base64')
       count++
     }
     if (dir === 'art' && Object.keys(urls).filter(key => key.startsWith('art/cards/')).length !== 8)
@@ -42,7 +49,7 @@ const resources = {
 
 // Используем вход и оба define микшеров из vite.config.ts. dist/ не затрагиваем.
 const { output } = await build({
-  mode: cards ? 'cards' : 'arena',
+  mode: summon ? 'summon' : cards ? 'cards' : 'arena',
   base: './',
   plugins: [resources],
   build: {
@@ -63,6 +70,7 @@ const html = page.source
 if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || (cards ? count !== 11 || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
   throw new Error('Не удалось встроить ресурсы')
 mkdirSync('standalone', { recursive: true })
-const target = cards ? 'standalone/cards.html' : 'standalone/index.html'
+if (summon && count !== 37) throw new Error('Неполный набор ресурсов призыва')
+const target = summon ? 'standalone/summon.html' : cards ? 'standalone/cards.html' : 'standalone/index.html'
 writeFileSync(target, html)
 console.log(target, Buffer.byteLength(html), 'байт, ресурсов', count)
