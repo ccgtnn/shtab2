@@ -8,11 +8,23 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.8h4</small><h1>Мастерская героев</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8i</small><h1>Мастерская героев</h1></header>
     <nav aria-label="Просмотр">
-      <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button>
+      <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button><button>Партия</button>
     </nav>
     <section aria-label="Облик героя">Загрузка портретов…</section>
+    <div id="matchBar" role="group" aria-label="Сценарии партии">
+      <button>Один герой</button>
+      <button data-action="start">Начало партии</button>
+      <button data-action="win">Победа</button>
+      <button data-action="loss">Поражение</button>
+      <button data-action="draw">Ничья</button>
+      <button data-solo data-action="entrance">Появление</button>
+      <button data-solo data-action="death">Гибель</button>
+      <button data-solo data-action="victory">Победа</button>
+      <button data-replay>Повтор</button>
+      <button data-restore>Восстановить</button>
+    </div>
     <div id="quick">
       <button id="apply" disabled>Получить урон</button>
       <button id="again" disabled>Повтор</button>
@@ -22,6 +34,26 @@
   <details open>
     <summary>Настройки <small id="profile"></small></summary>
     <div id="panel">
+      <fieldset id="matchSettings">
+        <legend>Партия · эффекты героев</legend>
+        <label>Появление<select id="entrance">
+          <option value="A">A · Материализация</option>
+          <option value="B">B · Портал Разлома</option>
+          <option value="C">C · Небесное нисхождение</option>
+        </select></label>
+        <label>Гибель<select id="death">
+          <option value="A">A · Раскол</option>
+          <option value="B">B · Поглощение Бездной</option>
+          <option value="C">C · Рассеивание</option>
+        </select></label>
+        <label>Победа<select id="victory">
+          <option value="A">A · Золотое сияние</option>
+          <option value="B">B · Энергетический триумф</option>
+          <option value="C">C · Корона</option>
+        </select></label>
+        <label>Автоповтор<input id="matchLoop" type="checkbox"></label>
+        <div id="matchRanges"></div>
+      </fieldset>
       <div id="styles"></div>
       <p>A — эталон арены. Влияют портрет, сторона, размер, здоровье и состояния.</p>
       <label>Рамка C<select id="material"></select></label>

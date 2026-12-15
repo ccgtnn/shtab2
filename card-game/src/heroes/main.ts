@@ -1,3 +1,4 @@
+import {matchControls} from './matchControls.ts'
 import {reactionControls} from './reactionControls.ts'
 import {changeControls} from './changeControls.ts'
 import {loadFrames} from '../workshop/render.ts'
@@ -44,6 +45,7 @@ const profiles={phone:load('phone'),desktop:load('desktop')}
 let device:keyof typeof profiles=profile()
 let mode=0
 const current=()=>profiles[device]
+const match=matchControls(current,clock.seconds,render,stage)
 const combat=reactionControls(current,clock.seconds,render)
 const change=changeControls(current,clock.seconds,render,stage,face)
 let demos:Demos={}
@@ -65,7 +67,7 @@ const buttons=names.map(name=>{
   button.title=variants[name]
   button.onclick=()=>{
     current().variant=name
-    if(mode>=2)mode=0
+    if(mode===2||mode===3)mode=0
     save()
   }
   document.querySelector('#styles')!.append(button)
@@ -92,6 +94,7 @@ let assets:Resources|undefined
 function render(){
   const s=current()
   document.querySelector('#profile')!.textContent=device==='phone'?'Телефон':'ПК'
+  match.sync(mode===4,!!assets)
   combat.sync(!!assets)
   change.sync(!!assets)
   syncStates()
@@ -118,9 +121,10 @@ function render(){
   if(!assets)return
   viewer.reset(assets)
   const portrait=assets.images.get(s.face)!
-  const compare=mode>=2
+  const compare=mode===2||mode===3
   stage.classList.toggle('compare',compare)
   stage.classList.toggle('materials',mode===3)
+  if(mode===4)return clock([match.painter(assets.images)],s.speed)
   const diameter=heroes(innerWidth,innerHeight)[0].r*2*s.size/100
   const width=Math.min((stage.clientWidth-28)/(compare?2:1),diameter*1.4*(mode===1?2.5:mode===3?1.45:1))
   const views=mode===3?finishes.map(material=>({...s,variant:'C' as const,material})):
@@ -171,10 +175,16 @@ panel.oninput=e=>{
   s.ally=side.selectedIndex===0
   save()
 }
-modes.forEach((button,index)=>button.onclick=()=>{mode=index;render()})
+modes.forEach((button,index)=>button.onclick=()=>{
+  if(index===4&&mode!==4){combat.cancel();change.reset();demos={};panel.scrollTop=0}
+  if(mode===4&&index!==4)match.cancel()
+  mode=index
+  render()
+})
 document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{
   demos={}
   change.reset()
+  match.cancel()
   profiles[device]={...presets[device]}
   combat.reset()
   save()
@@ -195,6 +205,7 @@ window.addEventListener('resize',()=>{
   if(device!==profile()){
     demos={}
     change.reset()
+    match.cancel()
     device=profile()
     combat.reset()
     fallback.hidden=true

@@ -44,11 +44,12 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context,demo?:Preview){
+export function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context,demo?:Preview,bare=false){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){
     arenaPortrait(c,image,s.ally)
+    if(bare){c.restore();return []}
     if(foreground){
       c.restore()
       c=foreground
@@ -133,6 +134,7 @@ function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Contex
       c.shadowBlur=0
     }
   }
+  if(bare){c.restore();return []}
   c.translate(0,8)
   paintMarkers(c,s,slots)
   paintStats(c,s,s.variant==='B'?steel:gold,style.edge)

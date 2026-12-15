@@ -83,3 +83,23 @@ nav{flex-wrap:wrap}
 #armorAudio select{display:block;width:100%;margin:4px 0}
 .audition{display:flex;gap:6px;margin-bottom:8px}
 .audition button{flex:1;min-height:38px}
+#matchSettings,#matchBar,.matchMode #quick,.matchMode #change,.matchMode #combat{display:none}
+.matchMode #matchSettings{display:block;min-width:0;border:1px solid var(--line);border-radius:8px;margin:0 0 14px;padding:8px}
+#matchSettings legend,#matchBar button:first-child{color:var(--gold)}
+#matchSettings label:has(select){display:block;font-size:13px}
+#matchSettings select{width:100%;margin:3px 0 6px}
+.matchMode section{overflow:hidden;padding:2px}
+.matchMode #matchBar{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;padding:5px 4px 10px}
+#matchBar button{font-size:13px;padding:6px 9px;min-height:38px}
+#matchBar button:disabled{opacity:.48}
+@media(max-width:740px){
+  .matchMode header{display:none}
+  .matchMode nav{padding:5px 0}
+  .matchMode #matchBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  #matchBar button{font-size:12px;padding:4px 1px;overflow-wrap:anywhere}
+  #matchBar button:last-child{grid-column:span 2}
+}
+@media(max-width:410px){
+  nav{gap:3px}
+  nav button{font-size:11px;padding:8px 3px}
+}
