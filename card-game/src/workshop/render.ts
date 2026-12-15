@@ -5,6 +5,23 @@ export type Face = {
   cost:number, attack:number, health:number
 }
 export type Textures = Record<'silver'|'gold'|'mana'|'health'|'attack'|'legend'|'spell'|'weapon',HTMLImageElement>
+export function cardSurface(mini:boolean){
+  const canvas=document.createElement('canvas')
+  const scale=mini?1:2
+  canvas.width=348*scale
+  canvas.height=528*scale
+  const ctx=canvas.getContext('2d')!
+  ctx.setTransform(scale,0,0,scale,24*scale,48*scale)
+  return ctx
+}
+
+export const colors={'Бирюзовый':'#48e1de','Багровый':'#ff4769','Фиолетовый':'#bb8aff'}
+export async function loadFrames(load:(file:string)=>Promise<HTMLImageElement>){
+  const names=['silver','gold','mana','attack','health','legend','spell','weapon'] as const
+  return Object.fromEntries(await Promise.all(names.map(async key=>
+    [key,await load('cards/'+key+'.webp')]))) as Textures
+}
+
 export const labels={creature:'Существо',spell:'Заклинание',weapon:'Оружие'}
 
 // Tint only the ornament's alpha mask. Reuse the result for both metals and the hand.
@@ -59,7 +76,7 @@ function lettering(ctx:CanvasRenderingContext2D,face:Face){
 }
 
 // Caller sets the transform for a 300 × 456 body, with 24/48/24/24 bleed.
-export function drawCard(ctx:CanvasRenderingContext2D,face:Face,art:HTMLImageElement,
+export function drawCard(ctx:CanvasRenderingContext2D,face:Face,art:HTMLImageElement|HTMLCanvasElement,
   textures:Textures,pattern:HTMLCanvasElement|undefined,mini=false){
   ctx.save()
   ctx.textAlign='center'
@@ -70,8 +87,10 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:Face,art:HTMLImageEle
   ctx.clip()
   ctx.fillStyle='#07161c'
   ctx.fillRect(0,0,300,456)
-  const scale=Math.max(300/art.naturalWidth,456/art.naturalHeight)
-  const w=scale*art.naturalWidth, h=scale*art.naturalHeight
+  const aw='naturalWidth' in art?art.naturalWidth:art.width
+  const ah='naturalHeight' in art?art.naturalHeight:art.height
+  const scale=Math.max(300/aw,456/ah)
+  const w=scale*aw, h=scale*ah
   ctx.drawImage(art,(300-w)/2,(456-h)*.35,w,h)
   if(!mini){
     const shade=ctx.createLinearGradient(0,166,0,456)

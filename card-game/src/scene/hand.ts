@@ -2,7 +2,8 @@ import {Container,Graphics,Sprite,type Texture} from 'pixi.js'
 import type {HandMotion} from '../animation/hand'
 import {sparks} from './handEffects'
 import type {Card,CardSpell} from '../domain/cards'
-import {cardFace} from './card'
+import {cardFaces} from './card'
+import type {Textures} from '../workshop/render'
 
 export class HandLayer extends Container {
   private faces=new Map<Card,Texture[]>()
@@ -11,8 +12,10 @@ export class HandLayer extends Container {
   private glow=new Graphics()
   private particles=new Graphics()
   private selected=new Graphics().roundRect(-.5,-.5,1,1,.08).stroke({width:.033,color:0x8fffea})
-  constructor(){
+  private readonly frames:Textures
+  constructor(frames:Textures){
     super()
+    this.frames=frames
     this.sortableChildren=true
     this.selected.zIndex=1
     this.particles.zIndex=6
@@ -20,8 +23,8 @@ export class HandLayer extends Container {
     this.addChild(this.selected,this.glow,this.particles)
     this.zIndex=10
   }
-  prepare(card:Card,image:HTMLImageElement|HTMLCanvasElement){
-    if(!this.faces.has(card))this.faces.set(card,[cardFace(card,image,false),cardFace(card,image,true)])
+  prepare(card:Card,image:HTMLImageElement|HTMLCanvasElement,color:string,legend:boolean){
+    if(!this.faces.has(card))this.faces.set(card,cardFaces(card,image,this.frames,color,legend))
   }
   draw(motion:HandMotion,playable:(id:number)=>CardSpell|undefined,selection?:number){
     sparks(this.particles,motion)
@@ -40,10 +43,14 @@ export class HandLayer extends Container {
           sprites.set(id,sprite)
         }
         sprite.position.set(p.x,p.y)
-        sprite.width=p.width
-        sprite.height=p.height
+        const {width,height}=sprite.texture
+        sprite.scale.set(Math.min(p.width/width,p.height/height))
         sprite.alpha=p.alpha
-        sprite.zIndex=full?2+to.alpha:motion.raised===id?1:0
+        sprite.zIndex=full?7+to.alpha:motion.raised===id?1:0
+        if(!full&&motion.hovered===id){
+          this.glow.roundRect(p.x-p.width/2,p.y-p.height/2,p.width,p.height,p.width*.08)
+            .fill({color:0xffffff,alpha:.16}).stroke({width:2,color:0xffe7ab})
+        }
         if(!full&&playable(id)){
           for(const [width,alpha] of [[7,.13],[4,.25],[1.5,.95]]){
             this.glow.roundRect(p.x-p.width*.49,p.y-p.height*.49,p.width*.98,p.height*.98,p.width*.08)

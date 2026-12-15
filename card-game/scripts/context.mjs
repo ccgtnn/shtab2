@@ -8,7 +8,7 @@ const modules = {
   animation: ['Шкала и движение', 'animation/timeline', 'arena combat chains', 'src/animation/**'],
   scene: ['Отрисовка и ввод', 'scene/layout', 'arena combat', 'src/scene/**'],
   cards: ['Мастерская карт', 'workshop/main', 'cards', 'src/workshop/** sandbox/cards/* scripts/standalone.mjs vite.config.ts'],
-  hand: ['Рука игрока', 'handInput', 'hand', 'src/**/hand*.ts src/{scene/card,domain/cards}.ts'],
+  hand: ['Рука игрока', 'handInput', 'hand', 'src/**/hand*.ts src/{scene/card,domain/cards,workshop/render}.ts'],
   combat: ['Атака и гибель', 'animation/arena', 'arena combat',
     'src/scene/deaths/** src/**/{arena,aim,guide,impact,death,afterlife,motion,route,reflow,elements,material,presets,contour}.ts'],
   chains: ['Цепочки', 'animation/chains', 'chains', 'src/**/chain*.ts src/**/energy.ts'],
