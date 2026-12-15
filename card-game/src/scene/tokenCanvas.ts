@@ -32,8 +32,14 @@ export function arenaDisc(c:Context,value:number,color:string,maxWidth?:number,i
     c.lineJoin='round'
     c.lineWidth=7
     c.strokeStyle='#180e16'
+    if(ink==='#ff5252'){
+      c.strokeStyle='#050107'
+      c.shadowColor='#000'
+      c.shadowBlur=4
+    }
     if(maxWidth)c.strokeText(String(value),56,80,maxWidth)
     else c.strokeText(String(value),56,80)
+    c.shadowBlur=0
   }
   if(maxWidth)c.fillText(String(value),56,80,maxWidth)
   else c.fillText(String(value),56,80)

@@ -7,7 +7,7 @@ const base=Object.freeze({...defaults,armor:3,amount:7})
 test('damage drains shield first and never triggers death',()=>{
   for(const [armor,hp,left] of [[9,30,2],[7,30,0],[3,26,0],[0,23,0]]){
     const {after}=scenario({...base,armor})
-    assert.deepEqual(after,{hp,armor:left,attack:0})
+    assert.deepEqual(after,{hp,maxHP:30,armor:left,attack:0})
   }
   assert.equal(scenario({...base,hp:2}).after.hp,1)
 })
@@ -21,7 +21,7 @@ test('shield presets work without saved armor, including minimum hit',()=>{
 })
 test('gains apply on contact once across large steps, repeat and cancel preserve profile',()=>{
   for(const [reaction,key] of [['heal','hp'],['guard','armor'],['buff','attack']]){
-    const s=Object.freeze({...base,reaction})
+    const s=Object.freeze({...base,maxHP:40,reaction})
     const track=new Reaction()
     track.start(s,2)
     assert.equal(track.sample(2,false).stats[key],s[key])
@@ -68,4 +68,54 @@ test('heavy contact follows shared speed and finished effects never restart on a
   t.start(base,5)
   t.cancel()
   assert.equal(t.sample(6,false),undefined)
+})
+
+test('healing caps at maxHP and reports only restored health, independent of baseHP',()=>{
+  for(const baseHP of [20,30,45]){
+    const s={...base,hp:32,baseHP,maxHP:35,reaction:'heal'}
+    const healed=scenario(s)
+    assert.equal(healed.after.hp,35)
+    assert.equal(healed.amount,3)
+    const full=scenario({...s,hp:35})
+    assert.equal(full.amount,0)
+    assert.equal(full.after.hp,35)
+  }
+})
+test('old profiles keep current health even above the preset maximum',()=>{
+  for(const preset of [defaults,desktop]){
+    const old=restore({hp:72,baseHP:25},preset)
+    assert.deepEqual([old.hp,old.baseHP,old.maxHP],[72,25,72])
+    const saved={...old,maxHP:85,reaction:'boost'}
+    assert.deepEqual(restore(JSON.parse(JSON.stringify(saved)),preset),saved)
+    assert.equal(restore({hp:12,baseHP:65,maxHP:18},preset).maxHP,18)
+  }
+})
+test('health boost increases both values once, keeps the gap and resets on loop and cancel',()=>{
+  const s=Object.freeze({...base,hp:28,baseHP:31,maxHP:35,reaction:'boost'})
+  const track=new Reaction()
+  track.start(s,0)
+  for(const now of [0,.3,1.6,1.9]){
+    const frame=track.sample(now,true)
+    const gain=frame.age>=0?7:0
+    assert.equal(frame.stats.hp,s.hp+gain)
+    assert.equal(frame.stats.maxHP,s.maxHP+gain)
+    assert.equal({...s,...frame.stats}.baseHP,31)
+  }
+  track.start(s,2)
+  assert.equal(track.sample(3,false).stats.maxHP,42)
+  track.cancel()
+  assert.equal(track.sample(4,false),undefined)
+  assert.deepEqual([s.hp,s.maxHP,s.baseHP],[28,35,31])
+})
+test('one sound per contact, selected by actual armor outcome or gain',()=>{
+  for(const [reaction,armor,sound] of [
+    ['damage',0,'hit'],['damage',9,'absorb'],['damage',7,'break'],['damage',2,'pierce'],
+    ['guard',0,'guard'],['guard',3,'guard'],['heal',3,undefined],['boost',3,undefined],['buff',3,undefined],
+    ['absorb',0,'absorb'],['break',0,'break'],['pierce',0,'pierce'],
+  ]){
+    const track=new Reaction()
+    track.start({...base,reaction,armor},0)
+    assert.deepEqual([0,.3,.3,.6,2].map(now=>track.sample(now,false).sound),
+      [undefined,sound,undefined,undefined,undefined])
+  }
 })

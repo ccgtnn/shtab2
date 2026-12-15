@@ -47,7 +47,7 @@ export function reactionLight(c:Context,f:Frame,x:number,y:number,r:number,power
   const heavy=hitStyle==='C',arena=hitStyle==='A'
   const guarded=damage&&before.hp===after.hp&&before.armor>0
   const color=guarded?'#c6ebff':damage?'#ff5248':
-    f.reaction==='heal'?'#4affb4':f.reaction==='buff'?'#ff9a26':'#b0e4ff'
+    (f.reaction==='heal'||f.reaction==='boost')?'#4affb4':f.reaction==='buff'?'#ff9a26':'#b0e4ff'
   c.save()
   c.translate(x,y)
   c.globalAlpha=power/100
@@ -183,7 +183,7 @@ export function reactionBadges(c:Context,f:Frame,s:Stats,power:number,hpPosition
   c.lineWidth=10
   c.strokeStyle='#100b19'
   c.strokeText(label,0,0)
-  c.fillStyle=f.damage?'#fff3df':f.reaction==='heal'?'#7effb0':f.reaction==='buff'?'#ffd16c':'#c3efff'
+  c.fillStyle=f.damage?'#fff3df':(f.reaction==='heal'||f.reaction==='boost')?'#7effb0':f.reaction==='buff'?'#ffd16c':'#c3efff'
   c.fillText(label,0,0)
   c.restore()
 }

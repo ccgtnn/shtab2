@@ -1,5 +1,5 @@
 import {Reaction,cloakLevel,type Frame} from '../animation/reaction.ts'
-import {play,unlockImpact} from '../audio.ts'
+import {play,playArmor,unlockImpact} from '../audio.ts'
 import {ranges} from '../ranges.ts'
 import {reactions,reactionFields,criticalFields,cloakFields,type Settings} from './settings.ts'
 
@@ -8,6 +8,11 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
   const input=(id:string)=>document.querySelector<HTMLInputElement>('#'+id)!
   const button=(id:string)=>document.querySelector<HTMLButtonElement>('#'+id)!
   const action=document.querySelector<HTMLSelectElement>('#action')!
+  const preview=document.querySelector<HTMLElement>('#healthPreview')!
+  function showHealth({hp,maxHP}:Pick<Settings,'hp'|'maxHP'>){
+    const text='Здоровье '+hp+' / '+maxHP
+    if(preview.textContent!==text)preview.textContent=text
+  }
   const loop=input('loopReaction')
   const updates=[
     ...ranges(document.querySelector('#reactionRanges')!,reactionFields,current),
@@ -47,8 +52,9 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
   }
   input('critical').oninput=()=>{current().critical=input('critical').checked}
   input('cloak').oninput=()=>{
-    start=seconds()
-    from=level(start)
+    const now=seconds()
+    from=level(now)
+    start=now
     current().cloak=input('cloak').checked
   }
   return {
@@ -56,6 +62,7 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
     cancel,
     sync(ready:boolean){
       const s=current()
+      showHealth(frame?.stats??s)
       action.value=s.reaction
       input('critical').checked=s.critical
       input('cloak').checked=s.cloak
@@ -73,7 +80,9 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
         frame:()=>frame,
         advance(_:number,now:number){
           frame=track.sample(now,loop.checked)
-          if(frame?.contact&&(frame.damage||frame.reaction==='guard'))play(frame,true)
+          if(frame)showHealth(frame.stats)
+          if(frame?.sound==='hit')play(frame,true)
+          else if(frame?.sound)playArmor(frame.sound)
           return false
         },
       }

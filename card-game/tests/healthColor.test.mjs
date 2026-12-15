@@ -43,7 +43,7 @@ test('wounds, heroes and summoned units have independent mutable bases by stable
 
 test('profile migration and replay preserve the independently edited base',()=>{
   for(const preset of [defaults,desktop]){
-    const s=restore({hp:25,reaction:'heal',amount:7},preset)
+    const s=restore({hp:25,maxHP:35,reaction:'heal',amount:7},preset)
     assert.equal(s.baseHP,preset.baseHP)
     const track=new Reaction()
     track.start(s,0)

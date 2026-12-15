@@ -38,7 +38,7 @@ test('Extreme offsets keep stats separated, within preview and away from face',(
 })
 test('Profiles reject invalid keys, fractional and out-of-range values',()=>{
   for(const [key,,min,max] of fields){
-    for(const n of [min,max])assert.equal(restore({required:30,[key]:n})[key],n)
+    for(const n of [min,max])assert.equal(restore({required:30,hp:1,[key]:n})[key],n)
     for(const n of [min-1,max+1,min+.5])assert.equal(restore({[key]:n})[key],defaults[key])
   }
   assert.deepEqual(restore({variant:'Z',face:'other',ally:1}),defaults)

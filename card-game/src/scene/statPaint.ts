@@ -52,8 +52,14 @@ export function paintStats(c:Context,s:Stats,rim:readonly string[],edge:number,s
     c.scale(ink.scale,ink.scale)
     c.lineJoin='round'
     c.lineWidth=7
-    c.strokeStyle='#180e16'
+    const wounded=kind==='hp'&&value<s.baseHP
+    c.strokeStyle=wounded?'#050107':'#180e16'
+    if(wounded){
+      c.shadowColor='#000'
+      c.shadowBlur=4
+    }
     c.strokeText(text,ink.x,ink.y)
+    c.shadowBlur=0
     c.fillStyle=kind==='hp'?healthColor(value,s.baseHP):'#fffdf3'
     c.fillText(text,ink.x,ink.y)
     c.restore()

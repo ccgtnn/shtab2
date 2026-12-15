@@ -153,7 +153,9 @@ function save(){
 panel.oninput=e=>{
   const s=current()
   if(e.target===face)change.reset()
-  if(e.target===slider('hp')||e.target===slider('attack')||e.target===slider('armor')||
+  if(e.target===slider('hp'))s.maxHP=Math.max(s.hp,s.maxHP)
+  if(e.target===slider('maxHP'))s.hp=Math.min(s.hp,s.maxHP)
+  if(e.target===slider('hp')||e.target===slider('maxHP')||e.target===slider('attack')||e.target===slider('armor')||
     (e.target instanceof Element&&e.target.closest('#reactionRanges')))combat.cancel()
   if(e.target===material){
     s.variant='C'

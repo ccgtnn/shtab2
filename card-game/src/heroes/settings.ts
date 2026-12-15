@@ -34,6 +34,7 @@ export const fields=[
   ['speed','Скорость',25,200,5,'%'],
   ['hp','Здоровье',1,100,1,''],
   ['baseHP','Базовые ОЗ',1,100,1,''],
+  ['maxHP','Макс. ОЗ',1,100,1,''],
   ['attack','Атака',0,100,1,''],
   ['armor','Броня',0,100,1,''],
   ['secrets','Секреты',0,5,1,''],
@@ -58,7 +59,7 @@ export const fields=[
 ] as const
 export const reactions={
   damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',
-  heal:'Лечение',guard:'Получить броню',buff:'Получить атаку',
+  heal:'Лечение',boost:'Усилить здоровье',guard:'Получить броню',buff:'Получить атаку',
 } satisfies Record<Action,string>
 export const reactionFields=[
   ['amount','Величина',1,50,1,''],
@@ -89,7 +90,7 @@ export const defaults={
   sphere:'C' as keyof typeof spheres,faction:'Разные' as Faction|'Разные',
   secretSize:100,miniSize:100,questSize:100,angle:24,ring:6,
   secrets:0,mini:0,quest:false,progress:3,required:5,
-  hp:30,baseHP:30,attack:0,armor:0,size:100,frame:100,glow:45,
+  hp:30,baseHP:30,maxHP:30,attack:0,armor:0,size:100,frame:100,glow:45,
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
 export const desktop:Settings={...defaults,variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,
@@ -106,6 +107,8 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
     const n=saved[name]
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
   }
+  // Older saves may have more health than the preset maximum.
+  result.maxHP=Math.max(result.hp,result.maxHP)
   result.progress=Math.min(result.progress,result.required)
   if(typeof saved.mini==='boolean')result.mini=Number(saved.mini)
   if(typeof saved.sphere==='string'&&Object.hasOwn(spheres,saved.sphere))result.sphere=saved.sphere
