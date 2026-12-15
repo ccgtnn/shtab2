@@ -24,7 +24,7 @@ const resources = {
     const dir = loaders.get(id)
     if (!dir) return
     const urls = {}
-    const pattern = creatures ? 'public/art/{01,02,06,08,12,13,17}.webp' : heroes ? 'public/art/{serafina.webp,irga.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,cards/*.webp}' : summon ? (dir === 'art'
+    const pattern = creatures ? 'public/art/{01,02,06,08,12,13,17,cards/legend}.webp' : heroes ? 'public/art/{serafina.webp,irga.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,cards/*.webp}' : summon ? (dir === 'art'
       ? 'public/art/{fire/*.jpg,lightning/*.jpg,cards/*.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,serafina.webp}'
       : 'public/audio/{fire,storm}/*.mp3')
       : cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}'
@@ -69,7 +69,7 @@ const html = page.source
   .replace(/<script [^>]*src="[^"]+"[^>]*><\/script>/,
     () => '<script type="module">' + js.code.replace(/<\/script/gi, '<\\/script') + '</script>')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css.source + '</style>')
-if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || ((cards || heroes || creatures) ? count !== (creatures ? 7 : heroes ? 16 : 11) || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
+if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || ((cards || heroes || creatures) ? count !== (creatures ? 8 : heroes ? 16 : 11) || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
   throw new Error('Не удалось встроить ресурсы')
 mkdirSync('standalone', { recursive: true })
 if (summon && count !== 37) throw new Error('Неполный набор ресурсов призыва')

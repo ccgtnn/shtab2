@@ -2,11 +2,12 @@ import {frameClock} from '../heroes/timeline.ts'
 import {positions} from '../scene/layout.ts'
 import {extent} from '../scene/creature/geometry.ts'
 import {surface} from '../scene/creature/render.ts'
-import {frames,styles,type Settings} from './settings.ts'
+import {animates} from '../scene/creature/legend.ts'
+import {frames,styles,compareRarity,type Settings} from './settings.ts'
 import {field,type Overrides} from './field.ts'
 
-export type Mode='game'|'large'|'frames'|'stats'|'field'
-type Item={x:number,y:number,scale:number,s:Settings,id?:number,label?:string,bottom?:number}
+export type Mode='game'|'large'|'frames'|'stats'|'rarity'|'field'
+type Item={x:number,y:number,scale:number,s:Settings,id?:number,label?:string,bottom?:number,labelWidth?:number}
 export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElement>){
   const clock=frameClock()
   const cache=new Map<string,ReturnType<typeof surface>>()
@@ -37,7 +38,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
         items.push(p)
       }
     }else{
-      const variants=mode==='frames'?Object.entries(frames).map(([frame,name])=>({
+      const variants=mode==='rarity'?compareRarity(s):mode==='frames'?Object.entries(frames).map(([frame,name])=>({
         s:{...s,frame:frame as Settings['frame']},label:frame+' · '+name})):
         mode==='stats'?Object.entries(styles).map(([style,name])=>({
           s:{...s,style:style as Settings['style']},label:style+' · '+name})):[{s,label:''}]
@@ -50,7 +51,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
       variants.forEach((v,i)=>{
         const row=Math.floor(i/cols)
         const count=Math.min(cols,variants.length-row*cols)
-        items.push({...v,scale,x:w/2+(i%cols-(count-1)/2)*cw,y:(row+.5)*ch-(v.label?10:0),bottom:(row+1)*ch-7})
+        items.push({...v,scale,x:w/2+(i%cols-(count-1)/2)*cw,y:(row+.5)*ch-(v.label?10:0),bottom:(row+1)*ch-7,labelWidth:cw-6})
       })
     }
     const active=new Set<string>()
@@ -59,19 +60,19 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
       const density=Math.max(.75,Math.min(3,scale*dpr))
       const key=JSON.stringify([density,s])
       active.add(key)
-      if(!cache.has(key))cache.set(key,surface(images.get(s.face)!,s,density))
+      if(!cache.has(key))cache.set(key,surface(images.get(s.face)!,s,density,images.get('cards/legend')!))
       const paint=cache.get(key)!
       return (phase:number)=>{
         c.save()
         c.translate(x,y)
         c.scale(scale,scale)
-        paint(c,phase*s.speed/100)
+        paint(c,phase)
         c.restore()
         if(item.label){
           c.font='14px Georgia'
           c.textAlign='center'
           c.fillStyle='#ffda97'
-          c.fillText(item.label,x,item.bottom!,w/2-6)
+          c.fillText(item.label,x,item.bottom!,item.labelWidth)
         }
         if(item.id!==undefined&&item.id===selected){
           c.strokeStyle='#fff1bc'
@@ -86,7 +87,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
       }
     })
     for(const key of cache.keys())if(!active.has(key))cache.delete(key)
-    const running=items.some(({s})=>s.frame==='D'&&s.motion&&s.speed)
+    const running=items.some(({s})=>animates(s)||(s.frame==='D'&&s.motion&&s.speed))
     clock([phase=>{
       c.clearRect(0,0,w,h)
       if(mode==='field'){

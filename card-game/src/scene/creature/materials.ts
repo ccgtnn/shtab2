@@ -1,9 +1,9 @@
-import {metal,steel,gold} from '../statPaint.ts'
+import {metal,steel} from '../statPaint.ts'
 import {geometry,type Geometry} from './geometry.ts'
 import {outline} from './portrait.ts'
 
 type Context=CanvasRenderingContext2D
-type Frame=Geometry & {side:'ally'|'enemy',glow:number,motion:number}
+type Frame=Geometry & {side:'ally'|'enemy',glow:number,motion:number,legend:boolean}
 const accent=(s:Frame)=>s.side==='ally'?'#71e6d9':'#f3bd72'
 
 export function material(c:Context,s:Frame){
@@ -18,7 +18,7 @@ export function material(c:Context,s:Frame){
     c.shadowBlur=s.glow*.24
     c.stroke(rim)
     c.shadowBlur=0
-    const alloy=s.frame==='B'?steel:s.frame==='C'?gold:['#acb0ff','#422b67','#100f28','#7555cb','#231334']
+    const alloy=s.frame==='B'?steel:s.frame==='C'?['#eeffff','#91acc9','#2a385b','#d7ebff','#415c75']:['#acb0ff','#422b67','#100f28','#7555cb','#231334']
     c.strokeStyle=metal(c,ry,alloy)
     c.stroke(rim)
     c.lineWidth=1.8
@@ -30,11 +30,11 @@ export function material(c:Context,s:Frame){
     c.stroke(outline(s,width*.31))
     if(s.frame==='C'){
       c.lineWidth=width*.25
-      c.strokeStyle='#482714'
+      c.strokeStyle='#263047'
       c.setLineDash([2,5])
       c.stroke(outline(s,-width*.14))
       c.setLineDash([])
-      for(const x of [-26,0,26]){
+      if(!s.legend)for(const x of [-26,0,26]){
         c.save()
         c.translate(x,-ry+(x&&s.shape!=='card'?4:0))
         c.scale(x ? .7 : 1,x ? .7 : 1)
@@ -42,7 +42,7 @@ export function material(c:Context,s:Frame){
         c.fillStyle=metal(c,14,['#fff',color,'#152039'])
         c.fill(gem)
         c.lineWidth=3
-        c.strokeStyle=metal(c,15,gold)
+        c.strokeStyle=metal(c,15,steel)
         c.stroke(gem)
         c.fillStyle='#ffffff88'
         c.fill(new Path2D('M0 -13 L0 4 -7 0Z'))

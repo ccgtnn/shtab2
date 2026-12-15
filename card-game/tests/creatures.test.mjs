@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {defaults,loadProfile,profile,storageKey} from '../src/creatures/settings.ts'
-import {field} from '../src/creatures/field.ts'
-import {geometry,layout,extent} from '../src/scene/creature/geometry.ts'
+import {defaults,loadProfile,profile,storageKey,compareRarity} from '../src/creatures/settings.ts'
+import {field,applyToAll,mixRarities} from '../src/creatures/field.ts'
+import {geometry,layout,extent,ornament} from '../src/scene/creature/geometry.ts'
 import {fitInk,healthColor} from '../src/scene/statLayout.ts'
+import {animates} from '../src/scene/creature/legend.ts'
 import {positions,badgeOffset} from '../src/scene/layout.ts'
 
 test('arena pivot, independent silhouettes and compact lower corners',()=>{
-  const s=defaults()
+  const s=defaults('phone')
   assert.deepEqual(geometry({...s,frame:'A'}),{rx:136,ry:136,width:9,card:false})
   for(const frame of ['A','B','C','D']){
     for(const shape of ['oval','card']){
@@ -26,7 +27,7 @@ test('arena pivot, independent silhouettes and compact lower corners',()=>{
 })
 
 test('common translation and local adjustments, armor tracks health',()=>{
-  const s=defaults()
+  const s=defaults('phone')
   const before=layout(s)
   const after=layout({...s,x:7,y:-2,tx:8,ty:3,hx:2,hy:3,ax:1,ay:-3})
   assert.deepEqual(after.map((b,i)=>[b.x-before[i].x,b.y-before[i].y]),[[15,1],[9,1],[10,-2]])
@@ -88,4 +89,95 @@ test('round badges draw zero attack and center ink independently of maxHP',async
   },{get:(target,k)=>target[k]??(()=>{})})
   stats(c,{...defaults(),style:'A',attack:0,armor:0,hp:101,baseHP:99,maxHP:150})
   assert.deepEqual(ink,[['0',-25,35,'#fff'],['101',-25,35,'#62ff91']])
+})
+
+test('shared style follows the profile after bulk edits and an individual reset',()=>{
+  const s={...defaults(),frame:'C'}
+  const edits={0:{frame:'D',attack:0}}
+  applyToAll(edits,'frame',s)
+  assert.deepEqual(edits,{0:{attack:0}})
+  s.frame='B'
+  delete edits[0]
+  assert.ok(field(320,568,6,s,edits).every(p=>p.s.frame==='B'))
+  applyToAll(edits,'armor',{...s,armor:103})
+  assert.ok(field(320,568,7,s,edits).every(p=>p.s.armor===103))
+})
+
+test('desktop starts from the approved preset, saved values and phone remain independent',()=>{
+  const phone=defaults('phone')
+  const desktop=loadProfile(null,'desktop')
+  assert.deepEqual(desktop,{settings:{...phone,face:'06',size:97,thickness:101,panX:2,panY:4,
+    glow:58,motion:41,speed:63,icons:93,digits:97,shield:108,ax:5,ay:2},count:7,edits:{}})
+  assert.deepEqual(loadProfile(null,'phone').settings,phone)
+  assert.equal(phone.face,'02')
+  assert.equal(phone.icons,100)
+  const old=loadProfile(JSON.stringify({settings:{face:'08',size:106},edits:{1:{frame:'A'}}}))
+  assert.equal(old.settings.size,106)
+  assert.equal(old.settings.legend,false)
+  assert.deepEqual(old.edits,{1:{frame:'A'}})
+  assert.equal(old.settings.legendStyle,'L1')
+})
+
+test('rarity comparison changes only visual rarity, animation follows the independent switch',()=>{
+  const s={...defaults(),face:'08',state:'ready',frame:'D',style:'C',speed:0}
+  const variants=compareRarity(s).map(v=>v.s)
+  assert.deepEqual(variants.map(v=>v.legend?v.legendStyle:false),[false,'L1','L2','L3'])
+  for(const v of variants){
+    assert.deepEqual({...v,legend:false,legendStyle:'L1'},s)
+    assert.equal(animates(v),v.legend)
+    assert.equal(animates({...v,legendAnimate:false}),false)
+    assert.equal(animates({...v,goldSpeed:0}),false)
+  }
+})
+
+test('ornament preserves aspect and stays above the face across shapes and travel',()=>{
+  for(const shape of ['oval','circle','card'])for(const jewelSize of [70,100,135]){
+    for(const jewelX of [-24,0,24])for(const jewelY of [-14,0,14]){
+      const s={...defaults(),shape,jewelSize,jewelX,jewelY}
+      const {x,y,w,h}=ornament(s)
+      assert.equal(x,jewelX)
+      assert.ok(Math.abs(w*195-h*480)<1e-8)
+      assert.ok(y+h/2<=-104&&-y+h/2<=extent(s))
+      assert.ok(Math.abs(x)+w/2<extent(s))
+      assert.deepEqual(geometry({...s,legend:true}),geometry(s))
+    }
+  }
+})
+
+test('mixed and individual rarity round trip without pinning shared settings',()=>{
+  const p=loadProfile(null)
+  p.edits[0]={face:'06',attack:0}
+  mixRarities(p.edits)
+  p.edits[1]={legend:true,legendStyle:'L3',legendAnimate:false,goldSpeed:121}
+  assert.deepEqual(loadProfile(JSON.stringify(p)),p)
+  const rows=field(390,844,7,p.settings,p.edits)
+  assert.equal(rows.find(v=>v.id===1).s.legendStyle,'L3')
+  assert.equal(rows.find(v=>v.id===3).s.legend,false)
+  p.settings.legend=true
+  applyToAll(p.edits,'legend',p.settings)
+  assert.ok(field(390,844,7,p.settings,p.edits).every(v=>v.s.legend))
+  p.settings.legendStyle='L2'
+  applyToAll(p.edits,'legendStyle',p.settings)
+  assert.deepEqual(p.edits[0],{face:'06',attack:0})
+  assert.equal(p.edits[1].legendAnimate,false)
+  assert.ok(field(390,844,7,p.settings,p.edits).every(v=>v.s.legendStyle==='L2'))
+})
+
+test('six and seven per side reserve equal space across rarities, including maximum ornament',()=>{
+  for(const [w,h] of [[320,568],[390,844],[1024,768],[1600,900]])for(const n of [6,7]){
+    const edits={}
+    mixRarities(edits)
+    for(const s of [defaults(),{...defaults('phone'),jewelSize:135,jewelY:-14,goldWidth:140}]){
+      const plain=field(w,h,n,s,{})
+      const mixed=field(w,h,n,s,edits)
+      for(const [i,p] of mixed.entries()){
+        assert.equal(p.scale,plain[i].scale)
+        const reach=extent(p.s)*p.scale
+        assert.ok(reach<=p.r)
+        for(const q of mixed.slice(i+1)){
+          assert.ok(Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))>reach+extent(q.s)*q.scale)
+        }
+      }
+    }
+  }
 })

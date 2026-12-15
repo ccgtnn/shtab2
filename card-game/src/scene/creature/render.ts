@@ -1,10 +1,11 @@
 import {extent,geometry,type Geometry,type Numbers} from './geometry.ts'
 import {outline,portrait} from './portrait.ts'
 import {material,energy} from './materials.ts'
+import {legendFrame,legendLight,animates,type Legend} from './legend.ts'
 import {stats} from './stats.ts'
 
 type Context=CanvasRenderingContext2D
-type Appearance=Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
+type Appearance=Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
   {state:'normal'|'ready'|'chosen'|'target'|'tired'}
 
 function status(c:Context,s:Appearance){
@@ -24,9 +25,10 @@ function status(c:Context,s:Appearance){
     c.shadowBlur=15
     c.lineWidth=6
     if(s.state==='target')c.setLineDash([14,9])
-    c.stroke(outline(s,-geometry(s).width/2-6))
+    c.stroke(outline(s,s.legend?-24:-geometry(s).width/2-6))
     if(s.state==='chosen'){
       c.fillStyle=c.strokeStyle
+      if(s.legend)c.rotate(-.56)
       c.fill(new Path2D('M-15 -174 L0 -160 15 -174Z'))
     }
   }
@@ -44,11 +46,12 @@ function layer(radius:number,density:number,draw:(c:Context)=>void){
 }
 
 // Separate foreground keeps numbers above animated rims and future overlays.
-export function surface(image:HTMLImageElement,s:Appearance,density:number){
+export function surface(image:HTMLImageElement,s:Appearance,density:number,jewel:HTMLImageElement){
   const radius=Math.max(188,extent(s)+14)
   const face=layer(radius,density,c=>{
     portrait(c,image,s)
     material(c,s)
+    if(s.legend)legendFrame(c,s,jewel)
   })
   const front=layer(radius,density,c=>{
     status(c,s)
@@ -56,7 +59,8 @@ export function surface(image:HTMLImageElement,s:Appearance,density:number){
   })
   return (c:Context,phase:number)=>{
     face(c)
-    if(s.frame==='D'&&s.motion)energy(c,s,phase)
+    if(s.frame==='D'&&s.motion)energy(c,s,phase*s.speed/100)
+    if(animates(s))legendLight(c,s,phase)
     front(c)
   }
 }

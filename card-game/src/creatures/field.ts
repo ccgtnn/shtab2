@@ -20,3 +20,23 @@ export function field(w:number,h:number,n:number,settings:Settings,edits:Overrid
       return {id,x,y,r,scale,s}
     }))
 }
+
+// Demo values replace the profile in field(). All other keys inherit it directly.
+export function applyToAll(edits:Overrides,key:keyof Settings,s:Settings){
+  if(['face','attack','hp','armor','baseHP','maxHP'].includes(key)){
+    for(let i=0;i<14;i++)Object.assign(edits[i]??={},{[key]:s[key]})
+    return
+  }
+  for(const edit of Object.values(edits))delete edit[key]
+}
+
+// Explicit demo edits. Portrait changes never affect rarity.
+export function mixRarities(edits:Overrides){
+  const styles=['L1','L2','L3'] as const
+  for(let i=0;i<14;i++){
+    const legend=i%2===0
+    const edit=edits[i]??={}
+    edit.legend=legend
+    if(legend)edit.legendStyle=styles[(i/2)%3]
+  }
+}
