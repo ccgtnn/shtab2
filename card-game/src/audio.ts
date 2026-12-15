@@ -1,4 +1,3 @@
-import type {ArmorSound} from './animation/reaction.ts'
 import {FireAudio,type FireMix} from './fireAudio.ts'
 import {StormMixer,type Mix} from './stormMixer.ts'
 import type { DeathKind } from './animation/death'
@@ -38,6 +37,7 @@ export function unlockImpact(){
     bus.connect(audio.destination)
   }
   if(audio.state==='suspended')void audio.resume()
+  return {ctx:audio,mix:bus}
 }
 export function silence(){
   fireAudio.stop()
@@ -241,15 +241,15 @@ function resonances(ctx:AudioContext,mix:AudioNode,buffer:AudioBuffer,
   }else air(800,6800,.26,.021,Math.min(.14,duration*.32))
 }
 
-// One contact schedules the entire cue on the existing impact bus.
-export function playArmor(sound:ArmorSound){
-  if(!audio||!bus||audio.state!=='running')return
+export function playAbsorb(volume:number){
+  if(!audio||!bus||audio.state!=='running'||!volume)return
   const ctx=audio,mix=bus,now=ctx.currentTime
+  const scale=volume/100
   function note(delay:number,hz:number,endHz:number,gain:number,length:number){
     const source=ctx.createOscillator(),t=now+delay
     source.frequency.setValueAtTime(hz,t)
     source.frequency.exponentialRampToValueAtTime(endHz,t+Math.min(.055,length*.65))
-    envelope(ctx,mix,t,source,source,gain,.003,length)
+    envelope(ctx,mix,t,source,source,gain*scale,.003,length)
   }
   function crunch(delay:number,hz:number,gain:number,length:number){
     const source=ctx.createBufferSource(),band=ctx.createBiquadFilter()
@@ -257,30 +257,10 @@ export function playArmor(sound:ArmorSound){
     band.type='bandpass'
     band.frequency.value=hz
     band.Q.value=.8
-    envelope(ctx,mix,now+delay,source,source.connect(band),gain,.002,length)
+    envelope(ctx,mix,now+delay,source,source.connect(band),gain*scale,.002,length)
   }
-  if(sound==='guard'){
-    for(const [i,hz] of [659,831,988,1318].entries()){
-      note(i*.052,hz*.985,hz,.105,.42)
-      note(i*.052,hz*2.71,hz*2.71,.028,.16)
-    }
-    return
-  }
-  if(sound==='absorb'){
-    crunch(0,790,.32,.08)
-    note(0,290,105,.26,.14)
-    note(0,782,745,.12,.095)
-    note(.008,1280,1230,.055,.065)
-    return
-  }
-  crunch(0,1750,.48,.095)
-  crunch(.034,3600,.35,.065)
-  crunch(.078,2300,.26,.072)
-  for(const [i,hz] of timbres.metal.partials.entries()){
-    note(.042+i*.049,hz,hz*.97,.11/(1+i*.4),.26-i*.038)
-  }
-  if(sound==='pierce'){
-    crunch(.085,420,.41,.11)
-    note(.085,315,58,.34,.19)
-  }
+  crunch(0,790,.32,.08)
+  note(0,290,105,.26,.14)
+  note(0,782,745,.12,.095)
+  note(.008,1280,1230,.055,.065)
 }

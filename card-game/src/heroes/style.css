@@ -77,3 +77,9 @@ nav{flex-wrap:wrap}
 #cloakPanel{margin:12px 0;min-width:0;border:1px solid var(--line);border-radius:7px}
 #panel [id$=Ranges] label{display:grid;grid-template-columns:101px minmax(0,1fr) 42px;font-size:12px}
 #restoreStats{width:100%;font-size:13px}
+#armorAudio{border:1px solid var(--line);border-radius:7px;margin:8px 0;min-width:0;padding:6px 9px}
+#armorAudio legend{color:var(--gold)}
+#armorAudio label:has(select){display:block;font-size:13px}
+#armorAudio select{display:block;width:100%;margin:4px 0}
+.audition{display:flex;gap:6px;margin-bottom:8px}
+.audition button{flex:1;min-height:38px}

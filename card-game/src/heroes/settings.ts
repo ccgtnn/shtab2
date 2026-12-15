@@ -61,6 +61,7 @@ export const reactions={
   damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',
   heal:'Лечение',boost:'Усилить здоровье',guard:'Получить броню',buff:'Получить атаку',
 } satisfies Record<Action,string>
+export const armorFields=[['armorVolume','Громкость',0,100,1,'%']] as const
 export const reactionFields=[
   ['amount','Величина',1,50,1,''],
   ['reactionPower','Сила',0,100,1,'%'],
@@ -77,6 +78,7 @@ export const criticalFields=[
   ['criticalPower','Свечение',0,100,1,'%'],
 ] as const
 export const defaults={
+  guardVoice:'A' as ReactionStyle,breakVoice:'A' as ReactionStyle,armorVolume:100,
   reaction:'damage' as Action,amount:7,hitStyle:'A' as ReactionStyle,reactionPower:85,reactionSpeed:100,reactionShake:45,
   cloak:false,cloakStyle:'A' as ReactionStyle,transparency:58,cloakPower:75,cloakSpeed:100,
   critical:true,criticalAt:10,criticalPower:70,
@@ -103,7 +105,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
   if(!saved)return result
   // Profiles from before indicators existed had no active quests or secrets.
   if(Object.keys(saved).length)Object.assign(result,{quest:false,secrets:0,mini:0})
-  for(const [name,,min,max] of [...fields,...dropFields,...changeFields,...reactionFields,...cloakFields,...criticalFields]){
+  for(const [name,,min,max] of [...fields,...dropFields,...changeFields,...reactionFields,...armorFields,...cloakFields,...criticalFields]){
     const n=saved[name]
     if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)result[name]=n
   }
@@ -135,7 +137,7 @@ export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|numb
     const value=saved[key]
     if(typeof value==='boolean')result[key]=value
   }
-  for(const key of ['hitStyle','cloakStyle'] as const){
+  for(const key of ['hitStyle','cloakStyle','guardVoice','breakVoice'] as const){
     const value=saved[key]
     if(value==='A'||value==='B'||value==='C')result[key]=value
   }

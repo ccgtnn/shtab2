@@ -1,10 +1,21 @@
 import {Reaction,cloakLevel,type Frame} from '../animation/reaction.ts'
-import {play,playArmor,unlockImpact} from '../audio.ts'
+import {play,playAbsorb,unlockImpact} from '../audio.ts'
+import {ArmorAudio} from '../armorAudio.ts'
+import bank from './armor.mp3?inline'
 import {ranges} from '../ranges.ts'
-import {reactions,reactionFields,criticalFields,cloakFields,type Settings} from './settings.ts'
+import {reactions,armorFields,reactionFields,criticalFields,cloakFields,type Settings} from './settings.ts'
 
 export function reactionControls(current:()=>Settings,seconds:()=>number,render:()=>void){
   const track=new Reaction()
+  const armor=new ArmorAudio(bank)
+  const error=document.querySelector<HTMLElement>('#audioError')!
+  let output:ReturnType<typeof unlockImpact>
+  function failed(){error.hidden=false}
+  function listen(cue:'guard'|'break'|'pierce',settings:Settings){
+    error.hidden=true
+    if(output)void armor.play(output,cue,settings).catch(failed)
+    else failed()
+  }
   const input=(id:string)=>document.querySelector<HTMLInputElement>('#'+id)!
   const button=(id:string)=>document.querySelector<HTMLButtonElement>('#'+id)!
   const action=document.querySelector<HTMLSelectElement>('#action')!
@@ -15,6 +26,7 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
   }
   const loop=input('loopReaction')
   const updates=[
+    ...ranges(document.querySelector('#armorRanges')!,armorFields,current),
     ...ranges(document.querySelector('#reactionRanges')!,reactionFields,current),
     ...ranges(document.querySelector('#criticalRanges')!,criticalFields,current),
     ...ranges(document.querySelector('#cloakRanges')!,cloakFields,current),
@@ -24,11 +36,13 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
   let from=Number(current().cloak),start=seconds()
   const level=(now:number)=>cloakLevel(from,Number(current().cloak),(now-start)*current().cloakSpeed/100)
   function begin(){
-    unlockImpact()
+    output=unlockImpact()
     track.start(current(),seconds())
+    if(output&&current().armorVolume&&track.plan?.material==='metal')void armor.prepare(output).catch(failed)
     render()
   }
   function cancel(){
+    armor.stop()
     loop.checked=false
     track.cancel()
     frame=undefined
@@ -42,7 +56,22 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
     else restore()
   }
   action.oninput=()=>{current().reaction=action.value as Settings['reaction'];cancel()}
-  for(const key of ['hitStyle','cloakStyle'] as const){
+  for(const [id,cue,key] of [['listenGuard','guard','guardVoice'],['listenBreak','break','breakVoice']] as const){
+    const select=document.querySelector<HTMLSelectElement>('#'+key)!
+    for(const variant of ['A','B','C'] as const){
+      const sample=document.createElement('button')
+      sample.type='button'
+      sample.textContent='▶ '+variant
+      sample.title='Прослушать '+select.querySelector('option[value='+variant+']')!.textContent
+      sample.setAttribute('aria-label',sample.title)
+      sample.onclick=()=>{
+        output=unlockImpact()
+        listen(cue,{...current(),[key]:variant})
+      }
+      document.querySelector('#'+id)!.append(sample)
+    }
+  }
+  for(const key of ['hitStyle','cloakStyle','guardVoice','breakVoice'] as const){
     const select=document.querySelector<HTMLSelectElement>('#'+key)!
     select.oninput=()=>{
       current()[key]=select.value as Settings[typeof key]
@@ -62,6 +91,7 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
     cancel,
     sync(ready:boolean){
       const s=current()
+      armor.setVolume(s.armorVolume)
       showHealth(frame?.stats??s)
       action.value=s.reaction
       input('critical').checked=s.critical
@@ -82,7 +112,8 @@ export function reactionControls(current:()=>Settings,seconds:()=>number,render:
           frame=track.sample(now,loop.checked)
           if(frame)showHealth(frame.stats)
           if(frame?.sound==='hit')play(frame,true)
-          else if(frame?.sound)playArmor(frame.sound)
+          else if(frame?.sound==='absorb')playAbsorb(s.armorVolume)
+          else if(frame?.sound)listen(frame.sound,s)
           return false
         },
       }

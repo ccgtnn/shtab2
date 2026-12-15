@@ -8,7 +8,7 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.8h3</small><h1>Мастерская героев</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.8h4</small><h1>Мастерская героев</h1></header>
     <nav aria-label="Просмотр">
       <button>Игровой</button><button>Крупно</button><button>Сравнить</button><button>Рамки C</button>
     </nav>
@@ -32,6 +32,23 @@
         <label>Удар<select id="hitStyle"><option value="A">A · Арена</option><option value="B">B · Импульс</option><option value="C">C · Тяжёлый</option></select></label>
         <p id="healthPreview"></p>
         <div id="reactionRanges"></div>
+        <fieldset id="armorAudio">
+          <legend>Звуки брони</legend>
+          <label>Получение<select id="guardVoice">
+            <option value="A">A · Сталь</option>
+            <option value="B">B · Зачарованная броня</option>
+            <option value="C">C · Энергетическая защита</option>
+          </select></label>
+          <div class="audition" id="listenGuard"></div>
+          <label>Разрушение<select id="breakVoice">
+            <option value="A">A · Разрыв металла</option>
+            <option value="B">B · Раскол зачарованного щита</option>
+            <option value="C">C · Тяжёлое разрушение</option>
+          </select></label>
+          <div class="audition" id="listenBreak"></div>
+          <div id="armorRanges"></div>
+          <p id="audioError" role="status" hidden>Не удалось воспроизвести звук брони.</p>
+        </fieldset>
         <label>Автоповтор<input type="checkbox" id="loopReaction"></label>
         <button id="restoreStats">Восстановить характеристики</button>
         <p>Три сценария брони подставляют временный щит. Для пробития нужен урон от 2. Здоровье остаётся не ниже 1.</p>
