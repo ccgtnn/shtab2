@@ -16,6 +16,7 @@ export class Arena {
   tracks:Hit[]=[]
   spent=new Set<number>()
   shown:number[]=[]
+  baseHP:number[]=[]
   private rows:number[][]=[[],[]]
   private summoned=new Map<number,Creature>()
   private hp:number[]=[]
@@ -30,8 +31,9 @@ export class Arena {
     this.summoned.clear()
     this.rows=[0,1].map(side=>Array.from({length:count},(_,i)=>side*count+i))
     this.hp=Array.from({length:count*2},(_,i)=>i<count?4:i===count?2:5)
-    for(const id of wounded)this.hp[id]=id<count?1:2
     this.hp.push(30,30)
+    this.baseHP=this.hp.slice()
+    for(const id of wounded)this.hp[id]=id<count?1:2
     this.shown=this.hp.slice()
   }
   // Only the fixture and launch offsets vary. Damage and contacts use normal attacks.
@@ -62,6 +64,7 @@ export class Arena {
     const row=this.rows[0]
     row.splice(next===undefined?row.length:row.indexOf(next),0,id)
     this.hp.push(card.health)
+    this.baseHP.push(card.health)
     this.shown.push(card.health)
     this.summoned.set(id,card)
     if(!readyOnArrival)this.spent.add(id)

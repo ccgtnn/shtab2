@@ -1,3 +1,4 @@
+import {healthColor} from '../scene/statLayout.ts'
 import {cloak,criticalHealth} from '../scene/states/cloak.ts'
 import {reactionLight,reactionBadges,recoil} from '../scene/reaction.ts'
 import type {Frame,Preview} from '../animation/reaction.ts'
@@ -65,7 +66,7 @@ function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Contex
     c.translate(160+x,160+y)
     c.scale(k,k)
     c.translate(-56,-56)
-    arenaDisc(c,s.hp,'#a8263b',94)
+    arenaDisc(c,s.hp,'#a8263b',94,healthColor(s.hp,s.baseHP))
     c.restore()
     return []
   }

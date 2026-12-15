@@ -33,6 +33,7 @@ export const fields=[
   ['intensity','Интенсивность',0,100,1,'%'],
   ['speed','Скорость',25,200,5,'%'],
   ['hp','Здоровье',1,100,1,''],
+  ['baseHP','Базовые ОЗ',1,100,1,''],
   ['attack','Атака',0,100,1,''],
   ['armor','Броня',0,100,1,''],
   ['secrets','Секреты',0,5,1,''],
@@ -88,7 +89,7 @@ export const defaults={
   sphere:'C' as keyof typeof spheres,faction:'Разные' as Faction|'Разные',
   secretSize:100,miniSize:100,questSize:100,angle:24,ring:6,
   secrets:0,mini:0,quest:false,progress:3,required:5,
-  hp:30,attack:0,armor:0,size:100,frame:100,glow:45,
+  hp:30,baseHP:30,attack:0,armor:0,size:100,frame:100,glow:45,
   icons:100,digits:100,x:0,y:0,shield:100,ax:0,ay:0,
 }
 export const desktop:Settings={...defaults,variant:'C',sphere:'B',secretSize:113,questSize:102,angle:29,

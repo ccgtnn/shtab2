@@ -195,7 +195,7 @@ async function start(){
     const s=new Sprite(makeTexture(i))
     s.anchor.set(.5,152/320)
     units.push(app.stage.addChild(s))
-    badges.push(app.stage.addChild(new Badges(arena.power(i),arena.shown[i],arena.hero(i))))
+    badges.push(app.stage.addChild(new Badges(arena.power(i),arena.shown[i],arena.baseHP[i],arena.hero(i))))
     const l=new Text({text:'',style:{fontFamily:'Georgia',fontSize:34,
       fontWeight:'bold',fill:0xffebc0,stroke:{color:0x571629,width:5}}})
     l.zIndex=3
@@ -237,6 +237,7 @@ async function start(){
       const unit=units[i]
       b.position.copyFrom(unit.position)
       b.scale.copyFrom(unit.scale)
+      b.setHealth(arena.shown[i],arena.baseHP[i])
       b.setSize(timeline.badgeScale(arena.hero(i)))
       b.rotation=unit.rotation
       b.alpha=unit.alpha
@@ -371,16 +372,11 @@ async function start(){
     const dt=ticker.deltaMS*Number(speed.value)
     guide.advance(dt,arrow())
     accents.clear()
-    const contacts=timeline.advance(dt,track=>{if(enabled)play(track,false)},(d,accent)=>{
+    timeline.advance(dt,track=>{if(enabled)play(track,false)},(d,accent)=>{
       const cue=d.kind+accent
       if(enabled&&!accents.has(cue))playDeath(d.kind,accent,d.duration/1000)
       accents.add(cue)
     },track=>{if(enabled)play(track,true)})
-    for(const contact of contacts){
-      for(const i of contact.counter?[contact.from,contact.to]:[contact.to]){
-        badges[i].setHealth(arena.shown[i])
-      }
-    }
     if(aim && !retainAim(aim,arena.shown)){
       if(chosen===arena.ownHero)chosen=-1
       aim=undefined

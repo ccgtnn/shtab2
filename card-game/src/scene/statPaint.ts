@@ -1,4 +1,4 @@
-import {badges,fitInk,type Stats} from './statLayout.ts'
+import {badges,healthColor,fitInk,type Stats} from './statLayout.ts'
 
 type Context=CanvasRenderingContext2D
 export function metal(c:Context,r:number,colors:readonly string[]){
@@ -54,7 +54,7 @@ export function paintStats(c:Context,s:Stats,rim:readonly string[],edge:number,s
     c.lineWidth=7
     c.strokeStyle='#180e16'
     c.strokeText(text,ink.x,ink.y)
-    c.fillStyle='#fffdf3'
+    c.fillStyle=kind==='hp'?healthColor(value,s.baseHP):'#fffdf3'
     c.fillText(text,ink.x,ink.y)
     c.restore()
   }
