@@ -71,9 +71,32 @@ input[type=range]{height:34px}
   #fxTabs button{font-size:12px;padding:5px 4px;justify-content:center}
 }
 @media(max-width:479px){
- #fxTabs button:last-child{grid-column:1/-1}
  #fxTabs button{min-height:28px;padding:4px}
 }
 @media(min-width:480px) and (max-width:1100px){
- #fxTabs button:last-child{grid-column:2}
 }
+#fields strong{display:block;font:17px Georgia;color:var(--gold);margin:8px 0}
+#fxTabs{max-width:800px}
+@media(min-width:1101px){
+  #fxTabs{display:grid;grid-template-columns:repeat(5,auto)}
+  #fxTabs button{justify-content:center}
+}
+@media(min-width:480px) and (max-width:1100px){
+  #fxTabs button:last-child{grid-column:2}
+}
+@media(max-width:479px){
+  #fxTabs button[data-effect=rattle]{font-size:11px;padding:3px 1px}
+}
+
+@media(max-width:479px) and (max-height:650px){
+  body:has(>details[open]) #fxTabs button{min-height:24px;padding-block:2px}
+  body>details[open]{max-height:33dvh}
+}
+#fields .motifs,#fields .palette{display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 14px}
+#fields .motifs button,#fields .palette button{margin:0;padding:4px 1px 7px;font-size:12px;line-height:15px;color:#e1e7f1}
+#fields .motifs canvas{width:46px;height:46px}
+#fields .motifs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#fields .palette{grid-template-columns:repeat(8,1fr);gap:6px}
+#fields .palette div{grid-column:1/-1;color:var(--gold);font-size:13px;margin-bottom:4px}
+#fields .palette button{border-radius:50%;aspect-ratio:1;border:1px solid #abbed1}
+#fields .palette button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}

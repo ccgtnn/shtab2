@@ -1,3 +1,4 @@
+import {isMark} from '../scene/creature/marks.ts'
 import {smallBoost} from '../scene/creature/flow.ts'
 import type {PreviewState as State,Previews as Demos} from '../scene/creature/veil.ts'
 import {frameClock} from '../heroes/timeline.ts'
@@ -44,7 +45,10 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
     const draws=items.map((item,index)=>{
       const {x,y,scale,s}=item
       const density=Math.max(.75,Math.min(3,scale*dpr))
-      const build=()=>surface(cache,images.get(s.face)!,{...s,dropSize:s.dropSize*smallBoost(scale)},density,
+      const boost=smallBoost(scale)
+      const icon=Math.min(1.3,boost)
+      const build=()=>surface(cache,images.get(s.face)!,{...s,dropSize:s.dropSize*boost,
+        poisonSize:s.poisonSize*icon,rattleSize:s.rattleSize*icon,rebirthSize:s.rebirthSize*icon},density,
         selected===undefined||mode!=='field'||selected===item.id?demos:{},clock.seconds())
       let paint=build()
       const reset=()=>{paint=build()}
@@ -112,7 +116,8 @@ function arrange(mode:Mode,category:CategoryId,s:Settings,n:number,edits:Overrid
   }
   const wide=innerWidth>740&&innerWidth>innerHeight
   const variants=mode==='compare'?comparison(category,s,wide):[{s,label:''}]
-  const cols=variants.length===1?1:wide?(variants.length===6?3:variants.length):2
+  const strip=isMark(category)&&variants.length===3&&h<w*.68
+  const cols=variants.length===1?1:strip?3:wide?(variants.length===6?3:variants.length):2
   const cw=w/cols,ch=h/Math.ceil(variants.length/cols)
   const room=Math.max(1,Math.min(cw,ch-(variants.length>1?24:0)))
   const limit=Math.max(...variants.map(v=>Math.max(180,extent(v.s)+6)))

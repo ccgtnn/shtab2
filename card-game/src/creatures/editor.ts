@@ -1,3 +1,4 @@
+import {isMark} from '../scene/creature/marks.ts'
 import {active,type Effect} from './sections.ts'
 import {powerKey} from '../scene/states/model.ts'
 import {defaults,loadProfile,type Settings} from './settings.ts'
@@ -63,8 +64,8 @@ export function editor(data:Data,device:'desktop'|'phone'){
         }else write({silence:on?'off':remembered.get(selected??-1)??'A'},all)
         return
       }
-      if(key==='cloak'){
-        write({cloak:all?rows.some(r=>!r.s.cloak):!target.cloak},all)
+      if(key==='cloak'||isMark(key)){
+        write({[key]:all?rows.some(r=>!r.s[key]):!target[key]},all)
         return
       }
       const power=powerKey(key)

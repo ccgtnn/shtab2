@@ -1,3 +1,4 @@
+import {marks,places,paintMarks,type Marks} from './marks.ts'
 import {sphereMotion,type Sphere} from './sphere.ts'
 import type {layerCache} from './cache.ts'
 import {stateLayer} from '../states/index.ts'
@@ -13,7 +14,7 @@ import {guard,guardGlint} from './guard.ts'
 import {stats} from './stats.ts'
 
 type Context=CanvasRenderingContext2D
-type Appearance=Mask & Blood & Sphere & {divineSize:number,freezeSpeed:number,barrierSpeed:number} & Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
+type Appearance=Marks & Mask & Blood & Sphere & {divineSize:number,freezeSpeed:number,barrierSpeed:number} & Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
   {state:'normal'|'ready'|'chosen'|'target'|'tired'}
 
 function status(c:Context,s:Appearance){
@@ -71,6 +72,10 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       material(c,s)
       if(s.legend)legendFrame(c,s)
     })
+  const row=places(s)
+  const signs=row.length?cache.get(['marks',row,...marks.map(k=>s[k]&&[
+    s[`${k}Style`],s[`${k}Icon`],s[`${k}Color`],s[`${k}Glow`]])],
+    density,c=>paintMarks(c,s,row),Math.max(188,...row.map(p=>Math.ceil(p.y+p.r)+14))):undefined
   const front=cache.get(['stats',...frame,s.state,s.style,s.attack,s.hp,s.baseHP,s.armor,
     s.icons,s.digits,s.shield,s.x,s.y,s.tx,s.ty,s.hx,s.hy,s.ax,s.ay],density,c=>{
     status(c,s)
@@ -93,6 +98,12 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     }
     chains?.(c,phase,slot)
     if(drop)playing=drop(c,phase,slot)||playing
+    if(signs){
+      c.save()
+      if(chains)c.globalAlpha*=.45
+      signs(c)
+      c.restore()
+    }
     front(c)
     return playing
   }

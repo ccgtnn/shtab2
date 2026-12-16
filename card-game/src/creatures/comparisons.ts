@@ -51,7 +51,14 @@ export function compareEffects(s:Settings):Variant[]{
     {label:'Капля и лёд',s:{...clear,bleed:true,freeze:true}}
   ]
 }
+function markSamples(key:'poisonStyle'|'rattleStyle'|'rebirthStyle'){
+  return (s:Settings)=>Object.entries(choices[key]).map(([id,title])=>({
+    s:{...s,[key]:id},label:id+' · '+title}))
+}
 const registry={
+  poison:{title:'Яд',keys:['poisonStyle'],build:markSamples('poisonStyle')},
+  rattle:{title:'Предсмертный хрип',keys:['rattleStyle'],build:markSamples('rattleStyle')},
+  rebirth:{title:'Перерождение',keys:['rebirthStyle'],build:markSamples('rebirthStyle')},
   cloak:{title:'Маскировка',keys:['cloakStyle'],build:s=>Object.entries(choices.cloakStyle).map(([key,title])=>({
     s:{...s,cloakStyle:key as Settings['cloakStyle']},label:key+' · '+title}))},
   bleed:{title:'Капля крови',keys:['bleed','bleedStyle','dropMotion'],build:s=>effectSamples(s,'bleed')},

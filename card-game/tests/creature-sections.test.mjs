@@ -13,6 +13,7 @@ test('every saved control has exactly one section and each specialised compariso
 })
 test('guard and silence own all their parameters and resets are independent',()=>{
   const e=editor(loadProfile(null),'desktop')
+  e.write({taunt:'active'})
   const guard=['taunt','tauntStyle','finish','guardWidth','guardHeight','relief','ghost']
   const chains=['silence','chainSize','chainY','chainLight','chainSpeed']
   assert.deepEqual([...sections.taunts.keys].sort(),guard.sort())
@@ -30,6 +31,7 @@ test('guard and silence own all their parameters and resets are independent',()=
 })
 test('toggling silence remembers the chain for each creature and reveals the original guard',()=>{
   const e=editor(loadProfile(null),'desktop')
+  e.write({taunt:'active'})
   for(const [i,silence] of [[0,'C'],[7,'B']]){
     e.select(i)
     e.write({silence})

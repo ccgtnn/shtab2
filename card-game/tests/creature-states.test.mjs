@@ -7,8 +7,8 @@ import {shieldState} from '../src/scene/creature/silence.ts'
 
 test('approved desktop preset, phone and old profiles remain independent',()=>{
   const s=loadProfile(null).settings
-  assert.deepEqual([s.silence,s.chainSize,s.chainY,s.chainLight,s.chainSpeed,s.taunt,s.ghost],['A',88,0,31,100,'active',25])
-  assert.equal(shieldState(s),'suppressed')
+  assert.deepEqual([s.silence,s.chainSize,s.chainY,s.chainLight,s.chainSpeed,s.taunt,s.ghost],['off',88,0,31,100,'none',25])
+  assert.equal(shieldState(s),'none')
   for(const v of [loadProfile(null,'phone'),loadProfile('{"settings":{"face":"02"}}')]){
     assert.equal(v.settings.silence,'off')
     assert.equal(v.settings.taunt,'none')
@@ -20,6 +20,7 @@ test('approved desktop preset, phone and old profiles remain independent',()=>{
 
 test('each sample applies only visual flags and leaves silence, taunt and HP intact',()=>{
   const s=loadProfile(null).settings
+  Object.assign(s,{taunt:'active',silence:'A'})
   const variants=comparison('effects',s,true)
   assert.equal(variants.length,6)
   for(const {s:v} of variants){

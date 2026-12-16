@@ -1,3 +1,5 @@
+import {markPicker} from './markPicker.ts'
+import {isMark} from '../scene/creature/marks.ts'
 import {ranges} from '../ranges.ts'
 import {choices,groups,type Settings} from './settings.ts'
 import {sections,type Section,type Key} from './sections.ts'
@@ -9,7 +11,7 @@ type Form={
   current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key,drag?:boolean)=>void,
   reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
 }
-const labels={cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
+const labels={poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
 const options={...choices,legend:{normal:'Обычное',rare:'Легендарное'}}
 const checks={dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
 const actions={cloak:'Вход и выход',bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
@@ -32,6 +34,8 @@ function list(form:Form,box:HTMLElement,k:keyof typeof options){
   }
 }
 function field(form:Form,box:HTMLElement,k:Key){
+  const picker=markPicker(box,k,form)
+  if(picker)return picker
   if(Object.hasOwn(options,k))return list(form,box,k as keyof typeof options)
   const label=document.createElement('label')
   const input=document.createElement('input')
@@ -56,7 +60,7 @@ function field(form:Form,box:HTMLElement,k:Key){
     input.onchange=update
     return update
   }
-  const unit=['x','y','tx','ty','hx','hy','ax','ay','chainY','panX','panY','dropX','dropY'].includes(key)?'':'%'
+  const unit=['x','y','tx','ty','hx','hy','ax','ay','chainY','panX','panY','dropX','dropY','poisonY','rattleY','rebirthY'].includes(key)?'':'%'
   const [update]=ranges(box,[[key,name,min,max,1,unit]],form.current,()=>true)
   const row=box.lastElementChild!
   row.addEventListener('input',()=>form.change(key,true))
@@ -71,6 +75,10 @@ function hint(page:Section,s:Settings){
   }
   if(page==='rarity'&&!s.legend)return 'Золотая оправа видна у легендарных существ.'
   if(page==='frames')return 'Пропорции меняются у овала и карты. Движение доступно у рамки VoidBreakers.'
+  if(isMark(page)){
+    if(!s[page])return 'Включите знак над портретом.'
+    return s.silence==='off'?'Знаки внизу подстраиваются под свободное место между характеристиками.':'Безмолвие подавляет способность. Снимите цепи для полного цвета.'
+  }
   if(isEffect(page)&&!s[page])return 'Эффект выключен. Включите его над портретом.'
   if(page==='portrait'&&s.state==='tired')return 'В ход призыва существо обычно не атакует.'
   return ''
@@ -89,7 +97,11 @@ export function controls(form:Form){
       root.replaceChildren()
       updates=[]
       for(const key of sections[page].keys){
-        if(isEffect(key)){
+        if(isMark(key)){
+          const title=document.createElement('strong')
+          title.textContent='Иконка'
+          root.append(title)
+        }else if(isEffect(key)){
           const demo=document.createElement('button')
           demo.textContent=actions[key]+' · демо'
           demo.onclick=()=>form.play(key)

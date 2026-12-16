@@ -1,5 +1,7 @@
+import {motifs,hues} from '../scene/creature/markArt.ts'
 import {stateNames} from '../scene/states/model.ts'
-export const flags=[...stateNames,'dropPulse','cloak'] as const
+import {marks} from '../scene/creature/marks.ts'
+export const flags=[...stateNames,...marks,'dropPulse','cloak'] as const
 export const faces={'01':'Хранитель врат','02':'Ловчий Бездны','06':'Скиталец','08':'Каменный исполин',
   '12':'Стальной страж','13':'Железный дозор','17':'Камень · 17'}
 export const frames={A:'Арена',B:'Классическая',C:'Фэнтезийная',D:'VoidBreakers'}
@@ -13,11 +15,19 @@ export const shields={...classic,...knights}
 const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
 export const chains={A:'Крест',B:'Печать',C:'Оковы'}
 export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
-export const choices={cloakStyle:{A:'Туман',B:'Силуэт',C:'Искажение'}, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
+const mount={A:'Медальон',B:'Герб',C:'Кристалл'}
+export const choices={
+  poisonIcon:motifs.poison,rattleIcon:motifs.rattle,rebirthIcon:motifs.rebirth,
+  poisonColor:hues,rattleColor:hues,rebirthColor:hues,
+  poisonStyle:mount,rattleStyle:mount,rebirthStyle:mount,cloakStyle:{A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
   divineMotion:{classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'},
   dropMotion:{flow:'Стекание',beat:'Сердцебиение',drip:'Капель'},
   divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:{A:'Алая',B:'Рубин',C:'Багровая'}}
+function markFields<K extends typeof marks[number]>(key:K){
+  return [[`${key}Size`,'Размер знака',70,140],[`${key}Y`,'Сдвиг по Y',-15,25],[`${key}Glow`,'Свечение',0,100]] as const
+}
 export const groups={
+  'Яд':markFields('poison'),'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
   'Маскировка':[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]],
   'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
     ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]],
@@ -44,6 +54,9 @@ export type Settings=SettingsChoices & Record<typeof flags[number],boolean> & {l
 type Device='desktop'|'phone'
 export function defaults(device:Device='desktop'):Settings{
   const phone:Settings={frame:'B',shape:'circle',style:'B',state:'normal',face:'02',side:'ally',
+    poison:false,poisonIcon:'A',poisonColor:'acid',poisonStyle:'A',poisonSize:100,poisonY:0,poisonGlow:50,
+    rattle:false,rattleIcon:'A',rattleColor:'ivory',rattleStyle:'A',rattleSize:100,rattleY:0,rattleGlow:50,
+    rebirth:false,rebirthIcon:'A',rebirthColor:'ice',rebirthStyle:'A',rebirthSize:100,rebirthY:0,rebirthGlow:50,
     cloak:false,cloakStyle:'C',transparency:58,cloakPower:75,cloakSpeed:100,
     freeze:false,bleed:false,barrier:false,divine:false,freezePower:100,bleedPower:80,barrierPower:80,divinePower:80,
     dropMotion:'flow',divineMotion:'classic',divineSpeed:100,divineDepth:65,divineGlow:30,
@@ -57,13 +70,14 @@ export function defaults(device:Device='desktop'):Settings{
     attack:3,hp:12,baseHP:12,maxHP:12,armor:4,icons:100,digits:100,shield:100,
     x:0,y:0,tx:0,ty:0,hx:0,hy:0,ax:0,ay:0}
   if(device==='phone')return phone
-  return {...phone,silence:'A',taunt:'active',chainSize:88,chainLight:31,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
+  return {...phone,cloak:true,cloakStyle:'D',transparency:23,cloakPower:47,poisonIcon:'B',rebirthIcon:'C',poisonY:4,rattleY:4,rebirthY:4,chainSize:88,chainLight:31,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
     face:'06',size:97,thickness:101,panX:2,panY:4,glow:58,motion:41,
     speed:63,icons:93,digits:97,shield:108,ax:5,ay:2}
 }
 export function restore(saved:Partial<Settings>|null,device:Device='desktop'){
   const s=defaults(device)
   if(!saved)return s
+  if(saved.cloak===undefined)s.cloak=false
   if(saved.taunt===undefined)s.taunt='none'
   if(saved.silence===undefined)s.silence=saved.taunt==='suppressed'?'A':'off'
   if(saved.legend===undefined){s.legend=false;s.legendStyle='L1'}

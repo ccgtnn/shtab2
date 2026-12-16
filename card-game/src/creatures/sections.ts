@@ -1,10 +1,11 @@
+import {marks,type Mark} from '../scene/creature/marks.ts'
 import {groups,type Settings} from './settings.ts'
 import type {CategoryId} from './comparisons.ts'
 import type {PreviewState as State} from '../scene/creature/veil.ts'
 
 export type Key=keyof Settings
-export type Effect=State|'taunts'|'silence'
-export const effects=['taunts','silence','divine','bleed','freeze','barrier','cloak'] as const
+export type Effect=State|Mark|'taunts'|'silence'
+export const effects=['taunts','silence','divine','bleed','freeze','barrier','cloak',...marks] as const
 const numbers=(name:keyof typeof groups)=>groups[name].map(([key])=>key)
 function section(title:string,...keys:Key[]){return {title,keys}}
 export const sections={
@@ -17,6 +18,9 @@ export const sections={
   silence:section('Безмолвие','silence',...numbers('Безмолвие')),
   divine:section('Божественный щит','divine','divineStyle','divineMotion',...numbers('Божественный щит')),
   bleed:section('Капля крови','bleed','bleedStyle','dropMotion','bleedRounds','countSize','dropSize','dropX','dropY','bleedPower','dropGlow','dropPulse','flowSpeed','dropTravel'),
+  poison:section('Яд','poison','poisonIcon','poisonColor','poisonStyle',...numbers('Яд')),
+  rattle:section('Предсмертный хрип','rattle','rattleIcon','rattleColor','rattleStyle',...numbers('Предсмертный хрип')),
+  rebirth:section('Перерождение','rebirth','rebirthIcon','rebirthColor','rebirthStyle',...numbers('Перерождение')),
   cloak:section('Маскировка','cloak','cloakStyle',...numbers('Маскировка')),
   freeze:section('Заморозка','freeze',...numbers('Заморозка')),
   barrier:section('Неуязвимость','barrier',...numbers('Неуязвимость'))
