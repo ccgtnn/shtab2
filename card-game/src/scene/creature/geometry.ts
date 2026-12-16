@@ -30,19 +30,16 @@ export function layout(s:Geometry & Numbers){
   return list
 }
 
-export function extent(s:Geometry & Numbers & Ornament){
-  const {rx,ry,width}=geometry(s)
-  // Reserve the same headroom before and after toggling rarity.
-  const jewel=ornament(s)
-  return Math.max(159,-jewel.y+jewel.h/2,rx+width/2,ry+Math.max(width/2,s.frame==='C'?18:0),
-    ...layout(s).flatMap(b=>[Math.abs(b.x)+b.w+2,Math.abs(b.y)+b.h+2]))
+export type Guard={taunt:'none'|'active'|'suppressed',tauntStyle:'T1'|'T2'|'T3'|'A'|'B'|'C'|'D'|'E'|'F',guardWidth:number,guardHeight:number,ghost:number}
+export function guardScale(s:Geometry & Guard){
+  return {x:(geometry(s).rx+54)/190*s.guardWidth/100,y:s.guardHeight/100}
 }
 
-export type Ornament={jewelSize:number,jewelX:number,jewelY:number}
-export function ornament(s:Ornament){
-  const w=102*s.jewelSize/100
-  const h=w*195/480 // Native legend.webp aspect ratio
-  const x=s.jewelX
-  const y=Math.min(-104-h/2,-139+s.jewelY)
-  return {x,y,w,h}
+export function extent(s:Geometry & Numbers & Guard){
+  const {rx,ry,width}=geometry(s)
+  // Reserve the same headroom before and after toggling rarity.
+  const scale=guardScale(s)
+  const reach=s.taunt==='none'?0:Math.max(210*scale.x,220*scale.y)
+  return Math.max(170,reach,rx+width/2,ry+Math.max(width/2,s.frame==='C'?18:0),
+    ...layout(s).flatMap(b=>[Math.abs(b.x)+b.w+2,Math.abs(b.y)+b.h+2]))
 }

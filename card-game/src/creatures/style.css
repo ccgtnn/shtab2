@@ -19,3 +19,27 @@ input[type=range]{height:34px}
 #choices label[hidden]{display:none}
 #field button{margin-top:5px}
 #sliders label:has(input[type=checkbox]){display:flex}
+[hidden],#panel details[hidden],#panel label[hidden]{display:none!important}
+#compare{text-align:center;margin:9px auto 0}
+#compare select{width:100%;min-width:190px;color:var(--gold);text-align:center}
+#scope{display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--gold);margin:8px 0}
+#scope button,#sliders button{font-size:12px;padding:6px 9px}
+#sliders button{display:block;margin:6px auto;color:#c4d1e6}
+#profileReset{width:100%;background:transparent;color:#edb8ad;margin-bottom:12px}
+#panel summary{position:static}
+#caption{min-height:17px}
+@media(max-width:740px){
+  header{padding:6px 0}
+  h1{font-size:18px;margin:2px 0}
+  nav{gap:4px}
+  nav button{padding:6px 5px}
+  #compare{margin-top:5px}
+  #compare select{font-size:14px;padding:4px}
+  body>details[open]{max-height:38dvh}
+  #caption{font-size:11px;line-height:15px}
+}
+
+@media(max-width:740px) and (max-height:650px){
+  body:has(>details[open]) header{display:none}
+  body:has(>details[open]) nav{margin-top:6px}
+}

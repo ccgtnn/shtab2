@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {defaults,loadProfile,profile,storageKey,compareRarity} from '../src/creatures/settings.ts'
+import {defaults,loadProfile,profile,storageKey} from '../src/creatures/settings.ts'
+import {compareRarity,compareSilence,compareFinishes,compareKnights,compareTaunts} from '../src/creatures/comparisons.ts'
 import {field,applyToAll,mixRarities} from '../src/creatures/field.ts'
-import {geometry,layout,extent,ornament} from '../src/scene/creature/geometry.ts'
+import {geometry,layout,extent} from '../src/scene/creature/geometry.ts'
 import {fitInk,healthColor} from '../src/scene/statLayout.ts'
 import {animates} from '../src/scene/creature/legend.ts'
 import {positions,badgeOffset} from '../src/scene/layout.ts'
@@ -106,8 +107,10 @@ test('shared style follows the profile after bulk edits and an individual reset'
 test('desktop starts from the approved preset, saved values and phone remain independent',()=>{
   const phone=defaults('phone')
   const desktop=loadProfile(null,'desktop')
-  assert.deepEqual(desktop,{settings:{...phone,face:'06',size:97,thickness:101,panX:2,panY:4,
-    glow:58,motion:41,speed:63,icons:93,digits:97,shield:108,ax:5,ay:2},count:7,edits:{}})
+  const edits={}
+  mixRarities(edits)
+  assert.deepEqual(desktop,{settings:{...phone,legend:true,legendStyle:"L2",goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,face:'06',size:97,thickness:101,panX:2,panY:4,
+    glow:58,motion:41,speed:63,icons:93,digits:97,shield:108,ax:5,ay:2},count:3,edits})
   assert.deepEqual(loadProfile(null,'phone').settings,phone)
   assert.equal(phone.face,'02')
   assert.equal(phone.icons,100)
@@ -119,28 +122,14 @@ test('desktop starts from the approved preset, saved values and phone remain ind
 })
 
 test('rarity comparison changes only visual rarity, animation follows the independent switch',()=>{
-  const s={...defaults(),face:'08',state:'ready',frame:'D',style:'C',speed:0}
+  const s={...defaults(),legend:false,legendStyle:'L1',orbit:true,face:'08',state:'ready',frame:'D',style:'C',speed:0}
   const variants=compareRarity(s).map(v=>v.s)
   assert.deepEqual(variants.map(v=>v.legend?v.legendStyle:false),[false,'L1','L2','L3'])
   for(const v of variants){
     assert.deepEqual({...v,legend:false,legendStyle:'L1'},s)
     assert.equal(animates(v),v.legend)
-    assert.equal(animates({...v,legendAnimate:false}),false)
+    assert.equal(animates({...v,orbit:false}),v.legend)
     assert.equal(animates({...v,goldSpeed:0}),false)
-  }
-})
-
-test('ornament preserves aspect and stays above the face across shapes and travel',()=>{
-  for(const shape of ['oval','circle','card'])for(const jewelSize of [70,100,135]){
-    for(const jewelX of [-24,0,24])for(const jewelY of [-14,0,14]){
-      const s={...defaults(),shape,jewelSize,jewelX,jewelY}
-      const {x,y,w,h}=ornament(s)
-      assert.equal(x,jewelX)
-      assert.ok(Math.abs(w*195-h*480)<1e-8)
-      assert.ok(y+h/2<=-104&&-y+h/2<=extent(s))
-      assert.ok(Math.abs(x)+w/2<extent(s))
-      assert.deepEqual(geometry({...s,legend:true}),geometry(s))
-    }
   }
 })
 
@@ -148,7 +137,7 @@ test('mixed and individual rarity round trip without pinning shared settings',()
   const p=loadProfile(null)
   p.edits[0]={face:'06',attack:0}
   mixRarities(p.edits)
-  p.edits[1]={legend:true,legendStyle:'L3',legendAnimate:false,goldSpeed:121}
+  p.edits[1]={legend:true,legendStyle:'L3',orbit:false,goldSpeed:121}
   assert.deepEqual(loadProfile(JSON.stringify(p)),p)
   const rows=field(390,844,7,p.settings,p.edits)
   assert.equal(rows.find(v=>v.id===1).s.legendStyle,'L3')
@@ -159,15 +148,15 @@ test('mixed and individual rarity round trip without pinning shared settings',()
   p.settings.legendStyle='L2'
   applyToAll(p.edits,'legendStyle',p.settings)
   assert.deepEqual(p.edits[0],{face:'06',attack:0})
-  assert.equal(p.edits[1].legendAnimate,false)
+  assert.equal(p.edits[1].orbit,false)
   assert.ok(field(390,844,7,p.settings,p.edits).every(v=>v.s.legendStyle==='L2'))
 })
 
-test('six and seven per side reserve equal space across rarities, including maximum ornament',()=>{
+test('six and seven per side reserve equal space across rarities, including maximum gold width',()=>{
   for(const [w,h] of [[320,568],[390,844],[1024,768],[1600,900]])for(const n of [6,7]){
     const edits={}
     mixRarities(edits)
-    for(const s of [defaults(),{...defaults('phone'),jewelSize:135,jewelY:-14,goldWidth:140}]){
+    for(const s of [defaults(),{...defaults('phone'),goldWidth:140}]){
       const plain=field(w,h,n,s,{})
       const mixed=field(w,h,n,s,edits)
       for(const [i,p] of mixed.entries()){
@@ -180,4 +169,106 @@ test('six and seven per side reserve equal space across rarities, including maxi
       }
     }
   }
+})
+
+test('rim lights move counterclockwise at equal speed with separate slot phases',async()=>{
+  const {rimAngle}=await import('../src/scene/creature/legend.ts')
+  const angles=new Set()
+  for(let i=0;i<14;i++){
+    const a=rimAngle(i,0)
+    angles.add(a%Math.PI)
+    assert.ok(Math.abs(rimAngle(i,.75)-a+Math.PI)<1e-10)
+  }
+  assert.equal(angles.size,14)
+})
+
+test('Orbit is opt-in per legendary creature, including legacy profiles',()=>{
+  for(const device of ['phone','desktop']){
+    const profile=loadProfile(JSON.stringify({settings:{legend:true,legendAnimate:true},
+      edits:{0:{orbit:true},1:{legendAnimate:true}}}),device)
+    assert.equal(animates({...defaults(device),legend:true}),true)
+    assert.equal(profile.settings.orbit,false)
+    assert.equal(animates(profile.settings),true)
+    assert.equal(animates({...profile.settings,glint:0}),false)
+    const restored=loadProfile(JSON.stringify(profile),device)
+    assert.equal(animates({...restored.settings,glint:0,...restored.edits[0]}),true)
+    assert.equal(animates({...restored.settings,glint:0,...restored.edits[1]}),false)
+  }
+})
+
+test('taunt comparison pairs steel and gold and keeps a suppressed silhouette',()=>{
+  for(const taunt of ['none','active','suppressed']){
+    const variants=compareTaunts({...defaults(),taunt})
+    assert.deepEqual(variants.map(v=>v.s.legend),[false,true,false,true,false,true])
+    assert.deepEqual(variants.map(v=>v.s.tauntStyle),['T1','T1','T2','T2','T3','T3'])
+    assert.ok(variants.every(v=>v.s.taunt===(taunt==='none'?'active':taunt)))
+  }
+})
+
+test('silence preserves slot, rarity and inner glint for all shield shapes',()=>{
+  for(const shape of ['circle','oval','card'])for(const tauntStyle of ['T1','T2','T3','A','B','C','D','E','F']){
+    const s={...defaults(),shape,tauntStyle,taunt:'active',guardWidth:115,guardHeight:115}
+    const muted={...s,taunt:'suppressed'}
+    assert.equal(extent(muted),extent(s))
+    assert.ok(extent(s)>=215*1.15)
+    assert.equal(animates(muted),true)
+    assert.deepEqual(layout(muted),layout(s))
+  }
+})
+
+test('old profiles have no shield and per-slot suppression survives export',()=>{
+  assert.equal(loadProfile('{"settings":{"legend":true}}').settings.taunt,'none')
+  const p=loadProfile(JSON.stringify({settings:{taunt:'active'},edits:{0:{taunt:'suppressed',ghost:28}}}))
+  const rows=field(320,568,7,p.settings,p.edits)
+  assert.equal(rows.find(v=>v.id===0).s.ghost,28)
+  assert.ok(rows.every(v=>v.s.taunt===(v.id?'active':'suppressed')&&extent(v.s)*v.scale<=v.r))
+})
+
+test('six knight silhouettes keep rarity, suppression and profile selection',()=>{
+  for(const legend of [false,true])for(const taunt of ['none','active','suppressed']){
+    const s={...defaults(),legend,taunt}
+    const variants=compareKnights(s)
+    assert.deepEqual(variants.map(v=>v.s.tauntStyle),['A','B','C','D','E','F'])
+    for(const v of variants){
+      assert.equal(v.s.legend,legend)
+      assert.equal(v.s.taunt,taunt==='none'?'active':taunt)
+      assert.deepEqual(loadProfile(JSON.stringify({settings:v.s})).settings,v.s)
+    }
+  }
+})
+
+test('shield finishes retain minimum dimensions, shape and rarity across reload',()=>{
+  for(const device of ['phone','desktop']){
+    const s=defaults(device)
+    assert.deepEqual([s.tauntStyle,s.guardWidth,s.guardHeight,s.finish],['B',90,90,'plain'])
+    const variants=compareFinishes(s)
+    assert.equal(new Set(variants.map(v=>v.s.finish)).size,6)
+    for(const v of variants){
+      assert.deepEqual({...v.s,finish:s.finish},{...s,taunt:'active'})
+      assert.deepEqual(loadProfile(JSON.stringify({settings:v.s}),device).settings,v.s)
+    }
+    assert.equal(compareFinishes({...s,tauntStyle:'T1'})[0].s.tauntStyle,'T1')
+  }
+})
+
+test('silence previews never invent a shield or change stats, rarity or health',async()=>{
+  const {shieldState}=await import('../src/scene/creature/silence.ts')
+  for(const legend of [false,true]){
+    const base={...defaults(),legend}
+    const variants=compareSilence(base)
+    assert.equal(variants.length,6)
+    for(const {s} of variants){
+      assert.equal(s.legend,legend)
+      assert.deepEqual(layout(s),layout(base))
+      assert.equal(shieldState(s),s.taunt==='none'?'none':'suppressed')
+      assert.equal(shieldState({...s,silence:'off'}),s.taunt)
+    }
+  }
+})
+test('legacy muted slots get chains, explicit choices survive reload',()=>{
+  const p=loadProfile(JSON.stringify({settings:{taunt:'suppressed'},edits:{1:{taunt:'suppressed'},2:{silence:'C',taunt:'none'}}}))
+  assert.equal(p.settings.silence,'A')
+  assert.equal(p.edits[1].silence,'A')
+  assert.equal(p.edits[2].silence,'C')
+  assert.deepEqual(loadProfile(JSON.stringify(p)),p)
 })

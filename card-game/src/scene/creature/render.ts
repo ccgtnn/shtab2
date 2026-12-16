@@ -1,11 +1,14 @@
-import {extent,geometry,type Geometry,type Numbers} from './geometry.ts'
+import type {SurfaceFinish} from './texture.ts'
+import {extent,geometry,type Geometry,type Guard,type Numbers} from './geometry.ts'
 import {outline,portrait} from './portrait.ts'
 import {material,energy} from './materials.ts'
 import {legendFrame,legendLight,animates,type Legend} from './legend.ts'
+import {bindings,strip,shieldState,type Silence} from './silence.ts'
+import {guard,guardGlint} from './guard.ts'
 import {stats} from './stats.ts'
 
 type Context=CanvasRenderingContext2D
-type Appearance=Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
+type Appearance=Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
   {state:'normal'|'ready'|'chosen'|'target'|'tired'}
 
 function status(c:Context,s:Appearance){
@@ -45,22 +48,63 @@ function layer(radius:number,density:number,draw:(c:Context)=>void){
   return (target:Context)=>target.drawImage(canvas,-radius,-radius,2*radius,2*radius)
 }
 
-// Separate foreground keeps numbers above animated rims and future overlays.
-export function surface(image:HTMLImageElement,s:Appearance,density:number,jewel:HTMLImageElement){
-  const radius=Math.max(188,extent(s)+14)
-  const face=layer(radius,density,c=>{
-    portrait(c,image,s)
-    material(c,s)
-    if(s.legend)legendFrame(c,s,jewel)
-  })
-  const front=layer(radius,density,c=>{
+// Keep only layers referenced by the current view. Animation parameters stay live.
+export function layerCache(){
+  const layers=new Map<string,ReturnType<typeof layer>>()
+  const used=new Set<string>()
+  const strips=new Map<number,HTMLCanvasElement>()
+  const densities=new Set<number>()
+  function get(key:unknown[],density:number,draw:(c:Context)=>void,radius=188){
+    const id=JSON.stringify([density,radius,...key])
+    used.add(id)
+    if(!layers.has(id))layers.set(id,layer(radius,density,draw))
+    return layers.get(id)!
+  }
+  function links(density:number){
+    densities.add(density)
+    if(!strips.has(density))strips.set(density,strip(density))
+    return strips.get(density)!
+  }
+  function prune(){
+    for(const key of layers.keys())if(!used.has(key))layers.delete(key)
+    for(const key of strips.keys())if(!densities.has(key))strips.delete(key)
+    used.clear()
+    densities.clear()
+  }
+  return {get,links,prune}
+}
+
+export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageElement,
+  s:Appearance & {face:string},density:number){
+  const taunt=shieldState(s)
+  const chains=s.silence==='off'?undefined:bindings(s,cache.links(density))
+  const shine=taunt==='active'&&s.legend&&s.legendAnimate&&s.glint&&s.goldSpeed?guardGlint(s):undefined
+  const shape=[s.shape,s.shape==='circle'?1:s.ratio]
+  const frame=[...shape,s.frame,s.thickness,s.legend]
+  const back=taunt==='none'?undefined:cache.get(
+    ['shield',...shape,taunt,s.tauntStyle,s.guardWidth,s.guardHeight,
+      taunt==='active'?[s.legend,s.finish,s.relief]:s.ghost],
+    density,c=>guard(c,{...s,taunt}),Math.ceil(220*Math.max(s.guardWidth,s.guardHeight)/100)+5)
+  const face=cache.get(['face',...shape,s.face,s.zoom,s.panX,s.panY],
+    density,c=>portrait(c,image,s),150)
+  const rim=cache.get(['rim',...frame,s.side,s.glow,s.legend&&[s.legendStyle,s.goldWidth,s.goldGlow]],
+    density,c=>{
+      material(c,s)
+      if(s.legend)legendFrame(c,s)
+    })
+  const front=cache.get(['stats',...frame,s.state,s.style,s.attack,s.hp,s.baseHP,s.armor,
+    s.icons,s.digits,s.shield,s.x,s.y,s.tx,s.ty,s.hx,s.hy,s.ax,s.ay],density,c=>{
     status(c,s)
     stats(c,s)
-  })
-  return (c:Context,phase:number)=>{
+  },Math.max(188,extent({...s,taunt:'none'})+14))
+  return (c:Context,phase:number,slot=0)=>{
+    back?.(c)
     face(c)
+    rim(c)
+    shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     if(s.frame==='D'&&s.motion)energy(c,s,phase*s.speed/100)
-    if(animates(s))legendLight(c,s,phase)
+    if(animates(s))legendLight(c,s,phase,slot)
+    chains?.(c,phase,slot)
     front(c)
   }
 }

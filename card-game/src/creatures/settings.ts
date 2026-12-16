@@ -5,12 +5,19 @@ export const styles={A:'Круглые',B:'Объёмные',C:'Символы'}
 export const shapes={circle:'Круг',oval:'Овал',card:'Карта'}
 export const states={normal:'Обычное',ready:'Готово к атаке',chosen:'Выбрано для атаки',target:'Доступная цель',tired:'Усталость после призыва'}
 export const legends={L1:'L1 · Классическое золото',L2:'L2 · Драгоценная оправа',L3:'L3 · Энергия Разлома'}
-export const choices={legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'}}
+export const knights={A:'Арка',B:'Шеврон',C:'Турнирный',D:'Лилия',E:'Капля',F:'Орден'}
+export const classic={T1:'Рыцарский',T2:'Бастион',T3:'Крылатый'}
+export const shields={...classic,...knights}
+const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
+export const chains={A:'Крест',B:'Печать',C:'Оковы'}
+export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
+export const choices={legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains}}
 export const groups={
+  'Безмолвие':[['chainSize','Размер звеньев',65,140],['chainY','Сдвиг по Y',-45,45],['chainLight','Свечение',0,100],['chainSpeed','Скорость',0,200]],
+  'Щит провокации':[['relief','Глубина рельефа',0,100],['guardWidth','Ширина',90,115],['guardHeight','Высота',90,115],['ghost','Видимость при безмолвии',0,60]],
   'Легендарное оформление':[
-    ['goldWidth','Толщина золота',60,140],['jewelSize','Украшение',70,135],
-    ['jewelX','Украшение X',-24,24],['jewelY','Украшение Y',-14,14],
-    ['goldGlow','Свечение',0,150],['glint','Блик',0,100],['goldSpeed','Скорость',0,200]],
+    ['goldWidth','Толщина золота',60,140],
+    ['goldGlow','Свечение',0,150],['glint','Внутренний блик',0,100],['orbitPower','Потоки',0,100],['goldSpeed','Скорость',0,200]],
   'Геометрия и портрет':[
     ['size','Размер',55,145],['ratio','Ширина / высота',62,99],['thickness','Толщина',50,175],
     ['zoom','Масштаб',100,220],['panX','Сдвиг X',-100,100],['panY','Сдвиг Y',-100,100]],
@@ -22,23 +29,28 @@ export const groups={
     ['hx','Здоровье X',-45,45],['hy','Здоровье Y',-45,45],['ax','Броня X',-45,45],['ay','Броня Y',-45,45]],
 } as const
 type SettingsChoices={[K in keyof typeof choices]:keyof typeof choices[K]}
-export type Settings=SettingsChoices & {legend:boolean,legendAnimate:boolean} & Record<typeof groups[keyof typeof groups][number][0],number>
+export type Settings=SettingsChoices & {legend:boolean,legendAnimate:boolean,orbit:boolean} & Record<typeof groups[keyof typeof groups][number][0],number>
 type Device='desktop'|'phone'
 export function defaults(device:Device='desktop'):Settings{
   const phone:Settings={frame:'B',shape:'circle',style:'B',state:'normal',face:'02',side:'ally',
-    legend:false,legendStyle:'L1',legendAnimate:true,goldWidth:100,jewelSize:100,
-    jewelX:0,jewelY:0,goldGlow:54,glint:65,goldSpeed:75,
+    silence:'off',chainSize:100,chainY:0,chainLight:75,chainSpeed:100,
+    taunt:'none',tauntStyle:'B',guardWidth:90,guardHeight:90,finish:'plain',relief:75,ghost:25,
+    legend:false,legendStyle:'L1',legendAnimate:true,orbit:false,orbitPower:69,goldWidth:100,
+    goldGlow:54,glint:65,goldSpeed:75,
     size:100,ratio:80,thickness:100,zoom:100,panX:0,panY:0,glow:55,motion:60,speed:100,
     attack:3,hp:12,baseHP:12,maxHP:12,armor:4,icons:100,digits:100,shield:100,
     x:0,y:0,tx:0,ty:0,hx:0,hy:0,ax:0,ay:0}
   if(device==='phone')return phone
-  return {...phone,face:'06',size:97,thickness:101,panX:2,panY:4,glow:58,motion:41,
+  return {...phone,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
+    face:'06',size:97,thickness:101,panX:2,panY:4,glow:58,motion:41,
     speed:63,icons:93,digits:97,shield:108,ax:5,ay:2}
 }
 export function restore(saved:Partial<Settings>|null,device:Device='desktop'){
   const s=defaults(device)
   if(!saved)return s
-  for(const k of ['legend','legendAnimate'] as const){
+  if(saved.taunt==='suppressed'&&saved.silence===undefined)s.silence='A'
+  if(saved.legend===undefined){s.legend=false;s.legendStyle='L1'}
+  for(const k of ['legend','legendAnimate','orbit'] as const){
     if(typeof saved[k]==='boolean')s[k]=saved[k]
   }
   for(const k of Object.keys(choices) as (keyof SettingsChoices)[]){
@@ -58,21 +70,25 @@ export function loadProfile(raw:string|null,device:Device='desktop'){
   let saved
   try{saved=JSON.parse(raw??'null')}catch{saved=null}
   const settings=restore(saved?.settings,device)
-  const count:number=Number.isInteger(saved?.count)&&saved.count>=1&&saved.count<=7?saved.count:7
+  const count:number=Number.isInteger(saved?.count)&&saved.count>=1&&saved.count<=7?saved.count:device==='phone'?7:3
   const edits:Record<number,Partial<Settings>>={}
+  if(!saved&&device==='desktop')mixRarities(edits)
   for(let i=0;i<14;i++){
     const entry=saved?.edits?.[i]
     if(!entry||typeof entry!=='object')continue
     const clean=restore(entry,device)
-    edits[i]=Object.fromEntries(Object.entries(clean).filter(([k])=>Object.hasOwn(entry,k)))
+    edits[i]=Object.fromEntries(Object.entries(clean).filter(([k])=>Object.hasOwn(entry,k)||(k==='silence'&&entry.taunt==='suppressed')))
   }
   return {settings,count,edits}
 }
 
-export function compareRarity(s:Settings){
-  const variants=[{s:{...s,legend:false},label:'Обычное'}]
-  for(const legendStyle of Object.keys(legends) as Settings['legendStyle'][]){
-    variants.push({s:{...s,legend:true,legendStyle},label:legends[legendStyle]})
+// Explicit demo edits. Portrait changes never affect rarity.
+export function mixRarities(edits:Record<number,Partial<Settings>>){
+  const styles=['L1','L2','L3'] as const
+  for(let i=0;i<14;i++){
+    const legend=i%2===0
+    const edit=edits[i]??={}
+    edit.legend=legend
+    if(legend)edit.legendStyle=styles[(i/2)%3]
   }
-  return variants
 }

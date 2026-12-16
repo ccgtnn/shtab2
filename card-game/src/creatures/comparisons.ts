@@ -1,0 +1,68 @@
+import {frames,styles,legends,classic,shields,knights,finishes,chains,type Settings} from './settings.ts'
+
+export function compareRarity(s:Settings){
+  const variants=[{s:{...s,legend:false},label:'Обычное'}]
+  for(const legendStyle of Object.keys(legends) as Settings['legendStyle'][]){
+    variants.push({s:{...s,legend:true,legendStyle},label:legends[legendStyle]})
+  }
+  return variants
+}
+
+export function compareTaunts(s:Settings){
+  const taunt:Settings['taunt']=s.taunt==='none'?'active':s.taunt
+  return (Object.keys(classic) as Settings['tauntStyle'][]).flatMap(tauntStyle=>
+    [false,true].map(legend=>({
+      s:{...s,taunt,legend,tauntStyle},
+      label:tauntStyle+' · '+shields[tauntStyle]+(legend?' ✦':'')
+    })))
+}
+
+export function compareKnights(s:Settings){
+  const taunt:Settings['taunt']=s.taunt==='none'?'active':s.taunt
+  return (Object.keys(knights) as (keyof typeof knights)[]).map(tauntStyle=>({
+    s:{...s,taunt,tauntStyle},label:tauntStyle+' · '+knights[tauntStyle]
+  }))
+}
+
+export function compareFinishes(s:Settings){
+  return (Object.keys(finishes) as Settings['finish'][]).map((finish,i)=>({
+    s:{...s,taunt:'active' as const,finish},label:(i+1)+' · '+finishes[finish]
+  }))
+}
+
+export function compareSilence(s:Settings){
+  return (Object.keys(chains) as (keyof typeof chains)[]).flatMap(silence=>
+    (['none','active'] as const).map(taunt=>({
+      s:{...s,silence,taunt},label:silence+' · '+chains[silence]+(taunt==='active'?' · щит':'')
+    })))
+}
+
+type Variant={s:Settings,label:string}
+type Category={title:string,keys:(keyof Settings)[],build:(s:Settings)=>Variant[],shield?:boolean}
+const registry={
+  frames:{title:'Рамки',keys:['frame'],build:s=>Object.entries(frames).map(([id,label])=>({
+    s:{...s,frame:id as Settings['frame']},label:id+' · '+label}))},
+  stats:{title:'Медальоны',keys:['style'],build:s=>Object.entries(styles).map(([id,label])=>({
+    s:{...s,style:id as Settings['style']},label:id+' · '+label}))},
+  rarity:{title:'Редкость',keys:['legend','legendStyle'],build:compareRarity},
+  taunts:{title:'Провокация',keys:['tauntStyle','legend'],build:compareTaunts,shield:true},
+  knights:{title:'Формы щитов',keys:['tauntStyle'],build:compareKnights,shield:true},
+  finishes:{title:'Фактуры',keys:['finish'],build:compareFinishes,shield:true},
+  silence:{title:'Безмолвие',keys:['silence'],build:compareSilence},
+} satisfies Record<string,Category>
+export type CategoryId=keyof typeof registry
+export const categories:Record<CategoryId,Category>=registry
+export type Mode='game'|'large'|'compare'|'field'
+
+export function comparison(id:CategoryId,s:Settings,wide:boolean){
+  const entry=categories[id]
+  const variants=entry.build(entry.shield?{...s,taunt:'active',silence:'off'}:s)
+  if(wide&&id==='taunts')variants.sort((a,b)=>Number(a.s.legend)-Number(b.s.legend))
+  if(wide&&id==='silence')variants.sort((a,b)=>Number(a.s.taunt!=='none')-Number(b.s.taunt!=='none'))
+  return variants
+}
+
+export function selection(id:CategoryId,s:Settings):Partial<Settings>{
+  const keys=categories[id].keys
+  return Object.fromEntries(keys.filter(k=>k!=='legendStyle'||s.legend).map(k=>[k,s[k]]))
+}

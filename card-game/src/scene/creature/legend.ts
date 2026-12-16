@@ -1,9 +1,9 @@
-import {geometry,ornament,type Geometry,type Ornament} from './geometry.ts'
+import {geometry,type Geometry} from './geometry.ts'
 import {outline} from './portrait.ts'
 import {gold,metal} from '../statPaint.ts'
 
-export type Legend=Ornament & {
-  legend:boolean,legendStyle:'L1'|'L2'|'L3',legendAnimate:boolean,
+export type Legend= {
+  legend:boolean,legendStyle:'L1'|'L2'|'L3',legendAnimate:boolean,orbitPower:number,orbit:boolean,
   goldWidth:number,goldGlow:number,glint:number,goldSpeed:number
 }
 type Frame=Geometry & Legend & {side:'ally'|'enemy'}
@@ -17,38 +17,9 @@ function band(s:Frame){
   return {inner,outer,mid:(outer+inner)/2,rx,ry}
 }
 
-function facets(c:Context,x:number){
-  c.save()
-  c.translate(x,0)
-  const wing=new Path2D('M-6 -49 L8 -19 14 0 6 23 -6 40 -1 0Z')
-  c.lineWidth=2
-  c.strokeStyle='#ffe58b'
-  c.fillStyle=metal(c,32,gold)
-  c.fill(wing)
-  c.stroke(wing)
-  c.fillStyle='#66300c'
-  c.fill(new Path2D('M0 -22 L10 0 0 18 -4 0Z'))
-  c.fillStyle='#ffdd74'
-  c.fill(new Path2D('M1 -14 L7 0 1 9Z'))
-  c.restore()
-}
-
-function light(c:Context,x:number,y:number,r:number,alpha:number){
-  const g=c.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,'#fffad8')
-  g.addColorStop(.4,'#ffc12d99')
-  g.addColorStop(1,'#ffa51700')
-  c.save()
-  c.globalAlpha*=Math.min(1,alpha)
-  c.fillStyle=g
-  c.fillRect(x-r,y-r,r*2,r*2)
-  c.restore()
-}
-
-export function legendFrame(c:Context,s:Frame,image:HTMLImageElement){
-  const {inner,outer,mid,ry,rx}=band(s)
+export function legendFrame(c:Context,s:Frame){
+  const {inner,outer,mid,ry}=band(s)
   const precious=s.legendStyle==='L2',rift=s.legendStyle==='L3'
-  const jewel=ornament(s)
   c.save()
   function line(offset:number,width:number,ink:string|CanvasGradient){
     c.lineWidth=width
@@ -69,12 +40,6 @@ export function legendFrame(c:Context,s:Frame,image:HTMLImageElement){
     c.setLineDash([2,5])
     line(mid,4,'#ffdd82')
     c.setLineDash([])
-    for(const sign of [-1,1]){
-      c.save()
-      c.scale(sign,1)
-      facets(c,rx+Math.min(8,mid))
-      c.restore()
-    }
   }
   if(rift){
     line(mid,3.5,'#ac68ff')
@@ -85,25 +50,28 @@ export function legendFrame(c:Context,s:Frame,image:HTMLImageElement){
   }
   // Team enamel remains visible against both bright and dark gold.
   line(-geometry(s).width*.22,4,s.side==='ally'?'#63f5ee':'#ff8846')
-  const {x,y,w,h}=jewel
-  if(precious||rift)light(c,x,y,h*.88,s.goldGlow/130)
-  c.drawImage(image,x-w/2,y-h/2,w,h)
   c.restore()
 }
 
 export function animates(s:Legend){
-  return s.legend&&s.legendAnimate&&s.goldSpeed>0&&
-    (s.glint>0||(s.legendStyle!=='L1'&&s.goldGlow>0))
+  return s.legend&&s.goldSpeed>0&&((s.legendAnimate&&s.glint>0)||(s.orbit&&s.orbitPower>0))
 }
 
-export function legendLight(c:Context,s:Frame,phase:number){
+// Canvas angles increase clockwise. Both heads share a single rotating gradient.
+export function rimAngle(slot:number,seconds:number){
+  return slot*2.39996323-.78-seconds*(2*Math.PI/1.5)
+}
+
+export function legendLight(c:Context,s:Frame,phase:number,slot:number){
   const t=phase*s.goldSpeed/100
+  if(s.legendAnimate&&s.glint>0)innerGlint(c,s,t)
+  if(s.orbit&&s.orbitPower>0)outerOrbit(c,s,t,slot)
+}
+
+function innerGlint(c:Context,s:Frame,t:number){
   const {mid,rx,ry}=band(s)
-  const {x,y,h}=ornament(s)
-  const pulse=(1+Math.sin(t*2.2))/2
   c.save()
   c.globalCompositeOperation='lighter'
-  if(s.legendStyle!=='L1')light(c,x,y,h*.48,pulse*s.goldGlow/220)
   c.globalAlpha=s.glint/100
   if(s.legendStyle==='L3'){
     // Sweep a light sector along the actual outline, including rounded corners.
@@ -134,6 +102,31 @@ export function legendLight(c:Context,s:Frame,phase:number){
       c.stroke(outline(s,-mid))
     }
   }
-  light(c,x-h*.07,y-h*.18,h*.21,pulse**5)
+  c.restore()
+}
+
+function outerOrbit(c:Context,s:Frame,t:number,slot:number){
+  const {outer}=band(s)
+  const angle=rimAngle(slot,t)
+  const trail=c.createConicGradient(angle-.08,0,0)
+  for(const start of [0,.5]){
+    trail.addColorStop(start,'#ffad2900')
+    trail.addColorStop(start+.009,'#fff4a8')
+    trail.addColorStop(start+.013,'#ffffff')
+    trail.addColorStop(start+.025,'#fff4b5')
+    trail.addColorStop(start+.065,'#ffba36cf')
+    trail.addColorStop(start+.145,'#ff861f55')
+    trail.addColorStop(start+.235,'#ff921500')
+  }
+  const path=outline(s,-outer-6)
+  c.save()
+  c.globalCompositeOperation='lighter'
+  c.strokeStyle=trail
+  const power=s.orbitPower/100
+  for(const [width,alpha] of [[18,.15],[10,.32],[4.5,1]]){
+    c.lineWidth=width
+    c.globalAlpha=power*alpha
+    c.stroke(path)
+  }
   c.restore()
 }
