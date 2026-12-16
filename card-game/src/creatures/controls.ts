@@ -2,7 +2,8 @@ import {markPicker} from './markPicker.ts'
 import {isMark} from '../scene/creature/marks.ts'
 import {ranges} from '../ranges.ts'
 import {choices,groups,type Settings} from './settings.ts'
-import {sections,type Section,type Key} from './sections.ts'
+import type {CategoryId} from './comparisons.ts'
+import {menu,turnVisible,sections,type Section,type Key} from './sections.ts'
 import {isEffect} from './effectControls.ts'
 import type {PreviewState as State} from '../scene/creature/veil.ts'
 import {shieldState} from '../scene/creature/silence.ts'
@@ -11,7 +12,7 @@ type Form={
   current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key,drag?:boolean)=>void,
   showAura:()=>void,reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
 }
-const labels={auraColor:'Цвет',auraStyle:'Эффект',poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
+const labels={reaction:'Сценарий',hitStyle:'Удар',guardVoice:'Получение',breakVoice:'Разрушение',sleepPath:'Полёт Z',auraColor:'Цвет',auraStyle:'Эффект',poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
 const options={...choices,legend:{normal:'Обычное',rare:'Легендарное'}}
 const checks={dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
 const actions={cloak:'Вход и выход',bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
@@ -60,7 +61,7 @@ function field(form:Form,box:HTMLElement,k:Key){
     input.onchange=update
     return update
   }
-  const unit=['x','y','tx','ty','hx','hy','ax','ay','chainY','panX','panY','dropX','dropY','poisonY','rattleY','rebirthY'].includes(key)?'':'%'
+  const unit=['amount','x','y','tx','ty','hx','hy','ax','ay','readyY','sleepY','chainY','panX','panY','dropX','dropY','poisonY','rattleY','rebirthY'].includes(key)?'':'%'
   const [update]=ranges(box,[[key,name,min,max,1,unit]],form.current,()=>key!=='auraSpread'||form.current().auraStyle==='A'||form.mixed('auraStyle'))
   const row=box.lastElementChild!
   row.addEventListener('input',()=>form.change(key,true))
@@ -85,7 +86,13 @@ function hint(page:Section,s:Settings){
     return s.silence==='off'?'Знаки внизу подстраиваются под свободное место между характеристиками.':'Безмолвие подавляет способность. Снимите цепи для полного цвета.'
   }
   if(isEffect(page)&&!s[page])return 'Эффект выключен. Включите его над портретом.'
-  if(page==='portrait'&&s.state==='tired')return 'В ход призыва существо обычно не атакует.'
+  if(page==='turn'){
+    if(s.state==='beneficial'||s.state==='harmful')return 'Лечение и усиления отмечены зелёными стрелками, урон и ослабления — красными.'
+    if(s.state==='ready')return 'Сдвиг стрелки по Y. Минус поднимает, плюс опускает.'
+    if(s.state==='tired')return 'В ход призыва отряд по умолчанию не атакует.'
+    if(s.state==='spent')return 'Атака уже использована. До нового хода отряд отдыхает.'
+    return 'Атакующий отмечен неподвижными красными стрелками. Цель атаки — золотыми.'
+  }
   return ''
 }
 export function controls(form:Form){
@@ -94,14 +101,22 @@ export function controls(form:Form){
   const note=document.querySelector<HTMLElement>('#note')!
   let last:Section|undefined
   let updates:(()=>void)[]=[]
-  for(const [key,{title}] of Object.entries(sections))selector.add(new Option(title,key))
+  menu(selector,sections)
   selector.onchange=()=>form.open(selector.value as Section)
-  return (page:Section)=>{
+  return (page:Section,comparison?:CategoryId)=>{
     if(page!==last){
       selector.value=page
+      if(page==='turn')root.after(note)
+      else root.before(note)
       root.replaceChildren()
       updates=[]
       for(const key of sections[page].keys){
+        if(key==='reaction')continue
+        if(key==='guardVoice'){
+          const title=document.createElement('strong')
+          title.textContent='Звуки брони'
+          root.append(title)
+        }
         if(key==='aura'){
           const demo=document.createElement('button')
           demo.textContent='Показать на поле'
@@ -124,8 +139,21 @@ export function controls(form:Form){
       document.querySelector('body>details')!.scrollTop=0
     }
     updates.forEach(update=>update())
+    if(page==='combat'){
+      const damage=['damage','absorb','break','pierce'].includes(form.current().reaction)
+      for(const key of ['hitStyle','reactionShake']){
+        root.querySelector<HTMLElement>('[data-key='+key+']')!.hidden=!damage
+      }
+    }
+    if(page==='turn'){
+      const state=form.current().state
+      const mixed=form.mixed('state')
+      for(const row of root.querySelectorAll<HTMLElement>('[data-key]')){
+        row.hidden=!turnVisible(row.dataset.key as Key,state,mixed,comparison)
+      }
+    }
     note.textContent=sections[page].keys.some(form.mixed)||((page==='silence'||page==='taunts')&&(form.mixed('taunt')||form.mixed('silence')))?
-      'Значения различаются. Изменение применяется ко всему полю.':hint(page,form.current())
+      'Значения различаются. Изменение применяется ко всему полю.':page==='turn'&&comparison?'Выберите образец, чтобы настроить его отдельно.':hint(page,form.current())
     note.hidden=!note.textContent
   }
 }

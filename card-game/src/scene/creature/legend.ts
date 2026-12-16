@@ -10,7 +10,7 @@ type Frame=Geometry & Legend & {side:'ally'|'enemy'}
 type Context=CanvasRenderingContext2D
 
 // Add metal outside the portrait. Keep a narrow strip of the chosen base material.
-function band(s:Frame){
+export function band(s:Geometry & Legend){
   const {width,rx,ry}=geometry(s)
   const inner=width*.14
   const outer=Math.min(21,inner+({L1:10,L2:15,L3:13})[s.legendStyle]*s.goldWidth/100)

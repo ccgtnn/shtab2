@@ -1,3 +1,6 @@
+import type {Frame} from '../../animation/reaction.ts'
+import {reactionLight,reactionBadges,recoil} from '../reaction.ts'
+
 import {marks,places,paintMarks,type Marks} from './marks.ts'
 import {sphereMotion,type Sphere} from './sphere.ts'
 import type {layerCache} from './cache.ts'
@@ -5,8 +8,9 @@ import {stateLayer} from '../states/index.ts'
 import {blood,type Blood} from './blood.ts'
 import {maskedFace,type Mask,type Previews} from './veil.ts'
 import type {SurfaceFinish} from './texture.ts'
-import {extent,geometry,type Geometry,type Guard,type Numbers} from './geometry.ts'
-import {outline,portrait} from './portrait.ts'
+import {extent,geometry,layout,type Geometry,type Guard,type Numbers} from './geometry.ts'
+import {arrowLayer,turnLayer,type Turn} from './turn.ts'
+import {portrait} from './portrait.ts'
 import {material,energy} from './materials.ts'
 import {legendFrame,legendLight,animates,type Legend} from './legend.ts'
 import {bindings,shieldState,type Silence} from './silence.ts'
@@ -14,35 +18,8 @@ import {guard,guardGlint} from './guard.ts'
 import {stats} from './stats.ts'
 
 type Context=CanvasRenderingContext2D
-type Appearance=Marks & Mask & Blood & Sphere & {divineSize:number,freezeSpeed:number,barrierSpeed:number} & Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
-  {state:'normal'|'ready'|'chosen'|'target'|'tired'}
-
-function status(c:Context,s:Appearance){
-  if(s.state==='normal')return
-  c.save()
-  if(s.state==='tired'){
-    c.fillStyle='#11182f88'
-    c.fill(outline(s,geometry(s).width/2))
-    c.fillStyle='#e4efff'
-    c.font='bold 35px Georgia'
-    c.fillText('Z',-10,-70)
-    c.font='bold 22px Georgia'
-    c.fillText('z',15,-94)
-  }else{
-    c.strokeStyle={chosen:'#ffcf45',ready:'#7cff88',target:'#ff565e'}[s.state]
-    c.shadowColor=c.strokeStyle
-    c.shadowBlur=15
-    c.lineWidth=6
-    if(s.state==='target')c.setLineDash([14,9])
-    c.stroke(outline(s,s.legend?-24:-geometry(s).width/2-6))
-    if(s.state==='chosen'){
-      c.fillStyle=c.strokeStyle
-      if(s.legend)c.rotate(-.56)
-      c.fill(new Path2D('M-15 -174 L0 -160 15 -174Z'))
-    }
-  }
-  c.restore()
-}
+type Appearance={reactionPower:number,reactionShake:number} & Marks & Mask & Blood & Sphere & {divineSize:number,freezeSpeed:number,barrierSpeed:number} & Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
+  Turn
 
 export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageElement,
   s:Appearance & {face:string},density:number,demos:Previews={},now=0){
@@ -76,12 +53,15 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const signs=row.length?cache.get(['marks',row,...marks.map(k=>s[k]&&[
     s[`${k}Style`],s[`${k}Icon`],s[`${k}Color`],s[`${k}Glow`]])],
     density,c=>paintMarks(c,s,row),Math.max(188,...row.map(p=>Math.ceil(p.y+p.r)+14))):undefined
-  const front=cache.get(['stats',...frame,s.state,s.style,s.attack,s.hp,s.baseHP,s.armor,
+  const arrows=arrowLayer(s,cache,density)
+  const turn=turnLayer(s,cache,density)
+  const front=cache.get(['stats',...frame,s.style,s.attack,s.hp,s.baseHP,s.armor,
     s.icons,s.digits,s.shield,s.x,s.y,s.tx,s.ty,s.hx,s.hy,s.ax,s.ay],density,c=>{
-    status(c,s)
     stats(c,s)
   },Math.max(188,extent({...s,taunt:'none',divine:false})+14))
-  return (c:Context,phase:number,slot=0,glow?:(phase:number,slot:number)=>boolean)=>{
+  let positions:ReturnType<typeof layout>|undefined
+  return (c:Context,phase:number,slot=0,hit?:Frame)=>{
+    if(hit?.running)recoil(c,hit,136,s.reactionShake)
     back?.(c)
     let playing=false
     if(veil)playing=veil(c,phase,slot)
@@ -96,7 +76,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       playing=aura(c,0,0,136,phase)||playing
       c.restore()
     }
-    if(glow)playing=glow(phase,slot)||playing
+    if(turn)playing=turn(c,phase,slot)||playing
     chains?.(c,phase,slot)
     if(drop)playing=drop(c,phase,slot)||playing
     if(signs){
@@ -105,7 +85,13 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       signs(c)
       c.restore()
     }
+    if(hit?.running)reactionLight(c,hit,0,0,136,s.reactionPower)
     front(c)
+    if(hit?.running){
+      positions??=layout({...s,armor:Math.max(hit.before.armor,hit.after.armor)})
+      reactionBadges(c,hit,s,s.reactionPower,undefined,positions)
+    }
+    if(arrows)playing=arrows(c,phase,slot)||playing
     return playing
   }
 }

@@ -8,6 +8,8 @@ import {sections} from '../src/creatures/sections.ts'
 
 test('only individual sources render, including staggered rows',()=>{
   const p=loadProfile(null),e=editor(p,'desktop')
+  assert.ok(!p.settings.aura)
+  e.toggle('aura',true)
   assert.ok(p.settings.aura)
   e.toggle('aura',true)
   assert.ok(!e.bulk.aura)
@@ -54,10 +56,25 @@ test('spread changes radius independently of speed, zero spread hides the wave',
 })
 test('approved wave is desktop-only and saved preferences override it',()=>{
   const s=loadProfile(null).settings
-  assert.deepEqual([s.aura,s.auraStyle,s.auraColor,s.auraPower,s.auraSpeed,s.auraSpread,s.cloak],[true,'A','ice',100,75,29,false])
+  assert.deepEqual([s.aura,s.auraStyle,s.auraColor,s.auraPower,s.auraSpeed,s.auraEdge,s.auraSpread,s.cloak],[false,'A','gold',75,75,2,32,false])
   assert.equal(loadProfile(null,'phone').settings.aura,false)
   const old=loadProfile('{"settings":{"cloak":true}}').settings
   assert.ok(old.cloak&&!old.aura)
-  const saved=loadProfile('{"settings":{"aura":false,"auraStyle":"C","auraSpread":80}}').settings
-  assert.deepEqual([saved.aura,saved.auraStyle,saved.auraSpread],[false,'C',80])
+  const saved=loadProfile('{"settings":{"aura":false,"auraStyle":"C","auraEdge":19,"auraSpread":80}}').settings
+  assert.deepEqual([saved.aura,saved.auraStyle,saved.auraEdge,saved.auraSpread],[false,'C',19,80])
+})
+
+import {auraBounds} from '../src/scene/creature/aura.ts'
+test('aura starts beyond the frame, expands independently of wave travel and fits shields',()=>{
+  const s=loadProfile(null).settings
+  for(const shape of ['circle','oval','card']){
+    const base={...s,shape,legend:false}
+    const normal=auraBounds(base),gold=auraBounds({...base,legend:true})
+    assert.ok(normal.y>136&&gold.y>normal.y)
+    assert.deepEqual(auraBounds({...base,auraSpread:100}),normal)
+    assert.ok(auraBounds({...base,auraEdge:25}).y>normal.y)
+    const guard=auraBounds({...base,taunt:'active',guardHeight:115})
+    assert.ok(guard.y>220*1.15)
+  }
+  assert.equal(loadProfile('{"settings":{"aura":true,"auraSpread":29}}').settings.auraEdge,2)
 })

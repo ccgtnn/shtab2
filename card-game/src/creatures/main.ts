@@ -1,6 +1,7 @@
+import {combatPanel,type Run} from './combatPanel.ts'
 import {faces,loadProfile,profile,type Settings} from './settings.ts'
 import {effectControls} from './effectControls.ts'
-import {owner,inactiveEffect,type Section} from './sections.ts'
+import {menu,owner,inactiveEffect,type Section} from './sections.ts'
 import {controls} from './controls.ts'
 import {preview} from './preview.ts'
 import {mixRarities} from './field.ts'
@@ -28,14 +29,24 @@ const bulk=()=>mode==='field'&&model().selected===undefined
 let current:Settings
 let queued=0
 let notice=''
+let run:Run|undefined
+const combat=combatPanel(
+  next=>{run={...next,start:view.seconds()};schedule()},
+  ()=>{run=undefined;schedule()},
+  reaction=>{
+    if(mode==='compare'&&!['damage','absorb','break','pierce'].includes(reaction))mode='large'
+    commit({reaction})
+  }
+)
 
 function draw(){
   queued=0
   const {selected,data}=model()
   const inactive=mode==='compare'?inactiveEffect(id,current):undefined
-  view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected)
+  view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected,run)
   const scope=selected===undefined?'':(selected>=7?'Противник':'Союзник')+' №'+(selected%7+1)
   const hint=inactive?'Для сравнения включите «'+categories[inactive].title+'»':
+    id==='sleep'?'Выбери траекторию для обоих состояний сна':
     id==='aura'?'Сравнение без цепей · выбор меняет только стиль':
     id==='effects'?'Выбор меняет только четыре эффекта':
     id==='silence'?'С щитом и без · выбор меняет только цепи':
@@ -54,6 +65,7 @@ function save(drag=false){
   store(active,model().data,drag)
 }
 function commit(patch:Partial<Settings>,drag=false){
+  if(run){run=undefined;combat(page==='combat',current,bulk())}
   model().write(patch,bulk())
   save(drag)
   if(drag){syncEffects(page,current,k=>bulk()&&model().mixedEffect(k));schedule()}
@@ -73,7 +85,8 @@ const sync=controls({
   },
   open:key=>{
     page=key
-    if(key!=='portrait'&&key!=='health'&&key!==owner(id))id=key
+    if(key!=='portrait'&&key!=='health')id=key
+    else if(mode==='compare')mode='large'
     refresh()
   },
   locked:()=>mode==='field'||model().selected!==undefined
@@ -91,6 +104,11 @@ function refresh(){
   notice=''
   const m=model(),chosen=m.selected!==undefined
   current={...(bulk()?m.bulk:m.current)}
+  run=undefined
+  if(mode==='compare'&&id==='combat'&&!['damage','absorb','break','pierce'].includes(current.reaction)){
+    current.reaction='damage'
+  }
+  combat(page==='combat',current,bulk())
   count.value=String(m.data.count)
   document.querySelector<HTMLElement>('#field')!.hidden=mode!=='field'
   document.querySelector<HTMLElement>('#compare')!.hidden=mode!=='compare'
@@ -103,22 +121,24 @@ function refresh(){
   output.textContent=''
   category.value=id
   syncEffects(page,current,k=>bulk()&&model().mixedEffect(k))
-  sync(page)
+  sync(page,mode==='compare'?id:undefined)
   cancelAnimationFrame(queued)
   draw()
 }
 
 function navigation(){
-  for(const key of Object.keys(categories) as CategoryId[]){
-    category.add(new Option(categories[key].title,key))
-  }
+  menu(category,categories)
   category.value=id
   category.onchange=()=>{
     id=category.value as CategoryId
-    page=owner(id)??page
+    page=owner(id)??'divine'
     refresh()
   }
-  buttons.forEach(button=>button.onclick=()=>{mode=button.dataset.mode as Mode;refresh()})
+  buttons.forEach(button=>button.onclick=()=>{
+    mode=button.dataset.mode as Mode
+    if(mode==='compare')page=owner(id)??'divine'
+    refresh()
+  })
   canvas.onclick=e=>{
     if(queued){cancelAnimationFrame(queued);draw()}
     if(mode==='compare'){

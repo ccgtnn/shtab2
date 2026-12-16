@@ -5,11 +5,13 @@ import type {PreviewState as State} from '../scene/creature/veil.ts'
 
 export type Key=keyof Settings
 export type Effect='aura'|State|Mark|'taunts'|'silence'
-export const effects=['taunts','silence','divine','bleed','freeze','barrier','cloak',...marks,'aura'] as const
+export const effects=['taunts','divine','barrier','cloak','silence','freeze','bleed',...marks,'aura'] as const
 const numbers=(name:keyof typeof groups)=>groups[name].map(([key])=>key)
 function section(title:string,...keys:Key[]){return {title,keys}}
 export const sections={
-  portrait:section('Портрет и состояние','face','side','state','size','zoom','panX','panY'),
+  combat:section('Боевые реакции','reaction','amount','hitStyle','reactionPower','reactionShake','reactionSpeed','guardVoice','breakVoice','armorVolume'),
+  portrait:section('Портрет','face','side','size','zoom','panX','panY'),
+  turn:section('Ход и атака','state','readyY','sleepPath','sleepSize','sleepY','sleepSwing','sleepShade','turnLight','turnWidth','turnSpeed'),
   frames:section('Рамка и форма','frame','shape','ratio','thickness',...numbers('Свет и движение')),
   rarity:section('Редкость','legend','legendStyle','goldWidth','goldGlow','legendAnimate','glint','orbit','orbitPower','goldSpeed'),
   health:section('Характеристики',...numbers('Характеристики')),
@@ -28,6 +30,7 @@ export const sections={
 }
 export type Section=keyof typeof sections
 export function owner(id:CategoryId):Section|undefined{
+  if(id==='sleep'||id==='targets')return 'turn'
   if(id==='knights'||id==='finishes')return 'taunts'
   if(id==='effects')return undefined
   return id
@@ -41,4 +44,33 @@ export function active(key:Effect,s:Settings){
 export function inactiveEffect(id:CategoryId,s:Settings){
   const key=owner(id)
   return effects.find(effect=>key===effect&&!active(effect,s))
+}
+
+// One order for the settings menu, comparison menu and quick effect buttons.
+export const menuGroups=[
+  ['Оформление',['portrait','frames','rarity','health','stats']],
+  ['Бой',['turn','sleep','targets','combat']],
+  ['Защита',['taunts','knights','finishes','divine','barrier','cloak']],
+  ['Состояния',['silence','freeze','bleed','effects']],
+  ['Способности',['poison','rattle','rebirth','aura']]
+] as const satisfies readonly (readonly [string,readonly (Section|CategoryId)[]])[]
+
+export function menu(select:HTMLSelectElement,items:Record<string,{title:string}>){
+  for(const [title,keys] of menuGroups){
+    const group=document.createElement('optgroup')
+    group.label=title
+    for(const key of keys)if(items[key])group.append(new Option(items[key].title,key))
+    if(group.childElementCount)select.append(group)
+  }
+}
+
+export function turnVisible(key:Key,state:Settings['state'],mixed:boolean,comparison?:CategoryId){
+  if(comparison==='turn')return key!=='state'
+  if(comparison==='sleep')return key.startsWith('sleep')||key==='turnSpeed'
+  if(comparison==='targets')return key==='turnLight'||key==='turnWidth'||key==='turnSpeed'
+  if(mixed||key==='state')return true
+  if(state==='normal')return false
+  if(key==='turnSpeed')return state!=='chosen'
+  if(state==='spent'||state==='tired')return key.startsWith('sleep')
+  return key==='turnLight'||key===(state==='ready'?'readyY':'turnWidth')
 }

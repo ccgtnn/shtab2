@@ -141,11 +141,11 @@ function shield(c:Context,b:Badge,f:Frame){
   }
 }
 
-export function reactionBadges(c:Context,f:Frame,s:Stats,power:number,hpPosition?:{x:number,y:number}){
+export function reactionBadges(c:Context,f:Frame,s:Stats,power:number,hpPosition?:{x:number,y:number},positions?:Badge[]){
   if(f.age<0||f.age>=950)return
   const {before,after,age}=f
   const t=clamp(age/570)
-  const items=badges({...s,armor:Math.max(before.armor,after.armor)})
+  const items=positions??badges({...s,armor:Math.max(before.armor,after.armor)})
   for(const b of items){
     if(before[b.kind]===after[b.kind]||t===1)continue
     const armor=b.kind==='armor'

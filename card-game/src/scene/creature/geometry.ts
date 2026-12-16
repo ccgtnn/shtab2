@@ -36,7 +36,7 @@ export function guardScale(s:Geometry & Guard){
   return {x:(geometry(s).rx+54)/190*s.guardWidth/100,y:s.guardHeight/100}
 }
 
-export function extent(s:Geometry & Numbers & Guard & Parameters<typeof lowerMarks>[0] & {divine?:boolean,divineSize?:number,divineMotion?:string,divineDepth?:number}){
+export function extent(s:Geometry & Numbers & Guard & Parameters<typeof lowerMarks>[0] & {state?:string,readyY?:number,divine?:boolean,divineSize?:number,divineMotion?:string,divineDepth?:number}){
   const {rx,ry,width}=geometry(s)
   // Reserve the same headroom before and after toggling rarity.
   const scale=guardScale(s)
@@ -45,6 +45,7 @@ export function extent(s:Geometry & Numbers & Guard & Parameters<typeof lowerMar
   const sphere=s.divine?Math.ceil(1.56*(s.divineSize??100)*pulse)+4:0
   const stats=layout(s)
   const row=lowerMarks(s,rx,s.shape==='card',stats)
-  return Math.max(170,...row.map(p=>p.y+p.r),sphere,reach,rx+width/2,ry+Math.max(width/2,s.frame==='C'?18:0),
+  const arrow=s.state==='ready'?173+(s.readyY??0):0
+  return Math.max(170,arrow,...row.map(p=>p.y+p.r),sphere,reach,rx+width/2,ry+Math.max(width/2,s.frame==='C'?18:0),
     ...stats.flatMap(b=>[Math.abs(b.x)+b.w+2,Math.abs(b.y)+b.h+2]))
 }

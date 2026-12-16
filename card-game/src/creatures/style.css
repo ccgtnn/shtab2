@@ -106,3 +106,16 @@ input[type=range]{height:34px}
 @media(max-width:479px){
  #fxTabs button[data-effect=aura]{grid-column:span 2}
 }
+#section optgroup,#compare optgroup{background:#192439;color:var(--gold)}
+#section option,#compare option{color:#e5edf7}
+#unitCombat{margin:8px auto 0;width:min(100% - 12px,420px);text-align:center}
+#unitCombat>div{display:flex;gap:6px;align-items:center;justify-content:center;margin-bottom:5px}
+#unitCombat select{flex:1;min-width:0;color:var(--gold)}
+#unitCombat button,#unitCombat label{font-size:14px;min-height:34px;padding:5px 10px;gap:5px}
+#unitCombat button:disabled{opacity:.45}
+#unitCombat small{letter-spacing:normal;display:block;color:#d5def1;font-size:12px;min-height:17px}
+#strike{color:#ffe3a2;background:#423024;border-color:#b88749}
+@media(max-width:380px){
+ #unitCombat button,#unitCombat label{font-size:13px;padding:4px 7px}
+ #unitCombat small{font-size:11px}
+}

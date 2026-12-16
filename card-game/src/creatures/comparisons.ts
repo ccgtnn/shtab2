@@ -56,6 +56,16 @@ function markSamples(key:'poisonStyle'|'rattleStyle'|'rebirthStyle'){
     s:{...s,[key]:id},label:id+' · '+title}))
 }
 const registry={
+  combat:{title:'Стили удара',keys:['hitStyle'],build:s=>
+    (['A','B','C'] as const).map(hitStyle=>({s:{...s,hitStyle},label:choices.hitStyle[hitStyle]}))},
+  targets:{title:'Цели атаки и заклинаний',keys:['state'],build:s=>
+    (['target','harmful','beneficial'] as const).map(state=>({s:{...s,state},label:choices.state[state]}))},
+  sleep:{title:'Полёт Zzz',keys:['sleepPath','state'],build:s=>
+    (['A','B','C'] as const).map(sleepPath=>({
+      s:{...s,state:s.state==='spent'?'spent':'tired',sleepPath},label:sleepPath+' · '+choices.sleepPath[sleepPath]}))},
+  turn:{title:'Ход и атака',keys:['state'],build:s=>
+    (['normal','tired','spent','ready','chosen','target'] as const).map(state=>({
+      s:{...s,state},label:choices.state[state]}))},
   aura:{title:'Аура',keys:['auraStyle'],build:s=>Object.entries(choices.auraStyle).map(([key,title])=>({
     s:{...s,silence:'off',auraStyle:key as Settings['auraStyle']},label:key+' · '+title}))},
   poison:{title:'Яд',keys:['poisonStyle'],build:markSamples('poisonStyle')},

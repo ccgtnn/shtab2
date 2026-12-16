@@ -9,12 +9,17 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.9h2</small><h1>Мастерская существ</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.9j1</small><h1>Мастерская существ</h1></header>
     <nav aria-label="Просмотр">
       <button data-mode="game">Игровой</button><button data-mode="large">Крупно</button>
       <button data-mode="compare">Сравнение</button><button data-mode="field">Поле</button>
     </nav>
     <div id="fxTabs" aria-label="Эффекты на существе"></div>
+    <div id="unitCombat" hidden>
+      <div><select aria-label="Боевые реакции"></select><button id="strike">Показать</button></div>
+      <div><button id="restore">Вернуть</button><label><input type="checkbox">Цикл</label><button id="sound" aria-pressed="true">Звук вкл</button></div>
+      <small aria-live="polite"></small>
+    </div>
     <div id="compare"><select aria-label="Категория сравнения"></select></div>
     <section aria-label="Просмотр существ"><canvas></canvas></section>
     <p id="caption" aria-live="polite">Загрузка портретов…</p>

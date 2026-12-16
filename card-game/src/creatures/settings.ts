@@ -7,7 +7,7 @@ export const faces={'01':'Хранитель врат','02':'Ловчий Без
 export const frames={A:'Арена',B:'Классическая',C:'Фэнтезийная',D:'VoidBreakers'}
 export const styles={A:'Круглые',B:'Объёмные',C:'Символы'}
 export const shapes={circle:'Круг',oval:'Овал',card:'Карта'}
-export const states={normal:'Обычное',ready:'Готово к атаке',chosen:'Выбрано для атаки',target:'Доступная цель',tired:'Усталость после призыва'}
+export const states={normal:'Обычное',ready:'Готово к атаке',chosen:'Выбрано для атаки',target:'Цель атаки',harmful:'Вредное заклинание',beneficial:'Полезное заклинание',tired:'Только призван',spent:'Уже атаковал'}
 export const legends={L1:'L1 · Классическое золото',L2:'L2 · Драгоценная оправа',L3:'L3 · Энергия Разлома'}
 export const knights={A:'Арка',B:'Шеврон',C:'Турнирный',D:'Лилия',E:'Капля',F:'Орден'}
 export const classic={T1:'Рыцарский',T2:'Бастион',T3:'Крылатый'}
@@ -17,6 +17,11 @@ export const chains={A:'Крест',B:'Печать',C:'Оковы'}
 export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
 const mount={A:'Медальон',B:'Герб',C:'Кристалл'}
 export const choices={
+  reaction:{damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',heal:'Лечение',boost:'Усилить здоровье',guard:'Получить броню',buff:'Усилить атаку'},
+  hitStyle:{A:'A · Арена',B:'B · Импульс',C:'C · Тяжёлый'},
+  guardVoice:{A:'A · Сталь',B:'B · Чары',C:'C · Энергия'},
+  breakVoice:{A:'A · Разрыв металла',B:'B · Раскол щита',C:'C · Тяжёлый слом'},
+  sleepPath:{A:'Качание',B:'Разлёт',C:'Спираль'},
   auraStyle:{A:'Волна',B:'Руны',C:'Искры'},auraColor:hues,
   poisonIcon:motifs.poison,rattleIcon:motifs.rattle,rebirthIcon:motifs.rebirth,
   poisonColor:hues,rattleColor:hues,rebirthColor:hues,
@@ -28,7 +33,9 @@ function markFields<K extends typeof marks[number]>(key:K){
   return [[`${key}Size`,'Размер знака',70,140],[`${key}Y`,'Сдвиг по Y',-15,25],[`${key}Glow`,'Свечение',0,100]] as const
 }
 export const groups={
-  'Аура':[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraSpread','Дальность волны',0,100]],
+  'Реакции':[['amount','Величина',1,50],['reactionPower','Сила эффекта',0,100],['reactionShake','Встряска',0,100],['reactionSpeed','Скорость',25,200],['armorVolume','Звук брони',0,100]],
+  'Ход и атака':[['readyY','Стрелка по Y',-60,60],['sleepShade','Затемнение',0,85],['sleepSize','Размер Z',65,140],['sleepSwing','Размах Z',0,150],['sleepY','Сдвиг Z по Y',-25,50],['turnLight','Яркость',30,100],['turnWidth','Толщина контура',60,150],['turnSpeed','Темп анимации',0,200]],
+  'Аура':[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraEdge','Выступ ауры',0,25],['auraSpread','Дальность волны',0,100]],
   'Яд':markFields('poison'),'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
   'Маскировка':[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]],
   'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
@@ -55,8 +62,10 @@ type SettingsChoices={[K in keyof typeof choices]:keyof typeof choices[K]}
 export type Settings=SettingsChoices & Record<typeof flags[number],boolean> & {legend:boolean,legendAnimate:boolean,orbit:boolean} & Record<typeof groups[keyof typeof groups][number][0],number>
 type Device='desktop'|'phone'
 export function defaults(device:Device='desktop'):Settings{
-  const phone:Settings={frame:'B',shape:'circle',style:'B',state:'normal',face:'02',side:'ally',
-    aura:false,auraStyle:'A',auraColor:'jade',auraPower:90,auraSpeed:100,auraSpread:48,
+  const phone:Settings={
+    reaction:'damage',amount:7,hitStyle:'A',reactionPower:85,reactionShake:45,reactionSpeed:100,
+    guardVoice:'A',breakVoice:'A',armorVolume:100,frame:'B',shape:'circle',style:'B',state:'normal',sleepPath:'B',sleepSwing:100,readyY:0,sleepShade:40,sleepSize:125,sleepY:0,turnLight:95,turnWidth:100,turnSpeed:100,face:'02',side:'ally',
+    aura:false,auraStyle:'A',auraColor:'jade',auraPower:90,auraSpeed:100,auraEdge:12,auraSpread:48,
     poison:false,poisonIcon:'A',poisonColor:'acid',poisonStyle:'A',poisonSize:100,poisonY:0,poisonGlow:50,
     rattle:false,rattleIcon:'A',rattleColor:'ivory',rattleStyle:'A',rattleSize:100,rattleY:0,rattleGlow:50,
     rebirth:false,rebirthIcon:'A',rebirthColor:'ice',rebirthStyle:'A',rebirthSize:100,rebirthY:0,rebirthGlow:50,
@@ -73,7 +82,7 @@ export function defaults(device:Device='desktop'):Settings{
     attack:3,hp:12,baseHP:12,maxHP:12,armor:4,icons:100,digits:100,shield:100,
     x:0,y:0,tx:0,ty:0,hx:0,hy:0,ax:0,ay:0}
   if(device==='phone')return phone
-  return {...phone,aura:true,auraColor:'ice',auraPower:100,auraSpeed:75,auraSpread:29,cloak:false,cloakStyle:'D',transparency:23,cloakPower:47,poisonIcon:'B',rebirthIcon:'C',poisonY:4,rattleY:4,rebirthY:4,chainSize:88,chainLight:31,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
+  return {...phone,reaction:'absorb',state:'ready',readyY:42,rebirthStyle:'B',sleepShade:0,turnSpeed:49,divinePower:67,divineDepth:68,divineGlow:0,aura:false,auraColor:'gold',auraPower:75,auraSpeed:75,auraEdge:2,auraSpread:32,cloak:false,cloakStyle:'D',transparency:23,cloakPower:47,poisonIcon:'B',rebirthIcon:'C',poisonY:4,rattleY:4,rebirthY:4,chainSize:88,chainLight:31,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
     face:'06',size:97,thickness:101,panX:2,panY:4,glow:58,motion:41,
     speed:63,icons:93,digits:97,shield:108,ax:5,ay:2}
 }

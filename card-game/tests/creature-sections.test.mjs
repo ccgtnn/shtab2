@@ -65,3 +65,19 @@ test('restoring the phone section discards transient chains',()=>{
   e.toggle('silence')
   assert.equal(e.current.silence,'A')
 })
+
+import {menuGroups,effects,turnVisible} from '../src/creatures/sections.ts'
+test('both menus cover every entry once in quick-button order',()=>{
+  const ids=menuGroups.flatMap(([,keys])=>[...keys])
+  for(const list of [sections,categories])assert.deepEqual(ids.filter(id=>id in list).sort(),Object.keys(list).sort())
+  assert.deepEqual(ids.filter(id=>effects.includes(id)),effects)
+})
+test('turn controls follow the visible state or the active comparison',()=>{
+  const shown=(s,id)=>sections.turn.keys.filter(k=>turnVisible(k,s,false,id))
+  assert.deepEqual(shown('ready'),['state','readyY','turnLight','turnSpeed'])
+  assert.deepEqual(shown('normal'),['state'])
+  assert.deepEqual(shown('chosen'),['state','turnLight','turnWidth'])
+  assert.ok(!shown('ready','sleep').includes('readyY'))
+  assert.ok(!shown('tired','targets').includes('sleepPath'))
+  assert.ok(shown('normal','turn').includes('readyY'))
+})
