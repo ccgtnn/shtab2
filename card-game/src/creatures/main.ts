@@ -36,11 +36,13 @@ function draw(){
   view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected)
   const scope=selected===undefined?'':(selected>=7?'Противник':'Союзник')+' №'+(selected%7+1)
   const hint=inactive?'Для сравнения включите «'+categories[inactive].title+'»':
+    id==='aura'?'Сравнение без цепей · выбор меняет только стиль':
     id==='effects'?'Выбор меняет только четыре эффекта':
     id==='silence'?'С щитом и без · выбор меняет только цепи':
     categories[id].shield?'Демо без цепей · выбор меняет оформление':'Нажми на вариант, чтобы применить'
   caption.textContent=mode==='compare'?(notice||hint):bulk()?'Все существа · противник сверху':
     (scope|| (current.side==='ally'?'Союзник':'Противник'))+' · '+faces[current.face]
+  if(mode!=='compare'&&selected!==undefined&&current.aura&&current.silence==='off')caption.textContent+=' · Источник ауры'
   document.querySelector('#scope strong')!.textContent=scope
 }
 function schedule(){
@@ -62,6 +64,13 @@ const sync=controls({
   change:(k,drag)=>commit({[k]:current[k]},drag),
   reset:keys=>{model().resetGroup(keys,bulk());save();refresh()},
   play:key=>view.replay(key),
+  showAura:()=>{
+    if(!current.aura&&model().selected===undefined){model().toggle('aura',bulk());save()}
+    mode='field'
+    id='aura'
+    refresh()
+    if(active==='phone')document.querySelector<HTMLDetailsElement>('body>details')!.open=false
+  },
   open:key=>{
     page=key
     if(key!=='portrait'&&key!=='health'&&key!==owner(id))id=key
@@ -111,6 +120,7 @@ function navigation(){
   }
   buttons.forEach(button=>button.onclick=()=>{mode=button.dataset.mode as Mode;refresh()})
   canvas.onclick=e=>{
+    if(queued){cancelAnimationFrame(queued);draw()}
     if(mode==='compare'){
       const picked=view.optionAt(e.offsetX,e.offsetY)
       if(!picked)return

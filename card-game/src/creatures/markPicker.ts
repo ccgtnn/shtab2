@@ -6,8 +6,9 @@ type Key=keyof Settings
 type Form={current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key)=>void}
 export function markPicker(box:HTMLElement,key:Key,form:Form){
   const mark=marks.find(k=>key===k+'Icon'||key===k+'Color')
-  if(!mark)return
+  if(!mark&&key!=='auraColor')return
   const color=key.endsWith('Color')
+  const colorKey=key as 'auraColor'|`${typeof marks[number]}Color`
   const group=document.createElement('div')
   group.className=color?'palette':'motifs'
   group.setAttribute('role','group')
@@ -15,7 +16,7 @@ export function markPicker(box:HTMLElement,key:Key,form:Form){
   box.append(group)
   const caption=document.createElement('div')
   if(color)group.append(caption)
-  const updates=Object.entries(color?hues:motifs[mark]).map(([id,name])=>{
+  const updates=Object.entries(!mark||color?hues:motifs[mark]).map(([id,name])=>{
     const button=document.createElement('button')
     button.title=name
     button.setAttribute('aria-label',name)
@@ -35,7 +36,7 @@ export function markPicker(box:HTMLElement,key:Key,form:Form){
     }
     return (s:Settings)=>{
       button.setAttribute('aria-pressed',String(!form.mixed(key)&&s[key]===id))
-      if(!color){
+      if(!color&&mark){
         const c=canvas.getContext('2d')!
         c.setTransform(1,0,0,1,0,0)
         c.clearRect(0,0,96,96)
@@ -46,7 +47,7 @@ export function markPicker(box:HTMLElement,key:Key,form:Form){
   })
   return ()=>{
     const s=form.current()
-    if(color)caption.textContent='Цвет · '+(form.mixed(key)?'Разные':hues[s[`${mark}Color`]])
+    if(color)caption.textContent='Цвет · '+(form.mixed(key)?'Разные':hues[s[colorKey]])
     updates.forEach(update=>update(s))
   }
 }

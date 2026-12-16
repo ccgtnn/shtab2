@@ -9,9 +9,9 @@ import {shieldState} from '../scene/creature/silence.ts'
 
 type Form={
   current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key,drag?:boolean)=>void,
-  reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
+  showAura:()=>void,reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
 }
-const labels={poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
+const labels={auraColor:'Цвет',auraStyle:'Эффект',poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
 const options={...choices,legend:{normal:'Обычное',rare:'Легендарное'}}
 const checks={dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
 const actions={cloak:'Вход и выход',bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
@@ -61,12 +61,17 @@ function field(form:Form,box:HTMLElement,k:Key){
     return update
   }
   const unit=['x','y','tx','ty','hx','hy','ax','ay','chainY','panX','panY','dropX','dropY','poisonY','rattleY','rebirthY'].includes(key)?'':'%'
-  const [update]=ranges(box,[[key,name,min,max,1,unit]],form.current,()=>true)
+  const [update]=ranges(box,[[key,name,min,max,1,unit]],form.current,()=>key!=='auraSpread'||form.current().auraStyle==='A'||form.mixed('auraStyle'))
   const row=box.lastElementChild!
   row.addEventListener('input',()=>form.change(key,true))
   return ()=>{update();if(form.mixed(key))row.querySelector('span')!.textContent='Разн.'}
 }
 function hint(page:Section,s:Settings){
+  if(page==='aura'){
+    if(!s.aura)return 'Включите «Ауру» над портретом. По умолчанию источник — средний союзник.'
+    if(s.silence!=='off')return 'Безмолвие подавляет ауру этого существа.'
+    return 'Аура видна только у источника. Выберите бойца на поле, чтобы настроить его отдельно.'
+  }
   if(page==='taunts'||page==='silence'){
     if(s.taunt==='none')return page==='silence'?(s.silence==='off'?'Выберите цепи, чтобы включить безмолвие.':'Цепи наложены. Провокации нет.'):'Включите провокацию, чтобы увидеть щит.'
     if(s.taunt==='suppressed')return 'Провокация снята вручную. Щит полупрозрачный.'
@@ -97,7 +102,12 @@ export function controls(form:Form){
       root.replaceChildren()
       updates=[]
       for(const key of sections[page].keys){
-        if(isMark(key)){
+        if(key==='aura'){
+          const demo=document.createElement('button')
+          demo.textContent='Показать на поле'
+          demo.onclick=()=>form.showAura()
+          root.append(demo)
+        }else if(isMark(key)){
           const title=document.createElement('strong')
           title.textContent='Иконка'
           root.append(title)

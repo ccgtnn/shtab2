@@ -56,6 +56,8 @@ function markSamples(key:'poisonStyle'|'rattleStyle'|'rebirthStyle'){
     s:{...s,[key]:id},label:id+' · '+title}))
 }
 const registry={
+  aura:{title:'Аура',keys:['auraStyle'],build:s=>Object.entries(choices.auraStyle).map(([key,title])=>({
+    s:{...s,silence:'off',auraStyle:key as Settings['auraStyle']},label:key+' · '+title}))},
   poison:{title:'Яд',keys:['poisonStyle'],build:markSamples('poisonStyle')},
   rattle:{title:'Предсмертный хрип',keys:['rattleStyle'],build:markSamples('rattleStyle')},
   rebirth:{title:'Перерождение',keys:['rebirthStyle'],build:markSamples('rebirthStyle')},

@@ -1,3 +1,4 @@
+import {auraPaint,auraVisible,wavePaint} from '../scene/creature/aura.ts'
 import {isMark} from '../scene/creature/marks.ts'
 import {smallBoost} from '../scene/creature/flow.ts'
 import type {PreviewState as State,Previews as Demos} from '../scene/creature/veil.ts'
@@ -39,11 +40,37 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
     if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr)
     c.setTransform(dpr,0,0,dpr,0,0)
     const items=arrange(mode,category,s,n,edits,w,h)
+    const waves:((time:number)=>void)[]=[]
     slots=mode==='field'?items:[]
     options=mode==='compare'?items:[]
     let demos:Demos={}
     const draws=items.map((item,index)=>{
-      const {x,y,scale,s}=item
+      const {x,y,s}=item
+      const active=auraVisible(s)
+      const scale=active&&item.r?Math.min(item.scale,item.r/172):item.scale
+      const glow=active?auraPaint(c,s):undefined
+      if(active&&s.auraStyle==='A'&&s.auraSpread){
+        const [left,top,right,bottom]=item.cell??[0,0,w,h]
+        const room=Math.min(x-left,right-x,y-top,bottom-y-(item.label?22:0))
+        const wave=wavePaint(c,s,room/scale)
+        const mask=new Path2D()
+        if(!item.cell){
+          mask.rect(0,0,w,h)
+          for(const other of items){
+            if(other===item||!other.r)continue
+            mask.moveTo(other.x+other.r,other.y)
+            mask.arc(other.x,other.y,other.r,0,Math.PI*2)
+          }
+        }
+        waves.push(phase=>{
+          c.save()
+          if(!item.cell)c.clip(mask,'evenodd')
+          c.translate(x,y)
+          c.scale(scale,scale)
+          wave(phase,item.id??index)
+          c.restore()
+        })
+      }
       const density=Math.max(.75,Math.min(3,scale*dpr))
       const boost=smallBoost(scale)
       const icon=Math.min(1.3,boost)
@@ -56,7 +83,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
         c.save()
         c.translate(x,y)
         c.scale(scale,scale)
-        const playing=paint(c,phase,item.id??(category==='bleed'?0:index))
+        const playing=paint(c,phase,item.id??(category==='bleed'?0:index),glow)
         c.restore()
         if(item.label){
           c.font='14px Georgia'
@@ -92,6 +119,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
         c.fillStyle='#b2dcff40'
         c.fillRect(.08*w,h/2,.84*w,1)
       }
+      for(const wave of waves)wave(phase)
       let active=running
       for(const item of draws)if(item.draw(phase))active=true
       return active
@@ -106,8 +134,11 @@ function arrange(mode:Mode,category:CategoryId,s:Settings,n:number,edits:Overrid
     const slots=field(w,innerHeight,n,s,edits)
     const reach=Math.max(...slots.map(p=>Math.abs(p.y-innerHeight/2)+p.r))
     const factor=Math.min(1,Math.max(1,h-12)/(2*reach))
+    // Keep space for the wave without changing portraits or their hit areas when toggled.
+    const margin=Math.min(...slots.map(p=>Math.abs(p.y-innerHeight/2)-p.r))*factor
+    const shift=Math.max(0,Math.min(margin-3,reach*factor+slots[0].r*factor*.73-h/2))
     for(const p of slots){
-      p.y=h/2+(p.y-innerHeight/2)*factor
+      p.y=h/2+(p.y-innerHeight/2)*factor-Math.sign(p.y-innerHeight/2)*shift
       p.x=w/2+(p.x-w/2)*factor
       p.r*=factor
       p.scale*=factor
@@ -116,11 +147,11 @@ function arrange(mode:Mode,category:CategoryId,s:Settings,n:number,edits:Overrid
   }
   const wide=innerWidth>740&&innerWidth>innerHeight
   const variants=mode==='compare'?comparison(category,s,wide):[{s,label:''}]
-  const strip=isMark(category)&&variants.length===3&&h<w*.68
+  const strip=(isMark(category)||category==='aura')&&variants.length===3&&h<w*.68
   const cols=variants.length===1?1:strip?3:wide?(variants.length===6?3:variants.length):2
   const cw=w/cols,ch=h/Math.ceil(variants.length/cols)
   const room=Math.max(1,Math.min(cw,ch-(variants.length>1?24:0)))
-  const limit=Math.max(...variants.map(v=>Math.max(180,extent(v.s)+6)))
+  const limit=Math.max(variants.some(v=>auraVisible(v.s)&&v.s.auraStyle==='A')?263:0,...variants.map(v=>Math.max(180,extent(v.s)+6)))
   const r=positions(innerWidth,innerHeight,1,0)[0].r
   const scale=Math.min(room/(2*limit),(mode==='game'?r/160:room/450)*s.size/100)
   return variants.map((v,i)=>{

@@ -81,7 +81,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     status(c,s)
     stats(c,s)
   },Math.max(188,extent({...s,taunt:'none',divine:false})+14))
-  return (c:Context,phase:number,slot=0)=>{
+  return (c:Context,phase:number,slot=0,glow?:(phase:number,slot:number)=>boolean)=>{
     back?.(c)
     let playing=false
     if(veil)playing=veil(c,phase,slot)
@@ -96,6 +96,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       playing=aura(c,0,0,136,phase)||playing
       c.restore()
     }
+    if(glow)playing=glow(phase,slot)||playing
     chains?.(c,phase,slot)
     if(drop)playing=drop(c,phase,slot)||playing
     if(signs){

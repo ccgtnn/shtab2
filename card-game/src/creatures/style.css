@@ -78,11 +78,11 @@ input[type=range]{height:34px}
 #fields strong{display:block;font:17px Georgia;color:var(--gold);margin:8px 0}
 #fxTabs{max-width:800px}
 @media(min-width:1101px){
-  #fxTabs{display:grid;grid-template-columns:repeat(5,auto)}
+  #fxTabs{display:grid;grid-template-columns:repeat(6,auto)}
   #fxTabs button{justify-content:center}
 }
 @media(min-width:480px) and (max-width:1100px){
-  #fxTabs button:last-child{grid-column:2}
+  #fxTabs button:last-child{grid-column:span 2}
 }
 @media(max-width:479px){
   #fxTabs button[data-effect=rattle]{font-size:11px;padding:3px 1px}
@@ -100,3 +100,9 @@ input[type=range]{height:34px}
 #fields .palette div{grid-column:1/-1;color:var(--gold);font-size:13px;margin-bottom:4px}
 #fields .palette button{border-radius:50%;aspect-ratio:1;border:1px solid #abbed1}
 #fields .palette button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+@media(min-width:1101px){
+ #fxTabs button[data-effect=aura]{grid-column:span 2}
+}
+@media(max-width:479px){
+ #fxTabs button[data-effect=aura]{grid-column:span 2}
+}

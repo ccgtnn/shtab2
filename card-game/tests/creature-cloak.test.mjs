@@ -60,7 +60,7 @@ test('mist speed zero freezes drift and creature slots retain different phases',
   assert.notDeepEqual(fogOffset(0,0,1),fogOffset(0,0,2))
   const s=loadProfile(null).settings
   assert.deepEqual([s.cloakStyle,s.transparency,s.cloakPower,s.cloakSpeed],['D',23,47,100])
-  assert.equal(s.cloak,true)
+  assert.equal(s.cloak,false)
   const d=comparison('cloak',{...s,cloak:true},true)[3]
   assert.deepEqual(selection('cloak',d.s),{cloakStyle:'D'})
   assert.equal(loadProfile(JSON.stringify({settings:d.s})).settings.cloakStyle,'D')

@@ -11,7 +11,7 @@ export function editor(data:Data,device:'desktop'|'phone'){
   let selected:number|undefined
   const visible=()=>Array.from({length:2*data.count},(_,i)=>{
     const id=i<data.count?i:7+i-data.count
-    return {id,s:slotSettings(id,data.settings,data.edits)}
+    return {id,s:slotSettings(id,data.settings,data.edits,data.count)}
   })
   let rows=visible()
   function select(id?:number){
@@ -48,9 +48,13 @@ export function editor(data:Data,device:'desktop'|'phone'){
   }
   return {
     data,select,write,resetGroup,
-    mixedEffect:(key:Effect)=>rows.some(row=>active(key,row.s)!==active(key,rows[0].s)),
+    mixedEffect:(key:Effect)=>key!=='aura'&&rows.some(row=>active(key,row.s)!==active(key,rows[0].s)),
     toggle(key:Effect,all=false){
       const target=all?rows[0].s:rows.find(row=>row.id===selected)?.s??data.settings
+      if(key==='aura'){
+        write({aura:all?!rows.some(r=>r.s.aura):!target.aura},all)
+        return
+      }
       if(key==='taunts'||key==='silence'){
         const on=all?rows.every(r=>active(key,r.s)):active(key,target)
         if(key==='taunts')write({taunt:on?'none':'active'},all)
@@ -79,8 +83,8 @@ export function editor(data:Data,device:'desktop'|'phone'){
     },
     get selected(){return selected},
     get current(){return rows.find(row=>row.id===selected)?.s??data.settings},
-    get bulk(){return rows[0].s},
-    mixed:(key:Key)=>rows.some(row=>row.s[key]!==rows[0].s[key]),
+    get bulk(){return {...rows[0].s,aura:rows.some(r=>r.s.aura)}},
+    mixed:(key:Key)=>key!=='aura'&&rows.some(row=>row.s[key]!==rows[0].s[key]),
     resetSlot(){
       if(selected!==undefined){remembered.delete(selected);delete data.edits[selected]}
       select(selected)
