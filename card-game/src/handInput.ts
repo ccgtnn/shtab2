@@ -1,6 +1,7 @@
 import type {HandMotion} from './animation/hand'
 
 type Gesture={
+  togglePreview?:boolean
   select:(id:number)=>void
   aim:(id:number,event:PointerEvent)=>boolean
   end:(event?:PointerEvent)=>void
@@ -35,7 +36,7 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
   }
   window.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()})
   // With multiple mouse buttons, pointerup only fires on the final release.
-  window.addEventListener('mouseup',e=>{if(e.button===2)dismiss()},true)
+  window.addEventListener('mouseup',e=>{if(!gesture.togglePreview&&e.button===2)dismiss()},true)
   window.addEventListener('pointerdown',e=>{
     if(motion.pinned&&!field.contains(e.target as Node))dismiss()
   },true)
@@ -53,9 +54,15 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     const id=y>=bottom()?motion.hit(x,y):undefined
     const inside=motion.pinned&&motion.insidePreview(x,y)
     if(e.button===2&&e.pointerType==='mouse'){
+      if(gesture.togglePreview&&motion.pinned){
+        menuPoint={x,y}
+        dismiss()
+        e.stopImmediatePropagation()
+        return
+      }
       if(inside)menuPoint={x,y}
       if(!motion.pinned&&id!==undefined){
-        field.setPointerCapture(e.pointerId)
+        if(!gesture.togglePreview)field.setPointerCapture(e.pointerId)
         motion.inspect(id,false,{x,y})
         render()
       }
@@ -112,7 +119,7 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     motion.inspect(id,motion.holding)
   })
   field.addEventListener('pointerup',e=>{
-    if(e.pointerType==='mouse'&&motion.pinned){dismiss();return}
+    if(e.pointerType==='mouse'&&motion.pinned){if(!gesture.togglePreview)dismiss();return}
     if(drag?.pointer!==e.pointerId)return
     const {id,aiming}=drag
     drag=undefined
@@ -122,7 +129,7 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     if(aiming||(above&&gesture.aim(id,e)))gesture.end(above?e:undefined)
     if(above)hover()
   })
-  field.addEventListener('lostpointercapture',e=>{if(e.pointerType==='mouse')dismiss();if(drag?.pointer===e.pointerId)cancel()})
+  field.addEventListener('lostpointercapture',e=>{if(!gesture.togglePreview&&e.pointerType==='mouse')dismiss();if(drag?.pointer===e.pointerId)cancel()})
   field.addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')dismiss();if(drag?.pointer===e.pointerId)cancel()})
   field.addEventListener('pointerleave',()=>hover())
   window.addEventListener('blur',()=>{cancel();render()})

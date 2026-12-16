@@ -4,11 +4,14 @@ import { build } from 'vite'
 
 // Только для этой сборки заменяем вычисляемые пути в загрузчиках на data URL.
 // Загрузка Image и декодирование fetch(...).arrayBuffer() остаются штатными.
+const battle = process.argv[2] === 'battle'
+const sphereAudio = battle ? [...new Set(JSON.parse(readFileSync('public/audio/fire/mix.json','utf8')).fireball.layers
+  .map(({sample})=>'public/audio/fire/'+sample+'.mp3'))] : []
 const cards = process.argv[2] === 'cards'
 const summon = process.argv[2] === 'summon'
 const heroes = process.argv[2] === 'heroes'
 const creatures = process.argv[2] === 'creatures'
-const loaders = new Map((creatures ? [['src/creatures/main.ts','art']] : heroes ? [['src/heroes/main.ts','art']] : summon ? [['src/summon/art.ts','art'],['src/summon/audio.ts','audio']] : cards ? [['src/workshop/main.ts', 'art']] : [
+const loaders = new Map((battle ? [['src/arena/assets.ts','art'],['src/fireAudio.ts','audio/fire']] : creatures ? [['src/creatures/main.ts','art']] : heroes ? [['src/heroes/main.ts','art']] : summon ? [['src/summon/art.ts','art'],['src/summon/audio.ts','audio']] : cards ? [['src/workshop/main.ts', 'art']] : [
   ['src/main.ts', 'art'],
   ['src/scene/fireArt.ts', 'art/fire'],
   ['src/scene/lightningArt.ts', 'art/lightning'],
@@ -24,7 +27,7 @@ const resources = {
     const dir = loaders.get(id)
     if (!dir) return
     const urls = {}
-    const pattern = creatures ? ['public/art/{01,02,06,08,12,13,17}.webp','public/art/fire/fire-{trail,burst}.jpg'] : heroes ? 'public/art/{serafina.webp,irga.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,cards/*.webp}' : summon ? (dir === 'art'
+    const pattern = battle ? (dir==='art'?['public/art/*.webp','public/art/cards/*.webp','public/art/fire/fire-*.jpg']:sphereAudio) : creatures ? ['public/art/{01,02,06,08,12,13,17}.webp','public/art/fire/fire-{trail,burst}.jpg'] : heroes ? 'public/art/{serafina.webp,irga.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,cards/*.webp}' : summon ? (dir === 'art'
       ? 'public/art/{fire/*.jpg,lightning/*.jpg,cards/*.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,serafina.webp}'
       : 'public/audio/{fire,storm}/*.mp3')
       : cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}'
@@ -35,7 +38,7 @@ const resources = {
       const key = file.replaceAll('\\', '/').slice('public/'.length)
       const bytes = readFileSync(file)
       // The school textures have .jpg names but contain WebP data.
-      const media = (summon || creatures) && bytes.toString('ascii', 8, 12) === 'WEBP' ? 'image/webp' : type
+      const media = (battle || summon || creatures) && bytes.toString('ascii', 8, 12) === 'WEBP' ? 'image/webp' : type
       urls[key] = 'data:' + media + ';base64,' + bytes.toString('base64')
       count++
     }
@@ -51,7 +54,7 @@ const resources = {
 
 // Используем вход и оба define микшеров из vite.config.ts. dist/ не затрагиваем.
 const { output } = await build({
-  mode: creatures ? 'creatures' : heroes ? 'heroes' : summon ? 'summon' : cards ? 'cards' : 'arena',
+  mode: battle ? 'battle' : creatures ? 'creatures' : heroes ? 'heroes' : summon ? 'summon' : cards ? 'cards' : 'arena',
   base: './',
   plugins: [resources],
   build: {
@@ -69,10 +72,10 @@ const html = page.source
   .replace(/<script [^>]*src="[^"]+"[^>]*><\/script>/,
     () => '<script type="module">' + js.code.replace(/<\/script/gi, '<\\/script') + '</script>')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css.source + '</style>')
-if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || ((cards || heroes || creatures) ? count !== (creatures ? 9 : heroes ? 16 : 11) || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
+if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || ((battle || cards || heroes || creatures) ? count !== (battle ? 20+sphereAudio.length : creatures ? 9 : heroes ? 16 : 11) || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
   throw new Error('Не удалось встроить ресурсы')
 mkdirSync('standalone', { recursive: true })
 if (summon && count !== 37) throw new Error('Неполный набор ресурсов призыва')
-const target = creatures ? 'standalone/creatures.html' : heroes ? 'standalone/heroes.html' : summon ? 'standalone/summon.html' : cards ? 'standalone/cards.html' : 'standalone/index.html'
+const target = battle ? 'standalone/battle.html' : creatures ? 'standalone/creatures.html' : heroes ? 'standalone/heroes.html' : summon ? 'standalone/summon.html' : cards ? 'standalone/cards.html' : 'standalone/index.html'
 writeFileSync(target, html)
 console.log(target, Buffer.byteLength(html), 'байт, ресурсов', count)

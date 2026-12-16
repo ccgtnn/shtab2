@@ -12,6 +12,7 @@ export class ArenaSummon extends CardCarry {
   readonly motion:HandMotion
   private cursor?:Point
   private slot=-1
+  minY=0
   arrival?:Arrival
   clock=0
   arriving?:number
@@ -45,7 +46,7 @@ export class ArenaSummon extends CardCarry {
     if(this.arrival&&this.arriving!==undefined)this.arrival.unit.pose=this.field.points[this.arriving]
     const p=this.cursor
     if(!p)return
-    const slot=p.y>=0&&p.y<this.field.height&&p.x>=0&&p.x<=this.area.w&&this.arena.canInsert(0)
+    const slot=p.y>=this.minY&&p.y<this.field.height&&p.x>=0&&p.x<=this.area.w&&this.arena.canInsert(0)
       ?insertion(this.field.expanded(),p):-1
     this.slot=slot
     this.field.preview(slot)

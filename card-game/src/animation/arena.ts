@@ -20,10 +20,12 @@ export class Arena {
   private rows:number[][]=[[],[]]
   private summoned=new Map<number,Creature>()
   private hp:number[]=[]
+  private powers:number[]=[]
   constructor(count:number){
     this.reset(count)
   }
   reset(count=this.count,wounded:number[]=[]){
+    this.powers=[]
     this.paused=false
     this.tracks=[]
     this.spent.clear()
@@ -35,6 +37,20 @@ export class Arena {
     this.baseHP=this.hp.slice()
     for(const id of wounded)this.hp[id]=id<count?1:2
     this.shown=this.hp.slice()
+  }
+  // The lab retains its symmetric fixture. The board supplies its own starting stats.
+  setupRows(ally:number,foe:number,stats:readonly {attack:number,health:number}[],enemyHP:number){
+    this.reset(stats.length)
+    for(const side of [0,1] as const){
+      this.rows[side].length=side?foe:ally
+      this.rows[side].forEach((id,i)=>{
+        this.powers[id]=stats[i].attack
+        this.hp[id]=stats[i].health
+      })
+    }
+    this.hp[this.enemyHero]=enemyHP
+    this.shown=this.hp.slice()
+    this.baseHP=this.hp.slice()
   }
   // Only the fixture and launch offsets vary. Damage and contacts use normal attacks.
   demo(mode:Demo,params:Impact,override?:Material){
@@ -52,7 +68,7 @@ export class Arena {
   friendly(id:number){return this.rows[0].includes(id)}
   hero(id:number){return id===this.enemyHero||id===this.ownHero}
   card(id:number){return this.summoned.get(id)}
-  power(id:number){return this.card(id)?.attack??(this.friendly(id)?2:1)}
+  power(id:number){return this.card(id)?.attack??this.powers[id]??(this.friendly(id)?2:1)}
   canInsert(slot:number){
     const n=this.row(0).length
     return !this.paused&&!this.closed&&n<7&&Number.isInteger(slot)&&slot>=0&&slot<=n
@@ -93,10 +109,10 @@ export class Arena {
   attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
     if(!this.friendly(from)||!this.ready(from)||!this.canTarget(to))return false
     const hero=to===this.enemyHero
-    const counter=hero?0:1
+    const counter=hero?0:this.power(to)
     const material=override??(hero?'flesh':creatures[to%creatures.length].material)
     this.spent.add(from)
-    this.hp[from]-=counter
+    this.hp[from]=Math.max(0,this.hp[from]-counter)
     this.hp[to]=Math.max(0,this.hp[to]-this.power(from))
     this.tracks.push({material,counter,from,to,elapsed:0,params:{...params},times:timing(params)})
     return true

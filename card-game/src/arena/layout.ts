@@ -1,0 +1,76 @@
+import {handArea,slots} from '../animation/handLayout.ts'
+import {positions,layoutDefaults} from '../scene/layout.ts'
+import {device,type Options} from './options.ts'
+export {device,presets,read,type Options,type Device} from './options.ts'
+export function fit(value:number,min:number,max:number){
+  return Math.max(min,Math.min(max,value))
+}
+// Scale against available space, leaving headroom above the default setting.
+function scaled(max:number,percent:number,limit:number){
+  const base=max*.89
+  return percent<=100?base*percent/100:base+(max-base)*(percent-100)/(limit-100)
+}
+
+export function board(w:number,h:number,s:Options){
+  const phone=device(w,h)==='phone',compact=s.kind==='C',flank=s.kind==='B'
+  const rail=phone?0:Math.min(w*.145,h*.23)
+  const area=handArea(w,h,phone,s.hand)
+  const {columns}=area
+  const rows=Math.max(1,Math.ceil(s.hand/columns))
+  const bottom=Math.max(5,h*s.lift/100)
+  const cardWidth=(rows:number)=>scaled(Math.min((w-16-(columns-1)*s.cardGap)/columns,h*(phone?.14:.165),
+    (h*(compact?.28:.33)-s.lineGap*(rows-1))/(rows*1.28),150),s.cards,115)
+  const width=cardWidth(rows)
+  const half=(Math.min(columns,s.hand)*(width+s.cardGap)-s.cardGap)/2
+  const handX=fit(w*s.handX/100,-w/2+half+5,w/2-half-5)
+  const cards=slots({...area,gap:s.cardGap,width,height:width*1.28},s.hand).map((p,i)=>({
+    ...p,x:p.x+handX,y:p.y+9-bottom-(rows===2&&i<columns?s.lineGap-s.cardGap:0)
+  }))
+  const end=cards.length?cards[0].y-width*.64-6:h-8
+  const hand={...area,field:end,gap:s.cardGap,width,height:width*1.28}
+  const top=Math.max(34,Math.min(74,h*(compact?.060:.088)))
+  const bridge=phone?21:Math.min(31,h*.04)
+  function lanes(length:number){
+    const hero=Math.min(w*(phone?.112:.065),length*(compact?.096:.11),82)*s.hero/100
+    const reserve=2*hero+bridge+Math.min(60,length*.17)
+    const shift=Math.max(0,length/2-reserve)
+    const offset=fit(h*s.center/100,-shift,shift)
+    return {hero,mid:top+length/2+offset,room:Math.max(8,length/2-Math.abs(offset)-hero*2-bridge-9)}
+  }
+  const {hero,mid}=lanes(end-top)
+  const field=w-rail*2-10
+  // Reserve a full hand. Only phones stagger the seventh unit.
+  // Only positions depend on the live counts, including the opponent's.
+  const fullRows=phone?2:1
+  const fullHeight=fullRows*cardWidth(fullRows)*1.28+(fullRows-1)*s.lineGap
+  const {room:capacity}=lanes(h-bottom-fullHeight-6-top)
+  const offset=phone?s.zig/100:0
+  const diagonal=Math.max(1,2*Math.sqrt(Math.max(0,1-offset*offset)))
+  const spanAtCapacity=phone?Math.max(6*2.04,2+6*diagonal):7*2.04
+  const limit=Math.min(capacity/(2+2*offset),field/spanAtCapacity,h*.109,w*.15,135)
+  const r=scaled(limit,s.unit,125)
+  const sides=([1,0] as const).map(side=>{
+    const n=side?s.foe:s.ally,sign=side?-1:1
+    const shift=phone?w*.17:Math.max(0,Math.min(w*.17,w/2-rail-hero*3.95))
+    const x=fit(w/2+(flank?sign*shift:0)+w*(side?s.enemyX:s.playerX)/100,hero,w-hero)
+    const y=fit((side?top+hero+2:end-hero-2)+h*(side?s.enemyY:s.playerY)/100,hero+2,h-hero-2)
+    const room=Math.max(8,(side?mid-top:end-mid)-hero*2-bridge-9)
+    const stagger=phone&&n===7
+    const zig=stagger?offset:0
+    const minStep=r*(stagger?diagonal:2)
+    const spread=fit((stagger?field/7:r*2.3)*s.pitch/100,minStep,(field-2*r)/Math.max(1,n-1))
+    const depth=r*(1+zig)
+    const distance=depth+(room-2*depth)*(s.gap-50)/100
+    const points=positions(field,Math.max(h,field),n,side,phone,layoutDefaults)
+    const center=points.reduce((sum,p)=>sum+p.y,0)/Math.max(1,n)
+    const span=(n-1)/2*spread+r
+    const rowX=fit(w/2+w*(side?s.enemiesX:s.alliesX)/100,span,w-span)
+    const rowY=fit(mid+sign*(bridge+distance)+h*(side?s.enemiesY:s.alliesY)/100,depth,h-depth)
+    const row=points.map((p,i)=>({
+      x:rowX+(i-(n-1)/2)*spread,y:rowY+Math.sign(p.y-center)*r*zig,r
+    }))
+    return {side,x,y,row}
+  })
+  return {w,h,mid,hero,top,rail,phone,flank,compact,cards,hand,sides,settings:s}
+}
+export type Board=ReturnType<typeof board>

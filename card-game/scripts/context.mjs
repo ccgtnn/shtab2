@@ -3,6 +3,7 @@ import { posix as path } from 'node:path'
 
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
+  battle: ['Боевая арена', 'arena/main', 'arena standalone', 'src/arena/** arena/*'],
   app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],
   domain: ['Карты', 'domain/cards', 'hand', 'src/domain/**'],
   animation: ['Шкала и движение', 'animation/timeline', 'arena combat chains', 'src/animation/**'],

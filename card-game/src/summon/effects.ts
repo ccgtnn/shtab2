@@ -68,7 +68,7 @@ export function scatter(c:Pen,a:Arrival,t:number,color:string,strength:number){
   }
   c.restore()
 }
-export function landing({c,a,t,art,strength}:Stage){
+export function landing({c,a,t,art,strength}:Omit<Stage,'fx'>){
   const k=impact[a.variant],u=(t-k)/(1-k),r=a.unit.pose.r
   if(u<0)return
   const heavy=a.variant==='B'
@@ -80,7 +80,7 @@ export function landing({c,a,t,art,strength}:Stage){
   c.restore()
 }
 
-export function morphCard(s:Stage,offset:number,size:number,fall:number){
+export function morphCard(s:Omit<Stage,'fx'>,offset:number,size:number,fall:number){
   const {c,a,t,art,strength}=s,{x,y,r}=a.unit.pose,from=a.from
   const fly=smooth(t/.29),morph=smooth((t-.22)/.31)
   const width=mix(from.width,r*size,fly)

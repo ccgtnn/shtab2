@@ -14,7 +14,9 @@ export class Formation{
   stats=this.layout.stats
   health=this.layout.health
   get moving(){return this.shifts.size>0}
-  constructor(arena:Arena){
+  private customRow?:(n:number,side:0|1)=>Circle[]
+  constructor(arena:Arena,customRow?:(n:number,side:0|1)=>Circle[]){
+    this.customRow=customRow
     this.arena=arena
   }
   private arena:Arena
@@ -66,7 +68,7 @@ export class Formation{
   }
   expanded(){
     const n=this.arena.row(0).length
-    return n<7?positions(this.w,this.height,n+1,0,this.portrait,this.layout):[]
+    return n<7?this.customRow?.(n+1,0)??positions(this.w,this.height,n+1,0,this.portrait,this.layout):[]
   }
   preview(slot:number){
     if(this.gap===slot)return
@@ -76,7 +78,8 @@ export class Formation{
   move(side:0|1,duration:number,inertia:number){
     const ids=this.arena.row(side)
     const gap=side===0?this.gap:-1
-    const slots=positions(this.w,this.h,ids.length+(gap>=0?1:0),side,this.portrait,this.layout)
+    const n=ids.length+(gap>=0?1:0)
+    const slots=this.customRow?this.customRow(n,side).slice():positions(this.w,this.h,n,side,this.portrait,this.layout)
     if(gap>=0)slots.splice(gap,1)
     const moves=ids.map((id,i)=>({id,start:this.points[id],end:slots[i]}))
     this.shifts.set(side,{moves,elapsed:0,duration,inertia})
