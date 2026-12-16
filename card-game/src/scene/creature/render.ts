@@ -1,14 +1,19 @@
+import {sphereMotion,type Sphere} from './sphere.ts'
+import type {layerCache} from './cache.ts'
+import {stateLayer} from '../states/index.ts'
+import {blood,type Blood} from './blood.ts'
+import type {Demos} from '../states/model.ts'
 import type {SurfaceFinish} from './texture.ts'
 import {extent,geometry,type Geometry,type Guard,type Numbers} from './geometry.ts'
 import {outline,portrait} from './portrait.ts'
 import {material,energy} from './materials.ts'
 import {legendFrame,legendLight,animates,type Legend} from './legend.ts'
-import {bindings,strip,shieldState,type Silence} from './silence.ts'
+import {bindings,shieldState,type Silence} from './silence.ts'
 import {guard,guardGlint} from './guard.ts'
 import {stats} from './stats.ts'
 
 type Context=CanvasRenderingContext2D
-type Appearance=Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
+type Appearance=Blood & Sphere & {divineSize:number,freezeSpeed:number,barrierSpeed:number} & Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
   {state:'normal'|'ready'|'chosen'|'target'|'tired'}
 
 function status(c:Context,s:Appearance){
@@ -38,44 +43,17 @@ function status(c:Context,s:Appearance){
   c.restore()
 }
 
-function layer(radius:number,density:number,draw:(c:Context)=>void){
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=Math.ceil(2*radius*density)
-  const c=canvas.getContext('2d')!
-  c.scale(canvas.width/(2*radius),canvas.width/(2*radius))
-  c.translate(radius,radius)
-  draw(c)
-  return (target:Context)=>target.drawImage(canvas,-radius,-radius,2*radius,2*radius)
-}
-
-// Keep only layers referenced by the current view. Animation parameters stay live.
-export function layerCache(){
-  const layers=new Map<string,ReturnType<typeof layer>>()
-  const used=new Set<string>()
-  const strips=new Map<number,HTMLCanvasElement>()
-  const densities=new Set<number>()
-  function get(key:unknown[],density:number,draw:(c:Context)=>void,radius=188){
-    const id=JSON.stringify([density,radius,...key])
-    used.add(id)
-    if(!layers.has(id))layers.set(id,layer(radius,density,draw))
-    return layers.get(id)!
-  }
-  function links(density:number){
-    densities.add(density)
-    if(!strips.has(density))strips.set(density,strip(density))
-    return strips.get(density)!
-  }
-  function prune(){
-    for(const key of layers.keys())if(!used.has(key))layers.delete(key)
-    for(const key of strips.keys())if(!densities.has(key))strips.delete(key)
-    used.clear()
-    densities.clear()
-  }
-  return {get,links,prune}
-}
-
 export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageElement,
-  s:Appearance & {face:string},density:number){
+  s:Appearance & {face:string},density:number,demos:Demos={},now=0){
+  const ratio=geometry(s).rx/136
+  const aura=stateLayer({...s,bleed:false},{...demos,bleed:undefined},now,{
+    divine:{speed:s.divineSpeed/100,prepare(c,t,level){
+      c.scale(s.divineSize/100,s.divineSize/100)
+      sphereMotion(c,s,t,level)
+    }},
+    freeze:{speed:s.freezeSpeed/100},barrier:{speed:s.barrierSpeed/100}
+  })
+  const drop=blood(s,demos.bleed,ratio)
   const taunt=shieldState(s)
   const chains=s.silence==='off'?undefined:bindings(s,cache.links(density))
   const shine=taunt==='active'&&s.legend&&s.legendAnimate&&s.glint&&s.goldSpeed?guardGlint(s):undefined
@@ -96,7 +74,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     s.icons,s.digits,s.shield,s.x,s.y,s.tx,s.ty,s.hx,s.hy,s.ax,s.ay],density,c=>{
     status(c,s)
     stats(c,s)
-  },Math.max(188,extent({...s,taunt:'none'})+14))
+  },Math.max(188,extent({...s,taunt:'none',divine:false})+14))
   return (c:Context,phase:number,slot=0)=>{
     back?.(c)
     face(c)
@@ -104,7 +82,16 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     if(s.frame==='D'&&s.motion)energy(c,s,phase*s.speed/100)
     if(animates(s))legendLight(c,s,phase,slot)
+    let playing=false
+    if(aura){
+      c.save()
+      c.scale(ratio,1)
+      playing=aura(c,0,0,136,phase)
+      c.restore()
+    }
     chains?.(c,phase,slot)
+    if(drop)playing=drop(c,phase,slot)||playing
     front(c)
+    return playing
   }
 }

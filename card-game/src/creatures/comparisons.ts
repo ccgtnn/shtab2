@@ -1,3 +1,4 @@
+import {effectSamples} from './effectSamples.ts'
 import {frames,styles,legends,classic,shields,knights,finishes,chains,type Settings} from './settings.ts'
 
 export function compareRarity(s:Settings){
@@ -39,7 +40,23 @@ export function compareSilence(s:Settings){
 
 type Variant={s:Settings,label:string}
 type Category={title:string,keys:(keyof Settings)[],build:(s:Settings)=>Variant[],shield?:boolean}
+export function compareEffects(s:Settings):Variant[]{
+  const clear={...s,divine:false,freeze:false,barrier:false,bleed:false}
+  return [
+    {label:'Божественный щит',s:{...clear,divine:true}},
+    {label:'Неуязвимость',s:{...clear,barrier:true}},
+    {label:'Заморозка',s:{...clear,freeze:true}},
+    {label:'Кровотечение',s:{...clear,bleed:true}},
+    {label:'Щит и лёд',s:{...clear,divine:true,freeze:true}},
+    {label:'Капля и лёд',s:{...clear,bleed:true,freeze:true}}
+  ]
+}
 const registry={
+  bleed:{title:'Капля крови',keys:['bleed','bleedStyle','dropMotion'],build:s=>effectSamples(s,'bleed')},
+  divine:{title:'Божественный щит',keys:['divine','divineStyle','divineMotion'],build:s=>effectSamples(s,'divine')},
+  freeze:{title:'Заморозка',keys:['freeze','freezePower','freezeSpeed'],build:s=>effectSamples(s,'freeze')},
+  barrier:{title:'Неуязвимость',keys:['barrier','barrierPower','barrierSpeed'],build:s=>effectSamples(s,'barrier')},
+  effects:{title:'Сочетания',keys:['divine','barrier','freeze','bleed'],build:compareEffects},
   frames:{title:'Рамки',keys:['frame'],build:s=>Object.entries(frames).map(([id,label])=>({
     s:{...s,frame:id as Settings['frame']},label:id+' · '+label}))},
   stats:{title:'Медальоны',keys:['style'],build:s=>Object.entries(styles).map(([id,label])=>({
@@ -57,6 +74,9 @@ export type Mode='game'|'large'|'compare'|'field'
 export function comparison(id:CategoryId,s:Settings,wide:boolean){
   const entry=categories[id]
   const variants=entry.build(entry.shield?{...s,taunt:'active',silence:'off'}:s)
+  if(!wide&&['bleed','divine','freeze','barrier'].includes(id)){
+    return [variants[0],variants[3],variants[1],variants[4],variants[2],variants[5]]
+  }
   if(wide&&id==='taunts')variants.sort((a,b)=>Number(a.s.legend)-Number(b.s.legend))
   if(wide&&id==='silence')variants.sort((a,b)=>Number(a.s.taunt!=='none')-Number(b.s.taunt!=='none'))
   return variants

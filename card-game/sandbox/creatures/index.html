@@ -9,11 +9,12 @@
 </head>
 <body>
   <main>
-    <header><small>VOIDBREAKERS II　 /　 0.7.9c1</small><h1>Мастерская существ</h1></header>
+    <header><small>VOIDBREAKERS II　 /　 0.7.9d4</small><h1>Мастерская существ</h1></header>
     <nav aria-label="Просмотр">
       <button data-mode="game">Игровой</button><button data-mode="large">Крупно</button>
       <button data-mode="compare">Сравнение</button><button data-mode="field">Поле</button>
     </nav>
+    <div id="fxTabs" aria-label="Эффекты на существе"></div>
     <div id="compare"><select aria-label="Категория сравнения"></select></div>
     <section aria-label="Просмотр существ"><canvas></canvas></section>
     <p id="caption" aria-live="polite">Загрузка портретов…</p>
@@ -21,17 +22,17 @@
   <details open>
     <summary>Настройки <small id="profile"></small></summary>
     <div id="panel">
+      <div id="scope" hidden><strong></strong><button id="all">Снять выбор</button></div>
+      <label id="sectionLabel">Раздел<select id="section"></select></label>
+      <p id="note"></p>
+      <div id="fields"></div>
+      <button id="groupReset">Сбросить раздел</button>
       <div id="field" hidden>
         <label>В каждом ряду<input type="number" min="1" max="7" value="7"></label>
         <button id="mix">Смешать редкости</button>
 
         <p>Нажмите на существо для отдельной настройки. Размер ограничен местом в ряду.</p>
       </div>
-      <div id="scope" hidden><strong></strong><button id="all">Снять выбор</button></div>
-      <label>Редкость<select id="rarity"><option>Обычное</option><option>Легендарное</option></select></label>
-      <div id="choices"></div>
-      <p>В ход призыва существо обычно не атакует. Здесь состояния меняют только внешний вид.</p>
-      <div id="sliders"></div>
       <footer><button id="reset" hidden>Сбросить существо</button><button id="copy">Копировать JSON</button></footer>
       <button id="profileReset">Сбросить профиль устройства…</button>
       <output></output><textarea hidden readonly aria-label="Настройки JSON"></textarea>

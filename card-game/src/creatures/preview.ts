@@ -1,7 +1,10 @@
+import {smallBoost} from '../scene/creature/flow.ts'
+import type {State,Demos} from '../scene/states/model.ts'
 import {frameClock} from '../heroes/timeline.ts'
 import {positions} from '../scene/layout.ts'
 import {extent} from '../scene/creature/geometry.ts'
-import {surface,layerCache} from '../scene/creature/render.ts'
+import {layerCache} from '../scene/creature/cache.ts'
+import {surface} from '../scene/creature/render.ts'
 import {animates} from '../scene/creature/legend.ts'
 import {comparison,type Mode,type CategoryId} from './comparisons.ts'
 import type {Settings} from './settings.ts'
@@ -26,6 +29,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
   function pick(x:number,y:number){
     return slots.find(p=>Math.abs(x-p.x)<=p.r!&&Math.abs(y-p.y)<=p.r!)
   }
+  let replay:((key:State)=>void)|undefined
   function render(mode:Mode,category:CategoryId,s:Settings,n:number,edits:Overrides,selected?:number){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
@@ -36,15 +40,19 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
     const items=arrange(mode,category,s,n,edits,w,h)
     slots=mode==='field'?items:[]
     options=mode==='compare'?items:[]
+    let demos:Demos={}
     const draws=items.map((item,index)=>{
       const {x,y,scale,s}=item
       const density=Math.max(.75,Math.min(3,scale*dpr))
-      const paint=surface(cache,images.get(s.face)!,{...s},density)
-      return (phase:number)=>{
+      const build=()=>surface(cache,images.get(s.face)!,{...s,dropSize:s.dropSize*smallBoost(scale)},density,
+        selected===undefined||mode!=='field'||selected===item.id?demos:{},clock.seconds())
+      let paint=build()
+      const reset=()=>{paint=build()}
+      const draw=(phase:number)=>{
         c.save()
         c.translate(x,y)
         c.scale(scale,scale)
-        paint(c,phase,item.id??index)
+        const playing=paint(c,phase,item.id??(category==='bleed'?0:index))
         c.restore()
         if(item.label){
           c.font='14px Georgia'
@@ -62,8 +70,16 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
           c.stroke()
           c.setLineDash([])
         }
+        return playing
       }
+      return {draw,reset}
     })
+    replay=key=>{
+      demos={[key]:{action:'play',start:clock.seconds()}}
+      for(const item of draws)item.reset()
+      cache.prune()
+      if(!painting){painting=true;clock([tick],100)}
+    }
     cache.prune()
     const running=items.some(({s})=>animates(s)||(s.silence!=='off'&&s.chainSpeed>0)||(s.frame==='D'&&s.motion&&s.speed))
     paintFrame=phase=>{
@@ -72,12 +88,13 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
         c.fillStyle='#b2dcff40'
         c.fillRect(.08*w,h/2,.84*w,1)
       }
-      for(const draw of draws)draw(phase)
-      return running
+      let active=running
+      for(const item of draws)if(item.draw(phase))active=true
+      return active
     }
     if(!painting){painting=true;clock([tick],100)}
   }
-  return {render,pick,optionAt}
+  return {render,pick,optionAt,replay:(key:State)=>replay?.(key)}
 }
 
 function arrange(mode:Mode,category:CategoryId,s:Settings,n:number,edits:Overrides,w:number,h:number):Item[]{

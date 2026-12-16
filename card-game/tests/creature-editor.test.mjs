@@ -6,6 +6,8 @@ import {comparison,selection} from '../src/creatures/comparisons.ts'
 
 test('selecting a silence demo only writes silence to the selected slot',()=>{
   const p=loadProfile(null),e=editor(p,'desktop')
+  p.settings.silence='off'
+  p.settings.taunt='none'
   e.select(7)
   const original=structuredClone(p)
   const variant=comparison('silence',e.current,false)[1].s
@@ -41,7 +43,7 @@ test('bulk values reflect visible slots only, and reset only requested keys',()=
   e.write({chainSize:120},true)
   e.resetGroup(['chainSize'],true)
   assert.equal(p.edits[0].legend,false)
-  assert.equal(e.bulk.chainSize,100)
+  assert.equal(e.bulk.chainSize,88)
   assert.equal(p.edits[2].legend,true)
 })
 
@@ -58,7 +60,7 @@ test('individual group reset inherits overrides and never changes other slots',(
 })
 
 test('same-density layers are shared, discarded on view change and refreshed on demand',async()=>{
-  const {layerCache}=await import('../src/scene/creature/render.ts')
+  const {layerCache}=await import('../src/scene/creature/cache.ts')
   const cache=layerCache()
   const previous=globalThis.document
   let created=0

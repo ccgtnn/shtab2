@@ -1,3 +1,5 @@
+import {stateNames} from '../scene/states/model.ts'
+export const flags=[...stateNames,'dropPulse'] as const
 export const faces={'01':'Хранитель врат','02':'Ловчий Бездны','06':'Скиталец','08':'Каменный исполин',
   '12':'Стальной страж','13':'Железный дозор','17':'Камень · 17'}
 export const frames={A:'Арена',B:'Классическая',C:'Фэнтезийная',D:'VoidBreakers'}
@@ -11,8 +13,16 @@ export const shields={...classic,...knights}
 const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
 export const chains={A:'Крест',B:'Печать',C:'Оковы'}
 export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
-export const choices={legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains}}
+export const choices={legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
+  divineMotion:{classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'},
+  dropMotion:{flow:'Стекание',beat:'Сердцебиение',drip:'Капель'},
+  divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:{A:'Алая',B:'Рубин',C:'Багровая'}}
 export const groups={
+  'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
+    ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]],
+  'Неуязвимость':[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],
+  'Заморозка':[['freezePower','Плотность льда',0,100],['freezeSpeed','Темп мерцания',0,200]],
+  'Капля крови':[['dropX','Капля X',-100,100],['bleedRounds','Раундов',1,99],['bleedPower','Яркость капли',0,100],['flowSpeed','Темп капли',0,200],['dropTravel','Ход капли',0,150],['countSize','Размер цифр',65,110],['dropY','Капля Y',-100,100],['dropSize','Размер капли',40,180],['dropGlow','Сияние',0,100]],
   'Безмолвие':[['chainSize','Размер звеньев',65,140],['chainY','Сдвиг по Y',-45,45],['chainLight','Свечение',0,100],['chainSpeed','Скорость',0,200]],
   'Щит провокации':[['relief','Глубина рельефа',0,100],['guardWidth','Ширина',90,115],['guardHeight','Высота',90,115],['ghost','Видимость при безмолвии',0,60]],
   'Легендарное оформление':[
@@ -29,10 +39,14 @@ export const groups={
     ['hx','Здоровье X',-45,45],['hy','Здоровье Y',-45,45],['ax','Броня X',-45,45],['ay','Броня Y',-45,45]],
 } as const
 type SettingsChoices={[K in keyof typeof choices]:keyof typeof choices[K]}
-export type Settings=SettingsChoices & {legend:boolean,legendAnimate:boolean,orbit:boolean} & Record<typeof groups[keyof typeof groups][number][0],number>
+export type Settings=SettingsChoices & Record<typeof flags[number],boolean> & {legend:boolean,legendAnimate:boolean,orbit:boolean} & Record<typeof groups[keyof typeof groups][number][0],number>
 type Device='desktop'|'phone'
 export function defaults(device:Device='desktop'):Settings{
   const phone:Settings={frame:'B',shape:'circle',style:'B',state:'normal',face:'02',side:'ally',
+    freeze:false,bleed:false,barrier:false,divine:false,freezePower:100,bleedPower:80,barrierPower:80,divinePower:80,
+    dropMotion:'flow',divineMotion:'classic',divineSpeed:100,divineDepth:65,divineGlow:30,
+    dropTravel:100,countSize:100,freezeSpeed:100,barrierSpeed:100,
+    bleedStyle:'A',divineStyle:'B',dropX:51,dropY:-42,dropGlow:37,divineSize:119,bleedRounds:3,flowSpeed:100,dropSize:152,dropPulse:true,
     silence:'off',chainSize:100,chainY:0,chainLight:75,chainSpeed:100,
     taunt:'none',tauntStyle:'B',guardWidth:90,guardHeight:90,finish:'plain',relief:75,ghost:25,
     legend:false,legendStyle:'L1',legendAnimate:true,orbit:false,orbitPower:69,goldWidth:100,
@@ -41,16 +55,17 @@ export function defaults(device:Device='desktop'):Settings{
     attack:3,hp:12,baseHP:12,maxHP:12,armor:4,icons:100,digits:100,shield:100,
     x:0,y:0,tx:0,ty:0,hx:0,hy:0,ax:0,ay:0}
   if(device==='phone')return phone
-  return {...phone,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
+  return {...phone,silence:'A',taunt:'active',chainSize:88,chainLight:31,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
     face:'06',size:97,thickness:101,panX:2,panY:4,glow:58,motion:41,
     speed:63,icons:93,digits:97,shield:108,ax:5,ay:2}
 }
 export function restore(saved:Partial<Settings>|null,device:Device='desktop'){
   const s=defaults(device)
   if(!saved)return s
-  if(saved.taunt==='suppressed'&&saved.silence===undefined)s.silence='A'
+  if(saved.taunt===undefined)s.taunt='none'
+  if(saved.silence===undefined)s.silence=saved.taunt==='suppressed'?'A':'off'
   if(saved.legend===undefined){s.legend=false;s.legendStyle='L1'}
-  for(const k of ['legend','legendAnimate','orbit'] as const){
+  for(const k of ['legend','legendAnimate','orbit',...flags] as const){
     if(typeof saved[k]==='boolean')s[k]=saved[k]
   }
   for(const k of Object.keys(choices) as (keyof SettingsChoices)[]){

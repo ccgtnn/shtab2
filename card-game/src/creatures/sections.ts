@@ -1,0 +1,38 @@
+import {groups,type Settings} from './settings.ts'
+import type {CategoryId} from './comparisons.ts'
+import type {State} from '../scene/states/model.ts'
+
+export type Key=keyof Settings
+export type Effect=State|'taunts'|'silence'
+export const effects=['taunts','silence','divine','bleed','freeze','barrier'] as const
+const numbers=(name:keyof typeof groups)=>groups[name].map(([key])=>key)
+function section(title:string,...keys:Key[]){return {title,keys}}
+export const sections={
+  portrait:section('Портрет и состояние','face','side','state','size','zoom','panX','panY'),
+  frames:section('Рамка и форма','frame','shape','ratio','thickness',...numbers('Свет и движение')),
+  rarity:section('Редкость','legend','legendStyle','goldWidth','goldGlow','legendAnimate','glint','orbit','orbitPower','goldSpeed'),
+  health:section('Характеристики',...numbers('Характеристики')),
+  stats:section('Медальоны и цифры','style',...numbers('Медальоны и цифры')),
+  taunts:section('Провокация','taunt','tauntStyle','guardWidth','guardHeight','finish','relief','ghost'),
+  silence:section('Безмолвие','silence',...numbers('Безмолвие')),
+  divine:section('Божественный щит','divine','divineStyle','divineMotion',...numbers('Божественный щит')),
+  bleed:section('Капля крови','bleed','bleedStyle','dropMotion','bleedRounds','countSize','dropSize','dropX','dropY','bleedPower','dropGlow','dropPulse','flowSpeed','dropTravel'),
+  freeze:section('Заморозка','freeze',...numbers('Заморозка')),
+  barrier:section('Неуязвимость','barrier',...numbers('Неуязвимость'))
+}
+export type Section=keyof typeof sections
+export function owner(id:CategoryId):Section|undefined{
+  if(id==='knights'||id==='finishes')return 'taunts'
+  if(id==='effects')return undefined
+  return id
+}
+export function active(key:Effect,s:Settings){
+  if(key==='taunts')return s.taunt!=='none'
+  if(key==='silence')return s.silence!=='off'
+  return s[key]
+}
+
+export function inactiveEffect(id:CategoryId,s:Settings){
+  const key=owner(id)
+  return effects.find(effect=>key===effect&&!active(effect,s))
+}

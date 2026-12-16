@@ -1,119 +1,109 @@
 import {ranges} from '../ranges.ts'
 import {choices,groups,type Settings} from './settings.ts'
-import type {CategoryId} from './comparisons.ts'
+import {sections,type Section,type Key} from './sections.ts'
+import {isEffect} from './effectControls.ts'
+import type {State} from '../scene/states/model.ts'
+import {shieldState} from '../scene/creature/silence.ts'
 
-type Key=keyof Settings
 type Form={
   current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key,drag?:boolean)=>void,
-  reset:(keys:Key[])=>void,category:()=>CategoryId|undefined,locked:()=>boolean
+  reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
 }
-type Updates=Array<()=>void>
-const labels={silence:'Безмолвие',finish:'Фактура',taunt:'Провокация',tauntStyle:'Щит',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
-function selectors(form:Form,updates:Updates){
-  const {current,change,mixed}=form
-  const rarity=document.querySelector<HTMLSelectElement>('#rarity')!
-  const different=()=>Object.assign(new Option('Разные',''),{disabled:true})
-  rarity.add(different())
-  rarity.onchange=()=>{
-    current().legend=rarity.selectedIndex===1
-    change('legend')
+const labels={legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
+const options={...choices,legend:{normal:'Обычное',rare:'Легендарное'}}
+const checks={dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
+const actions={bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
+const numeric=Object.values(groups).flat()
+function list(form:Form,box:HTMLElement,k:keyof typeof options){
+  const label=document.createElement('label')
+  const select=document.createElement('select')
+  label.append(labels[k],select)
+  box.append(label)
+  for(const [id,title] of Object.entries(options[k]))select.add(new Option(title,id))
+  select.add(Object.assign(new Option('Разные',''),{disabled:true}))
+  select.onchange=()=>{
+    Object.assign(form.current(),{[k]:k==='legend'?select.value==='rare':select.value})
+    form.change(k)
   }
-  updates.push(()=>rarity.selectedIndex=mixed('legend')?2:Number(current().legend))
-  for(const k of Object.keys(choices) as (keyof typeof choices)[]){
-    const label=document.createElement('label')
-    const select=document.createElement('select')
-    select.setAttribute('aria-label',labels[k])
-    for(const [id,title] of Object.entries(choices[k]))select.add(new Option(title,id))
-    select.add(different())
-    label.append(labels[k],select)
-    document.querySelector('#choices')!.append(label)
-    select.onchange=()=>{
-      Object.assign(current(),{[k]:select.value})
-      change(k)
+  return ()=>{
+    const s=form.current()
+    select.value=form.mixed(k)?'':k==='legend'?(s.legend?'rare':'normal'):s[k]
+    label.hidden=k==='side'&&form.locked()
+  }
+}
+function field(form:Form,box:HTMLElement,k:Key){
+  if(Object.hasOwn(options,k))return list(form,box,k as keyof typeof options)
+  const label=document.createElement('label')
+  const input=document.createElement('input')
+  if(k==='dropPulse'||k==='legendAnimate'||k==='orbit'){
+    input.type='checkbox'
+    label.append(checks[k],input)
+    box.append(label)
+    input.onchange=()=>{form.current()[k]=input.checked;form.change(k)}
+    return ()=>{input.checked=form.current()[k];input.indeterminate=form.mixed(k)}
+  }
+  const [key,name,min,max]=numeric.find(([id])=>id===k)!
+  if(max===999||key==='bleedRounds'){
+    Object.assign(input,{type:'number',min,max,inputMode:'numeric',placeholder:'Разные'})
+    label.append(name,input)
+    box.append(label)
+    const update=()=>input.value=form.mixed(key)?'':String(form.current()[key])
+    input.oninput=()=>{
+      if(!input.validity.valid||!input.value)return
+      form.current()[key]=input.valueAsNumber
+      form.change(key,true)
     }
-    updates.push(()=>{
-      select.value=mixed(k)?'':current()[k]
-      label.hidden=(k==='side'&&form.locked())||(k==='legendStyle'&&!visible(form,'goldWidth'))||
-        ((k==='tauntStyle'||k==='finish')&&!visible(form,'relief'))
-    })
+    input.onchange=update
+    return update
   }
+  const unit=['x','y','tx','ty','hx','hy','ax','ay','chainY','panX','panY','dropX','dropY'].includes(key)?'':'%'
+  const [update]=ranges(box,[[key,name,min,max,1,unit]],form.current,()=>true)
+  const row=box.lastElementChild!
+  row.addEventListener('input',()=>form.change(key,true))
+  return ()=>{update();if(form.mixed(key))row.querySelector('span')!.textContent='Разн.'}
 }
-
-function visible(form:Form,key:Key){
-  const s=form.current(),id=form.category()
-  if(key==='chainSize')return s.silence!=='off'||form.mixed('silence')||id==='silence'
-  if(key==='relief')return s.taunt!=='none'||form.mixed('taunt')||
-    id==='taunts'||id==='knights'||id==='finishes'||id==='silence'
-  if(key==='goldWidth')return s.legend||form.mixed('legend')||id==='rarity'||id==='taunts'
-  return true
-}
-
-function toggles(form:Form,updates:Updates,group:HTMLElement){
-  for(const key of ['legendAnimate','orbit'] as const){
-    const label=document.createElement('label')
-    const toggle=document.createElement('input')
-    toggle.type='checkbox'
-    label.append(key==='legendAnimate'?'Блик на рамке':'Эффект «Орбита»',toggle)
-    group.append(label)
-    toggle.onchange=()=>{
-      form.current()[key]=toggle.checked
-      form.change(key)
-    }
-    updates.push(()=>{
-      toggle.checked=form.current()[key]
-      toggle.indeterminate=form.mixed(key)
-    })
+function hint(page:Section,s:Settings){
+  if(page==='taunts'||page==='silence'){
+    if(s.taunt==='none')return page==='silence'?(s.silence==='off'?'Выберите цепи, чтобы включить безмолвие.':'Цепи наложены. Провокации нет.'):'Включите провокацию, чтобы увидеть щит.'
+    if(s.taunt==='suppressed')return 'Провокация снята вручную. Щит полупрозрачный.'
+    if(shieldState(s)==='suppressed')return 'Безмолвие подавляет провокацию. Снимите цепи, чтобы увидеть фактуру.'
+    return s.finish==='plain'?'Провокация активна. У гладкого щита нет рельефа.':'Провокация активна.'
   }
+  if(page==='rarity'&&!s.legend)return 'Золотая оправа видна у легендарных существ.'
+  if(page==='frames')return 'Пропорции меняются у овала и карты. Движение доступно у рамки VoidBreakers.'
+  if(isEffect(page)&&!s[page])return 'Эффект выключен. Включите его над портретом.'
+  if(page==='portrait'&&s.state==='tired')return 'В ход призыва существо обычно не атакует.'
+  return ''
 }
-
 export function controls(form:Form){
-  const {current,change,mixed}=form
-  const updates:Updates=[]
-  selectors(form,updates)
-  for(const [title,fields] of Object.entries(groups)){
-    const group=document.createElement('details')
-    const summary=document.createElement('summary')
-    summary.textContent=title
-    group.append(summary)
-    document.querySelector('#sliders')!.append(group)
-    const first=fields[0][0]
-    const keys:Key[]=fields.map(f=>f[0])
-    updates.push(()=>group.hidden=!visible(form,first))
-    if(first==='goldWidth'){
-      toggles(form,updates,group)
-      keys.push('legendAnimate','orbit')
-    }
-    for(const [key,name,min,max] of fields){
-      if(max===999){
-        const label=document.createElement('label')
-        const input=document.createElement('input')
-        Object.assign(input,{type:'number',min,max,inputMode:'numeric',placeholder:'Разные'})
-        label.append(name,input)
-        group.append(label)
-        input.oninput=()=>{
-          if(!input.validity.valid||!input.value)return
-          current()[key]=input.valueAsNumber
-          change(key,true)
-        }
-        input.onchange=()=>input.value=mixed(key)?'':String(current()[key])
-        updates.push(()=>input.value=mixed(key)?'':String(current()[key]))
-      }else{
-        const unit=max>=50?'%':''
-        const [update]=ranges(group,[[key,name,min,max,1,unit]],current,k=>{
-          if(k==='ratio')return current().shape!=='circle'||mixed('shape')
-          if(k==='orbitPower')return current().orbit||mixed('orbit')
-          if(k==='motion'||k==='speed')return current().frame==='D'||mixed('frame')||form.category()==='frames'
-          return true
-        })
-        const label=group.lastElementChild!
-        label.addEventListener('input',()=>change(key,true))
-        updates.push(()=>{update();if(mixed(key))label.querySelector('span')!.textContent='Разн.'})
+  const selector=document.querySelector<HTMLSelectElement>('#section')!
+  const root=document.querySelector<HTMLElement>('#fields')!
+  const note=document.querySelector<HTMLElement>('#note')!
+  let last:Section|undefined
+  let updates:(()=>void)[]=[]
+  for(const [key,{title}] of Object.entries(sections))selector.add(new Option(title,key))
+  selector.onchange=()=>form.open(selector.value as Section)
+  return (page:Section)=>{
+    if(page!==last){
+      selector.value=page
+      root.replaceChildren()
+      updates=[]
+      for(const key of sections[page].keys){
+        if(isEffect(key)){
+          const demo=document.createElement('button')
+          demo.textContent=actions[key]+' · демо'
+          demo.onclick=()=>form.play(key)
+          root.append(demo)
+        }else updates.push(field(form,root,key))
+        root.lastElementChild!.setAttribute('data-key',key)
       }
+      document.querySelector<HTMLButtonElement>('#groupReset')!.onclick=()=>form.reset(sections[page].keys)
+      last=page
+      document.querySelector('body>details')!.scrollTop=0
     }
-    const reset=document.createElement('button')
-    reset.textContent='Сбросить группу'
-    reset.onclick=()=>form.reset(keys)
-    group.append(reset)
+    updates.forEach(update=>update())
+    note.textContent=sections[page].keys.some(form.mixed)||((page==='silence'||page==='taunts')&&(form.mixed('taunt')||form.mixed('silence')))?
+      'Значения различаются. Изменение применяется ко всему полю.':hint(page,form.current())
+    note.hidden=!note.textContent
   }
-  return ()=>updates.forEach(update=>update())
 }

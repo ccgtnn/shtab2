@@ -1,10 +1,7 @@
 section{display:block;padding:0;position:relative;overflow:hidden}
 section canvas{position:absolute;width:100%;height:100%;inset:0}
 #caption{margin:4px 0 12px;color:var(--gold)}
-#panel details,#panel details:not([open]){width:100%;max-height:none;overflow:visible;border:0;margin:5px 0}
-#panel summary{position:static;color:var(--gold);padding:11px;border-radius:6px}
 #panel label{min-height:40px}
-#sliders label:has(input[type=number]){display:flex}
 input[type=number]{font:inherit;width:80px;padding:6px;border:1px solid var(--line);border-radius:5px;background:#192439}
 input[type=range]{height:34px}
 #field{border-bottom:1px solid var(--line);padding-bottom:6px}
@@ -16,17 +13,12 @@ input[type=range]{height:34px}
   h1{font-size:20px}
   select,input[type=number]{font-size:16px}
 }
-#choices label[hidden]{display:none}
 #field button{margin-top:5px}
-#sliders label:has(input[type=checkbox]){display:flex}
 [hidden],#panel details[hidden],#panel label[hidden]{display:none!important}
 #compare{text-align:center;margin:9px auto 0}
 #compare select{width:100%;min-width:190px;color:var(--gold);text-align:center}
 #scope{display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--gold);margin:8px 0}
-#scope button,#sliders button{font-size:12px;padding:6px 9px}
-#sliders button{display:block;margin:6px auto;color:#c4d1e6}
 #profileReset{width:100%;background:transparent;color:#edb8ad;margin-bottom:12px}
-#panel summary{position:static}
 #caption{min-height:17px}
 @media(max-width:740px){
   header{padding:6px 0}
@@ -42,4 +34,39 @@ input[type=range]{height:34px}
 @media(max-width:740px) and (max-height:650px){
   body:has(>details[open]) header{display:none}
   body:has(>details[open]) nav{margin-top:6px}
+}
+#fxTabs{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:10px auto 0;max-width:100%}
+#fxTabs button{font-size:13px;padding:7px 10px;display:flex;align-items:center;gap:6px}
+#fxTabs button:before{content:'';box-sizing:border-box;width:13px;height:13px;border:1px solid #7d8ba2;border-radius:4px}
+#fxTabs button[aria-pressed=true]{background:#163733;border-color:#459888;color:#c7ffed}
+#fxTabs button[aria-pressed=true]:before{content:'✓';color:#0d2c29;font:bold 12px/12px system-ui;background:#76e6c2;border:0}
+#fxTabs button[aria-pressed=mixed]:before{content:'−';color:var(--gold);line-height:10px}
+#fxTabs button.chosen{box-shadow:0 2px 0 var(--gold)}
+#fxTabs button.zero:before{content:'0';background:#fab897}
+@media(max-width:740px){
+ #fxTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+ #fxTabs button{font-size:12px;padding:6px 5px}
+ header{display:none}
+ nav{margin-top:6px}
+ #compare select{padding:2px}
+}
+#sectionLabel{color:var(--gold);margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#section{width:73%;background:#192439}
+#fields label{font-size:13px;gap:5px}
+#fields label:has(input[type=range]){display:grid;grid-template-columns:110px minmax(0,1fr) 42px}
+#fields button,#groupReset{display:block;width:100%;margin:8px 0;color:var(--gold)}
+#groupReset{color:#b6c6da;background:transparent;font-size:13px}
+#note{margin:6px 0;line-height:1.45}
+#scope button{font-size:12px}
+@media(max-width:740px){
+  #fxTabs{width:min(100% - 8px,480px)}
+  #fxTabs button{justify-content:center;gap:4px;min-height:32px}
+  #fxTabs button:before{flex:none}
+  #panel{padding:6px 12px}
+  body>details>summary{padding:10px 14px}
+  #fields select{font-size:14px}
+}
+@media(min-width:480px) and (max-width:1100px){
+  #fxTabs{display:grid;grid-template-columns:repeat(3,1fr)}
+  #fxTabs button{font-size:12px;padding:5px 4px;justify-content:center}
 }

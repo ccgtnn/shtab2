@@ -35,11 +35,13 @@ export function guardScale(s:Geometry & Guard){
   return {x:(geometry(s).rx+54)/190*s.guardWidth/100,y:s.guardHeight/100}
 }
 
-export function extent(s:Geometry & Numbers & Guard){
+export function extent(s:Geometry & Numbers & Guard & {divine?:boolean,divineSize?:number,divineMotion?:string,divineDepth?:number}){
   const {rx,ry,width}=geometry(s)
   // Reserve the same headroom before and after toggling rarity.
   const scale=guardScale(s)
   const reach=s.taunt==='none'?0:Math.max(210*scale.x,220*scale.y)
-  return Math.max(170,reach,rx+width/2,ry+Math.max(width/2,s.frame==='C'?18:0),
+  const pulse=s.divineMotion==='pulse'?1+.085*(s.divineDepth??0)/100:1
+  const sphere=s.divine?Math.ceil(1.56*(s.divineSize??100)*pulse)+4:0
+  return Math.max(170,sphere,reach,rx+width/2,ry+Math.max(width/2,s.frame==='C'?18:0),
     ...layout(s).flatMap(b=>[Math.abs(b.x)+b.w+2,Math.abs(b.y)+b.h+2]))
 }

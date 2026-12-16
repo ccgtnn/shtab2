@@ -1,4 +1,6 @@
 import {faces,loadProfile,profile,type Settings} from './settings.ts'
+import {effectControls} from './effectControls.ts'
+import {owner,inactiveEffect,type Section} from './sections.ts'
 import {controls} from './controls.ts'
 import {preview} from './preview.ts'
 import {mixRarities} from './field.ts'
@@ -18,8 +20,9 @@ const device=()=>profile(innerWidth,innerHeight)
 const profiles={phone:editor(readProfile('phone'),'phone'),desktop:editor(readProfile('desktop'),'desktop')}
 const store=storage(output)
 let active=device()
-let mode:Mode='compare'
-let id:CategoryId='silence'
+let mode:Mode='large'
+let id:CategoryId='frames'
+let page:Section='portrait'
 const model=()=>profiles[active]
 const bulk=()=>mode==='field'&&model().selected===undefined
 let current:Settings
@@ -29,10 +32,14 @@ let notice=''
 function draw(){
   queued=0
   const {selected,data}=model()
-  view.render(mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected)
+  const inactive=mode==='compare'?inactiveEffect(id,current):undefined
+  view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected)
   const scope=selected===undefined?'':(selected>=7?'Противник':'Союзник')+' №'+(selected%7+1)
-  const hint=categories[id].shield?'Демо щита · выбор меняет оформление':'Нажми на вариант, чтобы применить'
-  caption.textContent=mode==='compare'?(notice||hint):bulk()?'Противник сверху · изменение всех существ':
+  const hint=inactive?'Для сравнения включите «'+categories[inactive].title+'»':
+    id==='effects'?'Выбор меняет только четыре эффекта':
+    id==='silence'?'С щитом и без · выбор меняет только цепи':
+    categories[id].shield?'Демо без цепей · выбор меняет оформление':'Нажми на вариант, чтобы применить'
+  caption.textContent=mode==='compare'?(notice||hint):bulk()?'Все существа · противник сверху':
     (scope|| (current.side==='ally'?'Союзник':'Противник'))+' · '+faces[current.face]
   document.querySelector('#scope strong')!.textContent=scope
 }
@@ -47,15 +54,28 @@ function save(drag=false){
 function commit(patch:Partial<Settings>,drag=false){
   model().write(patch,bulk())
   save(drag)
-  if(drag)schedule()
+  if(drag){syncEffects(page,current,k=>bulk()&&model().mixedEffect(k));schedule()}
   else refresh()
 }
 const sync=controls({
   current:()=>current,mixed:k=>bulk()&&model().mixed(k),
   change:(k,drag)=>commit({[k]:current[k]},drag),
   reset:keys=>{model().resetGroup(keys,bulk());save();refresh()},
-  category:()=>mode==='compare'?id:undefined,
+  play:key=>view.replay(key),
+  open:key=>{
+    page=key
+    if(key!=='portrait'&&key!=='health'&&key!==owner(id))id=key
+    refresh()
+  },
   locked:()=>mode==='field'||model().selected!==undefined
+})
+
+const syncEffects=effectControls(key=>{
+  page=key
+  id=key
+  model().toggle(key,bulk())
+  save()
+  refresh()
 })
 
 function refresh(){
@@ -69,17 +89,26 @@ function refresh(){
   document.querySelector<HTMLElement>('#reset')!.hidden=!chosen
   document.querySelector('#profile')!.textContent=active==='phone'?'Телефон':'ПК'
   buttons.forEach(button=>button.setAttribute('aria-pressed',String(mode===button.dataset.mode)))
-  canvas.style.cursor=mode==='field'||mode==='compare'?'pointer':'default'
+  canvas.style.cursor=mode==='field'||(mode==='compare'&&!inactiveEffect(id,current))?'pointer':'default'
   document.querySelector('textarea')!.hidden=true
-  sync()
+  output.textContent=''
+  category.value=id
+  syncEffects(page,current,k=>bulk()&&model().mixedEffect(k))
+  sync(page)
   cancelAnimationFrame(queued)
   draw()
 }
 
 function navigation(){
-  for(const [key,entry] of Object.entries(categories))category.add(new Option(entry.title,key))
+  for(const key of Object.keys(categories) as CategoryId[]){
+    category.add(new Option(categories[key].title,key))
+  }
   category.value=id
-  category.onchange=()=>{id=category.value as CategoryId;refresh()}
+  category.onchange=()=>{
+    id=category.value as CategoryId
+    page=owner(id)??page
+    refresh()
+  }
   buttons.forEach(button=>button.onclick=()=>{mode=button.dataset.mode as Mode;refresh()})
   canvas.onclick=e=>{
     if(mode==='compare'){

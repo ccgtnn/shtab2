@@ -109,7 +109,7 @@ test('desktop starts from the approved preset, saved values and phone remain ind
   const desktop=loadProfile(null,'desktop')
   const edits={}
   mixRarities(edits)
-  assert.deepEqual(desktop,{settings:{...phone,legend:true,legendStyle:"L2",goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,face:'06',size:97,thickness:101,panX:2,panY:4,
+  assert.deepEqual(desktop,{settings:{...phone,silence:'A',chainSize:88,chainLight:31,taunt:'active',legend:true,legendStyle:"L2",goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,face:'06',size:97,thickness:101,panX:2,panY:4,
     glow:58,motion:41,speed:63,icons:93,digits:97,shield:108,ax:5,ay:2},count:3,edits})
   assert.deepEqual(loadProfile(null,'phone').settings,phone)
   assert.equal(phone.face,'02')
