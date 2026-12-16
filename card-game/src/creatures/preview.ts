@@ -1,5 +1,5 @@
 import {smallBoost} from '../scene/creature/flow.ts'
-import type {State,Demos} from '../scene/states/model.ts'
+import type {PreviewState as State,Previews as Demos} from '../scene/creature/veil.ts'
 import {frameClock} from '../heroes/timeline.ts'
 import {positions} from '../scene/layout.ts'
 import {extent} from '../scene/creature/geometry.ts'

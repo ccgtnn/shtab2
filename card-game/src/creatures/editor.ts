@@ -63,6 +63,10 @@ export function editor(data:Data,device:'desktop'|'phone'){
         }else write({silence:on?'off':remembered.get(selected??-1)??'A'},all)
         return
       }
+      if(key==='cloak'){
+        write({cloak:all?rows.some(r=>!r.s.cloak):!target.cloak},all)
+        return
+      }
       const power=powerKey(key)
       const enabled=all?rows.some(r=>!r.s[key]||!r.s[power]):!target[key]||!target[power]
       const patch:Partial<Settings>={[key]:enabled}

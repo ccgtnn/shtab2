@@ -1,5 +1,5 @@
 import {effectSamples} from './effectSamples.ts'
-import {frames,styles,legends,classic,shields,knights,finishes,chains,type Settings} from './settings.ts'
+import {choices,frames,styles,legends,classic,shields,knights,finishes,chains,type Settings} from './settings.ts'
 
 export function compareRarity(s:Settings){
   const variants=[{s:{...s,legend:false},label:'Обычное'}]
@@ -52,6 +52,8 @@ export function compareEffects(s:Settings):Variant[]{
   ]
 }
 const registry={
+  cloak:{title:'Маскировка',keys:['cloakStyle'],build:s=>Object.entries(choices.cloakStyle).map(([key,title])=>({
+    s:{...s,cloakStyle:key as Settings['cloakStyle']},label:key+' · '+title}))},
   bleed:{title:'Капля крови',keys:['bleed','bleedStyle','dropMotion'],build:s=>effectSamples(s,'bleed')},
   divine:{title:'Божественный щит',keys:['divine','divineStyle','divineMotion'],build:s=>effectSamples(s,'divine')},
   freeze:{title:'Заморозка',keys:['freeze','freezePower','freezeSpeed'],build:s=>effectSamples(s,'freeze')},

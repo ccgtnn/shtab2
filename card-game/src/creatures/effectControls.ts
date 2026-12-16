@@ -1,9 +1,10 @@
-import {stateNames,type State,powerKey} from '../scene/states/model.ts'
+import {stateNames,powerKey} from '../scene/states/model.ts'
+import type {PreviewState as State} from '../scene/creature/veil.ts'
 import type {Settings} from './settings.ts'
 import {active,effects,sections,type Effect,type Section} from './sections.ts'
 
 export function isEffect(id:string):id is State{
-  return stateNames.some(key=>key===id)
+  return id==='cloak'||stateNames.some(key=>key===id)
 }
 export function effectControls(choose:(key:Effect)=>void){
   const tabs=document.querySelector('#fxTabs')!
@@ -19,7 +20,7 @@ export function effectControls(choose:(key:Effect)=>void){
       tab.setAttribute('aria-pressed',partial?'mixed':String(on))
       tab.classList.toggle('chosen',page===key)
       tab.title=partial?'Включить для всех':on?'Выключить':'Включить'
-      tab.classList.toggle('zero',isEffect(key)&&on&&!current[powerKey(key)])
+      tab.classList.toggle('zero',isEffect(key)&&key!=='cloak'&&on&&!current[powerKey(key)])
     }
   })
   return (page:Section,current:Settings,mixed:(k:Effect)=>boolean)=>{

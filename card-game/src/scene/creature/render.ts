@@ -2,7 +2,7 @@ import {sphereMotion,type Sphere} from './sphere.ts'
 import type {layerCache} from './cache.ts'
 import {stateLayer} from '../states/index.ts'
 import {blood,type Blood} from './blood.ts'
-import type {Demos} from '../states/model.ts'
+import {maskedFace,type Mask,type Previews} from './veil.ts'
 import type {SurfaceFinish} from './texture.ts'
 import {extent,geometry,type Geometry,type Guard,type Numbers} from './geometry.ts'
 import {outline,portrait} from './portrait.ts'
@@ -13,7 +13,7 @@ import {guard,guardGlint} from './guard.ts'
 import {stats} from './stats.ts'
 
 type Context=CanvasRenderingContext2D
-type Appearance=Blood & Sphere & {divineSize:number,freezeSpeed:number,barrierSpeed:number} & Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
+type Appearance=Mask & Blood & Sphere & {divineSize:number,freezeSpeed:number,barrierSpeed:number} & Silence & SurfaceFinish & Guard & Legend & {speed:number} & Geometry & Numbers & Parameters<typeof portrait>[2] & Parameters<typeof material>[1] &
   {state:'normal'|'ready'|'chosen'|'target'|'tired'}
 
 function status(c:Context,s:Appearance){
@@ -44,7 +44,7 @@ function status(c:Context,s:Appearance){
 }
 
 export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageElement,
-  s:Appearance & {face:string},density:number,demos:Demos={},now=0){
+  s:Appearance & {face:string},density:number,demos:Previews={},now=0){
   const ratio=geometry(s).rx/136
   const aura=stateLayer({...s,bleed:false},{...demos,bleed:undefined},now,{
     divine:{speed:s.divineSpeed/100,prepare(c,t,level){
@@ -64,7 +64,8 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       taunt==='active'?[s.legend,s.finish,s.relief]:s.ghost],
     density,c=>guard(c,{...s,taunt}),Math.ceil(220*Math.max(s.guardWidth,s.guardHeight)/100)+5)
   const face=cache.get(['face',...shape,s.face,s.zoom,s.panX,s.panY],
-    density,c=>portrait(c,image,s),150)
+    density,c=>portrait(c,image,s),136)
+  const veil=maskedFace(s,face,demos.cloak)
   const rim=cache.get(['rim',...frame,s.side,s.glow,s.legend&&[s.legendStyle,s.goldWidth,s.goldGlow]],
     density,c=>{
       material(c,s)
@@ -77,16 +78,17 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   },Math.max(188,extent({...s,taunt:'none',divine:false})+14))
   return (c:Context,phase:number,slot=0)=>{
     back?.(c)
-    face(c)
+    let playing=false
+    if(veil)playing=veil(c,phase,slot)
+    else face(c)
     rim(c)
     shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     if(s.frame==='D'&&s.motion)energy(c,s,phase*s.speed/100)
     if(animates(s))legendLight(c,s,phase,slot)
-    let playing=false
     if(aura){
       c.save()
       c.scale(ratio,1)
-      playing=aura(c,0,0,136,phase)
+      playing=aura(c,0,0,136,phase)||playing
       c.restore()
     }
     chains?.(c,phase,slot)

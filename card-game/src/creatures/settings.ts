@@ -1,5 +1,5 @@
 import {stateNames} from '../scene/states/model.ts'
-export const flags=[...stateNames,'dropPulse'] as const
+export const flags=[...stateNames,'dropPulse','cloak'] as const
 export const faces={'01':'Хранитель врат','02':'Ловчий Бездны','06':'Скиталец','08':'Каменный исполин',
   '12':'Стальной страж','13':'Железный дозор','17':'Камень · 17'}
 export const frames={A:'Арена',B:'Классическая',C:'Фэнтезийная',D:'VoidBreakers'}
@@ -13,11 +13,12 @@ export const shields={...classic,...knights}
 const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
 export const chains={A:'Крест',B:'Печать',C:'Оковы'}
 export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
-export const choices={legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
+export const choices={cloakStyle:{A:'Туман',B:'Силуэт',C:'Искажение'}, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
   divineMotion:{classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'},
   dropMotion:{flow:'Стекание',beat:'Сердцебиение',drip:'Капель'},
   divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:{A:'Алая',B:'Рубин',C:'Багровая'}}
 export const groups={
+  'Маскировка':[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]],
   'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
     ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]],
   'Неуязвимость':[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],
@@ -43,6 +44,7 @@ export type Settings=SettingsChoices & Record<typeof flags[number],boolean> & {l
 type Device='desktop'|'phone'
 export function defaults(device:Device='desktop'):Settings{
   const phone:Settings={frame:'B',shape:'circle',style:'B',state:'normal',face:'02',side:'ally',
+    cloak:false,cloakStyle:'C',transparency:58,cloakPower:75,cloakSpeed:100,
     freeze:false,bleed:false,barrier:false,divine:false,freezePower:100,bleedPower:80,barrierPower:80,divinePower:80,
     dropMotion:'flow',divineMotion:'classic',divineSpeed:100,divineDepth:65,divineGlow:30,
     dropTravel:100,countSize:100,freezeSpeed:100,barrierSpeed:100,

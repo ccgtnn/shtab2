@@ -1,10 +1,10 @@
 import {groups,type Settings} from './settings.ts'
 import type {CategoryId} from './comparisons.ts'
-import type {State} from '../scene/states/model.ts'
+import type {PreviewState as State} from '../scene/creature/veil.ts'
 
 export type Key=keyof Settings
 export type Effect=State|'taunts'|'silence'
-export const effects=['taunts','silence','divine','bleed','freeze','barrier'] as const
+export const effects=['taunts','silence','divine','bleed','freeze','barrier','cloak'] as const
 const numbers=(name:keyof typeof groups)=>groups[name].map(([key])=>key)
 function section(title:string,...keys:Key[]){return {title,keys}}
 export const sections={
@@ -17,6 +17,7 @@ export const sections={
   silence:section('Безмолвие','silence',...numbers('Безмолвие')),
   divine:section('Божественный щит','divine','divineStyle','divineMotion',...numbers('Божественный щит')),
   bleed:section('Капля крови','bleed','bleedStyle','dropMotion','bleedRounds','countSize','dropSize','dropX','dropY','bleedPower','dropGlow','dropPulse','flowSpeed','dropTravel'),
+  cloak:section('Маскировка','cloak','cloakStyle',...numbers('Маскировка')),
   freeze:section('Заморозка','freeze',...numbers('Заморозка')),
   barrier:section('Неуязвимость','barrier',...numbers('Неуязвимость'))
 }

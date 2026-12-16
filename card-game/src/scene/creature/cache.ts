@@ -8,7 +8,8 @@ function layer(radius:number,density:number,draw:(c:Context)=>void){
   c.scale(canvas.width/(2*radius),canvas.width/(2*radius))
   c.translate(radius,radius)
   draw(c)
-  return (target:Context)=>target.drawImage(canvas,-radius,-radius,2*radius,2*radius)
+  const paint=(target:Context)=>target.drawImage(canvas,-radius,-radius,2*radius,2*radius)
+  return Object.assign(paint,{source:canvas})
 }
 
 // Keep only layers referenced by the current view. Animation parameters stay live.

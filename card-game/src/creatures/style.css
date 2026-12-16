@@ -70,3 +70,10 @@ input[type=range]{height:34px}
   #fxTabs{display:grid;grid-template-columns:repeat(3,1fr)}
   #fxTabs button{font-size:12px;padding:5px 4px;justify-content:center}
 }
+@media(max-width:479px){
+ #fxTabs button:last-child{grid-column:1/-1}
+ #fxTabs button{min-height:28px;padding:4px}
+}
+@media(min-width:480px) and (max-width:1100px){
+ #fxTabs button:last-child{grid-column:2}
+}

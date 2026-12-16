@@ -2,17 +2,17 @@ import {ranges} from '../ranges.ts'
 import {choices,groups,type Settings} from './settings.ts'
 import {sections,type Section,type Key} from './sections.ts'
 import {isEffect} from './effectControls.ts'
-import type {State} from '../scene/states/model.ts'
+import type {PreviewState as State} from '../scene/creature/veil.ts'
 import {shieldState} from '../scene/creature/silence.ts'
 
 type Form={
   current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key,drag?:boolean)=>void,
   reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
 }
-const labels={legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
+const labels={cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
 const options={...choices,legend:{normal:'Обычное',rare:'Легендарное'}}
 const checks={dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
-const actions={bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
+const actions={cloak:'Вход и выход',bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
 const numeric=Object.values(groups).flat()
 function list(form:Form,box:HTMLElement,k:keyof typeof options){
   const label=document.createElement('label')
