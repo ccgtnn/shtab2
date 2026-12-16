@@ -1,3 +1,4 @@
+import {isStrike} from './combat.ts'
 import {markPicker} from './markPicker.ts'
 import {isMark} from '../scene/creature/marks.ts'
 import {ranges} from '../ranges.ts'
@@ -12,7 +13,7 @@ type Form={
   current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key,drag?:boolean)=>void,
   showAura:()=>void,reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
 }
-const labels={reaction:'Сценарий',hitStyle:'Удар',guardVoice:'Получение',breakVoice:'Разрушение',sleepPath:'Полёт Z',auraColor:'Цвет',auraStyle:'Эффект',poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
+const labels={poisonEffect:'Срабатывание',placementStyle:'Эффект',placementColor:'Цвет',deathStyle:'Гибель',reaction:'Сценарий',hitStyle:'Удар',guardVoice:'Получение',breakVoice:'Разрушение',sleepPath:'Полёт Z',auraColor:'Цвет',auraStyle:'Эффект',poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
 const options={...choices,legend:{normal:'Обычное',rare:'Легендарное'}}
 const checks={dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
 const actions={cloak:'Вход и выход',bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
@@ -81,8 +82,10 @@ function hint(page:Section,s:Settings){
   }
   if(page==='rarity'&&!s.legend)return 'Золотая оправа видна у легендарных существ.'
   if(page==='frames')return 'Пропорции меняются у овала и карты. Движение доступно у рамки VoidBreakers.'
+  if(page==='placement')return 'Короткий сигнал срабатывания способности после появления отряда.'
   if(isMark(page)){
     if(!s[page])return 'Включите знак над портретом.'
+    if(page==='poison'&&s.silence==='off')return 'Яд действует на цель удара. На поле выбери атакующего, он ударит отряд напротив.'
     return s.silence==='off'?'Знаки внизу подстраиваются под свободное место между характеристиками.':'Безмолвие подавляет способность. Снимите цепи для полного цвета.'
   }
   if(isEffect(page)&&!s[page])return 'Эффект выключен. Включите его над портретом.'
@@ -140,7 +143,10 @@ export function controls(form:Form){
     }
     updates.forEach(update=>update())
     if(page==='combat'){
-      const damage=['damage','absorb','break','pierce'].includes(form.current().reaction)
+      const lethal=form.current().reaction==='lethal'
+      root.querySelector<HTMLElement>('[data-key=amount]')!.hidden=lethal
+      root.querySelector<HTMLElement>('[data-key=deathStyle]')!.hidden=!lethal
+      const damage=isStrike(form.current().reaction)
       for(const key of ['hitStyle','reactionShake']){
         root.querySelector<HTMLElement>('[data-key='+key+']')!.hidden=!damage
       }

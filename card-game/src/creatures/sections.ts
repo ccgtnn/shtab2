@@ -9,7 +9,7 @@ export const effects=['taunts','divine','barrier','cloak','silence','freeze','bl
 const numbers=(name:keyof typeof groups)=>groups[name].map(([key])=>key)
 function section(title:string,...keys:Key[]){return {title,keys}}
 export const sections={
-  combat:section('Боевые реакции','reaction','amount','hitStyle','reactionPower','reactionShake','reactionSpeed','guardVoice','breakVoice','armorVolume'),
+  combat:section('Боевые реакции','reaction','amount','hitStyle','deathStyle','reactionPower','reactionShake','reactionSpeed','guardVoice','breakVoice','armorVolume'),
   portrait:section('Портрет','face','side','size','zoom','panX','panY'),
   turn:section('Ход и атака','state','readyY','sleepPath','sleepSize','sleepY','sleepSwing','sleepShade','turnLight','turnWidth','turnSpeed'),
   frames:section('Рамка и форма','frame','shape','ratio','thickness',...numbers('Свет и движение')),
@@ -21,7 +21,8 @@ export const sections={
   divine:section('Божественный щит','divine','divineStyle','divineMotion',...numbers('Божественный щит')),
   bleed:section('Капля крови','bleed','bleedStyle','dropMotion','bleedRounds','countSize','dropSize','dropX','dropY','bleedPower','dropGlow','dropPulse','flowSpeed','dropTravel'),
   aura:section('Аура','aura','auraStyle','auraColor',...numbers('Аура')),
-  poison:section('Яд','poison','poisonIcon','poisonColor','poisonStyle',...numbers('Яд')),
+  placement:section('При размещении','placementStyle','placementColor',...numbers('При размещении')),
+  poison:section('Яд','poison','poisonIcon','poisonColor','poisonStyle','poisonSize','poisonY','poisonGlow','poisonEffect','poisonScale','poisonSpeed'),
   rattle:section('Предсмертный хрип','rattle','rattleIcon','rattleColor','rattleStyle',...numbers('Предсмертный хрип')),
   rebirth:section('Перерождение','rebirth','rebirthIcon','rebirthColor','rebirthStyle',...numbers('Перерождение')),
   cloak:section('Маскировка','cloak','cloakStyle',...numbers('Маскировка')),
@@ -30,6 +31,7 @@ export const sections={
 }
 export type Section=keyof typeof sections
 export function owner(id:CategoryId):Section|undefined{
+  if(id==='poisonFx')return 'poison'
   if(id==='sleep'||id==='targets')return 'turn'
   if(id==='knights'||id==='finishes')return 'taunts'
   if(id==='effects')return undefined
@@ -52,7 +54,7 @@ export const menuGroups=[
   ['Бой',['turn','sleep','targets','combat']],
   ['Защита',['taunts','knights','finishes','divine','barrier','cloak']],
   ['Состояния',['silence','freeze','bleed','effects']],
-  ['Способности',['poison','rattle','rebirth','aura']]
+  ['Способности',['placement','poison','poisonFx','rattle','rebirth','aura']]
 ] as const satisfies readonly (readonly [string,readonly (Section|CategoryId)[]])[]
 
 export function menu(select:HTMLSelectElement,items:Record<string,{title:string}>){

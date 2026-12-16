@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {defaults,loadProfile} from '../src/creatures/settings.ts'
-import {combatPlan} from '../src/creatures/combat.ts'
+import {combatPlan,deathProgress} from '../src/creatures/combat.ts'
 import {comparison,selection} from '../src/creatures/comparisons.ts'
 
 test('eight temporary scenarios leave the profile and base health unchanged',()=>{
@@ -37,4 +37,29 @@ test('desktop absorption stages armor without changing the exported profile',()=
   assert.deepEqual([s.reaction,s.amount,before.armor,after.armor,s.armor,after.hp],['absorb',7,9,2,4,12])
   assert.equal(defaults('phone').reaction,'damage')
   assert.equal(loadProfile('{"settings":{"reaction":"heal"}}').settings.reaction,'heal')
+})
+
+test('lethal preview consumes armor, reaches zero once and restores on loop',()=>{
+  for(const armor of [0,4,999]){
+    const s=Object.freeze({...defaults(),reaction:'lethal',armor})
+    const {track,after}=combatPlan(s,0)
+    assert.equal(track.plan.amount,armor+s.hp)
+    assert.deepEqual([after.hp,after.armor,after.baseHP],[0,0,s.baseHP])
+    assert.equal(track.sample(0,true).stats.hp,s.hp)
+    const impact=track.sample(.25,true)
+    assert.equal(impact.sound,armor?'pierce':'hit')
+    assert.equal(impact.stats.hp,0)
+    assert.ok(deathProgress(impact.age)<0)
+    assert.equal(track.sample(.4,true).contact,false)
+    assert.equal(deathProgress(track.sample(1.3,true).age),1)
+    assert.equal(track.sample(1.61,true).stats.armor,armor)
+    assert.ok(track.sample(1.9,true).contact)
+  }
+})
+test('lethal comparison selects only the finish and persists separately from hit style',()=>{
+  const s={...defaults(),reaction:'lethal',hitStyle:'B'}
+  const picks=comparison('combat',s,false).map(x=>selection('combat',x.s))
+  assert.deepEqual(picks,['A','B','C'].map(deathStyle=>({deathStyle})))
+  const saved={...s,...picks[2]}
+  assert.deepEqual(loadProfile(JSON.stringify({settings:saved})).settings,saved)
 })

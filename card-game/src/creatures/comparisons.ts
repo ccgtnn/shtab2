@@ -56,7 +56,10 @@ function markSamples(key:'poisonStyle'|'rattleStyle'|'rebirthStyle'){
     s:{...s,[key]:id},label:id+' · '+title}))
 }
 const registry={
-  combat:{title:'Стили удара',keys:['hitStyle'],build:s=>
+  placement:{title:'При размещении',keys:['placementStyle'],build:s=>
+    (Object.keys(choices.placementStyle) as Settings['placementStyle'][]).map(placementStyle=>({s:{...s,placementStyle},label:placementStyle+' · '+choices.placementStyle[placementStyle]}))},
+  combat:{title:'Стили удара',keys:['hitStyle'],build:s=>s.reaction==='lethal'?
+    (['A','B','C'] as const).map(deathStyle=>({s:{...s,deathStyle},label:choices.deathStyle[deathStyle]})):
     (['A','B','C'] as const).map(hitStyle=>({s:{...s,hitStyle},label:choices.hitStyle[hitStyle]}))},
   targets:{title:'Цели атаки и заклинаний',keys:['state'],build:s=>
     (['target','harmful','beneficial'] as const).map(state=>({s:{...s,state},label:choices.state[state]}))},
@@ -68,7 +71,9 @@ const registry={
       s:{...s,state},label:choices.state[state]}))},
   aura:{title:'Аура',keys:['auraStyle'],build:s=>Object.entries(choices.auraStyle).map(([key,title])=>({
     s:{...s,silence:'off',auraStyle:key as Settings['auraStyle']},label:key+' · '+title}))},
-  poison:{title:'Яд',keys:['poisonStyle'],build:markSamples('poisonStyle')},
+  poisonFx:{title:'Яд · срабатывание',keys:['poisonEffect'],build:s=>
+    (['A','B','C'] as const).map(poisonEffect=>({s:{...s,poisonEffect},label:poisonEffect+' · '+choices.poisonEffect[poisonEffect]}))},
+  poison:{title:'Яд · оправа',keys:['poisonStyle'],build:markSamples('poisonStyle')},
   rattle:{title:'Предсмертный хрип',keys:['rattleStyle'],build:markSamples('rattleStyle')},
   rebirth:{title:'Перерождение',keys:['rebirthStyle'],build:markSamples('rebirthStyle')},
   cloak:{title:'Маскировка',keys:['cloakStyle'],build:s=>Object.entries(choices.cloakStyle).map(([key,title])=>({
@@ -104,6 +109,7 @@ export function comparison(id:CategoryId,s:Settings,wide:boolean){
 }
 
 export function selection(id:CategoryId,s:Settings):Partial<Settings>{
+  if(id==='combat'&&s.reaction==='lethal')return {deathStyle:s.deathStyle}
   const keys=categories[id].keys
   return Object.fromEntries(keys.filter(k=>k!=='legendStyle'||s.legend).map(k=>[k,s[k]]))
 }

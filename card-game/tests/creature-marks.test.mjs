@@ -25,7 +25,7 @@ for(const key of marks)test(key+' has its own settings, comparison and selected 
   e.toggle(key,true)
   assert.ok(e.bulk[key]&&!e.mixed(key))
   e.resetGroup(sections[key].keys,true)
-  assert.ok(!e.bulk[key])
+  assert.equal(e.bulk[key],defaults()[key])
 })
 test('all mark combinations stay separated and inside the reserved area',()=>{
  for(const shape of ['circle','oval','card'])for(let mask=0;mask<8;mask++){

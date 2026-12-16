@@ -1,3 +1,5 @@
+import {rattleEnabled} from '../../animation/rattle.ts'
+import {rattleLayer} from './rattle.ts'
 import type {Frame} from '../../animation/reaction.ts'
 import {reactionLight,reactionBadges,recoil} from '../reaction.ts'
 
@@ -22,7 +24,8 @@ type Appearance={reactionPower:number,reactionShake:number} & Marks & Mask & Blo
   Turn
 
 export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageElement,
-  s:Appearance & {face:string},density:number,demos:Previews={},now=0){
+  s:Appearance & {face:string},density:number,demos:Previews={},now=0,
+  tint?:(c:Context,t:number)=>void){
   const ratio=geometry(s).rx/136
   const aura=stateLayer({...s,bleed:false},{...demos,bleed:undefined},now,{
     divine:{speed:s.divineSpeed/100,prepare(c,t,level){
@@ -60,12 +63,16 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     stats(c,s)
   },Math.max(188,extent({...s,taunt:'none',divine:false})+14))
   let positions:ReturnType<typeof layout>|undefined
-  return (c:Context,phase:number,slot=0,hit?:Frame)=>{
+  const origin=rattleEnabled(s)?row.find(p=>p.key==='rattle'):undefined
+  const pulse=origin?rattleLayer(cache,s,origin,density):undefined
+  const base=(c:Context)=>{face(c);tint?.(c,1);rim(c)}
+  const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void)=>{
     if(hit?.running)recoil(c,hit,136,s.reactionShake)
     back?.(c)
     let playing=false
     if(veil)playing=veil(c,phase,slot)
     else face(c)
+    tint?.(c,t)
     rim(c)
     shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     if(s.frame==='D'&&s.motion)energy(c,s,phase*s.speed/100)
@@ -86,12 +93,15 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       c.restore()
     }
     if(hit?.running)reactionLight(c,hit,0,0,136,s.reactionPower)
+    overlay?.(c,t)
     front(c)
     if(hit?.running){
       positions??=layout({...s,armor:Math.max(hit.before.armor,hit.after.armor)})
       reactionBadges(c,hit,s,s.reactionPower,undefined,positions)
     }
+
     if(arrows)playing=arrows(c,phase,slot)||playing
     return playing
   }
+  return Object.assign(paint,{base,pulse})
 }

@@ -42,6 +42,8 @@ function soundAtContact(p:Preview):ArmorSound|'hit'|undefined{
 }
 export type Frame=Preview & {sound?:ArmorSound|'hit',age:number,stats:Stats,running:boolean,contact:boolean}
 export class Reaction {
+  private readonly tailMs:number
+  constructor(tailMs=0){this.tailMs=tailMs}
   plan?:Preview
   private startTime=0
   private finished?:Frame
@@ -60,13 +62,14 @@ export class Reaction {
     if(!p)return
     if(this.finished)return this.finished
     const elapsed=Math.round(Math.max(0,now-this.startTime)*1000*this.speed)
-    const cycle=loop?Math.floor(elapsed/1600):0
-    const age=(loop?elapsed%1600:elapsed)-timing(p.params).contact
+    const period=1600+this.tailMs,end=950+this.tailMs
+    const cycle=loop?Math.floor(elapsed/period):0
+    const age=(loop?elapsed%period:elapsed)-timing(p.params).contact
     const contact=age>=0&&cycle!==this.lastContact
     if(contact)this.lastContact=cycle
-    const running=loop||age<950
+    const running=loop||age<end
     // Hold the final frame even when another effect keeps the scene ticking.
-    if(!running)this.finished={...p,age:950,stats:p.after,running:false,contact:false}
+    if(!running)this.finished={...p,age:end,stats:p.after,running:false,contact:false}
     return {...p,age,sound:contact?soundAtContact(p):undefined,stats:age<0?p.before:p.after,running,contact}
   }
 }

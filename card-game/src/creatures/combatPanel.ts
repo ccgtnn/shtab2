@@ -1,3 +1,4 @@
+import {isStrike,showsRebirth} from './combat.ts'
 import {ArmorAudio} from '../armorAudio.ts'
 import {play,playAbsorb,unlockImpact} from '../audio.ts'
 import bank from '../heroes/armor.mp3?inline'
@@ -36,6 +37,7 @@ export function combatPanel(begin:(run:Run)=>void,clear:()=>void,change:(reactio
     if(!audible)armor.stop()
   }
   function hint(s:Settings){
+    if(s.reaction==='lethal')return 'Урон равен сумме ОЗ и брони. Только демонстрация.'
     if(s.reaction==='heal'&&s.hp>=s.maxHP)return 'Для демонстрации лечения отряд временно ранен.'
     if(['break','absorb','pierce'].includes(s.reaction))return 'Для примера подобрана временная броня.'
     return 'Изменения действуют только в демонстрации'
@@ -45,13 +47,15 @@ export function combatPanel(begin:(run:Run)=>void,clear:()=>void,change:(reactio
     const output=audible?unlockImpact():undefined
     const failed=()=>{info.textContent='Звук недоступен. Показ продолжается.'}
     armor.stop()
-    if(output&&s.armorVolume&&['damage','absorb','break','pierce','guard'].includes(s.reaction))void armor.prepare(output).catch(failed)
+    if(output&&s.armorVolume&&(isStrike(s.reaction)||s.reaction==='guard'))void armor.prepare(output).catch(failed)
     restore.disabled=false
     apply.textContent='Повторить'
     info.textContent=hint(s)
     begin({start:0,loop:loop.checked,contact(f){
       const {before:a,after:b}=f
       info.textContent='ОЗ '+a.hp+' → '+b.hp+' / '+b.maxHP+' · Броня '+a.armor+' → '+b.armor+' · Атака '+a.attack+' → '+b.attack
+      if(showsRebirth(s))
+        info.textContent='ОЗ '+a.hp+' → 0 → '+a.hp+' · Возврат исходного образца'
       if(!audible||!f.sound)return
       if(!output){failed();return}
       if(f.sound==='hit')play(f,true)

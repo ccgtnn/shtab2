@@ -119,3 +119,11 @@ input[type=range]{height:34px}
  #unitCombat button,#unitCombat label{font-size:13px;padding:4px 7px}
  #unitCombat small{font-size:11px}
 }
+#abilityDemo{display:flex;align-items:center;justify-content:center;gap:14px;margin:5px auto 0}
+#abilityDemo button,#abilityDemo label{font-size:14px;padding:5px 9px;min-height:32px}
+#abilityDemo button:disabled{opacity:.68}
+#toggleStates[aria-expanded=true]{border-color:var(--gold);color:var(--gold)}
+@media(max-width:420px){
+  #abilityDemo:has(#toggleStates:not([hidden])){gap:4px}
+  #abilityDemo:has(#toggleStates:not([hidden])) :is(button,label){font-size:12px;padding:4px 6px}
+}

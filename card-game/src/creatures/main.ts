@@ -1,3 +1,5 @@
+import {abilityPanel,type AbilityCue} from './abilityPanel.ts'
+import {isStrike} from './combat.ts'
 import {combatPanel,type Run} from './combatPanel.ts'
 import {faces,loadProfile,profile,type Settings} from './settings.ts'
 import {effectControls} from './effectControls.ts'
@@ -30,11 +32,16 @@ let current:Settings
 let queued=0
 let notice=''
 let run:Run|undefined
+let cue:AbilityCue|undefined
+const syncAbility=abilityPanel(
+  (kind,loop)=>{cue={kind,start:view.seconds(),loop};schedule()},
+  ()=>{cue=undefined;schedule()}
+)
 const combat=combatPanel(
   next=>{run={...next,start:view.seconds()};schedule()},
   ()=>{run=undefined;schedule()},
   reaction=>{
-    if(mode==='compare'&&!['damage','absorb','break','pierce'].includes(reaction))mode='large'
+    if(mode==='compare'&&!isStrike(reaction))mode='large'
     commit({reaction})
   }
 )
@@ -43,7 +50,7 @@ function draw(){
   queued=0
   const {selected,data}=model()
   const inactive=mode==='compare'?inactiveEffect(id,current):undefined
-  view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected,run)
+  view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected,run,cue)
   const scope=selected===undefined?'':(selected>=7?'Противник':'Союзник')+' №'+(selected%7+1)
   const hint=inactive?'Для сравнения включите «'+categories[inactive].title+'»':
     id==='sleep'?'Выбери траекторию для обоих состояний сна':
@@ -53,6 +60,7 @@ function draw(){
     categories[id].shield?'Демо без цепей · выбор меняет оформление':'Нажми на вариант, чтобы применить'
   caption.textContent=mode==='compare'?(notice||hint):bulk()?'Все существа · противник сверху':
     (scope|| (current.side==='ally'?'Союзник':'Противник'))+' · '+faces[current.face]
+  if(cue?.kind==='poison')caption.textContent=mode==='field'?'Атакует '+scope+' · цель напротив':'Снизу — атакующий · сверху — цель'
   if(mode!=='compare'&&selected!==undefined&&current.aura&&current.silence==='off')caption.textContent+=' · Источник ауры'
   document.querySelector('#scope strong')!.textContent=scope
 }
@@ -85,7 +93,7 @@ const sync=controls({
   },
   open:key=>{
     page=key
-    if(key!=='portrait'&&key!=='health')id=key
+    if(key!=='portrait'&&key!=='health')id=key==='poison'?'poisonFx':key
     else if(mode==='compare')mode='large'
     refresh()
   },
@@ -94,7 +102,7 @@ const sync=controls({
 
 const syncEffects=effectControls(key=>{
   page=key
-  id=key
+  id=key==='poison'?'poisonFx':key
   model().toggle(key,bulk())
   save()
   refresh()
@@ -105,10 +113,12 @@ function refresh(){
   const m=model(),chosen=m.selected!==undefined
   current={...(bulk()?m.bulk:m.current)}
   run=undefined
-  if(mode==='compare'&&id==='combat'&&!['damage','absorb','break','pierce'].includes(current.reaction)){
+  if(mode==='compare'&&id==='combat'&&!isStrike(current.reaction)){
     current.reaction='damage'
   }
+  category.querySelector<HTMLOptionElement>('option[value=combat]')!.textContent=current.reaction==='lethal'?'Гибель':categories.combat.title
   combat(page==='combat',current,bulk())
+  if(!syncAbility(page,current,bulk(),mode==='compare'))cue=undefined
   count.value=String(m.data.count)
   document.querySelector<HTMLElement>('#field')!.hidden=mode!=='field'
   document.querySelector<HTMLElement>('#compare')!.hidden=mode!=='compare'
@@ -193,9 +203,10 @@ function actions(){
   new ResizeObserver(schedule).observe(canvas)
 }
 async function start(){
-  await Promise.all(Object.keys(faces).map(async key=>{
+  await Promise.all([...Object.keys(faces),'fire-trail','fire-burst'].map(async key=>{
     const image=new Image()
-    image.src=import.meta.env.BASE_URL+'art/'+key+'.webp'
+    const file=key.startsWith('fire-')?'fire/'+key+'.jpg':key+'.webp'
+    image.src=import.meta.env.BASE_URL+'art/'+file
     await image.decode()
     images.set(key,image)
   }))
