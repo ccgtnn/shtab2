@@ -18,11 +18,28 @@ export function abilityPanel(play:(kind:Kind,loop:boolean)=>void,stop:()=>void){
   }
   toggle.onclick=()=>expand(tabs.hidden)
   let kind:Kind|undefined
-  button.onclick=()=>{if(kind)play(kind,loop.checked)}
-  loop.onchange=()=>loop.checked?button.click():stop()
-  return (page:Section,s:Settings,bulk:boolean,compare:boolean)=>{
+  let scope:string|undefined
+  let restore=false
+  function restoreButton(active:boolean){
+    restore=active
+    button.textContent=active?'Вернуть':'Атака ядом'
+  }
+  function start(){
+    if(!kind||button.disabled)return
+    if(kind==='poison')restoreButton(!loop.checked)
+    play(kind,loop.checked)
+  }
+  function cancel(){
+    if(kind==='poison')restoreButton(false)
+    stop()
+  }
+  button.onclick=()=>restore?cancel():start()
+  loop.onchange=()=>loop.checked?start():cancel()
+  return (page:Section,s:Settings,bulk:boolean,compare:boolean,owner:string)=>{
     const next=Object.hasOwn(titles,page)?page as Kind:undefined
-    if(next!==kind)loop.checked=false
+    if(next!==kind||owner!==scope)loop.checked=false
+    scope=owner
+    restore=false
     kind=next
     bar.hidden=!kind
     const compact=(kind==='placement'||kind==='poison')&&compare

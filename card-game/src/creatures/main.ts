@@ -22,6 +22,8 @@ const view=preview(canvas,images)
 const device=()=>profile(innerWidth,innerHeight)
 const profiles={phone:editor(readProfile('phone'),'phone'),desktop:editor(readProfile('desktop'),'desktop')}
 const store=storage(output)
+const panel=document.querySelector<HTMLDetailsElement>('body>details')!
+const expanded={desktop:true,phone:false}
 let active=device()
 let mode:Mode='large'
 let id:CategoryId='frames'
@@ -89,7 +91,7 @@ const sync=controls({
     mode='field'
     id='aura'
     refresh()
-    if(active==='phone')document.querySelector<HTMLDetailsElement>('body>details')!.open=false
+    if(active==='phone')panel.open=false
   },
   open:key=>{
     page=key
@@ -118,7 +120,7 @@ function refresh(){
   }
   category.querySelector<HTMLOptionElement>('option[value=combat]')!.textContent=current.reaction==='lethal'?'Гибель':categories.combat.title
   combat(page==='combat',current,bulk())
-  if(!syncAbility(page,current,bulk(),mode==='compare'))cue=undefined
+  if(!syncAbility(page,current,bulk(),mode==='compare',active+'/'+(m.selected??'all')))cue=undefined
   count.value=String(m.data.count)
   document.querySelector<HTMLElement>('#field')!.hidden=mode!=='field'
   document.querySelector<HTMLElement>('#compare')!.hidden=mode!=='compare'
@@ -197,8 +199,12 @@ function actions(){
     copySettings({profile:active,...data,selected,current},output)
   }
   window.addEventListener('resize',()=>{
-    if(active!==device()){active=device();refresh()}
-    else schedule()
+    const next=device()
+    if(active===next){schedule();return}
+    expanded[active]=panel.open
+    active=next
+    panel.open=expanded[active]
+    refresh()
   })
   new ResizeObserver(schedule).observe(canvas)
 }
@@ -210,7 +216,7 @@ async function start(){
     await image.decode()
     images.set(key,image)
   }))
-  if(active==='phone')document.querySelector<HTMLDetailsElement>('body>details')!.open=false
+  panel.open=expanded[active]
   navigation()
   actions()
   refresh()

@@ -82,6 +82,18 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
       let progress=-1
       const active=auraVisible(s)
       const scaleOf=()=>active&&item.r?Math.min(item.scale,item.r/172):item.scale
+      // Keep the aura and the portrait on the same moving anchor.
+      const transform=()=>{
+        const pose=role?.pair.frame.pose
+        if(pose){
+          const point=role.source?pose.attacker:pose.target
+          c.translate(point.x,point.y)
+          c.rotate(point.angle)
+          if(role.source)c.scale(pose.attacker.scale,pose.attacker.scale)
+        }else c.translate(item.x,item.y)
+        const zoom=scaleOf()
+        c.scale(zoom,zoom)
+      }
       const scale=scaleOf()
       const placement=ability?.kind==='placement'&&s.silence==='off'?ability:undefined
       let showing=false
@@ -101,9 +113,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
             }
             c.clip(mask,'evenodd')
           }
-          c.translate(item.x,item.y)
-          const zoom=scaleOf()
-          c.scale(zoom,zoom)
+          transform()
           underlay?.(phase,item.id??index)
           if(placement&&signal){
             const t=cueProgress(placement,clock.seconds(),s.placementSpeed)
@@ -151,16 +161,9 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
       }
       const reset=()=>{paint=build(s)}
       const draw=(phase:number)=>{
-        const {x,y}=item,scale=scaleOf()
+        const {x,y}=item
         c.save()
-        const pose=role?.pair.frame.pose
-        if(pose){
-          const point=role.source?pose.attacker:pose.target
-          c.translate(point.x,point.y)
-          c.rotate(point.angle)
-          if(role.source)c.scale(pose.attacker.scale,pose.attacker.scale)
-        }else c.translate(x,y)
-        c.scale(scale,scale)
+        transform()
         const layer=after&&(victim?.frame.lethal||rise<1&&hit&&hit.age>=0)?after:paint
         const slot=item.id??(category==='bleed'||category==='sleep'||category==='targets'?0:index)
         let playing=showing||!!hit?.running||!!role?.pair.frame.running
@@ -191,8 +194,10 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
         }
         return playing
       }
-      return {draw,reset,sample}
+      return {draw,reset,sample,attacker:!!role?.source}
     })
+    // The moving attacker crosses other slots on staggered fields.
+    if(poison)draws.sort((a,b)=>Number(a.attacker)-Number(b.attacker))
     replay=key=>{
       demos={[key]:{action:'play',start:clock.seconds()}}
       for(const item of draws)item.reset()
