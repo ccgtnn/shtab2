@@ -1,3 +1,4 @@
+import {summonPlan} from '../animation/cardSummon.ts'
 import {fireAudio,unlockImpact,unlock} from '../audio.ts'
 import {spellDamage} from './spells.ts'
 import {spellTarget} from './targets.ts'
@@ -7,7 +8,7 @@ import {handInput} from '../handInput.ts'
 import type {Art} from './assets.ts'
 import {fit,type Board} from './layout.ts'
 
-export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>){
+export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>,prepareSummon:()=>Promise<void>){
   const root=document.getElementById('handLayer')!
   const {motion,play}=match
   const notice=document.getElementById('notice')!
@@ -52,6 +53,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     select(id){
       const kind=match.hand.spell(id)
       const cry=match.hand.creature(id)?.battlecry
+      const summon=match.hand.creature(id)?.profile?.summon
+      if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
       if(cry)unlockImpact()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){

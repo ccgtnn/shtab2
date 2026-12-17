@@ -18,6 +18,7 @@ export class StormMixer{
   private launch=0
   private decoded=false
   boltVoice:BoltVoice='double'
+  sample(name:string){return this.buffers.get(name)}
   constructor(mix:Mix){
     this.mix=mix
     this.profile(0)

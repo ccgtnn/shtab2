@@ -8,8 +8,17 @@ export class SummonAudio {
   private context?:AudioContext
   private buffers=new Map<Clip,AudioBuffer>()
   private voices=new Set<AudioScheduledSourceNode>()
-  private data=new Map(paths.map(({name,path})=>[name,fetch(import.meta.env.BASE_URL+'audio/'+path+'.mp3')
-    .then(r=>r.arrayBuffer()).catch(()=>undefined)]))
+  private data=new Map<Clip,Promise<ArrayBuffer|undefined>>()
+  private external?: (name:string)=>AudioBuffer|undefined
+  private output?:AudioNode
+  constructor(external?:(name:string)=>AudioBuffer|undefined){
+    this.external=external
+    if(!external)for(const {name,path} of paths){
+      this.data.set(name,fetch(import.meta.env.BASE_URL+'audio/'+path+'.mp3')
+        .then(r=>r.arrayBuffer()).catch(()=>undefined))
+    }
+  }
+  attach(ctx:AudioContext,output:AudioNode){this.context=ctx;this.output=output}
   enabled=true
   speed=1
   unlock(){
@@ -29,7 +38,7 @@ export class SummonAudio {
     this.voices.clear()
   }
   private play(key:Clip,gain:number,rate:number,length:number){
-    const ctx=this.context,buffer=this.buffers.get(key)
+    const ctx=this.context,buffer=this.external?.(key)??this.buffers.get(key)
     if(!ctx||!this.enabled||document.hidden)return
     const source=ctx.createBufferSource(),volume=ctx.createGain()
     const start=ctx.currentTime
@@ -45,7 +54,7 @@ export class SummonAudio {
       gain*=.18
       length=.08
     }
-    volume.connect(ctx.destination)
+    volume.connect(this.output??ctx.destination)
     volume.gain.setValueAtTime(0,start)
     volume.gain.linearRampToValueAtTime(gain,start+.012)
     volume.gain.exponentialRampToValueAtTime(.0001,start+length)
@@ -69,7 +78,7 @@ export class SummonAudio {
     amp.gain.exponentialRampToValueAtTime(.0001,now+duration)
     stereo.pan.setValueAtTime(pan,now)
     stereo.pan.linearRampToValueAtTime(-pan,now+duration)
-    tone.connect(amp).connect(stereo).connect(ctx.destination)
+    tone.connect(amp).connect(stereo).connect(this.output??ctx.destination)
     this.voices.add(tone)
     tone.onended=()=>this.voices.delete(tone)
     tone.start()

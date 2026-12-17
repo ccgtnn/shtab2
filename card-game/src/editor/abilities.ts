@@ -26,15 +26,6 @@ export function abilityFields(el:El,commit:(rules?:Rules)=>void){
     label.append(input,keywords[k])
     el('keywords').append(label)
   }
-  function tab(active:boolean){
-    el('baseFields').hidden=active
-    panel.hidden=!active
-    el('baseTab').setAttribute('aria-pressed',String(!active))
-    el('abilityTab').setAttribute('aria-pressed',String(active))
-    panel.parentElement!.scrollTop=0
-  }
-  el('baseTab').onclick=()=>tab(false)
-  el('abilityTab').onclick=()=>tab(true)
   let spell=false,token=false
   function visible(){
     el('spellFields').hidden=!spell
@@ -81,7 +72,6 @@ export function abilityFields(el:El,commit:(rules?:Rules)=>void){
   }
   panel.oninput=change
   el('restoreRules').onclick=()=>commit()
-  tab(false)
   return (card:Card,edits:Edits)=>{
     const rules=toRules(card)
     spell=card.kind==='spell'

@@ -1,3 +1,4 @@
+import {summonFields} from './summon.ts'
 import {abilityFields} from './abilities.ts'
 import {cropping} from './cropping.ts'
 import {cardList} from './list.ts'
@@ -41,6 +42,19 @@ function editor(art:CardArt,initial:Edits){
     update({rules})
     if(!rules)fillRules(editedCard(current,edits),edits)
   })
+  const fx=summonFields(art,el,update)
+  const tabs=['base','ability','fx']
+  function tab(active:string){
+    for(const name of tabs){
+      el(name+'Fields').hidden=name!==active
+      el(name+'Tab').setAttribute('aria-pressed',String(name===active))
+    }
+    if(active==='fx')fx.show(editedCard(current,edits))
+    else fx.stop()
+    el('baseFields').parentElement!.scrollTop=0
+  }
+  for(const name of tabs)el(name+'Tab').onclick=()=>tab(name)
+  tab('base')
   const renderPreview=cropping(art,el,update)
   function preview(){
     const card=editedCard(current,edits)
@@ -51,6 +65,7 @@ function editor(art:CardArt,initial:Edits){
     el('deleteCard').hidden=!custom(current)
     el('autoTint').setAttribute('aria-pressed',String(!edits[current]?.color))
     el('identity').textContent=current
+    if(!el('fxFields').hidden)fx.show(card)
     renderPreview(card)
     el('rules').textContent=cardText(card)
     el('restoreCard').toggleAttribute('disabled',!edits[current]||custom(current)&&Object.keys(edits[current]!).length===1)

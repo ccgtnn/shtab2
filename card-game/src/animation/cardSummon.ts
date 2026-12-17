@@ -1,0 +1,19 @@
+import type {SummonProfile} from '../domain/summon.ts'
+import {contactTime,type Variant} from './summon.ts'
+
+export function summonPlan({visual,sound}:SummonProfile={}){
+  const variant:Variant=visual&&visual!=='off'?visual:'A'
+  return {variant,duration:['A','B','C'].includes(variant)?620:1140,
+    sound:sound??visual??'off',hidden:visual==='off'}
+}
+export type Plan=ReturnType<typeof summonPlan>
+export function cues({variant,duration,sound}:Plan,before:number,now:number){
+  const events:(Variant|'ignite'|'strike'|'impact')[]=[]
+  if(sound==='off'||now<=before)return events
+  const crossed=(at:number)=>before<at&&now>=at
+  if(before===0)events.push(sound)
+  if(sound==='M'&&crossed(.32*duration))events.push('strike')
+  if(sound==='F'&&crossed(.29*duration))events.push('ignite')
+  if(crossed(contactTime({variant,duration})))events.push('impact')
+  return events
+}

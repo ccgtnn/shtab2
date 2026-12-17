@@ -27,6 +27,7 @@ export async function cardArt(){
   const textures=await loadFrames(load)
   const pictures=new Map<string,HTMLImageElement>(await Promise.all(portraits.map(async name=>[name,await load(name+'.webp')] as const)))
   const fire=await load('fire/fire-core.jpg')
+  const [burst,trail]=await Promise.all([load('fire/fire-burst.jpg'),load('fire/fire-trail.jpg')])
   const [rock,flash,orb,ring,streak]=await Promise.all([load('fire/meteor-rock.webp'),
     ...['flash','orb','ring','streak'].map(key=>load('lightning/lightning-'+key+'.jpg'))])
   pictures.set('placeholder',orb)
@@ -82,6 +83,6 @@ export async function cardArt(){
     return {instance,pricedMini:mini,get mini(){return mini()},preview,release,legend:face.legend,
       source:{get mini(){return mini()},get full(){return preview()},get gold(){return preview()},color:face.color,image}}
   }
-  return {surfaceFor,thumbnail,pictures,textures,style,fire,rock,orb,flash,ring,clouds,streak}
+  return {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}
 }
 export type CardArt=Awaited<ReturnType<typeof cardArt>>

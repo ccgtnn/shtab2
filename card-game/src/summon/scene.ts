@@ -13,7 +13,7 @@ import {rebirth} from './rebirth'
 import {storm} from './storm'
 import {fade,type Pen} from './stage'
 
-const animations={A:materialize,B:heavy,C:rift,D:sky,E:gate,F:rebirth,M:storm}
+export const animations={A:materialize,B:heavy,C:rift,D:sky,E:gate,F:rebirth,M:storm}
 function badge(c:Pen,x:number,y:number,r:number,n:number,color:string){
   c.save()
   c.translate(x,y)

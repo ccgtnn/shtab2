@@ -12,7 +12,7 @@ const cards = process.argv[2] === 'cards'
 const summon = process.argv[2] === 'summon'
 const heroes = process.argv[2] === 'heroes'
 const creatures = process.argv[2] === 'creatures'
-const loaders = new Map((editor ? [['src/workshop/cardArt.ts','art']] : battle ? [['src/workshop/cardArt.ts','art'],['src/stormMixer.ts','audio/storm'],['src/fireAudio.ts','audio/fire']] : creatures ? [['src/creatures/main.ts','art']] : heroes ? [['src/heroes/main.ts','art']] : summon ? [['src/summon/art.ts','art'],['src/summon/audio.ts','audio']] : cards ? [['src/workshop/main.ts', 'art']] : [
+const loaders = new Map((editor || battle ? [['src/workshop/cardArt.ts','art'],['src/stormMixer.ts','audio/storm'],['src/fireAudio.ts','audio/fire']] : creatures ? [['src/creatures/main.ts','art']] : heroes ? [['src/heroes/main.ts','art']] : summon ? [['src/summon/art.ts','art'],['src/summon/audio.ts','audio']] : cards ? [['src/workshop/main.ts', 'art']] : [
   ['src/main.ts', 'art'],
   ['src/scene/fireArt.ts', 'art/fire'],
   ['src/scene/lightningArt.ts', 'art/lightning'],
@@ -28,7 +28,7 @@ const resources = {
     const dir = loaders.get(id)
     if (!dir) return
     const urls = {}
-    const pattern = editor ? ['public/art/library/*.webp','public/art/{01,02,06,08,12,13,17}.webp','public/art/cards/*.webp','public/art/fire/{fire-core.jpg,meteor-rock.webp}','public/art/lightning/lightning-{flash,orb,ring,streak}.jpg'] : battle ? (dir==='art'?['public/art/library/*.webp','public/art/*.webp','public/art/cards/*.webp','public/art/fire/*.*','public/art/lightning/lightning-{flash,orb,ring,streak}.jpg']:'public/'+dir+'/*.mp3') : creatures ? ['public/art/{serafina,01,02,06,08,12,13,17}.webp','public/art/fire/fire-{trail,burst}.jpg'] : heroes ? 'public/art/{serafina.webp,irga.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,cards/*.webp}' : summon ? (dir === 'art'
+    const pattern = editor && dir==='art' ? ['public/art/library/*.webp','public/art/{01,02,06,08,12,13,17}.webp','public/art/cards/*.webp','public/art/fire/{fire-core.jpg,fire-trail.jpg,fire-burst.jpg,meteor-rock.webp}','public/art/lightning/lightning-{flash,orb,ring,streak}.jpg'] : editor || battle ? (dir==='art'?['public/art/library/*.webp','public/art/*.webp','public/art/cards/*.webp','public/art/fire/*.*','public/art/lightning/lightning-{flash,orb,ring,streak}.jpg']:'public/'+dir+'/*.mp3') : creatures ? ['public/art/{serafina,01,02,06,08,12,13,17}.webp','public/art/fire/fire-{trail,burst}.jpg'] : heroes ? 'public/art/{serafina.webp,irga.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,cards/*.webp}' : summon ? (dir === 'art'
       ? 'public/art/{fire/*.jpg,lightning/*.jpg,cards/*.webp,01.webp,02.webp,06.webp,08.webp,12.webp,13.webp,serafina.webp}'
       : 'public/audio/{fire,storm}/*.mp3')
       : cards ? 'public/art/{cards/*.webp,08.webp,12.webp,fire/fire-core.jpg}'
@@ -75,7 +75,7 @@ const html = page.source
   .replace(/<script [^>]*src="[^"]+"[^>]*><\/script>/,
     () => '<script type="module">' + js.code.replace(/<\/script/gi, '<\\/script') + '</script>')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css.source + '</style>')
-if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || ((editor || battle || cards || heroes || creatures) ? count !== (editor ? 21+89 : battle ? 25+8+7+89 : creatures ? 10 : heroes ? 16 : 11) || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
+if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>') || ((editor || battle || cards || heroes || creatures) ? count !== (editor ? 23+89+15 : battle ? 25+8+7+89 : creatures ? 10 : heroes ? 16 : 11) || !html.includes('data:image/webp') : !html.includes('data:audio/mpeg')))
   throw new Error('Не удалось встроить ресурсы')
 mkdirSync('standalone', { recursive: true })
 if (summon && count !== 37) throw new Error('Неполный набор ресурсов призыва')

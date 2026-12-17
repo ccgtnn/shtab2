@@ -1,3 +1,4 @@
+import {validSummon} from './summon.ts'
 import {applyRules,validRules,type Rules} from './abilityBuilder.ts'
 import {artIds} from './gallery.ts'
 import {validCrop,type Crop} from './crop.ts'
@@ -6,7 +7,7 @@ import {createCard,definitions,custom,type Builtin,type CardId} from './catalog.
 import type {Card,CardProfile} from './cards.ts'
 
 export const portraits=['06','12','02','13','01','08','17'] as const
-export type Edit=Partial<Identity>&{rules?:Rules,crop?:Crop,portrait?:Crop,template?:Builtin|'blank',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
+export type Edit=Partial<Identity>&{summon?:CardProfile['summon'],rules?:Rules,crop?:Crop,portrait?:Crop,template?:Builtin|'blank',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
 export type Edits=Partial<Record<CardId,Edit>>
 export const ids=Object.keys(definitions) as Builtin[]
 export function allIds(edits:Edits):CardId[]{
@@ -23,7 +24,7 @@ export function baseCard(id:CardId,edits:Edits):Card{
 export function duplicate(id:CardId,edits:Edits):Edit{
   const c=editedCard(id,edits)
   const template=custom(id)?edits[id]!.template:id
-  return {template,...(edits[id]?.rules?{rules:{...edits[id]!.rules}}:{}),name:c.name.slice(0,39).trimEnd()+' · копия',cost:c.cost,
+  return {template,...(c.profile?.summon?{summon:{...c.profile.summon}}:{}),...(edits[id]?.rules?{rules:{...edits[id]!.rules}}:{}),name:c.name.slice(0,39).trimEnd()+' · копия',cost:c.cost,
     faction:c.faction,job:c.job,rarity:c.rarity,gold:c.profile?.gold,color:edits[id]?.color,
     ...(c.kind==='creature'?{attack:c.attack,health:c.health}:{})}
 }
@@ -39,6 +40,7 @@ function valid(card:Card,key:string,value:unknown){
     case 'cost':return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=10
     case 'attack':case 'health':return card.kind==='creature'&&typeof value==='number'&&Number.isInteger(value)&&value>=(key==='health'?1:0)&&value<=99
     case 'art':return typeof value==='string'&&artIds.has(value)
+    case 'summon':return card.kind==='creature'&&!card.token&&validSummon(value)
     case 'rules':return validRules(card,value)
     case 'crop':return validCrop(value)
     case 'portrait':return card.kind==='creature'&&validCrop(value)
@@ -69,14 +71,14 @@ export function portraitFor(id:CardId,edits:Edits,used:ReadonlyMap<string,CardId
 }
 export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
   const card=baseCard(id,edits)
-  const {color,gold,template,crop,portrait,rules,...fields}=edits[id]??{}
+  const {color,gold,template,crop,portrait,rules,summon,...fields}=edits[id]??{}
   const meta=identity(id,card.kind==='creature'&&!!card.legend,fields)
   Object.assign(card,fields,meta)
   if(card.kind==='creature')card.legend=meta.rarity==='legendary'
   if(rules)applyRules(card,rules)
   card.art=portraitFor(id,edits,used)
-  if(color!==undefined||gold!==undefined||crop||portrait)card.profile={color:'Бирюзовый',...card.profile,
-    ...(crop?{crop:{...crop}}:{}),...(portrait?{portrait:{...portrait}}:{}),
+  if(color!==undefined||gold!==undefined||crop||portrait||summon)card.profile={color:'Бирюзовый',...card.profile,
+    ...(summon?{summon:{...summon}}:{}),...(crop?{crop:{...crop}}:{}),...(portrait?{portrait:{...portrait}}:{}),
     ...(color===undefined?{}:{color,manualColor:true}),...(gold===undefined?{}:{gold})}
   const r=card.kind==='creature'&&card.abilities?.rattle
   if(r&&typeof r==='object'&&r.kind==='summon'&&r.card.cardId){

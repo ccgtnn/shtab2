@@ -22,8 +22,7 @@ import {layerCache} from '../scene/creature/cache.ts'
 import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
 
 export async function assets(deck:Card[]){
-  const {surfaceFor,thumbnail,pictures,textures,style,fire,rock,orb,flash,ring,clouds,streak}=await cardArt()
-  const [burst,trail]=await Promise.all(['burst','trail'].map(key=>load('fire/fire-'+key+'.jpg')))
+  const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=await cardArt()
   await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
   const required=new Set<string>()
