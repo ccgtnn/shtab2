@@ -1,0 +1,51 @@
+import {Hand,type Card} from './cards.ts'
+
+export type Seat=0|1
+export type Draw='card'|'burn'|'fatigue'
+
+export class Player {
+  readonly hand:Hand
+  private pile:Card[]
+  maximum=0
+  fatigue=0
+  readonly seat:Seat
+  constructor(seat:Seat,cards:readonly Card[],random:()=>number,discount:()=>number){
+    this.seat=seat
+    this.hand=new Hand(discount)
+    this.hand.setMana(0)
+    this.pile=cards.slice()
+    for(let i=this.pile.length-1;i>0;i--){
+      const j=Math.floor(random()*(i+1))
+      const swap=this.pile[i]
+      this.pile[i]=this.pile[j]
+      this.pile[j]=swap
+    }
+  }
+  get remaining(){return this.pile.length}
+  draw():Draw{
+    const card=this.pile.pop()
+    if(!card){this.fatigue++;return 'fatigue'}
+    const before=this.hand.cards.length
+    this.hand.add(card)
+    return this.hand.cards.length===before?'burn':'card'
+  }
+  begin(){
+    this.maximum=Math.min(10,this.maximum+1)
+    this.hand.setMana(this.maximum)
+    return this.draw()
+  }
+}
+
+export class Duel {
+  readonly players:readonly [Player,Player]
+  draw:Draw='card'
+  turn=1
+  get active(){return this.players[(this.turn-1)%2]}
+  get rival(){return this.players[this.turn%2]}
+  constructor(decks:readonly [readonly Card[],readonly Card[]],random:()=>number,discount:(seat:Seat)=>number){
+    this.players=[new Player(0,decks[0],random,()=>discount(0)),new Player(1,decks[1],random,()=>discount(1))]
+    for(const player of this.players){
+      for(let i=0;i<3+player.seat&&player.remaining;i++)player.draw()
+    }
+  }
+}

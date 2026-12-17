@@ -8,6 +8,11 @@ function flight(card:CardInstance,from:Pose,to:Pose,duration:number,delay=0,draw
   return {card,pose:from,from,to,duration,age:-delay,draw}
 }
 
+function deal(card:CardInstance,to:Pose,area:HandArea,delay:number){
+  const start={x:area.w-to.width*.25,y:area.field*.74,width:to.width*.64,height:to.height*.64,alpha:0}
+  return flight(card,start,to,510,delay,true)
+}
+
 function advance(view:Flight,dt:number){
   view.age+=dt
   const {from:a,to:b,age,duration,draw}=view
@@ -93,8 +98,8 @@ export class HandMotion {
     const v=this.views.get(id)
     if(v)this.views.set(id,flight(v.card,v.pose,v.to,180))
   }
-  // Install a measured hand without a deal animation (layout editor and resize).
-  place(cards:readonly CardInstance[],area:HandArea,boxes:readonly Box[],reflow=false){
+  // Measured slots stay fixed on resize. Only newly dealt cards fly in.
+  place(cards:readonly CardInstance[],area:HandArea,boxes:readonly Box[],reflow=false,drawFrom=cards.length){
     this.inspect()
     const previous=reflow?new Map(this.views):undefined
     this.views.clear()
@@ -105,7 +110,7 @@ export class HandMotion {
     boxes.forEach((box,i)=>{
       const pose={...box,alpha:1}
       const from=previous?.get(cards[i].id)?.pose
-      this.views.set(cards[i].id,flight(cards[i],from?fit(from,area):pose,pose,from?rowTransition:0))
+      this.views.set(cards[i].id,i>=drawFrom?deal(cards[i],pose,area,65+52*(i-drawFrom)):flight(cards[i],from?fit(from,area):pose,pose,from?rowTransition:0))
     })
   }
   sync(cards:readonly CardInstance[],area:HandArea){
@@ -122,8 +127,7 @@ export class HandMotion {
           this.views.set(card.id,flight(card,old.pose,to,duration,0,old.draw&&old.age<old.duration))
         }
       }else{
-        const start={x:area.w-to.width*.25,y:area.field*.74,width:to.width*.64,height:to.height*.64,alpha:0}
-        this.views.set(card.id,flight(card,start,to,510,delay,true))
+        this.views.set(card.id,deal(card,to,area,delay))
         delay+=52
       }
     })

@@ -1,3 +1,4 @@
+import {duelEffects} from './duelEffects.ts'
 import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
 import {fireAudio,mixer,pauseAudio,tokenArrival} from '../audio.ts'
@@ -19,6 +20,7 @@ import type {Board,Options,Device} from './layout.ts'
 export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void){
   const c=canvas.getContext('2d')!
   const clock=frameClock()
+  const effects=duelEffects(match,art.style.hero)
   const audio=impactAudio(match.arena)
   const summon=playback(art)
   const heals=healPaint(art.style.unit)
@@ -63,14 +65,14 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     }
     p.setTransform(dpr,0,0,dpr,0,0)
     p.drawImage(base,0,0,b.w,b.h)
-    emblem(p,b);rivalHand(p,b,s.back)
+    emblem(p,b);rivalHand(p,b,match.duel?.rival.hand.cards.length??s.back)
     for(const side of b.sides){
-      furniture(p,b,side,art,match.hand.mana)
+      furniture(p,b,side,art,match.hand.mana,side.side?match.duel?.rival:match.duel?.active)
     }
     inspect.layout(b)
     hand.layout(b)
     aim.layout(b)
-    const fight=combat(b,match,actors,aim,art,id=>audio.death(id,art.style.unit))
+    const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit))
     const {field,play}=match
     let lastTime=clock.seconds()
     let running=false,idle=false
@@ -115,5 +117,5 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     paint(clock.seconds())
     if(!paused)resume()
   }
-  return Object.assign(redraw,{pause})
+  return Object.assign(redraw,{pause,connect:effects.connect})
 }

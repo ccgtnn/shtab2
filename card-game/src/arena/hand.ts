@@ -106,12 +106,16 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
     canvas.addEventListener(event,()=>{if(motion.holding||motion.previews.size||motion.active)refresh() },true)
   }
+  let previous:Match['hand']|undefined
   function layout(b:Board){
     reset()
     board=b
     message('')
     const cards=match.visibleHand
-    motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length)
+    const deal=match.duel&&previous!==match.hand
+      ?match.duel.turn<=2?0:cards.length-Number(match.duel.draw==='card'):cards.length
+    previous=match.hand
+    motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length,deal)
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     for(const item of cards)surfaces.set(item.id,artwork.get(item.card)!)

@@ -1,3 +1,4 @@
+import {Duel} from '../domain/duel.ts'
 import {Battlecries,cryTargets} from './battlecry.ts'
 import {lifeDelay} from '../animation/lifeTiming.ts'
 import {drain,type Healing} from './lifesteal.ts'
@@ -51,7 +52,32 @@ export class Match {
     return p?this.hand.cards.filter(c=>c.id!==p.id):this.hand.cards
   }
   get choosing(){return this.play.arrival?undefined:this.play.preview}
-  reset(count=4,hand=10,foe=7){
+  duel?:Duel
+  startDuel(first:readonly Card[],second:readonly Card[]){
+    this.clearSession()
+    this.arena.setupRows(0,0,stats,30)
+    this.duel=new Duel([first,second],this.random,seat=>this.arena.discountFor(seat))
+    this.beginTurn(this.duel)
+  }
+  private beginTurn(duel:Duel){
+    const player=duel.active
+    this.hand=player.hand
+    const draw=player.begin()
+    duel.draw=draw
+    const id=this.arena.ownHero
+    let loss=0
+    if(draw==='fatigue'){
+      const damage=this.states.damage(id,player.fatigue,this.arena.shown[id])
+      this.states.absorb(id,damage)
+      loss=damage.hp
+      this.arena.hurtHero(id,loss)
+    }
+    this.history.turn(duel.turn,player.seat,draw,loss)
+  }
+  private clearSession(){
+    this.duel=undefined
+    this.enemyTurn=false
+    this.history.clear()
     this.aftermath=undefined
     this.cries.reset()
     this.states.clear()
@@ -62,13 +88,14 @@ export class Match {
     this.field.cancelMotion()
     this.strike=undefined
     this.reflow=false
+  }
+  reset(count=4,hand=10,foe=7){
+    this.clearSession()
     this.arena.setupRows(count,foe,stats,24)
     this.states.grant(this.arena.ownHero,{armor:4})
     this.hand=new Hand(()=>this.arena.spellDiscount)
     this.hand.setMana(6)
     this.deck.slice(0,hand).forEach(c=>this.hand.add(c))
-    this.enemyTurn=false
-    this.history.clear()
   }
   // Once every live actor is released, a new command may replace cosmetic tails.
   // Death and reflow still own the slots until the formation becomes stable.
@@ -226,6 +253,13 @@ export class Match {
     if(this.play.active||this.locked)return false
     this.finishTail()
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
+    if(this.duel){
+      this.attacks.reset()
+      this.arena.passBoard()
+      this.duel.turn++
+      this.beginTurn(this.duel)
+      return true
+    }
     this.enemyTurn=!this.enemyTurn
     if(!this.enemyTurn){
       this.attacks.reset()

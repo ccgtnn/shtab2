@@ -1,3 +1,4 @@
+import type {Draw} from '../domain/duel.ts'
 import type {Protection,Damage as Loss} from '../domain/creatureStates.ts'
 import type {Hit} from '../animation/arena.ts'
 
@@ -8,6 +9,7 @@ function describeLoss(loss:Loss|undefined,amount:number):Damage{
   return loss.block??(loss.armor||loss.poison?loss:loss.hp)
 }
 type Event=
+  | {kind:'turn',number:number,seat:number,draw:Draw,loss:number}
   | {kind:'freeze',target:string}
   | {kind:'cry',effect:'heal'|'boost'|'destroy',target:string,amount:number}
   | {kind:'heal',ally:boolean,amount:number}
@@ -20,6 +22,9 @@ type Event=
 
 export class BattleHistory {
   private events:Event[]=[]
+  turn(number:number,seat:number,draw:Draw,loss:number){
+    this.events.push({kind:'turn',number,seat,draw,loss})
+  }
   cry(effect:'heal'|'boost'|'destroy',target:string,amount=0){
     this.events.push({kind:'cry',effect,target,amount})
   }
@@ -58,6 +63,8 @@ function result(damage:Damage){
   return typeof damage==='number'?' −'+damage:damage==='divine'?' — щит снят':' — неуязвимость'
 }
 function describe(event:Event){
+  if(event.kind==='turn')return 'Ход '+event.number+' · '+(event.seat?'Ирга':'Серафина')+
+    (event.draw==='burn'?' · рука полна, карта сгорела':event.draw==='fatigue'?' · усталость −'+event.loss:'')
   if(event.kind==='cry'){
     const result=event.effect==='destroy'?'уничтожение':event.effect==='boost'?'+'+event.amount+' к атаке до конца хода':
       event.amount?'+'+event.amount+' ОЗ':'здоровье полное'

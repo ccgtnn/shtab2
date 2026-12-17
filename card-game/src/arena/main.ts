@@ -1,6 +1,6 @@
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
-import {catalog} from './catalog.ts'
+import {duelDeck,catalog} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -20,7 +20,17 @@ let s:Options
 let scene:ReturnType<typeof board>
 let draw:ReturnType<typeof view>
 let match:Match
-let restart:keyof typeof demos|'demo'|'profile'|undefined='profile'
+const pass=get<HTMLDialogElement>('pass')
+function handoff(){
+  const game=match.duel!
+  pass.querySelector('h1')!.textContent='Ход '+game.turn+' · '+(game.active.seat?'Ирга':'Серафина')
+  pass.querySelector('p')!.textContent='Передай устройство игроку '+(game.active.seat+1)+'.'
+  if(game.draw==='burn')pass.querySelector('p')!.textContent+=' Рука полна, карта сгорела.'
+  if(game.draw==='fatigue')pass.querySelector('p')!.textContent+=' Колода пуста. Усталость '+game.active.fatigue+'.'
+  pass.showModal()
+  draw.pause(true)
+}
+let restart:keyof typeof demos|'duel'|'demo'|'profile'|undefined='profile'
 const kinds=Object.keys(presets) as Options['kind'][]
 const notes={A:'Классика · герои по центру',B:'Фланги · герои по краям',C:'Компактная · больше места для отрядов'}
 const sync=controls(panel,()=>s,save)
@@ -30,16 +40,29 @@ function update(){
   profile=device(w,h)
   s=profiles[profile]
   // Changing devices must never apply a new starting roster to a live battle.
-  if(restart==='demo')match.reset(4,10,s.foe)
+  if(restart==='duel'){
+    const cards=duelDeck(match.deck)
+    match.startDuel(cards,cards)
+    handoff()
+  }
+  else if(restart==='demo')match.reset(4,10,s.foe)
   else if(restart==='profile')match.reset(s.ally,s.hand,s.foe)
   else if(restart)demos[restart](match)
   restart=undefined
   scene=match.layout(w,h,s)
   const {arena}=match
   const outcome=arena.shown[arena.ownHero]?'Победа':arena.shown[arena.enemyHero]?'Поражение':'Ничья'
-  get('turn').textContent=arena.closed?outcome:match.enemyTurn?'Ход врага':'Конец хода'
-  get('time').textContent=match.enemyTurn?'00:45':'01:12'
+  const result=get('result')
+  result.hidden=!match.duel||!arena.finished||match.resolving
+  get('handLayer').hidden=!result.hidden
+  if(match.duel&&!result.hidden){
+    const winner=arena.shown[arena.ownHero]?match.duel.active:arena.shown[arena.enemyHero]?match.duel.rival:undefined
+    result.textContent=winner?'Победа · '+(winner.seat?'Ирга':'Серафина'):'Ничья'
+  }
+  get('turn').textContent=arena.closed?(match.duel?'Ещё партия':outcome):match.enemyTurn?'Ход врага':'Конец хода'
+  get('time').textContent=match.duel?'Ход '+match.duel.turn:match.enemyTurn?'00:45':'01:12'
   const {rail,mid,phone}=scene
+  result.style.top=Math.max(36,mid-Math.max(60,h*.095))+'px'
   const place=(id:string,x:number,y:number,k?:'history'|'switcher'|'timer'|'endTurn')=>{
     const el=get(id)
     const scale=k?s[k]/100:1
@@ -89,10 +112,13 @@ function setup(){
   }
   get('variant').onclick=()=>{s.kind=kinds[(kinds.indexOf(s.kind)+1)%kinds.length];save()}
   get('settings').onclick=()=>{draw.pause(true);panel.showModal();panel.scrollTop=0}
-  panel.addEventListener('close',()=>draw.pause(false))
+  panel.addEventListener('close',()=>draw.pause(pass.open))
   for(const key of Object.keys(demos) as (keyof typeof demos)[]){
     get(key).onclick=()=>{restart=key;panel.close();schedule()}
   }
+  get('duel').onclick=()=>{restart='duel';panel.close();schedule()}
+  pass.oncancel=e=>e.preventDefault()
+  pass.querySelector('button')!.onclick=()=>{pass.close();draw.connect();draw.pause(false)}
   get('restart').onclick=()=>{restart='demo';panel.close();schedule()}
   get('full').onclick=()=>{restart='profile';Object.assign(s,{ally:7,foe:7,hand:10,back:10});save()}
   get('reset').onclick=()=>{restart='profile';Object.assign(s,read(null,profile));save()}
@@ -112,8 +138,11 @@ function setup(){
   }
   get('turn').onclick=()=>{
     if(match.resolving)return
-    if(match.arena.closed){restart='demo';schedule()}
-    else if(match.turn())schedule()
+    if(match.arena.closed){restart=match.duel?'duel':'demo';schedule()}
+    else if(match.turn()){
+      if(match.duel&&!match.arena.closed)handoff()
+      update()
+    }
   }
 }
 async function start(){

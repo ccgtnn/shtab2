@@ -1,5 +1,12 @@
-import {custom,type CardId,type DeckId} from '../domain/catalog.ts'
+import type {Card} from '../domain/cards.ts'
+import {deckIds,custom,type CardId,type DeckId} from '../domain/catalog.ts'
 import {editedCard,owners,type Edits} from '../domain/edits.ts'
+
+// Keep the exact card objects registered with the renderer, once per built-in ID.
+export function duelDeck(cards:readonly Card[]){
+  const library=new Map(cards.map(card=>[card.cardId,card]))
+  return deckIds.map(id=>library.get(id)!)
+}
 
 // Demo order and copy counts belong to the scenario, not the card library.
 const demo:readonly DeckId[]=[
