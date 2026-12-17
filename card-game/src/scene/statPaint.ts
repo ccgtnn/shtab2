@@ -60,7 +60,7 @@ export function paintStats(c:Context,s:Stats,rim:readonly string[],edge:number,s
     }
     c.strokeText(text,ink.x,ink.y)
     c.shadowBlur=0
-    c.fillStyle=kind==='hp'?healthColor(value,s.baseHP):'#fffdf3'
+    c.fillStyle=kind==='hp'?healthColor(value,s.baseHP):kind==='attack'&&s.enhanced?'#62ff91':'#fffdf3'
     c.fillText(text,ink.x,ink.y)
     c.restore()
   }

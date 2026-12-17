@@ -1,17 +1,31 @@
+export type Aura={kind:'neighbors'|'otherBeasts',attack:number}|{kind:'beastCharge'}
+  |{kind:'void',attack:number,health:number}|{kind:'discount',amount:number}
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
+export type Rattle=number|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
+export type UnitAbilities=AttackAbilities & {taunt?:boolean,rattle?:Rattle,aura?:Aura}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
 export type Card = {
   name:string
   description:string
   art:string
   cost:number
-} & ({kind:'spell',spell:CardSpell} | {kind:'creature',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:AttackAbilities})
+} & ({kind:'spell',spell:CardSpell} | {kind:'creature',tribe?:'beast'|'spore'|'void',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
 
-export type Battlecry={kind:'freeze',target:'character'|'creature'}|{kind:'frostWave',damage:number}
+export type Battlecry=
+  | {kind:'freeze',target:'character'|'creature'}
+  | {kind:'frostWave',damage:number}
+  | {kind:'heal',target:'character',amount:number}
+  | {kind:'boost',target:'creature',amount:number}
+  | {kind:'destroy',target:'creature',minimum:number}
 export type Creature=Extract<Card,{kind:'creature'}>
 export type CardInstance={readonly id:number,readonly card:Card}
 
 export class Hand {
+  private readonly discount:()=>number
+  constructor(discount=()=>0){this.discount=discount}
+  cost(card:Card){
+    return card.kind==='spell'&&card.cost>0?Math.max(1,card.cost-this.discount()):card.cost
+  }
   private current=10
   get mana(){return this.current}
   setMana(value:number){
@@ -19,12 +33,14 @@ export class Hand {
   }
   spell(id:number){
     const card=this.items.find(item=>item.id===id)?.card
-    return card?.kind==='spell'&&card.cost<=this.current?card.spell:undefined
+    return card?.kind==='spell'&&this.cost(card)<=this.current?card.spell:undefined
   }
   play(id:number,launch:(spell:CardSpell)=>boolean){
     const card=this.items.find(item=>item.id===id)?.card
-    if(card?.kind!=='spell'||card.cost>this.current||!launch(card.spell))return false
-    this.current-=card.cost
+    if(card?.kind!=='spell')return false
+    const price=this.cost(card)
+    if(price>this.current||!launch(card.spell))return false
+    this.current-=price
     this.remove(id)
     return true
   }

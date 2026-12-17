@@ -1,5 +1,6 @@
+import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
-import {fireAudio,mixer,pauseAudio} from '../audio.ts'
+import {fireAudio,mixer,pauseAudio,playDeath,tokenArrival} from '../audio.ts'
 import {impactAudio} from './impactAudio.ts'
 import {inspection} from './inspect.ts'
 import {aimLayer} from './aimLayer.ts'
@@ -36,7 +37,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const inspect=inspection(canvas,match,art)
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim)
-  match.cries.onIce=()=>mixer.cue('crack')
+  match.cries.onDestroy=()=>playDeath(art.style.unit.deathStyle==='A'?'break':art.style.unit.deathStyle==='B'?'mist':'burn',false,500)
+  const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
   match.spells.magic.onCue=cue=>mixer.cue(cue)
   match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
   let last=''
@@ -45,7 +47,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();heals.clear()}
+    if(session!==match.hand){audio.stop();stopFrost();heals.clear()}
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits();previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -84,7 +86,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         play.advance(dt)
         const hit=match.strike?.hit
         const contact=hit?t+(hit.times.contact-hit.elapsed-dt)/1000:t
-        if(match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))&&match.needsLayout)update()
+        const revealing=match.aftermath?.revealing
+        const changed=match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))
+        if(!revealing&&match.aftermath?.revealing)tokenArrival()
+        if(changed&&match.needsLayout)update()
         audio.flush(art.style.unit)
       }
       aim.syncChoice()

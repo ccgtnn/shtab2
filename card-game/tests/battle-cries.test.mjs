@@ -5,11 +5,11 @@ import {catalog} from '../src/arena/catalog.ts'
 import {read} from '../src/arena/layout.ts'
 import {cryDemo} from '../src/arena/stateDemo.ts'
 
-function setup(index=0,phone=false,n=4){
+function setup(index=0,phone=false,n=4,foe=7){
   const g=new Match(catalog())
   cryDemo(g)
   const card=g.hand.cards[index].card
-  g.reset(n,0,7)
+  g.reset(n,0,foe)
   g.hand.setMana(10)
   g.hand.add(card)
   const layout=()=>g.layout(phone?390:1280,phone?844:720,read(null,phone?'phone':'desktop'))
@@ -121,7 +121,7 @@ test('shard contacts once after gathering and flight, even after rotation and pa
   land(g)
   const to=g.arena.enemyHero,hp=g.arena.shown[to]
   let cracks=0
-  g.cries.onIce=()=>cracks++
+  g.cries.ice.onContact=()=>cracks++
   assert.ok(g.chooseCry(to))
   const shot=g.cries.ice.shot
   assert.deepEqual([shot.variant,shot.power,shot.flight,shot.from,shot.to],['shard',.76,300,g.arena.row(0)[0],to])
@@ -178,4 +178,67 @@ test('immunity gained in flight prevents freeze and its history event',()=>{
   g.advance(440)
   assert.ok(!g.states.get(to).freeze)
   assert.equal(g.log.length,1)
+})
+
+test('wave starts at board center and contacts once together with damage, across pause and rotation',()=>{
+  const g=setup(1),events=[]
+  g.cries.frost.cue=(_,key)=>events.push(key)
+  const enemy=g.arena.row(1)[0],hp=g.arena.shown[enemy]
+  land(g)
+  const cast=g.cries.frost.cast
+  assert.equal(cast.from.x,640)
+  assert.equal(cast.from.y,g.play.minY)
+  assert.deepEqual(cast.targets,g.arena.row(1))
+  assert.equal(cast.variant,'wave')
+  g.advance(cast.flightMs-1)
+  g.arena.paused=true
+  g.advance(2000)
+  g.arena.paused=false
+  g.layout(390,844,read(null,'phone'))
+  assert.equal(cast.from.x,195)
+  assert.deepEqual(events,['cast'])
+  assert.equal(g.arena.shown[enemy],hp)
+  assert.ok(!g.states.get(enemy).freeze)
+  g.advance(1)
+  assert.deepEqual(events,['cast','hit'])
+  assert.equal(g.arena.shown[enemy],hp-2)
+  assert.ok(g.states.get(enemy).freeze)
+  g.advance(5000)
+  assert.equal(events.length,2)
+  assert.ok(!g.cries.frost.cast)
+})
+
+test('reset cancels wave and pending damage',()=>{
+  const g=setup(1,true),events=[]
+  g.cries.frost.cue=(_,key)=>events.push(key)
+  land(g)
+  g.reset()
+  const hp=g.arena.shown.slice()
+  g.advance(2000)
+  assert.deepEqual(events,['cast'])
+  assert.deepEqual(g.arena.shown,hp)
+  assert.ok(!g.cries.frost.cast)
+})
+
+test('wave covers each formation and skips an empty row on both layouts',()=>{
+  for(const phone of [false,true])for(let n=0;n<=7;n++){
+    const g=setup(1,phone,Math.max(0,n-1),n)
+    land(g)
+    const cast=g.cries.frost.cast
+    if(!n){
+      assert.ok(!cast&&!g.locked)
+      assert.equal(g.hand.mana,3)
+      continue
+    }
+    assert.equal(cast.targets.length,n)
+    assert.equal(cast.from.x,phone?195:640)
+    for(const id of cast.targets){
+      const {x,y,r}=g.field.points[id]
+      assert.ok(Number.isFinite(x+y)&&r>0)
+    }
+    g.advance(cast.flightMs)
+    assert.equal(g.spells.contacts.size,n)
+    g.advance(1)
+    assert.equal(cast.targets.length,n)
+  }
 })

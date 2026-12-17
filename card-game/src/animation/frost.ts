@@ -1,7 +1,8 @@
 import type {Arena} from './arena.ts'
-import type {Point} from '../scene/aim.ts'
+import type {Circle,Point} from '../scene/aim.ts'
 import {afterIce} from './ice.ts'
 
+export const frostTail=780
 export type School='wave'|'blizzard'|'volley'
 export const isFrost=(kind:string):kind is School=>kind==='wave'||kind==='blizzard'||kind==='volley'
 export function defaults(variant:School){
@@ -9,7 +10,7 @@ export function defaults(variant:School){
     intensity:100,density:100,volume:72,fresh:true}
 }
 export type Profile=ReturnType<typeof defaults>
-export type Cast=Profile & {from:number,targets:number[],elapsed:number}
+export type Cast=Profile & {from:number|Circle,targets:number[],elapsed:number}
 export function fan(a:Point,b:Point,i:number,n:number,t:number){
   const lane=n===1?0:2*i/(n-1)-1
   const lift=4*t*(1-t),h=Math.abs(b.y-a.y)
@@ -21,10 +22,10 @@ export class Frost{
   cast?:Cast
   cue?:(cast:Cast,key:'cast'|'hit')=>void
   reset(){this.cast=undefined}
-  start(arena:Arena,s:Profile){
+  start(arena:Arena,s:Profile,source?:number|Circle){
     const own=arena.row(0),targets=arena.row(1)
     if(arena.paused||arena.closed||!targets.length)return false
-    this.cast={...s,from:own[Math.floor(own.length/2)]??arena.ownHero,targets,elapsed:0}
+    this.cast={...s,from:source??own[Math.floor(own.length/2)]??arena.ownHero,targets,elapsed:0}
     this.cue?.(this.cast,'cast')
     return true
   }
@@ -32,7 +33,7 @@ export class Frost{
     const s=this.cast
     if(!s||arena.paused||dt<=0)return
     if(arena.closed)return this.reset()
-    if(s.targets.some(id=>!arena.shown[id]))s.targets=s.targets.filter(id=>arena.shown[id])
+    if(s.elapsed<s.flightMs&&s.targets.some(id=>!arena.shown[id]))s.targets=s.targets.filter(id=>arena.shown[id])
     if(!s.targets.length)return this.reset()
     const old=s.elapsed
     s.elapsed+=dt

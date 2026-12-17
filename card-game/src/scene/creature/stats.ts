@@ -50,7 +50,7 @@ export function stats(c:CanvasRenderingContext2D,s:Geometry & Numbers){
     c.strokeStyle='#0e0914'
     c.lineWidth=10
     c.strokeText(text,ink.x,ink.y)
-    c.fillStyle=kind==='hp'?healthColor(value,s.baseHP):'#fff'
+    c.fillStyle=kind==='hp'?healthColor(value,s.baseHP):kind==='attack'&&s.enhanced?'#62ff91':'#fff'
     c.fillText(text,ink.x,ink.y)
     c.restore()
   }

@@ -2,7 +2,7 @@ import type {Match} from './match.ts'
 import type {LiveWind} from '../animation/wind.ts'
 
 export function windCount(match:Match,id:number,beforeContact=false){
-  const effects=match.states.get(id)
+  const effects=match.arena.effective(id)
   if(!effects.windfury||effects.silenced)return
   if(effects.freeze||match.arena.closed||match.enemyTurn===match.arena.friendly(id))return 0
   // AttackTurn spends at launch. Keep the departing stream visible until impact.

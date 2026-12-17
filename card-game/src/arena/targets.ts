@@ -13,7 +13,7 @@ export function spellTarget(kind:CardSpell):Exclude<Target,'attack'>{
 type Battle={arena:Arena,states:CreatureStates,attacks:AttackTurn}
 export function accepts({arena,states,attacks}:Battle,kind:Target,id:number,from?:number){
   if(arena.closed||arena.paused)return false
-  if(kind==='attack'&&from!==undefined&&id===arena.enemyHero&&attacks.unitsOnly(from,states.get(from)))return false
+  if(kind==='attack'&&from!==undefined&&id===arena.enemyHero&&attacks.unitsOnly(from,arena.effective(from)))return false
   if(kind==='row')return id===-1&&arena.row(1).length>0
   if(kind==='character'||kind==='creature'){
     if(kind==='character'&&id===from)return false

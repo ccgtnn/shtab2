@@ -1,16 +1,26 @@
-import type {AttackAbilities} from './cards.ts'
+import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
-export type CreatureState=AttackAbilities & Readonly<{lifesteal?:boolean,silenced?:boolean,suppressed?:boolean,rattle?:number,rebirth?:boolean,armor?:number,poison?:boolean,taunt?:boolean,cloak?:boolean,freeze?:boolean,divine?:boolean,barrier?:boolean}>
+export type CreatureState=UnitAbilities & Readonly<{turnAttack?:number,lifesteal?:boolean,silenced?:boolean,suppressed?:boolean,rebirth?:boolean,armor?:number,poison?:boolean,cloak?:boolean,freeze?:boolean,divine?:boolean,barrier?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 
 // Identity belongs to a creature, never to the position it occupies in a row.
 export class CreatureStates {
   private units=new Map<number,CreatureState>()
-  get(id:number){return this.units.get(id)??normal}
+  onAuraChange?:()=>void
+  readonly protectedHeroes=new Set<number>()
+  get(id:number):CreatureState{
+    const own=this.units.get(id)??normal
+    return this.protectedHeroes.has(id)?{...own,barrier:true}:own
+  }
   grant(id:number,state:CreatureState){
-    this.units.set(id,{...this.get(id),...state})
+    const before=this.units.get(id)
+    this.units.set(id,{...before,...state})
+    if('aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
+  }
+  boost(id:number,amount:number){
+    this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
   }
   canFreeze(id:number){return !this.get(id).barrier}
   freeze(id:number){
@@ -19,15 +29,16 @@ export class CreatureStates {
     return true
   }
   silence(id:number){
-    const {armor,taunt,suppressed}=this.get(id)
+    const {armor,taunt,suppressed,aura}=this.get(id)
     this.units.set(id,{silenced:true,armor,suppressed:!!(taunt||suppressed)})
+    if(aura)this.onAuraChange?.()
   }
   revive(id:number){
     const {rattle}=this.get(id)
     this.units.delete(id)
     if(rattle)this.grant(id,{rattle})
   }
-  clear(){this.units.clear()}
+  clear(){this.units.clear();this.protectedHeroes.clear();this.onAuraChange?.()}
   removeDead(hp:readonly number[]){
     for(const id of this.units.keys())if(!hp[id])this.units.delete(id)
   }
@@ -54,8 +65,8 @@ export class CreatureStates {
     if(damage?.armor)this.grant(id,{armor:damage.left})
   }
   endTurn(owners:readonly number[]){
-    // Barrier lasts through the current turn, even on the opposing side.
-    for(const [id,unit] of this.units)if(unit.barrier)this.grant(id,{barrier:false})
+    // Both effects expire on either side at the end of the current turn.
+    for(const [id,unit] of this.units)if(unit.barrier||unit.turnAttack)this.grant(id,{barrier:false,turnAttack:0})
     for(const id of owners)if(this.get(id).freeze)this.grant(id,{freeze:false})
   }
   allows(id:number,enemies:readonly number[],attack:boolean){

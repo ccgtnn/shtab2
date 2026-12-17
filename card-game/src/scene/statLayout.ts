@@ -2,7 +2,7 @@ export function healthColor(hp:number,baseHP:number){
   return hp<baseHP?'#ff5252':hp>baseHP?'#62ff91':'#ffffff'
 }
 
-export type Stats={hp:number,baseHP:number,attack:number,armor:number,icons:number,shield:number,
+export type Stats={enhanced?:boolean,hp:number,baseHP:number,attack:number,armor:number,icons:number,shield:number,
   digits:number,x:number,y:number,ax:number,ay:number}
 export type Badge={kind:'hp'|'attack'|'armor',value:number,x:number,y:number,w:number,h:number}
 
