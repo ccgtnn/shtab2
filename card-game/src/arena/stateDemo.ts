@@ -61,7 +61,8 @@ export function silenceDemo(match:Match){
 
 export function attackDemo(match:Match){
   match.reset(4,0,7)
-  const units=match.deck.filter(card=>card.kind==='creature'&&card.abilities&&!card.abilities.spellPower)
+  const units=match.deck.filter(card=>card.kind==='creature'&&
+    (card.abilities?.charge||card.abilities?.rush||card.abilities?.windfury))
   const shock=match.deck.find(card=>card.kind==='spell'&&card.spell==='silence')
   for(const card of [...units,shock,...match.deck.slice(0,6)])if(card)match.hand.add(card)
   for(const id of match.arena.row(0).slice(0,2))match.states.grant(id,{windfury:true})
@@ -96,7 +97,7 @@ export function powerDemo(match:Match){
 export function cryDemo(match:Match){
   match.reset(4,0,7)
   match.hand.setMana(8)
-  for(const card of match.deck)if(card.kind==='creature'&&card.battlecry)match.hand.add(card)
+  for(const card of match.deck)if(card.kind==='creature'&&(card.battlecry?.kind==='freeze'||card.battlecry?.kind==='frostWave'))match.hand.add(card)
   const enemy=match.arena.row(1)
   match.states.grant(enemy[0],{divine:true})
   match.states.grant(enemy[2],{rattle:2,rebirth:true})
@@ -105,4 +106,70 @@ export function cryDemo(match:Match){
   match.states.grant(enemy[5],{barrier:true})
 }
 
-export const demos={cryDemo,powerDemo,lifeDemo,attackDemo,stateDemo,protectionDemo,poisonDemo,aftermathDemo,silenceDemo}
+export function utilityDemo(match:Match){
+  match.reset(4,0,6)
+  match.hand.setMana(8)
+  for(const card of match.deck)if(card.kind==='creature'&&card.battlecry&&
+    ['heal','boost','destroy'].includes(card.battlecry.kind))match.hand.add(card)
+  const {arena,states}=match
+  arena.hurtHero(arena.ownHero,6)
+  arena.hurt(arena.row(0)[1],2)
+  const giant=arena.row(1)[1]
+  states.boost(giant,2)
+  states.grant(giant,{divine:true,armor:3,rattle:2,rebirth:true})
+}
+
+export function tokenDemo(match:Match){
+  match.reset(3,0,6)
+  match.hand.setMana(10)
+  const units=match.deck.filter(c=>c.kind==='creature'&&c.abilities?.rattle)
+  for(const card of units)match.hand.add(card)
+  for(const kind of ['tempest','silence']){
+    const card=match.deck.find(c=>c.kind==='spell'&&c.spell===kind)
+    if(card)match.hand.add(card)
+  }
+  const enemy=match.arena.row(1)
+  for(const [id,name] of [[2,'Жатвенный голем'],[enemy[2],'Хищник разлома'],[enemy[4],'Неотступный страж врат']] as const){
+    const card=units.find(c=>c.name===name)
+    if(card?.kind==='creature'&&card.abilities)match.states.grant(id,card.abilities)
+  }
+  match.arena.hurt(enemy[4],1)
+}
+
+export function auraDemo(match:Match){
+  match.reset(2,0,5)
+  match.hand.setMana(10)
+  const {arena,states,deck}=match
+  const sources=deck.filter(c=>c.kind==='creature'&&c.abilities?.aura&&['neighbors','otherBeasts','beastCharge'].includes(c.abilities.aura.kind))
+  for(const card of sources)match.hand.add(card)
+  for(const card of deck.filter(c=>c.kind==='spell'&&c.spell==='silence').slice(0,2))match.hand.add(card)
+  const source=sources.find(c=>c.kind==='creature'&&c.abilities?.aura?.kind==='neighbors')
+  if(source?.kind==='creature'&&source.abilities){
+    const id=arena.insert(source,1,true)
+    if(id!==undefined)states.grant(id,source.abilities)
+  }
+  const beast=deck.find(c=>c.name==='Хищник разлома')
+  if(beast?.kind==='creature'&&beast.abilities){
+    const id=arena.insert(beast,3,true)
+    if(id!==undefined)states.grant(id,beast.abilities)
+  }
+}
+
+export function voidDemo(match:Match){
+  match.reset(0,0,5)
+  match.hand.setMana(10)
+  const {arena,states,deck}=match
+  for(const card of deck){
+    if(card.kind!=='creature'||!(card.tribe==='void'||card.abilities?.aura?.kind==='discount'))continue
+    const id=arena.insert(card,arena.row(0).length,true)
+    if(id!==undefined&&card.abilities)states.grant(id,card.abilities)
+    if(card.abilities?.taunt)match.hand.add(card)
+  }
+  for(const kind of ['bolt','tempest','silence','silence']){
+    const card=deck.find(c=>c.kind==='spell'&&c.spell===kind&&!match.hand.cards.some(item=>item.card===c))
+    if(card)match.hand.add(card)
+  }
+  states.grant(arena.row(1)[2],{rattle:2})
+}
+
+export const demos={voidDemo,auraDemo,tokenDemo,utilityDemo,cryDemo,powerDemo,lifeDemo,attackDemo,stateDemo,protectionDemo,poisonDemo,aftermathDemo,silenceDemo}

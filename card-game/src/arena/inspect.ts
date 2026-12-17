@@ -4,13 +4,26 @@ import type {Match} from './match.ts'
 import type {Art} from './assets.ts'
 import type {CreatureState} from '../domain/creatureStates.ts'
 
-export function abilities(s:CreatureState){
-  return [s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок. Может сразу атаковать, в том числе героя.',
+function rattleText(r:CreatureState['rattle']){
+  if(!r)return ''
+  if(typeof r==='number')return 'Предсмертный хрип наносит '+r+' урона герою противника.'
+  if(r.kind==='random')return 'Предсмертный хрип: '+r.damage+' урона случайному противнику.'
+  const {card,count}=r
+  return 'Предсмертный хрип: призовите '+(count>1?count+' × ':'')+'«'+card.name+'» '+
+    card.attack+'/'+card.health+(card.abilities?.taunt?' с Провокацией.':'.')
+}
+export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void'){
+  const a=s.aura
+  const aura=!a?'':a.kind==='void'?'Другие ваши Порождения получают +'+a.attack+'/+'+a.health+'. Ваш герой неуязвим.':
+    a.kind==='discount'?'Ваши заклинания стоят на '+a.amount+' маны меньше, но не меньше 1.':
+    a.kind==='neighbors'?'Соседние существа получают +'+a.attack+' к атаке.':
+    a.kind==='otherBeasts'?'Другие ваши Звери получают +'+a.attack+' к атаке.':'Ваши Звери обладают Рывком.'
+  return [tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок. Может сразу атаковать, в том числе героя.',
     s.rush&&'Натиск. В ход призыва атакует только отряды.',
     s.windfury&&'Неистовство ветра. До двух атак за свой ход.',
     s.silenced&&'Немота',s.taunt&&'Провокация',s.divine&&'Божественный щит',s.barrier&&'Неуязвимость',
     s.lifesteal&&'Похищение жизни. Нанесённый урон лечит своего героя.',s.cloak&&'Маскировка',s.freeze&&'Заморозка',s.poison&&'Яд',s.rebirth&&'Перерождение',
-    s.armor?'Броня '+s.armor:'',s.rattle?'Предсмертный хрип наносит '+s.rattle+' урона герою противника.':'']
+    s.armor?'Броня '+s.armor:'',rattleText(s.rattle)]
     .filter(Boolean).join(' · ')
 }
 
@@ -58,7 +71,10 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
     close()
     owner=id
     const {x,y,width,height}=unitBox(board,match.field.points[id])
-    preview=art.unitCard(match.arena,id,abilities(match.states.get(id)))
+    const bonus=match.arena.bonus(id)
+    const text=abilities(match.states.get(id),match.arena.card(id)?.tribe)
+    const extra=match.arena.maxHealth(id)-match.arena.baseHP[id]
+    preview=art.unitCard(match.arena,id,[text,bonus.attack&&'Аура: +'+bonus.attack+(extra?'/+'+extra:' к атаке'),bonus.charge&&'Рывок от ауры'].filter(Boolean).join(' · '))
     preview.className='unitPreview'
     Object.assign(preview.style,{width:width+'px',height:height+'px',
       transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%)'})

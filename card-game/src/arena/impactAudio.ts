@@ -17,7 +17,7 @@ export function impactAudio(){
   function sound(hit:Hit,contact:boolean){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
     cue=Math.max(cue,level)
-    if(!level||hit.pulse)play(hit,contact)
+    if(!hit.pulse?.frost&&(!level||hit.pulse))play(hit,contact)
   }
   function rattle(loss:Damage){
     cue=Math.max(cue,strength(loss))

@@ -63,6 +63,18 @@ function envelope(ctx:AudioContext,mix:AudioNode,t:number,source:AudioScheduledS
   source.stop(t+end)
 }
 
+// The two rising pitches from the summon workshop, shared by a whole group.
+export function tokenArrival(){
+  if(!audio||!bus||audio.state!=='running'||document.hidden)return
+  const t=audio.currentTime
+  for(const [hz,volume] of [[196,.075],[294,.038]]){
+    const tone=audio.createOscillator()
+    tone.frequency.setValueAtTime(hz,t)
+    tone.frequency.exponentialRampToValueAtTime(hz*4,t+.33)
+    envelope(audio,bus,t,tone,tone,volume,.18,.42)
+  }
+}
+
 function noiseBuffer(ctx:AudioContext){
   if(!noise){
     noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.4),ctx.sampleRate)

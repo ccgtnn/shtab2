@@ -89,3 +89,12 @@ test('desktop ignores saved phone stagger and keeps both full rows in one line',
   }
  }
 })
+
+test('last card leaves one empty row without moving the battlefield',()=>{
+  for(const [w,h] of [[320,568],[390,844],[1280,720],[1920,1080]])for(const kind of ['A','B','C']){
+    const settings={...read(null,device(w,h)),kind,ally:7,foe:7}
+    const empty=board(w,h,{...settings,hand:0}),one=board(w,h,{...settings,hand:1})
+    assert.deepEqual(empty.cards,[])
+    for(const key of ['hand','mid','hero','sides'])assert.deepEqual(empty[key],one[key])
+  }
+})

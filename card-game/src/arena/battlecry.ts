@@ -1,27 +1,78 @@
+import type {CastState} from './spells.ts'
 import {Ice,iceBurstMs,shardPreset} from '../animation/ice.ts'
 import type {Arena} from '../animation/arena.ts'
 import type {ArenaSummon} from '../animation/arenaSummon.ts'
-import type {Hand} from '../domain/cards.ts'
+import type {Battlecry,Creature,Hand} from '../domain/cards.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 import type {AttackTurn} from './attacks.ts'
 import type {BattleHistory} from './history.ts'
-import type {Creature} from '../domain/cards.ts'
+import {Frost,defaults} from '../animation/frost.ts'
 import {presets} from '../animation/presets.ts'
 import {accepts} from './targets.ts'
 
 type Context={
   arena:Arena,states:CreatureStates,attacks:AttackTurn,history:BattleHistory,play:ArenaSummon,hand:Hand,
-  field:{points:import('../scene/aim.ts').Circle[]}
+}
+
+type Targeted=Extract<Battlecry,{target:string}>
+type ChoiceRule={
+  intent:'harmful'|'beneficial',prompt:string,
+  legal:(g:Context,id:number,cry:Targeted)=>boolean,
+  execute:(cries:Battlecries,g:Context,source:number,to:number,cry:Targeted)=>void
+}
+const choices:Record<Targeted['kind'],ChoiceRule>={
+  heal:{
+    intent:'beneficial',prompt:'Выбери цель лечения',
+    legal:()=>true,
+    execute:(cries,g,_source,to,cry)=>{
+      if(cry.kind!=='heal')return
+      const amount=g.arena.heal(to,cry.amount)
+      g.history.cry(cry.kind,label(g,to),amount)
+      if(amount)cries.gain={to,kind:'heal',amount,age:0}
+    }
+  },
+  boost:{
+    intent:'beneficial',prompt:'Кому усилить атаку?',
+    legal:()=>true,
+    execute:(cries,g,_source,to,cry)=>{
+      if(cry.kind!=='boost')return
+      g.states.boost(to,cry.amount)
+      g.history.cry(cry.kind,label(g,to),cry.amount)
+      cries.gain={to,kind:'buff',amount:cry.amount,age:0}
+    }
+  },
+  destroy:{
+    intent:'harmful',prompt:'Кого уничтожить?',
+    legal:(g,id,cry)=>cry.kind==='destroy'&&!g.states.get(id).barrier&&g.arena.power(id)>=cry.minimum,
+    execute:(cries,g,_source,to)=>{
+      g.history.cry('destroy',label(g,to))
+      cries.death={to,rows:[g.arena.row(0),g.arena.row(1)],age:0}
+      g.arena.destroy(to)
+      cries.onDestroy?.()
+    }
+  },
+  freeze:{
+    intent:'harmful',prompt:'Выбери цель заморозки',
+    legal:(g,id)=>g.states.canFreeze(id),
+    execute:({ice},_g,source,to)=>{
+      const {variant,intensity,flightMs}=shardPreset
+      ice.launch(source,to,variant,intensity/100,flightMs)
+    }
+  }
+}
+
+export function cryChoice(card:Creature){
+  const cry=card.battlecry
+  if(cry&&'target' in cry)return {...choices[cry.kind],target:cry.target}
 }
 
 export function acceptsCry(g:Context,card:Creature,id:number){
   const cry=card.battlecry
-  return cry?.kind==='freeze'&&g.states.canFreeze(id)&&accepts(g,cry.target,id)
+  return !!cry&&'target' in cry&&accepts(g,cry.target,id)&&choices[cry.kind].legal(g,id,cry)
 }
 
 export function cryTargets(g:Context,card:Creature){
-  const cry=card.battlecry
-  if(cry?.kind!=='freeze')return []
+  if(!cryChoice(card))return []
   const {arena}=g
   return [...arena.row(0),...arena.row(1),arena.ownHero,arena.enemyHero]
     .filter(id=>acceptsCry(g,card,id))
@@ -31,44 +82,57 @@ function commitCry(g:Context,to:number){
   const pending=g.play.preview
   if(!pending||g.play.arrival||!acceptsCry(g,pending.card,to))return
   const {card,slot,id}=pending
+  const cry=card.battlecry
+  if(!cry||!('target' in cry))return
   const source=g.hand.summon(id,unit=>unit===card?g.arena.insert(unit,slot):undefined)
   if(source===undefined)return
   g.play.preview=undefined
-  return {source,card}
+  return {source,card,cry}
 }
 
-function freeze(g:Context,to:number){
-  if(!g.states.freeze(to))return
+function label(g:Context,to:number){
   const {arena}=g
   const ally=arena.friendly(to)||to===arena.ownHero
-  const target=arena.hero(to)?ally?'наш герой':'герой соперника':
+  return arena.hero(to)?ally?'наш герой':'герой соперника':
     (ally?'союзник':'враг')+' №'+(arena.row(ally?0:1).indexOf(to)+1)
-  g.history.freeze(target)
 }
 
 // Same impact, damage, protection and death pipeline as row spells, without spell power.
-function frostWave(g:Context,source:number,damage:number){
-  const {arena,field}=g
+function frostWave({frost,origin}:Battlecries,g:Context,damage:number){
+  const {arena}=g
   const rows=[arena.row(0),arena.row(1)]
-  if(!rows[1].length)return
+  const profile=defaults('wave')
+  if(!frost.start(arena,profile,origin))return
   rows[1].forEach((to,index)=>arena.pulse(to,{
-    kind:'wave',chain:0,index,origin:field.points[source],neighbors:[],damage
-  },{...presets.medium,dash:205}))
+    kind:'wave',frost:true,chain:0,index,origin,neighbors:[],damage
+  },{...presets.medium,dash:profile.flightMs}))
   return {rows,name:'Боевой клич',cost:0,frost:true}
 }
 
+type Automatic=Exclude<Battlecry,Targeted>
+const automatic:Record<Automatic['kind'],(cries:Battlecries,g:Context,id:number,cry:Automatic)=>CastState|undefined>={
+  frostWave:(cries,g,_id,cry)=>frostWave(cries,g,cry.damage)
+}
+
 export class Battlecries {
+  gain?:{to:number,kind:'buff'|'heal',amount:number,age:number}
+  death?:{to:number,rows:number[][],age:number}
+  onDestroy?:()=>void
   landing?:number
   cue?:{id:number,age:number}
   readonly ice=new Ice()
-  onIce?:()=>void
-  get pending(){return this.landing!==undefined||this.ice.flying}
-  reset(){this.landing=this.cue=this.ice.shot=undefined}
+  readonly frost=new Frost()
+  readonly origin={x:0,y:0,r:0}
+  get pending(){return !!this.death||this.landing!==undefined||this.ice.flying}
+  reset(){this.gain=this.death=undefined;this.frost.reset();this.landing=this.cue=this.ice.shot=undefined}
   advance(g:Context,dt:number){
     if(g.arena.paused)return
+    if(this.gain&&(this.gain.age+=dt)>=950)this.gain=undefined
+    if(this.death)this.death.age+=dt
+    this.frost.advance(dt,g.arena)
     if(this.ice.shot)this.ice.advance(dt,g.arena,to=>{
-      freeze(g,to)
-      this.onIce?.()
+      if(g.states.freeze(to))g.history.freeze(label(g,to))
+      this.ice.onContact?.(to)
     },iceBurstMs)
     // 1.05 seconds at the slowest supported workshop speed (25%).
     if(this.cue&&(this.cue.age+=dt)>=4200)this.cue=undefined
@@ -78,8 +142,7 @@ export class Battlecries {
     if(!play)return false
     register(play.source,play.card)
     this.cue={id:play.source,age:0}
-    const {variant,intensity,flightMs}=shardPreset
-    this.ice.launch(play.source,to,variant,intensity/100,flightMs)
+    choices[play.cry.kind].execute(this,g,play.source,to,play.cry)
     return true
   }
   land(g:Context){
@@ -87,8 +150,8 @@ export class Battlecries {
     this.landing=undefined
     if(id===undefined)return
     const cry=g.arena.card(id)?.battlecry
-    if(cry?.kind!=='frostWave')return
-    const cast=frostWave(g,id,cry.damage)
+    if(!cry||'target' in cry)return
+    const cast=automatic[cry.kind](this,g,id,cry)
     if(cast)this.cue={id,age:0}
     return cast
   }

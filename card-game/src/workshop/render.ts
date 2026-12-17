@@ -37,7 +37,7 @@ export function ornament(image:HTMLImageElement,color:string){
   return layer
 }
 
-type PrintedFace=Omit<Face,'cost'> & {cost:number|'—'}
+type PrintedFace=Omit<Face,'cost'> & {discounted?:boolean,cost:number|'—'}
 function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
   const measure=(s:string)=>ctx.measureText(s).width
   ctx.shadowColor='#000'
@@ -122,7 +122,7 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
     ctx.lineJoin='round'
     ctx.lineWidth=mini?10:6
     ctx.strokeStyle='#080911'
-    ctx.fillStyle='#fff'
+    ctx.fillStyle=key==='mana'&&face.discounted?'#75ff9d':'#fff'
     ctx.strokeText(String(value),cx,cy,52)
     ctx.fillText(String(value),cx,cy,52)
   }

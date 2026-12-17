@@ -1,65 +1,120 @@
 import type {Arena} from '../animation/arena.ts'
 import type {CreatureStates,Damage} from '../domain/creatureStates.ts'
+import type {Rattle} from '../domain/cards.ts'
 import type {BattleHistory} from './history.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
-type Trigger=Fallen & {lane:number,start:number,to:number,amount:number,loss?:Damage}
-type Context={arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>}
+type Trigger=Fallen & {effect:Rattle,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
+type Context={arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>,random:()=>number}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
-// Resolve one set of simultaneous deaths against its original row positions.
-// The first row belongs to the active player in the current manual battle.
+// Ages sort oldest first. Stable ties retain active row, then opposing row, left to right.
 export class Aftermath {
   readonly rows:number[][]
   readonly triggers:Trigger[]=[]
   readonly returns:Fallen[]=[]
-  private riseAt:number
+  readonly tokens=new Map<number,number>()
+  readonly deaths=new Map<number,number>()
+  private reserved=[0,0]
+  private riseAt=110
   private elapsed=0
   private restored=false
-  constructor({arena,states}:Context,rows:number[][]){
+  constructor(ctx:Context,rows:number[][],ages=new Map<number,number>()){
     this.rows=rows
-    rows.forEach((row,side)=>row.forEach((id,i)=>{
-      if(arena.shown[id])return
-      const {rattle,rebirth}=states.get(id)
-      const unit={id,ally:side===0,slot:i+1}
-      if(rattle){
-        const to=unit.ally?arena.enemyHero:arena.ownHero
-        const lane=this.triggers.filter(trigger=>trigger.to===to).length
-        this.triggers.push({...unit,amount:rattle,start:this.triggers.length*stagger,to,lane})
-      }
-      if(rebirth)this.returns.push(unit)
-    }))
-    this.riseAt=this.triggers.length?pulseDuration+(this.triggers.length-1)*stagger:110
+    const fallen=rows.flatMap((row,side)=>row.map((id,i)=>({id,ally:side===0,slot:i+1})))
+      .filter(unit=>!ctx.arena.shown[unit.id])
+    fallen.sort((a,b)=>(ages.get(b.id)??0)-(ages.get(a.id)??0))
+    for(const unit of fallen)this.enqueue(ctx,unit,0)
+  }
+  private enqueue({arena,states}:Context,unit:Fallen,earliest:number){
+    const {rattle,rebirth}=states.get(unit.id)
+    const side=unit.ally?0:1
+    let room=7-arena.row(side).length-this.reserved[side]
+    if(rattle){
+      const start=Math.max(earliest,(this.triggers.at(-1)?.start??-stagger)+stagger)
+      const places=typeof rattle==='object'&&rattle.kind==='summon'?Math.min(room,rattle.count):0
+      this.reserved[side]+=places
+      room-=places
+      this.triggers.push({...unit,effect:rattle,places,start,lane:0})
+      this.riseAt=start+pulseDuration
+    }
+    if(rebirth&&room>0){
+      this.returns.push(unit)
+      this.reserved[side]++
+    }
   }
   get active(){return !!(this.triggers.length||this.returns.length)}
   get age(){return this.elapsed}
+  get revealing(){return this.restored&&this.tokens.size>0}
   rise(id:number){
     return this.restored&&this.returns.some(unit=>unit.id===id)?Math.min(1,(this.elapsed-this.riseAt)/riseDuration):undefined
   }
+  anchor(id:number){
+    while(this.tokens.has(id))id=this.tokens.get(id)!
+    return id
+  }
+  spawn(id:number){
+    return this.revealing&&this.tokens.has(id)?Math.min(1,(this.elapsed-this.riseAt)/620):undefined
+  }
+  private fire(ctx:Context,trigger:Trigger,onImpact?:(loss:Damage)=>void){
+    const {arena,states,history,justSummoned}=ctx
+    const {id,effect,ally,slot,start}=trigger
+    trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='summon'){
+      const {card}=effect,count=trigger.places
+      let anchor=id,placed=0
+      this.reserved[ally?0:1]-=count
+      for(let i=0;i<count;i++){
+        const token=arena.spawnAfter(anchor,card)
+        if(token===undefined)break
+        if(card.abilities)states.grant(token,card.abilities)
+        if(ally)justSummoned.add(token)
+        this.tokens.set(token,id)
+        anchor=token
+        placed++
+      }
+      history.tokens(ally,slot,card.name,placed,effect.count)
+      return
+    }
+    const side=ally?1:0,hero=ally?arena.enemyHero:arena.ownHero
+    const candidates=[...arena.row(side),hero]
+    const to=typeof effect==='number'?hero:candidates[Math.floor(ctx.random()*candidates.length)]
+    trigger.lane=this.triggers.filter(t=>t.to===to).length
+    trigger.to=to
+    const loss=trigger.loss=states.damage(to,typeof effect==='number'?effect:effect.damage,arena.shown[to])
+    const targetSlot=arena.hero(to)?undefined:arena.row(side).indexOf(to)+1
+    states.absorb(to,loss)
+    arena.hurt(to,loss.hp)
+    history.rattle(ally,slot,loss,targetSlot)
+    onImpact?.(loss)
+    if(targetSlot&&!arena.shown[to]){
+      const at=start+impactAt
+      this.deaths.set(to,at)
+      this.riseAt=Math.max(this.riseAt,at+500)
+      this.enqueue(ctx,{id:to,ally:!ally,slot:targetSlot},at+500)
+    }
+  }
   advance(ctx:Context,dt:number,onImpact?:(loss:Damage)=>void){
+    if(ctx.arena.paused)return false
     this.elapsed+=dt
     const {arena,states,history,justSummoned}=ctx
     for(const trigger of this.triggers){
-      if(trigger.loss||this.elapsed<trigger.start+impactAt)continue
-      const {to,amount,ally,slot}=trigger
-      trigger.loss=states.damage(to,amount,arena.shown[to])
-      states.absorb(to,trigger.loss)
-      arena.hurtHero(to,trigger.loss.hp)
-      history.rattle(ally,slot,trigger.loss)
-      onImpact?.(trigger.loss)
+      if(!trigger.done&&this.elapsed>=trigger.start+impactAt&&!arena.closed)this.fire(ctx,trigger,onImpact)
     }
     if(this.elapsed<this.riseAt)return false
-    if(!this.returns.length||arena.closed)return true
+    if(arena.closed||(!this.returns.length&&!this.tokens.size))return true
     if(!this.restored){
       this.restored=true
       for(const {id,ally,slot} of this.returns){
         arena.revive(id)
         states.revive(id)
+        const innate=arena.card(id)?.abilities
+        if(innate?.aura)states.grant(id,{aura:innate.aura})
         if(ally)justSummoned.add(id)
         history.rebirth(ally,slot)
       }
     }
-    return this.elapsed>=this.riseAt+riseDuration
+    return this.elapsed>=this.riseAt+(this.returns.length?riseDuration:620)
   }
 }

@@ -4,7 +4,7 @@ import { posix as path } from 'node:path'
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
   battle: ['Боевая арена', 'arena/main', 'battle-architecture arena standalone', 'src/arena/** arena/*'],
-  'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,battlecry,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/creatureStates.ts src/animation/{poison,ice}.ts'],
+  'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,battlecry,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/{creatureStates,auras}.ts src/animation/{poison,ice}.ts'],
   'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,hand,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
   app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],
   domain: ['Карты', 'domain/cards', 'hand', 'src/domain/**'],

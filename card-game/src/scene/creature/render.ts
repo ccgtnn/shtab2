@@ -59,7 +59,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     density,c=>paintMarks(c,s,row),Math.max(188,...row.map(p=>Math.ceil(p.y+p.r)+14))):undefined
   const arrows=arrowLayer(s,cache,density)
   const turn=turnLayer(s,cache,density)
-  const front=cache.get(['stats',...frame,s.style,s.attack,s.hp,s.baseHP,s.armor,
+  const front=cache.get(['stats',...frame,s.style,s.attack,s.enhanced,s.hp,s.baseHP,s.armor,
     s.icons,s.digits,s.shield,s.x,s.y,s.tx,s.ty,s.hx,s.hy,s.ax,s.ay],density,c=>{
     stats(c,s)
   },Math.max(188,extent({...s,taunt:'none',divine:false})+14))

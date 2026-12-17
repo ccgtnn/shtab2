@@ -9,8 +9,10 @@ function describeLoss(loss:Loss|undefined,amount:number):Damage{
 }
 type Event=
   | {kind:'freeze',target:string}
+  | {kind:'cry',effect:'heal'|'boost'|'destroy',target:string,amount:number}
   | {kind:'heal',ally:boolean,amount:number}
-  | {kind:'rattle',ally:boolean,slot:number,damage:Damage}
+  | {kind:'rattle',ally:boolean,slot:number,damage:Damage,targetSlot?:number}
+  | {kind:'tokens',ally:boolean,slot:number,name:string,count:number,requested:number}
   | {kind:'rebirth',ally:boolean,slot:number}
   | {kind:'summon',card:Played}
   | {kind:'attack',hero:boolean,damage:Damage,counter:Damage}
@@ -18,11 +20,17 @@ type Event=
 
 export class BattleHistory {
   private events:Event[]=[]
+  cry(effect:'heal'|'boost'|'destroy',target:string,amount=0){
+    this.events.push({kind:'cry',effect,target,amount})
+  }
   freeze(target:string){this.events.push({kind:'freeze',target})}
   heal(ally:boolean,amount:number){this.events.push({kind:'heal',ally,amount})}
   clear(){this.events=[]}
-  rattle(ally:boolean,slot:number,loss:Loss){
-    this.events.push({kind:'rattle',ally,slot,damage:describeLoss(loss,loss.hp)})
+  tokens(ally:boolean,slot:number,name:string,count:number,requested:number){
+    this.events.push({kind:'tokens',ally,slot,name,count,requested})
+  }
+  rattle(ally:boolean,slot:number,loss:Loss,targetSlot?:number){
+    this.events.push({kind:'rattle',ally,slot,targetSlot,damage:describeLoss(loss,loss.hp)})
   }
   rebirth(ally:boolean,slot:number){this.events.push({kind:'rebirth',ally,slot})}
   summon({name,cost}:Played){this.events.push({kind:'summon',card:{name,cost}})}
@@ -50,12 +58,20 @@ function result(damage:Damage){
   return typeof damage==='number'?' −'+damage:damage==='divine'?' — щит снят':' — неуязвимость'
 }
 function describe(event:Event){
+  if(event.kind==='cry'){
+    const result=event.effect==='destroy'?'уничтожение':event.effect==='boost'?'+'+event.amount+' к атаке до конца хода':
+      event.amount?'+'+event.amount+' ОЗ':'здоровье полное'
+    return 'Боевой клич · '+event.target+' · '+result
+  }
   if(event.kind==='freeze')return 'Боевой клич · заморозка · '+event.target
   if(event.kind==='heal')return 'Похищение жизни · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
-  if(event.kind==='rebirth'||event.kind==='rattle'){
+  if(event.kind==='rebirth'||event.kind==='rattle'||event.kind==='tokens'){
     const unit=(event.ally?'союзник':'враг')+' №'+event.slot
     if(event.kind==='rebirth')return 'Перерождение · '+unit+' · 1 ОЗ'
-    return 'Предсмертный хрип · '+unit+' → '+(event.ally?'герой соперника':'наш герой')+result(event.damage)
+    const prefix='Предсмертный хрип · '+unit+' → '
+    if(event.kind==='tokens')return prefix+event.name+' ×'+event.count+(event.count<event.requested?' · ряд заполнен':'')
+    const target=event.targetSlot?(event.ally?'враг':'союзник')+' №'+event.targetSlot:event.ally?'герой соперника':'наш герой'
+    return prefix+target+result(event.damage)
   }
   if(event.kind==='attack')return 'Удар по '+(event.hero?'герою':'отряду')+result(event.damage)+
     (event.counter?' · ответ'+result(event.counter):'')

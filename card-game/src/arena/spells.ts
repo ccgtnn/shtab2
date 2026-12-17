@@ -1,3 +1,5 @@
+export type CastState={rows:number[][],name:string,cost:number,frost?:boolean}
+import {frostTail} from '../animation/frost.ts'
 import type {Arena,Hit} from '../animation/arena.ts'
 import {Chains} from '../animation/chains.ts'
 import {Fire} from '../animation/fire.ts'
@@ -45,6 +47,7 @@ type Contact={hit:Hit,age:number}
 // One arena clock. Keep contact ages after Arena retires its shorter hit tracks.
 export class BattleSpells {
   remainder=0
+  readonly fallenAge=new Map<number,number>()
   readonly fire=new Fire()
   readonly magic=new Magic()
   readonly chains:Chains
@@ -107,10 +110,12 @@ export class BattleSpells {
     this.remainder=dtBefore
     for(const {age,hit} of contacts.values()){
       const pulse=hit.pulse!
-      const extra=age-Math.max(510,lifetime(pulse.index,pulse.storm?.spell))
+      const extra=age-(pulse.frost?frostTail:Math.max(510,lifetime(pulse.index,pulse.storm?.spell)))
       if(extra<0)return false
       this.remainder=Math.min(this.remainder,extra)
     }
+    this.fallenAge.clear()
+    for(const [id,contact] of contacts)if(!arena.shown[id])this.fallenAge.set(id,Math.round(contact.age*1000))
     contacts.clear()
     return true
   }

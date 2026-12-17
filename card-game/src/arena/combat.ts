@@ -1,3 +1,7 @@
+import {auraUnderlay} from './auraPaint.ts'
+import {scenario,type Frame} from '../animation/reaction.ts'
+import {reactionLight,reactionBadges} from '../scene/reaction.ts'
+import {drawFrost} from '../scene/frost.ts'
 import {drawIce} from '../scene/ice.ts'
 import {cueProgress} from '../animation/abilityCue.ts'
 import {placementPaint} from '../scene/creature/placement.ts'
@@ -51,12 +55,24 @@ function damage(c:Pen,p:Circle,value:number,age:number,style:'strike'|'storm'|'s
   c.restore()
 }
 
+function gainFrame(match:Match):Frame|undefined{
+  const e=match.cries.gain
+  if(!e||!match.arena.shown[e.to])return
+  const {arena,states}=match
+  const plan=scenario({reaction:e.kind,amount:e.amount,hitStyle:'A',reactionSpeed:100,
+    hp:arena.shown[e.to]-(e.kind==='heal'?e.amount:0),maxHP:arena.maxHealth(e.to),
+    attack:arena.power(e.to)-(e.kind==='buff'?e.amount:0),armor:states.get(e.to).armor??0})
+  return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
+}
+
 export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
   let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined
+  const entrances=new Map<number,ReturnType<typeof placementPaint>>()
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
+  const underlay=auraUnderlay(b,art)
   return (c:Pen,t:number)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
@@ -67,31 +83,62 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     const shot=match.shot
     if(match.casting)storm(c,match,b,art)
-    if(!match.casting&&!hit)deaths.clear()
-    let active=!!match.aftermath||match.casting||!!m||aim.selected!==undefined
+    const gain=gainFrame(match),recipient=match.cries.gain?.to
+    const death=match.cries.death
+    if(!match.casting&&!hit&&!death&&!match.aftermath)deaths.clear()
+    let active=!!gain||!!death||!!match.aftermath||match.casting||!!m||aim.selected!==undefined
+    for(const id of ids){
+      const state=match.states.get(id)
+      if(!arena.shown[id]||!state.aura||id===match.play.arriving)continue
+      const p=field.points[id],pose=id===hit?.from?m?.attacker:id===hit?.to?m?.target:undefined
+      underlay(c,id,t,p,pose,!!arena.card(id)?.legend,!!state.taunt)
+      active=true
+    }
     for(const side of b.sides){
       const enemy=side.side===1
       const pivot=enemy&&hit?.to===arena.enemyHero?m?.target:side
       const r=b.hero,x=pivot?.x??side.x,y=pivot?.y??side.y
       const heroId=enemy?arena.enemyHero:arena.ownHero
       c.drawImage(actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],match.states.get(heroId).armor??0,match.states.get(heroId).freeze),x-r*1.26,y-r*1.26,2.52*r,2.52*r)
+      if(match.states.get(heroId).barrier){
+        actors.immunity?.(c,x,y-r*.05,r,t)
+        active=true
+      }
+      if(gain&&recipient===heroId){
+        const s=art.style.hero
+        c.save();c.translate(x,y);c.scale(r/160,r/160)
+        reactionLight(c,gain,0,0,145,s.reactionPower)
+        reactionBadges(c,gain,s,s.reactionPower)
+        c.restore()
+      }
       if(aim.available(heroId)&&aim.target!==heroId){
         c.save();c.strokeStyle=aim.intent==='attack'?'#ffbf32':aim.intent==='beneficial'?'#35ff83':'#ff3245'
         c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();c.restore()
       }
     }
     function draw(id:number){
-      const age=m?.age??match.spells.contacts.get(id)?.age??-1
+      const chain=match.aftermath?.deaths.get(id)
+      const age=chain!==undefined?match.aftermath!.age-chain:death?.to===id?death.age:m?.age??match.spells.contacts.get(id)?.age??-1
       const preview=match.play.preview?.source===id?match.play.preview.card:undefined
       if(id===match.play.arriving||(age<0&&!arena.shown[id]&&!preview))return
       const p=field.points[id],attacking=hit?.from===id
       const pose=attacking?m?.attacker:hit?.to===id?m?.target:undefined
       const scale=p.r/173*(attacking&&m?m.attacker.scale:1)
       c.save();c.translate(pose?.x??p.x,pose?.y??p.y);c.rotate(pose?.angle??0);c.scale(scale,scale)
+      const spawn=match.aftermath?.spawn(id)
+      if(spawn!==undefined&&spawn<1){
+        const u=Math.min(1,spawn*1.5)
+        c.globalAlpha*=Math.min(1,u*2)
+        const scale=.35+.65*(1-(1-u)**3)+.1*Math.sin(Math.PI*u)
+        c.scale(scale,scale)
+      }
       const ally=arena.friendly(id)
       const effects=match.states.get(id)
       const cue=match.cries.cue
-      if(cue?.id===id){
+      if(spawn!==undefined&&spawn<1){
+        if(!entrances.has(id))entrances.set(id,placementPaint(c,{...art.style.unit,legend:false}))
+        entrances.get(id)!(spawn)
+      }else if(cue?.id===id){
         const legend=!!arena.card(id)?.legend
         const overrides=art.style.byRarity[legend?'legend':'normal'].placement
         const progress=cueProgress({start:0,loop:false},cue.age/1000,overrides?.placementSpeed??art.style.unit.placementSpeed)
@@ -116,7 +163,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       }else if(!arena.shown[id]&&deathAge>=0){
         if(!deaths.has(id))deaths.set(id,demise(layer,art.style.unit.deathStyle,art.style.unit.reactionPower))
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
-      }else active=layer(c,t,id,undefined,progress,poisoned?actors.venom:undefined)||active
+      }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
       c.restore()
     }
     for(const id of ids)if(id!==hit?.from)draw(id)
@@ -135,6 +182,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       damage(c,anchor(flight.b.r,1),arena.power(hit.from),m.age,'strike',hit.direct)
       c.restore()
     }
+    const frost=match.cries.frost.cast
+    if(frost)drawFrost(c,frost,field.points,b.w,b.h,true)
     const ice=match.cries.ice.shot
     if(ice){
       drawIce(c,ice,field.points[ice.from],field.points[ice.to])
@@ -143,20 +192,21 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     if(shot)projectileFx(c,shot,field.points[arena.ownHero],field.points[shot.to],art)
     else if(match.casting)lightning(c,match,art)
     for(const [id,{hit,age}] of match.spells.contacts){
-      damage(c,field.points[id],hit.pulse!.damage,age,hit.pulse!.storm?.spell==='tempest'?'storm':'spell',hit.direct)
+      damage(c,field.points[id],hit.pulse!.damage,age,hit.pulse!.frost||hit.pulse!.storm?.spell==='tempest'?'storm':'spell',hit.direct)
     }
     const sequence=match.aftermath
     if(sequence)for(const trigger of sequence.triggers){
       const {id,start,to,loss}=trigger
       const age=sequence.age-start
       if(age<0||age>=pulseDuration)continue
-      const p=field.points[id]
+      const p=field.points[sequence.anchor(id)]
+      if(!p)continue
       const layer=actors.unit(arena,id,'normal',match.states.get(id),t,false,p.r/173)
       c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
       layer.pulse?.(c,age/pulseDuration)
       c.restore()
-      if(loss){
-        const hero=field.points[to]
+      if(loss&&to!==undefined){
+        const hero=field.points[sequence.anchor(to)]
         const multiple=sequence.triggers.some(other=>other.to===to&&other!==trigger)
         const offset=multiple?[-.67,.67,0][trigger.lane%3]:0
         damage(c,{...hero,x:hero.x+hero.r*offset,r:multiple?hero.r*.8:hero.r},0,age-impactAt,'spell',loss)

@@ -29,7 +29,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   let board:Board
   let spell:number|undefined
   let floating:number|undefined
-  let dirty=true,wasBlocked=false,lastBonus=0
+  let dirty=true,wasBlocked=false,lastBonus=0,lastDiscount=-1
   function refresh(){dirty=true;wake()}
   function release(e?:PointerEvent){
     if(spell!==undefined){
@@ -52,8 +52,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     select(id){
       const kind=match.hand.spell(id)
       const cry=match.hand.creature(id)?.battlecry
-      if(cry?.kind==='freeze')void unlock()
-      else if(cry)unlockImpact()
+      if(cry)unlockImpact()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()
@@ -112,11 +111,12 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     for(const item of cards)surfaces.set(item.id,artwork.get(item.card)!)
-    root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.mini))
+    root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))
   }
   function paint(dt:number){
     if(left>0&&(left-=dt)<=0)notice.hidden=true
     const bonus=motion.previews.size?match.spellPower:0
+    if(lastDiscount!==match.arena.spellDiscount){dirty=true;lastDiscount=match.arena.spellDiscount}
     if(bonus!==lastBonus){dirty=true;lastBonus=bonus}
     const blocked=match.locked||play.active||match.enemyTurn
     if(blocked!==wasBlocked){dirty=true;wasBlocked=blocked}
@@ -128,7 +128,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     for(const [layer,full] of [[motion.views,false],[motion.previews,true]] as const){
       for(const [id,{pose,to}] of layer){
         const card=surfaces.get(id)!
-        const surface=full?card.preview(bonus):card.mini
+        const cost=match.hand.cost(card.instance.card)
+        const surface=full?card.preview(bonus,cost):card.pricedMini(cost)
         if(full&&!surface.isConnected)root.append(surface)
         const drag=!full&&(floating===id||spell===id)
         const {x,y,width,height,alpha}=pose

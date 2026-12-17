@@ -14,6 +14,10 @@ export class Formation{
   stats=this.layout.stats
   health=this.layout.health
   get moving(){return this.shifts.size>0}
+  cancelMotion(){
+    this.shifts.clear()
+    this.gap=-1
+  }
   private customRow?:(n:number,side:0|1)=>Circle[]
   constructor(arena:Arena,customRow?:(n:number,side:0|1)=>Circle[]){
     this.customRow=customRow
@@ -30,8 +34,7 @@ export class Formation{
     this.stats=layout.stats
     this.health=layout.health
     this.portrait=portrait
-    this.shifts.clear()
-    this.gap=-1
+    this.cancelMotion()
     this.w=w
     this.height=this.h=h
     const n=this.arena.count

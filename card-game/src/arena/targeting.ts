@@ -1,4 +1,4 @@
-import {acceptsCry} from './battlecry.ts'
+import {acceptsCry,cryChoice} from './battlecry.ts'
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
 import {combatRim} from './strike.ts'
@@ -60,11 +60,12 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     const p=match.choosing
     if(cancel.hidden!==!p)cancel.hidden=!p
     if(!p||source===p.source)return
-    const cry=p.card.battlecry
-    if(cry?.kind!=='freeze')return
-    policy=cry.target
+    const choice=cryChoice(p.card)
+    if(!choice)return
+    policy=choice.target
     source=p.source
-    intent='harmful'
+    intent=choice.intent
+    cancel.textContent=choice.prompt+'　·　Отмена ×'
   }
   canvas.addEventListener('pointerdown',e=>{
     if(match.play.preview){

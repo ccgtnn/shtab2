@@ -26,7 +26,8 @@ export function board(w:number,h:number,s:Options){
   const cards=slots({...area,gap:s.cardGap,width,height:width*1.28},s.hand).map((p,i)=>({
     ...p,x:p.x+handX,y:p.y+9-bottom-(rows===2&&i<columns?s.lineGap-s.cardGap:0)
   }))
-  const end=cards.length?cards[0].y-width*.64-6:h-8
+  // Keep one row reserved even after the final card leaves the hand.
+  const end=(cards[0]?.y??h-width*.64-bottom)-width*.64-6
   const hand={...area,field:end,gap:s.cardGap,width,height:width*1.28}
   const top=Math.max(34,Math.min(74,h*(compact?.060:.088)))
   const bridge=phone?21:Math.min(31,h*.04)
