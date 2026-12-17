@@ -4,6 +4,7 @@ import {reactionLight,reactionBadges} from '../scene/reaction.ts'
 import {drawFrost} from '../scene/frost.ts'
 import {drawIce} from '../scene/ice.ts'
 import {cueProgress} from '../animation/abilityCue.ts'
+import {placementFor} from './appearance.ts'
 import {placementPaint} from '../scene/creature/placement.ts'
 import {windCount} from './wind.ts'
 import {returnPortrait} from '../scene/creature/rebirth.ts'
@@ -65,10 +66,10 @@ function gainFrame(match:Match):Frame|undefined{
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
-export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art){
+export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,onDeath:(id:number)=>void){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
-  let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined
+  let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
   const entrances=new Map<number,ReturnType<typeof placementPaint>>()
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
@@ -86,7 +87,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     const gain=gainFrame(match),recipient=match.cries.gain?.to
     const death=match.cries.death
     if(!match.casting&&!hit&&!death&&!match.aftermath)deaths.clear()
-    let active=!!gain||!!death||!!match.aftermath||match.casting||!!m||aim.selected!==undefined
+    let active=!!gain||!!death||!!match.aftermath||match.casting||!!hit||aim.selected!==undefined
     for(const id of ids){
       const state=match.states.get(id)
       if(!arena.shown[id]||!state.aura||id===match.play.arriving)continue
@@ -120,7 +121,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const chain=match.aftermath?.deaths.get(id)
       const age=chain!==undefined?match.aftermath!.age-chain:death?.to===id?death.age:m?.age??match.spells.contacts.get(id)?.age??-1
       const preview=match.play.preview?.source===id?match.play.preview.card:undefined
-      if(id===match.play.arriving||(age<0&&!arena.shown[id]&&!preview))return
+      if((id===match.play.arriving&&match.play.arrival?.unit.card.profile?.summon?.visual!=='off')||(age<0&&!arena.shown[id]&&!preview))return
       const p=field.points[id],attacking=hit?.from===id
       const pose=attacking?m?.attacker:hit?.to===id?m?.target:undefined
       const scale=p.r/173*(attacking&&m?m.attacker.scale:1)
@@ -139,14 +140,14 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         if(!entrances.has(id))entrances.set(id,placementPaint(c,{...art.style.unit,legend:false}))
         entrances.get(id)!(spawn)
       }else if(cue?.id===id){
-        const legend=!!arena.card(id)?.legend
-        const overrides=art.style.byRarity[legend?'legend':'normal'].placement
-        const progress=cueProgress({start:0,loop:false},cue.age/1000,overrides?.placementSpeed??art.style.unit.placementSpeed)
+        if(!signal||signalId!==id){
+          signalId=id
+          const look=placementFor(art.style,arena.card(id))
+          signalSpeed=look.placementSpeed
+          signal=placementPaint(c,look)
+        }
+        const progress=cueProgress({start:0,loop:false},cue.age/1000,signalSpeed)
         if(progress<1){
-          if(!signal||signalId!==id){
-            signalId=id
-            signal=placementPaint(c,{...art.style.unit,...overrides,legend})
-          }
           signal(progress)
           active=true
         }
@@ -161,7 +162,10 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(rise!==undefined){
         returnPortrait(layer,art.flames())(c,rise,t,id)
       }else if(!arena.shown[id]&&deathAge>=0){
-        if(!deaths.has(id))deaths.set(id,demise(layer,art.style.unit.deathStyle,art.style.unit.reactionPower))
+        const style=arena.card(id)?.profile?.deathFx?.visual??art.style.unit.deathStyle
+        onDeath(id)
+        if(style==='off'){c.restore();return}
+        if(!deaths.has(id))deaths.set(id,demise(layer,style,art.style.unit.reactionPower))
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
       }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
       c.restore()

@@ -5,18 +5,11 @@ import {flameArt} from '../scene/creature/rebirth.ts'
 import {poisonFill,poisonLayer} from '../scene/creature/poison.ts'
 import type {Demos} from '../scene/states/model.ts'
 import type {CreatureState} from '../domain/creatureStates.ts'
-import {unitArt,lineup} from './strike.ts'
-import {silenceArt} from './silenceArt.ts'
-import {stormCards} from './storm.ts'
-import {cloudPlates} from '../scene/cloudPlates.ts'
-import {abilities} from './inspect.ts'
-import {spellText} from './spells.ts'
-import {catalog} from './catalog.ts'
+import {unitArt} from './strike.ts'
 import type {Arena} from '../animation/arena.ts'
 import type {Turn} from '../scene/creature/turn.ts'
-import type {CardInstance,Creature} from '../domain/cards.ts'
-import {loadFrames,cardSurface,drawCard,ornament,colors,type Face} from '../workshop/render.ts'
-import {mobileAppearance} from './appearance.ts'
+import type {Card,Creature} from '../domain/cards.ts'
+import {cardSurface,drawCard,colors} from '../workshop/render.ts'
 import {places} from '../scene/creature/marks.ts'
 import {smallBoost} from '../scene/creature/flow.ts'
 import {faces} from '../creatures/settings.ts'
@@ -26,73 +19,31 @@ import {drawHero} from '../heroes/render.ts'
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
 
-async function load(file:string){
-  const img=new Image()
-  img.src=import.meta.env.BASE_URL+'art/'+file
-  await img.decode()
-  return img
-}
-export async function assets(){
-  const textures=await loadFrames(load)
-  const pictures=new Map(await Promise.all([...lineup,'serafina','irga'].map(async name=>[name,await load(name+'.webp')] as const)))
-  const [fire,burst,trail]=await Promise.all(['core','burst','trail'].map(key=>load('fire/fire-'+key+'.jpg')))
+import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
+
+export async function assets(deck:Card[]){
+  const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=await cardArt()
+  await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
-  const [rock,flash,orb,ring,streak]=await Promise.all([load('fire/meteor-rock.webp'),
-    ...['flash','orb','ring','streak'].map(key=>load('lightning/lightning-'+key+'.jpg'))])
-  const clouds=cloudPlates()
-  const style=mobileAppearance()
-  const art={silence:orb,fireball:fire,spark:flash,chain:orb,meteor:rock,bolt:streak,judgment:ring,tempest:flash}
-  const illustrations=stormCards(clouds,streak,orb,ring,flash)
-  const patterns=new Map<string,HTMLCanvasElement>()
-  let seal:HTMLCanvasElement|undefined
-  const cards=catalog().map((card,i)=>{
-    const sample=card.kind==='spell'?card:undefined
-    const id=card.art
-    const image=sample?art[sample.spell]:pictures.get(id)!
-    const face:Face={title:card.name,description:card.kind==='creature'&&card.abilities?abilities(card.abilities,card.tribe):card.description,
-      legend:card.kind==='creature'&&card.legend||i===3||i===7||id==='meteor',kind:card.kind,color:id==='silence'?colors.Фиолетовый:Object.values(colors)[i%3],
-      cost:card.cost,attack:card.kind==='creature'?card.attack:0,health:card.kind==='creature'?card.health:0}
-    if(sample&&!patterns.has(face.color))patterns.set(face.color,ornament(textures.spell,face.color))
-    const pattern=sample?patterns.get(face.color):undefined
-    function render(mini:boolean,bonus=0,cost=face.cost){
-      const illustration=id==='silence'?(seal??=silenceArt(style.unit,orb,ring)):
-        id==='bolt'||id==='judgment'||id==='tempest'?illustrations[id]!:image
-      const ctx=cardSurface(mini)
-      const printed=sample?{...face,cost,discounted:cost<face.cost,
-        description:bonus?spellText(sample.spell,bonus):face.description}:face
-      drawCard(ctx,printed,illustration,textures,pattern,mini)
-      return ctx.canvas
-    }
-    const instance:CardInstance={id:i+1,card}
-    let small:HTMLCanvasElement|undefined
-    let miniCost=face.cost,fullCost=face.cost
-    function mini(cost=face.cost){
-      if(!small||miniCost!==cost){
-        const next=render(true,0,cost)
-        small?.replaceWith(next)
-        small=next
-        miniCost=cost
-      }
-      return small
-    }
-    let full:HTMLCanvasElement|undefined
-    let printedBonus=0
-    function preview(bonus=0,cost=face.cost){
-      if(sample&&(printedBonus!==bonus||cost!==fullCost)){release();printedBonus=bonus;fullCost=cost}
-      return full??=render(false,bonus,cost)
-    }
-    function release(){full?.remove();full=undefined}
-    return {instance,pricedMini:mini,get mini(){return mini()},preview,release,legend:face.legend,
-      source:{get mini(){return mini()},get full(){return preview()},get gold(){return preview()},color:face.color,image}}
-  })
-  function unitCard(arena:Arena,id:number,description:string){
+  const required=new Set<string>()
+  for(const card of deck){
+    required.add(card.art)
+    const r=card.kind==='creature'&&card.abilities?.rattle
+    if(r&&typeof r==='object'&&r.kind==='summon')required.add(r.card.art)
+  }
+  await Promise.all([...required].map(id=>thumbnail(id).decode()))
+  const cards=deck.map(surfaceFor)
+  const artwork=new Map(cards.map(c=>[c.instance.card,c]))
+  const facesByCard=new Map(cards.map(c=>[c.instance.card,c.source]))
+  function unitCard(arena:Arena,id:number,effects:CreatureState,description:string){
     const original=arena.card(id)
-    const sample=cards.find(c=>c.instance.card===original)
+    const sample=original?artwork.get(original):undefined
     const art=unitArt(arena,id)
     const position=arena.friendly(id)?id:id-arena.count
     const ctx=cardSurface(false)
-    drawCard(ctx,{kind:'creature',title:original?.name??faces[art as keyof typeof faces],
-      color:sample?.source.color??Object.values(colors)[position%3],legend:sample?.legend??position===1,
+    drawCard(ctx,{kind:'creature',badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
+      color:sample?.source.color??(original?cardColor(original):Object.values(colors)[position%3]),
+      legend:sample?.legend??original?.profile?.gold??position===1,
       description:[original?.description,description].filter(Boolean).join(' '),
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
@@ -129,10 +80,10 @@ export async function assets(){
       const i=enemy?id-arena.count:id
       const face=preview?.art??unitArt(arena,id)
       const hp=preview?.health??arena.shown[id],baseHP=preview?.health??arena.baseHP[id],attack=preview?.attack??arena.power(id)
-      const legend=card?cards.find(c=>c.instance.card===card)?.legend??false:i===1
+      const legend=card?artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):i===1
       const {lifesteal=false,silenced=false,suppressed=false,rattle=0,rebirth=false,armor=0,poison=false,taunt=false,cloak=false,freeze=false,divine=false,barrier=false}=effects
       const enhanced=!preview&&attack>arena.basePower(id)
-      const key=[face,hp,attack,enhanced,baseHP,state,legend,lifesteal,taunt,cloak,freeze,divine,barrier,armor,poison,poisoned,rattle,rebirth,boost,silenced,suppressed,left,scale<.3].join('/')
+      const key=[card?.cardId,face,hp,attack,enhanced,baseHP,state,legend,lifesteal,taunt,cloak,freeze,divine,barrier,armor,poison,poisoned,rattle,rebirth,boost,silenced,suppressed,left,scale<.3].join('/')
       const old=rendered.get(id)
       if(old?.key===key)return old.paint
       const demos:Demos={...old?.demos}
@@ -142,7 +93,7 @@ export async function assets(){
         if(effects[effect])delete demos[effect]
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}
       }
-      const appearance={...look,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,
+      const appearance={...look,...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,
         side:enemy?'enemy':'ally',hp,baseHP,attack,armor,legend,state,silence:silenced?style.silence:'off',
         taunt:taunt?'active':suppressed?'suppressed':'none',cloak,freeze,divine,barrier,poison,rattle:!!rattle,rebirth} as const
       const tint=poisoned&&look.poisonEffect==='A'?poisonFill(appearance,look):undefined
@@ -158,6 +109,6 @@ export async function assets(){
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
     return {hero,unit,venom,immunity}
   }
-  return {cards,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:new Map(cards.map(c=>[c.instance.card,c.source]))}
+  return {cards,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

@@ -3,43 +3,14 @@ import {frostTail} from '../animation/frost.ts'
 import type {Arena,Hit} from '../animation/arena.ts'
 import {Chains} from '../animation/chains.ts'
 import {Fire} from '../animation/fire.ts'
-import {fireTiming} from '../animation/firePath.ts'
-import {Magic,spells} from '../animation/magic.ts'
+import {Magic} from '../animation/magic.ts'
 import {lifetime} from '../animation/thunder.ts'
 import {presets} from '../animation/presets.ts'
 import type {CardSpell} from '../domain/cards.ts'
 import type {Circle} from '../scene/aim.ts'
 
-const baseDamage={
-  silence:1,bolt:spells.bolt.damage,judgment:spells.judgment.damage,tempest:spells.tempest.damage,
-  fireball:4,spark:spells.spark.damage,chain:2,meteor:fireTiming.meteor.damage
-}
-export function spellDamage(kind:CardSpell,bonus:number){
-  return baseDamage[kind]+bonus
-}
-export function spellText(kind:CardSpell,bonus:number){
-  const value=spellDamage(kind,bonus)+' ед. урона'
-  const extra=bonus?' (+'+bonus+' от отрядов)':''
-  switch(kind){
-    case 'silence':return bonus?'Немота, затем 1 ед. урона. Бонус других отрядов сохраняется. Сейчас до '+spellDamage(kind,bonus)+' ед.':'Накладывает немоту на выбранное существо, затем наносит ему 1 ед. урона.'
-    case 'tempest':return 'Наносит '+value+' каждому вражескому отряду'+extra+'.'
-    case 'chain':return 'Наносит по '+value+' цели и ещё максимум 4 случайным врагам'+extra+'.'
-    default:return 'Наносит '+value+' выбранному врагу'+extra+'.'
-  }
-}
-function sample<K extends CardSpell>(spell:K,name:string,cost:number){
-  return {spell,name,cost,description:spellText(spell,0)}
-}
-export const samples={
-  silence:sample('silence','Шок грибницы',1),
-  bolt:sample('bolt','Молния',3),
-  judgment:sample('judgment','Кара небесная',5),
-  tempest:sample('tempest','Гроза',6),
-  fireball:sample('fireball','Огненная сфера',4),
-  spark:sample('spark','Разряд',1),
-  chain:sample('chain','Цепная молния',6),
-  meteor:sample('meteor','Метеорит',6),
-} as const
+import {spellDamage} from '../domain/spellCards.ts'
+export {spellDamage,spellText,samples} from '../domain/spellCards.ts'
 
 type Field={points:Circle[]}
 type Contact={hit:Hit,age:number}
@@ -68,8 +39,8 @@ export class BattleSpells {
     this.chains.clear()
     this.contacts.clear()
   }
-  start(kind:CardSpell,to:number,bonus=0){
-    const damage=spellDamage(kind,bonus)
+  start(kind:CardSpell,to:number,bonus=0,base?:number){
+    const damage=spellDamage(kind,bonus,base)
     const {arena,field}=this
     const params=presets.medium
     if(kind==='silence'){

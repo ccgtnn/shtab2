@@ -3,7 +3,7 @@ import {battlePoison} from './poison.ts'
 import type {CreatureStates,Damage} from '../domain/creatureStates.ts'
 import type {Creature} from '../domain/cards.ts'
 import { presets, timing, type Impact } from './presets.ts'
-import { creatures, type Material } from './material.ts'
+import { creatures, materialFor, type Material } from './material.ts'
 import type {Circle} from '../scene/aim.ts'
 import type {Storm} from './thunder.ts'
 export type Pulse={
@@ -208,7 +208,8 @@ export class Arena {
     const counter=reply?.hp??retaliation
     const times=timing(params)
     if(direct?.poison||reply?.poison)times.release=times.end=times.contact+battlePoison.end
-    const material=override??(hero?'flesh':creatures[to%creatures.length].material)
+    const target=this.card(to)
+    const material=override??(hero?'flesh':target?materialFor(target.art,target.material):creatures[to%creatures.length].material)
     this.spent.add(from)
     this.hp[from]=Math.max(0,this.hp[from]-counter)
     this.hp[to]=Math.max(0,this.hp[to]-(direct?.hp??damage))
@@ -220,7 +221,8 @@ export class Arena {
       if(!this.defense||this.closed||this.paused||this.hero(to)||this.busy(to)||
         !(this.friendly(to)?this.shown[to]>0:this.canTarget(to)))return
     }else if(!this.canTarget(to))return
-    const material=override??(to===this.enemyHero?'flesh':creatures[to%creatures.length].material)
+    const target=this.card(to)
+    const material=override??(this.hero(to)?'flesh':target?materialFor(target.art,target.material):creatures[to%creatures.length].material)
     const group=pulse.kind==='wave'||pulse.kind==='blast'
     const params={...settings,windup:1,recovery:Math.min(165,settings.recovery),
       sparks:Math.min(group?8:16,settings.sparks),shake:settings.shake*(group ? .12:.35)}

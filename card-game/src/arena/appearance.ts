@@ -1,3 +1,4 @@
+import type {Creature} from '../domain/cards.ts'
 import {profileData} from '../creatures/rarityEffects.ts'
 import {storageKey} from '../creatures/settings.ts'
 import {restore} from '../heroes/settings.ts'
@@ -18,4 +19,9 @@ export function appearance(read:(key:string)=>string|null){
 
 export function mobileAppearance(){
   return appearance(key=>{try{return localStorage.getItem(key)}catch{return null}})
+}
+
+export function placementFor(style:ReturnType<typeof appearance>,card?:Creature){
+  const legend=!!card?.legend
+  return {...style.unit,...style.byRarity[legend?'legend':'normal'].placement,...card?.profile?.placement,legend}
 }

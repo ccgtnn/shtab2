@@ -8,18 +8,18 @@ import {HandLayer} from './scene/hand'
 import {handInput} from './handInput'
 
 type LabSpell=Exclude<CardSpell,'silence'>
-type Sample=Card & {faction:keyof typeof colors,legend?:boolean}
+type Sample=Card & {sampleColor:keyof typeof colors,legend?:boolean}
 const demo:Sample[]=[
-  {kind:'creature',name:'Ловчий Бездны',art:'02',faction:'Фиолетовый',cost:2,attack:3,health:2,description:'При атаке наносит 3 урона цели.'},
-  {kind:'spell',spell:'fireball',name:'Огненный шар',art:'core',faction:'Багровый',cost:3,description:'Наносит 3 урона выбранному врагу.'},
-  {kind:'creature',name:'Стальной страж',art:'12',faction:'Бирюзовый',cost:4,attack:2,health:6,description:'Его броня держит удар.'},
-  {kind:'spell',spell:'judgment',name:'Кара небесная',art:'orb',faction:'Фиолетовый',legend:true,cost:5,description:'Первый разряд наносит 5 урона.'},
-  {kind:'creature',name:'Каменный исполин',art:'08',faction:'Бирюзовый',legend:true,cost:6,attack:6,health:7,description:'Бьёт на 6 урона.'},
-  {kind:'spell',spell:'meteor',name:'Метеорит',art:'rock',faction:'Багровый',legend:true,cost:6,description:'Наносит 6 урона одной цели.'},
-  {kind:'creature',name:'Хранитель врат',art:'01',faction:'Багровый',cost:3,attack:2,health:4,description:'На страже прохода между мирами.'},
-  {kind:'spell',spell:'spark',name:'Разряд',art:'flash',faction:'Бирюзовый',cost:1,description:'Наносит 1 урон выбранному врагу.'},
-  {kind:'creature',name:'Железный дозор',art:'13',faction:'Фиолетовый',cost:5,attack:5,health:4,description:'Держит пост до конца битвы.'},
-  {kind:'creature',name:'Скиталец',art:'06',faction:'Багровый',cost:1,attack:1,health:2,description:'Идёт по следам разлома.'},
+  {kind:'creature',name:'Ловчий Бездны',art:'02',sampleColor:'Фиолетовый',cost:2,attack:3,health:2,description:'При атаке наносит 3 урона цели.'},
+  {kind:'spell',spell:'fireball',name:'Огненный шар',art:'core',sampleColor:'Багровый',cost:3,description:'Наносит 3 урона выбранному врагу.'},
+  {kind:'creature',name:'Стальной страж',art:'12',sampleColor:'Бирюзовый',cost:4,attack:2,health:6,description:'Его броня держит удар.'},
+  {kind:'spell',spell:'judgment',name:'Кара небесная',art:'orb',sampleColor:'Фиолетовый',legend:true,cost:5,description:'Первый разряд наносит 5 урона.'},
+  {kind:'creature',name:'Каменный исполин',art:'08',sampleColor:'Бирюзовый',legend:true,cost:6,attack:6,health:7,description:'Бьёт на 6 урона.'},
+  {kind:'spell',spell:'meteor',name:'Метеорит',art:'rock',sampleColor:'Багровый',legend:true,cost:6,description:'Наносит 6 урона одной цели.'},
+  {kind:'creature',name:'Хранитель врат',art:'01',sampleColor:'Багровый',cost:3,attack:2,health:4,description:'На страже прохода между мирами.'},
+  {kind:'spell',spell:'spark',name:'Разряд',art:'flash',sampleColor:'Бирюзовый',cost:1,description:'Наносит 1 урон выбранному врагу.'},
+  {kind:'creature',name:'Железный дозор',art:'13',sampleColor:'Фиолетовый',cost:5,attack:5,health:4,description:'Держит пост до конца битвы.'},
+  {kind:'creature',name:'Скиталец',art:'06',sampleColor:'Багровый',cost:1,attack:1,health:2,description:'Идёт по следам разлома.'},
 ]
 
 export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTMLImageElement|HTMLCanvasElement>,
@@ -36,13 +36,13 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
   const hand=new Hand()
   const layer=new HandLayer(frames)
   const samples=demo.filter(c=>art.has(c.art))
-  for(const card of samples)layer.prepare(card,art.get(card.art)!,colors[card.faction],!!card.legend)
+  for(const card of samples)layer.prepare(card,art.get(card.art)!,colors[card.sampleColor],!!card.legend)
   const summon=timeline.summon
   const overlay=new SummonOverlay(field,casting.fx)
   for(const card of samples){
     if(card.kind!=='creature')continue
     const {mini,full}=layer.surfaces(card)
-    overlay.faces.set(card,{image:art.get(card.art) as HTMLImageElement,mini,full,gold:full,color:colors[card.faction]})
+    overlay.faces.set(card,{image:art.get(card.art) as HTMLImageElement,mini,full,gold:full,color:colors[card.sampleColor]})
   }
   const show=document.querySelector<HTMLInputElement>('#hand-show')!
   const count=document.querySelector<HTMLInputElement>('#hand-count')!

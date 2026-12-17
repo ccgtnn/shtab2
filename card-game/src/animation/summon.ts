@@ -28,7 +28,9 @@ export function insertion(points:Circle[],p:Point){
 type Unit={card:Card,pose:Circle}
 export type Carry=Box & {id:number,card:Card,angle:number}
 export type Arrival={unit:Unit,from:Carry,elapsed:number,duration:number,variant:Variant,intro:number}
-const travel=(a:Arrival)=>a.duration-(a.variant==='D'?50:0)
+type Timing=Pick<Arrival,'duration'|'variant'>
+export const contactTime=(a:Timing)=>impact[a.variant]*travel(a)
+const travel=(a:Timing)=>a.duration-(a.variant==='D'?50:0)
 export function progress(a:Arrival){
   const ms=travel(a),at=ms*impact[a.variant]
   const freeze=Math.min(a.duration-ms,Math.max(0,a.elapsed-at))
@@ -206,7 +208,7 @@ export class SummonTable extends CardCarry {
     }
     if(a.variant==='M'&&crossed(.32*a.duration))this.onSound?.('strike')
     if(a.variant==='F'&&crossed(.29*a.duration))this.onSound?.('ignite')
-    if(crossed(impact[a.variant]*travel(a)))this.onSound?.('impact')
+    if(crossed(contactTime(a)))this.onSound?.('impact')
     if(a.elapsed>=a.duration)this.arrival=undefined
   }
 }

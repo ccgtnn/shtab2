@@ -1,0 +1,25 @@
+import {keywords,toRules,type Rules} from './abilityBuilder.ts'
+import {editedCard,owners,searchCards,type Edits} from './edits.ts'
+
+export const abilities={...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний'}
+export type Filters=Partial<Record<'faction'|'job'|'rarity'|'mana'|'tribe'|'ability'|'sort',string>>
+const names=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
+
+export function collection(edits:Edits,query:string,group:string,filters:Filters){
+  const ids=searchCards(edits,query,group)
+  if(!Object.values(filters).some(Boolean))return ids
+  const used=owners(edits)
+  const rows=ids.map(id=>({id,card:editedCard(id,edits,used)})).filter(({card:c})=>{
+    for(const key of ['faction','job','rarity'] as const)if(filters[key]&&filters[key]!==c[key])return false
+    if(filters.mana&&filters.mana!==String(c.cost))return false
+    if(filters.tribe&&(c.kind!=='creature'||c.tribe!==filters.tribe))return false
+    if(filters.ability&&(c.kind!=='creature'||!toRules(c)[filters.ability as keyof Rules]))return false
+    return true
+  })
+  if(filters.sort==='name')rows.sort((a,b)=>names.compare(a.card.name,b.card.name))
+  if(filters.sort==='mana'||filters.sort==='expensive'){
+    const sign=filters.sort==='mana'?1:-1
+    rows.sort((a,b)=>sign*(a.card.cost-b.card.cost))
+  }
+  return rows.map(row=>row.id)
+}

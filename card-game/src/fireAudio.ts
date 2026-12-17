@@ -12,6 +12,7 @@ export class FireAudio{
   private buffers=new Map<string,AudioBuffer>()
   private voices=new Set<Voice>()
   private loading?:Promise<void>
+  sample(name:string){return this.buffers.get(name)}
   constructor(mix:FireMix){this.mix=mix}
   connect(ctx:AudioContext,bus:AudioNode,base:string){
     if(this.loading)return this.loading

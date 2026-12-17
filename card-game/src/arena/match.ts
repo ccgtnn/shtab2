@@ -139,12 +139,12 @@ export class Match {
     this.finishTail()
     const card=this.hand.cards.find(item=>item.id===id)!.card
     const cost=this.hand.cost(card)
-    if(!this.hand.play(id,kind=>this.spells.start(kind,to,this.spellBonus(kind,to))))return false
+    if(card.kind!=='spell'||!this.hand.play(id,kind=>this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
     this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
     this.motion.consume(id)
     return true
   }
-  private settle(rows:number[][],dt:number,impact?:(loss:Damage)=>void){
+  private settle(rows:number[][],dt:number,impact?:(loss:Damage,to:number)=>void){
     const cast=this.castState,hit=this.strike?.hit
     this.castState=this.strike=undefined
     const revealed=this.aftermath?.revealing
@@ -169,7 +169,7 @@ export class Match {
     }
     return true
   }
-  advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage)=>void,heal?:(event:Healing)=>void){
+  advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void){
     if(this.arena.paused)return false
     this.cries.advance(this,dt)
     const death=this.cries.death

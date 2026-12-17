@@ -1,7 +1,7 @@
 import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
-export type CreatureState=UnitAbilities & Readonly<{turnAttack?:number,lifesteal?:boolean,silenced?:boolean,suppressed?:boolean,rebirth?:boolean,armor?:number,poison?:boolean,cloak?:boolean,freeze?:boolean,divine?:boolean,barrier?:boolean}>
+export type CreatureState=UnitAbilities & Readonly<{turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 

@@ -70,7 +70,7 @@ export function attackDemo(match:Match){
 
 export function lifeDemo(match:Match){
   match.reset(4,0,7)
-  for(const card of match.deck.slice(10,12))match.hand.add(card)
+  for(const card of match.deck.filter(c=>c.kind==='spell'&&c.spell==='silence').slice(0,2))match.hand.add(card)
   for(const card of match.deck.slice(0,8))match.hand.add(card)
   const {arena,states}=match
   arena.hurtHero(arena.ownHero,13)
@@ -129,8 +129,8 @@ export function tokenDemo(match:Match){
     if(card)match.hand.add(card)
   }
   const enemy=match.arena.row(1)
-  for(const [id,name] of [[2,'Жатвенный голем'],[enemy[2],'Хищник разлома'],[enemy[4],'Неотступный страж врат']] as const){
-    const card=units.find(c=>c.name===name)
+  for(const [id,key] of [[2,'harvestGolem'],[enemy[2],'riftPredator'],[enemy[4],'gateSentinel']] as const){
+    const card=units.find(c=>c.cardId===key)
     if(card?.kind==='creature'&&card.abilities)match.states.grant(id,card.abilities)
   }
   match.arena.hurt(enemy[4],1)
@@ -148,7 +148,7 @@ export function auraDemo(match:Match){
     const id=arena.insert(source,1,true)
     if(id!==undefined)states.grant(id,source.abilities)
   }
-  const beast=deck.find(c=>c.name==='Хищник разлома')
+  const beast=deck.find(c=>c.cardId==='riftPredator')
   if(beast?.kind==='creature'&&beast.abilities){
     const id=arena.insert(beast,3,true)
     if(id!==undefined)states.grant(id,beast.abilities)

@@ -1,0 +1,59 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
+import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
+import {cropBox} from '../src/domain/crop.ts'
+const read=cards=>readEdits(JSON.stringify({version:1,cards}))
+test('96 unique WebP illustrations include legacy IDs without aliases',()=>{
+  assert.equal(artIds.size,96)
+  const hashes=new Set()
+  for(const [id,,,name] of illustrations){
+    const file=readFileSync('public/art/'+artPath(id))
+    assert.equal(file.toString('ascii',8,12),'WEBP')
+    assert.ok(name)
+    hashes.add(createHash('sha256').update(file).digest('hex'))
+  }
+  assert.equal(hashes.size,96)
+  assert.equal(artPath('06'),'06.webp')
+})
+test('spells and creatures share the same exclusive art pool without changing their abilities',()=>{
+  const e=read({bolt:{art:'mage-15',crop:{zoom:130,panX:47,panY:-50}}})
+  assert.equal(editedCard('bolt',e).spell,'bolt')
+  assert.equal(editedCard('bolt',e).profile.crop.panX,47)
+  assert.ok(!availableArt(e,'eyra').includes('mage-15'))
+  assert.throws(()=>read({...e,eyra:{art:'mage-15'}}))
+  assert.equal(duplicate('bolt',e).crop,undefined)
+  assert.throws(()=>read({bolt:{portrait:{zoom:120,panX:0,panY:0}}}))
+})
+test('two independent crops are validated and reach nested tokens',()=>{
+ const crop={zoom:110,panX:10,panY:35},portrait={zoom:180,panX:-80,panY:-100}
+ const e=read({riftCub:{art:'hunter-16',crop,portrait}})
+ const c=editedCard('riftPredator',e).abilities.rattle.card
+ assert.deepEqual(c.profile.portrait,portrait)
+ assert.deepEqual(c.profile.crop,crop)
+ for(const bad of [{...crop,zoom:99},{...crop,panX:101},{...crop,attack:3},{},null])
+   assert.throws(()=>read({eyra:{crop:bad}}))
+})
+test('card crops cover every edge at extreme offsets and preserve the original framing by default',()=>{
+ for(const [aw,ah] of [[600,804],[800,400],[400,1000]])for(const zoom of [100,175,220])
+ for(const panX of [-100,100])for(const panY of [-100,100]){
+  const {x,y,w,h}=cropBox(aw,ah,{zoom,panX,panY})
+  assert.ok(x<=1e-8&&y<=1e-8&&w+x>=299.999&&h+y>=455.999)
+ }
+ const {x,y,w,h}=cropBox(600,804)
+ assert.equal(x,(300-w)/2)
+ assert.equal(y,(456-h)*.35)
+})
+
+import {suggestions} from '../src/domain/gallery.ts'
+import {definitions} from '../src/domain/catalog.ts'
+test('recommended portraits are distinct and do not reserve art',()=>{
+  const entries=Object.entries(suggestions)
+  assert.equal(new Set(Object.values(suggestions)).size,entries.length)
+  for(const [id,art] of entries){
+    assert.ok(definitions[id])
+    assert.ok(availableArt({},id).includes(art))
+  }
+})

@@ -1,7 +1,14 @@
+import {paintStats,steel} from '../scene/statPaint.ts'
+import type {Stats} from '../scene/statLayout.ts'
+import {paintMarks,marks,type Marks} from '../scene/creature/marks.ts'
+import type {UnitAbilities} from '../domain/cards.ts'
+import {cropBox,type Crop} from '../domain/crop.ts'
+import type {Rarity} from '../domain/factions.ts'
 import { boxes, wrap, type Kind } from './layout.ts'
 
 export type Face = {
-  kind:Kind, legend:boolean, color:string, title:string, description:string,
+  badges?:{style:Marks&Stats,effects:UnitAbilities},
+  crop?:Crop, rarity?:Rarity, kind:Kind, legend:boolean, color:string, title:string, description:string,
   cost:number, attack:number, health:number
 }
 export type Textures = Record<'silver'|'gold'|'mana'|'health'|'attack'|'legend'|'spell'|'weapon',HTMLImageElement>
@@ -54,7 +61,10 @@ function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
   lines.forEach((line,i)=>ctx.fillText(line,150,271-(lines.length-1-i)*23,246))
   ctx.fillStyle=face.color
   ctx.font='bold 16px Arial, sans-serif'
-  ctx.fillText(labels[face.kind],150,294)
+  if(face.rarity){
+    ctx.fillStyle='#e3ebf2'
+    ctx.fillText(labels[face.kind],150,294)
+  }else ctx.fillText(labels[face.kind],150,294)
   ctx.strokeStyle=face.color
   ctx.lineWidth=1
   ctx.beginPath()
@@ -64,14 +74,25 @@ function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
   ctx.lineTo(160,309)
   ctx.lineTo(264,309)
   ctx.stroke()
-  ctx.fillRect(148,306,4,4)
+  if(face.rarity){
+    ctx.save()
+    ctx.translate(150,308)
+    ctx.rotate(Math.PI/4)
+    ctx.fillStyle={common:'#c9d7df',rare:'#49adff',epic:'#bd60ff',legendary:'#ffab38'}[face.rarity]
+    ctx.strokeStyle='#ffe5b8'
+    ctx.fillRect(-4,-4,8,8)
+    ctx.strokeRect(-4,-4,8,8)
+    ctx.restore()
+  }else ctx.fillRect(148,306,4,4)
   ctx.fillStyle='#f5fafb'
   for(let px=16;px>=11;px--){
     ctx.font=px+'px Arial, sans-serif'
     const body=wrap(face.description,222,measure)
     const leading=px+3
     if(body.length*leading>92 && px>11) continue
-    body.forEach((line,i)=>ctx.fillText(line,150,362+(i-(body.length-1)/2)*leading,222))
+    const visible=body.slice(0,Math.floor(92/leading))
+    if(visible.length<body.length)visible[visible.length-1]+='…'
+    visible.forEach((line,i)=>ctx.fillText(line,150,362+(i-(visible.length-1)/2)*leading,222))
     break
   }
 }
@@ -90,9 +111,8 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
   ctx.fillRect(0,0,300,456)
   const aw='naturalWidth' in art?art.naturalWidth:art.width
   const ah='naturalHeight' in art?art.naturalHeight:art.height
-  const scale=Math.max(300/aw,456/ah)
-  const w=scale*aw, h=scale*ah
-  ctx.drawImage(art,(300-w)/2,(456-h)*.35,w,h)
+  const {w,h,x,y}=cropBox(aw,ah,face.crop)
+  ctx.drawImage(art,x,y,w,h)
   if(!mini){
     const shade=ctx.createLinearGradient(0,166,0,456)
     shade.addColorStop(0,'rgba(0,12,17,0)')
@@ -113,6 +133,13 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
     if(face.kind==='weapon') ctx.drawImage(pattern,10,9,280,438)
   }
   if(!mini) lettering(ctx,face)
+  if(face.kind==='creature'&&face.badges){
+    const {style,effects}=face.badges
+    if(effects.armor)paintStats(ctx,style,steel,.125,false,[{kind:'armor',value:effects.armor,x:280,y:18,w:36,h:38}])
+    const keys=marks.filter(key=>effects[key])
+    const r=keys.length===4?20:22
+    paintMarks(ctx,style,keys.map((key,i)=>({key,r,x:150+(i-(keys.length-1)/2)*(2*r+5),y:433})))
+  }
   if(face.legend) ctx.drawImage(textures.legend,...boxes.legend)
   function gem(key:'mana'|'attack'|'health',value:number|'—'){
     const [x,y,width,height]=boxes[key]

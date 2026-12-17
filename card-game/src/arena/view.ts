@@ -1,6 +1,6 @@
 import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
-import {fireAudio,mixer,pauseAudio,playDeath,tokenArrival} from '../audio.ts'
+import {fireAudio,mixer,pauseAudio,tokenArrival} from '../audio.ts'
 import {impactAudio} from './impactAudio.ts'
 import {inspection} from './inspect.ts'
 import {aimLayer} from './aimLayer.ts'
@@ -8,8 +8,7 @@ import {combat} from './combat.ts'
 import {targeting} from './targeting.ts'
 import type {Match} from './match.ts'
 import {drawCarry,drawGap} from '../summon/scene.ts'
-import {materialize} from '../summon/materialize.ts'
-import {progress} from '../animation/summon.ts'
+import {playback} from '../summon/cardPlayback.ts'
 import {arenaHand} from './hand.ts'
 import {frameClock} from '../heroes/timeline.ts'
 import {table} from './table.ts'
@@ -20,7 +19,8 @@ import type {Board,Options,Device} from './layout.ts'
 export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void){
   const c=canvas.getContext('2d')!
   const clock=frameClock()
-  const audio=impactAudio()
+  const audio=impactAudio(match.arena)
+  const summon=playback(art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
@@ -36,8 +36,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const aim=targeting(canvas,match,()=>wake(),update)
   const inspect=inspection(canvas,match,art)
   const guide=aimLayer(canvas,aim)
-  const hand=arenaHand(canvas,art,()=>wake(),match,update,aim)
-  match.cries.onDestroy=()=>playDeath(art.style.unit.deathStyle==='A'?'break':art.style.unit.deathStyle==='B'?'mist':'burn',false,500)
+  const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
+  match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
   match.spells.magic.onCue=cue=>mixer.cue(cue)
   match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
@@ -47,7 +47,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();stopFrost();heals.clear()}
+    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear()}
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits();previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -70,7 +70,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     inspect.layout(b)
     hand.layout(b)
     aim.layout(b)
-    const fight=combat(b,match,actors,aim,art)
+    const fight=combat(b,match,actors,aim,art,id=>audio.death(id,art.style.unit))
     const {field,play}=match
     let lastTime=clock.seconds()
     let running=false,idle=false
@@ -83,6 +83,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       lastTime=t
       if(dt>0){
         field.advance(dt)
+        if(play.arrival)summon.sound(play.arrival,dt)
         play.advance(dt)
         const hit=match.strike?.hit
         const contact=hit?t+(hit.times.contact-hit.elapsed-dt)/1000:t
@@ -90,6 +91,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         const changed=match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))
         if(!revealing&&match.aftermath?.revealing)tokenArrival()
         if(changed&&match.needsLayout)update()
+        audio.sync()
         audio.flush(art.style.unit)
       }
       aim.syncChoice()
@@ -99,12 +101,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       motion=fight(c,t)||motion
       motion=heals.draw(c,field.points,t)||motion
       const a=play.arrival
-      if(a){
-        c.save()
-        c.translate(a.unit.pose.x,a.unit.pose.y)
-        materialize({c,a,t:progress(a),art:art.faces.get(a.unit.card)!,strength:1})
-        c.restore()
-      }
+      if(a&&a.unit.card.profile?.summon?.visual!=='off')summon.draw(c,a,art.faces.get(a.unit.card)!)
       drawCarry(c,play,art)
       drawGap(c,play,art,play.clock)
       c.restore()
