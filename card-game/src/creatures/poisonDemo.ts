@@ -18,7 +18,7 @@ export type PoisonRole={pair:Pair,source:boolean}
 // Separate visual fixtures, never written to either profile. The target has no
 // defences or other triggers so this demo does not decide their interactions.
 function unprotected(s:Settings):Settings{
-  return {...s,state:'normal',poison:false,rebirth:false,rattle:false,aura:false,
+  return {...s,state:'normal',poison:false,lifesteal:false,rebirth:false,rattle:false,aura:false,
     divine:false,barrier:false,cloak:false,freeze:false,bleed:false,taunt:'none',silence:'off',
     armor:0,hp:Math.max(1,s.hp)}
 }

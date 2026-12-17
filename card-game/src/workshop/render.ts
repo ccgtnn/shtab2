@@ -37,7 +37,8 @@ export function ornament(image:HTMLImageElement,color:string){
   return layer
 }
 
-function lettering(ctx:CanvasRenderingContext2D,face:Face){
+type PrintedFace=Omit<Face,'cost'> & {cost:number|'—'}
+function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
   const measure=(s:string)=>ctx.measureText(s).width
   ctx.shadowColor='#000'
   ctx.shadowBlur=5
@@ -76,7 +77,7 @@ function lettering(ctx:CanvasRenderingContext2D,face:Face){
 }
 
 // Caller sets the transform for a 300 × 456 body, with 24/48/24/24 bleed.
-export function drawCard(ctx:CanvasRenderingContext2D,face:Face,art:HTMLImageElement|HTMLCanvasElement,
+export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLImageElement|HTMLCanvasElement,
   textures:Textures,pattern:HTMLCanvasElement|undefined,mini=false){
   ctx.save()
   ctx.textAlign='center'
@@ -113,7 +114,7 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:Face,art:HTMLImageEle
   }
   if(!mini) lettering(ctx,face)
   if(face.legend) ctx.drawImage(textures.legend,...boxes.legend)
-  function gem(key:'mana'|'attack'|'health',value:number){
+  function gem(key:'mana'|'attack'|'health',value:number|'—'){
     const [x,y,width,height]=boxes[key]
     ctx.drawImage(textures[key],x,y,width,height)
     const cx=x+width/2, cy=y+height/2+2

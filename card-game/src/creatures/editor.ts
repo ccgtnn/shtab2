@@ -1,3 +1,4 @@
+import type {Styles} from './rarityEffects.ts'
 import {isMark} from '../scene/creature/marks.ts'
 import {active,type Effect} from './sections.ts'
 import {powerKey} from '../scene/states/model.ts'
@@ -5,13 +6,13 @@ import {defaults,loadProfile,type Settings} from './settings.ts'
 import {slotSettings,applyToAll} from './field.ts'
 
 type Key=keyof Settings
-type Data=ReturnType<typeof loadProfile>
+type Data=ReturnType<typeof loadProfile> & {byRarity?:Styles}
 export function editor(data:Data,device:'desktop'|'phone'){
   const remembered=new Map<number,'A'|'B'|'C'>()
   let selected:number|undefined
   const visible=()=>Array.from({length:2*data.count},(_,i)=>{
     const id=i<data.count?i:7+i-data.count
-    return {id,s:slotSettings(id,data.settings,data.edits,data.count)}
+    return {id,s:slotSettings(id,data.settings,data.edits,data.count,data.byRarity)}
   })
   let rows=visible()
   function select(id?:number){
@@ -68,7 +69,7 @@ export function editor(data:Data,device:'desktop'|'phone'){
         }else write({silence:on?'off':remembered.get(selected??-1)??'A'},all)
         return
       }
-      if(key==='cloak'||isMark(key)){
+      if(key==='windfury'||key==='cloak'||isMark(key)){
         write({[key]:all?rows.some(r=>!r.s[key]):!target[key]},all)
         return
       }

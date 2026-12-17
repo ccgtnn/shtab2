@@ -1,15 +1,17 @@
+import {battlePoison} from './poison.ts'
+import type {CreatureStates,Damage} from '../domain/creatureStates.ts'
 import type {Creature} from '../domain/cards.ts'
 import { presets, timing, type Impact } from './presets.ts'
 import { creatures, type Material } from './material.ts'
 import type {Circle} from '../scene/aim.ts'
 import type {Storm} from './thunder.ts'
 export type Pulse={
-  storm?:Storm,
+  silence?:boolean,storm?:Storm,
   chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike'|'fire',
   origin:Circle,damage:number,neighbors:number[]
 }
 export type Demo='single'|'triple'|'sequence'|'seven'
-export type Hit = {pulse?:Pulse,material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
+export type Hit = {direct?:Damage,reply?:Damage,pulse?:Pulse,material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
 export class Arena {
   paused=false
   count=0
@@ -17,13 +19,18 @@ export class Arena {
   spent=new Set<number>()
   shown:number[]=[]
   baseHP:number[]=[]
+  private heroMax:[number,number]=[30,30]
   private rows:number[][]=[[],[]]
   private summoned=new Map<number,Creature>()
   private hp:number[]=[]
-  constructor(count:number){
+  private powers:number[]=[]
+  private defense?:Pick<CreatureStates,'damage'|'absorb'|'silence'>
+  constructor(count:number,defense?:Pick<CreatureStates,'damage'|'absorb'|'silence'>){
+    this.defense=defense
     this.reset(count)
   }
   reset(count=this.count,wounded:number[]=[]){
+    this.powers=[]
     this.paused=false
     this.tracks=[]
     this.spent.clear()
@@ -31,10 +38,26 @@ export class Arena {
     this.summoned.clear()
     this.rows=[0,1].map(side=>Array.from({length:count},(_,i)=>side*count+i))
     this.hp=Array.from({length:count*2},(_,i)=>i<count?4:i===count?2:5)
-    this.hp.push(30,30)
+    this.heroMax=[30,30]
+    this.hp.push(...this.heroMax)
     this.baseHP=this.hp.slice()
     for(const id of wounded)this.hp[id]=id<count?1:2
     this.shown=this.hp.slice()
+  }
+  // The lab retains its symmetric fixture. The board supplies its own starting stats.
+  setupRows(ally:number,foe:number,stats:readonly {attack:number,health:number}[],enemyHP:number){
+    this.reset(stats.length)
+    for(const side of [0,1] as const){
+      this.rows[side].length=side?foe:ally
+      this.rows[side].forEach((id,i)=>{
+        this.powers[id]=stats[i].attack
+        this.hp[id]=stats[i].health
+      })
+    }
+    this.heroMax[1]=enemyHP
+    this.hp[this.enemyHero]=enemyHP
+    this.shown=this.hp.slice()
+    this.baseHP=this.hp.slice()
   }
   // Only the fixture and launch offsets vary. Damage and contacts use normal attacks.
   demo(mode:Demo,params:Impact,override?:Material){
@@ -46,13 +69,32 @@ export class Arena {
       if(mode==='sequence')this.tracks[k].elapsed=-180*k
     })
   }
+  availableHealing(id:number,amount:number){
+    if(!this.hero(id)||!this.hp[id]||amount<=0)return 0
+    return Math.min(amount,Math.max(0,this.heroMax[id===this.ownHero?0:1]-this.hp[id]))
+  }
+  healHero(id:number,amount:number){
+    const restored=this.availableHealing(id,amount)
+    if(!restored)return 0
+    this.hp[id]+=restored
+    this.shown[id]=this.hp[id]
+    return restored
+  }
+  hurtHero(id:number,damage:number){
+    if(this.hero(id))this.shown[id]=this.hp[id]=Math.max(0,this.hp[id]-damage)
+  }
+  revive(id:number){
+    if(this.hero(id)||this.shown[id]!==0)return
+    this.shown[id]=this.hp[id]=1
+    if(this.friendly(id))this.spent.add(id)
+  }
   row(side:0|1){
     return this.rows[side].filter(id=>this.shown[id]>0)
   }
   friendly(id:number){return this.rows[0].includes(id)}
   hero(id:number){return id===this.enemyHero||id===this.ownHero}
   card(id:number){return this.summoned.get(id)}
-  power(id:number){return this.card(id)?.attack??(this.friendly(id)?2:1)}
+  power(id:number){return this.card(id)?.attack??this.powers[id]??(this.friendly(id)?2:1)}
   canInsert(slot:number){
     const n=this.row(0).length
     return !this.paused&&!this.closed&&n<7&&Number.isInteger(slot)&&slot>=0&&slot<=n
@@ -93,16 +135,24 @@ export class Arena {
   attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
     if(!this.friendly(from)||!this.ready(from)||!this.canTarget(to))return false
     const hero=to===this.enemyHero
-    const counter=hero?0:1
+    const damage=this.power(from),retaliation=hero?0:this.power(to)
+    const direct=this.defense?.damage(to,damage,this.hp[to],hero?undefined:from)
+    const reply=this.defense?.damage(from,retaliation,this.hp[from],to)
+    const counter=reply?.hp??retaliation
+    const times=timing(params)
+    if(direct?.poison||reply?.poison)times.release=times.end=times.contact+battlePoison.end
     const material=override??(hero?'flesh':creatures[to%creatures.length].material)
     this.spent.add(from)
-    this.hp[from]-=counter
-    this.hp[to]=Math.max(0,this.hp[to]-this.power(from))
-    this.tracks.push({material,counter,from,to,elapsed:0,params:{...params},times:timing(params)})
+    this.hp[from]=Math.max(0,this.hp[from]-counter)
+    this.hp[to]=Math.max(0,this.hp[to]-(direct?.hp??damage))
+    this.tracks.push({material:direct?.block?'shield':material,direct,reply,counter,from,to,elapsed:0,params:{...params},times})
     return true
   }
   pulse(to:number,pulse:Pulse,settings:Impact,override?:Material){
-    if(!this.canTarget(to))return
+    if(pulse.silence){
+      if(!this.defense||this.closed||this.paused||this.hero(to)||this.busy(to)||
+        !(this.friendly(to)?this.shown[to]>0:this.canTarget(to)))return
+    }else if(!this.canTarget(to))return
     const material=override??(to===this.enemyHero?'flesh':creatures[to%creatures.length].material)
     const group=pulse.kind==='wave'||pulse.kind==='blast'
     const params={...settings,windup:1,recovery:Math.min(165,settings.recovery),
@@ -133,10 +183,19 @@ export class Arena {
         if(track.pulse){
           const i=row.indexOf(track.to)
           track.pulse.neighbors=i<0?[]:[row[i-1],row[i+1]].filter(id=>id!==undefined)
-          this.hp[track.to]=Math.max(0,this.hp[track.to]-track.pulse.damage)
+          if(track.pulse.silence)this.defense?.silence(track.to)
+          track.direct=this.defense?.damage(track.to,track.pulse.damage,this.hp[track.to])
+          this.hp[track.to]=Math.max(0,this.hp[track.to]-(track.direct?.hp??track.pulse.damage))
         }else this.shown[track.from]=this.hp[track.from]
+        // Strike HP is reserved on launch. Protection stays visible until contact.
+        this.defense?.absorb(track.to,track.direct)
+        if(track.reply)this.defense?.absorb(track.from,track.reply)
         this.shown[track.to]=this.hp[track.to]
         contacts.push(track)
+      }
+      if((track.direct?.poison||track.reply?.poison)&&track.elapsed>=contact+battlePoison.zero){
+        if(track.direct?.poison)this.shown[track.to]=this.hp[track.to]=0
+        if(track.reply?.poison)this.shown[track.from]=this.hp[track.from]=0
       }
     }
     this.tracks=this.tracks.filter(t=>t.elapsed<t.times.end)

@@ -14,7 +14,7 @@ export function wounded(mode:Scenario){
   return []
 }
 
-type Run={id:number,mode:Scenario,interval:number,params:Impact,material?:Material,power?:number,path?:number[]}
+type Run={damage:number,id:number,mode:Scenario,interval:number,params:Impact,material?:Material,power?:number,path?:number[]}
 type Job={run:Run,to:number,index:number,wait:number,origin?:Circle}
 type Link={job:Job,hit:Hit,phase:'contact'|'death'|'end'}
 type Board={points:Circle[]}
@@ -47,7 +47,7 @@ export class Chains{
     const first=this.pending.find(j=>j.run.power!==undefined && !j.index && j.wait>0)
     if(first)return {power:first.run.power!,elapsed:introMs-first.wait,source:first.run.path?this.arena.ownHero:0}
   }
-  start(mode:Scenario,interval:number,params:Impact,material?:Material,stormPower?:number,first?:number,replay?:number){
+  start(mode:Scenario,interval:number,params:Impact,material?:Material,stormPower?:number,first?:number,replay?:number,damage=mode==='multi'?1:2){
     const power=mode==='lightning'?stormPower:undefined
     let selection:ReturnType<ChainSeeds['choose']>|undefined
     if(mode==='lightning'&&first!==undefined){
@@ -58,7 +58,7 @@ export class Chains{
     }
     const path=selection?.path
     const group=(targets:number[])=>{
-      const run={id:++this.serial,mode,interval,params:{...params},material,power,path}
+      const run={damage,id:++this.serial,mode,interval,params:{...params},material,power,path}
       for(const to of targets)this.pending.push({run,to,index:0,wait:power===undefined?0:introMs})
     }
     if(mode==='wave')group(this.arena.row(1))
@@ -130,7 +130,7 @@ export class Chains{
       const origin=follow?rim(this.board.points[source]):job.origin??rim(this.board.points[start])
       const kind:Pulse['kind']=mode==='multi'?'strike':mode==='wave'?'wave':
         mode==='lightning'||mode==='parallel'?'bolt':index?'blast':'strike'
-      const pulse:Pulse={chain:run.id,index,kind,origin,damage:mode==='multi'?1:2,neighbors:[]}
+      const pulse:Pulse={chain:run.id,index,kind,origin,damage:run.damage,neighbors:[]}
       if(run.power!==undefined)pulse.storm={power:run.power,source:index?source:start}
       if(kind==='strike'){
         pulse.origin={x:target.x+(index%2?1:-1)*target.r*1.5,y:target.y+target.r*2.1,r:target.r}

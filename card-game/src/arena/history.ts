@@ -1,0 +1,71 @@
+import type {Protection,Damage as Loss} from '../domain/creatureStates.ts'
+import type {Hit} from '../animation/arena.ts'
+
+type Played={name:string,cost:number}
+type Damage=number|Protection|Loss
+function describeLoss(loss:Loss|undefined,amount:number):Damage{
+  if(!loss)return amount
+  return loss.block??(loss.armor||loss.poison?loss:loss.hp)
+}
+type Event=
+  | {kind:'freeze',target:string}
+  | {kind:'heal',ally:boolean,amount:number}
+  | {kind:'rattle',ally:boolean,slot:number,damage:Damage}
+  | {kind:'rebirth',ally:boolean,slot:number}
+  | {kind:'summon',card:Played}
+  | {kind:'attack',hero:boolean,damage:Damage,counter:Damage}
+  | {kind:'spell',card:Played,contacts:{slot:number,ally:boolean,damage:Damage}[],area:boolean,silence:boolean,frost:boolean}
+
+export class BattleHistory {
+  private events:Event[]=[]
+  freeze(target:string){this.events.push({kind:'freeze',target})}
+  heal(ally:boolean,amount:number){this.events.push({kind:'heal',ally,amount})}
+  clear(){this.events=[]}
+  rattle(ally:boolean,slot:number,loss:Loss){
+    this.events.push({kind:'rattle',ally,slot,damage:describeLoss(loss,loss.hp)})
+  }
+  rebirth(ally:boolean,slot:number){this.events.push({kind:'rebirth',ally,slot})}
+  summon({name,cost}:Played){this.events.push({kind:'summon',card:{name,cost}})}
+  attack(hit:Hit,damage:number,hero:number){
+    this.events.push({kind:'attack',hero:hit.to===hero,damage:describeLoss(hit.direct,damage),counter:describeLoss(hit.reply,hit.counter)})
+  }
+  spell(cast:Played & {rows:number[][],frost?:boolean},hit:Hit,hero:number){
+    const {index,damage,storm}=hit.pulse!
+    if(!index)this.events.push({kind:'spell',card:{name:cast.name,cost:cast.cost},frost:!!cast.frost,area:!!cast.frost||storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]})
+    const last=this.events.at(-1)
+    if(last?.kind==='spell'){
+      const ally=cast.rows[0].includes(hit.to)
+      const slot=hit.to===hero?0:1+cast.rows[ally?0:1].indexOf(hit.to)
+      last.contacts.push({slot,ally,damage:describeLoss(hit.direct,damage)})
+    }
+  }
+  lines(){return this.events.map(describe).reverse()}
+}
+
+function result(damage:Damage){
+  if(typeof damage==='object'){
+    const {armor,hp,poison}=damage
+    return (armor?' −'+armor+' брони':'')+(hp?' −'+hp+' ОЗ':'')+(poison?' · гибель от яда':'')
+  }
+  return typeof damage==='number'?' −'+damage:damage==='divine'?' — щит снят':' — неуязвимость'
+}
+function describe(event:Event){
+  if(event.kind==='freeze')return 'Боевой клич · заморозка · '+event.target
+  if(event.kind==='heal')return 'Похищение жизни · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
+  if(event.kind==='rebirth'||event.kind==='rattle'){
+    const unit=(event.ally?'союзник':'враг')+' №'+event.slot
+    if(event.kind==='rebirth')return 'Перерождение · '+unit+' · 1 ОЗ'
+    return 'Предсмертный хрип · '+unit+' → '+(event.ally?'герой соперника':'наш герой')+result(event.damage)
+  }
+  if(event.kind==='attack')return 'Удар по '+(event.hero?'герою':'отряду')+result(event.damage)+
+    (event.counter?' · ответ'+result(event.counter):'')
+  const {name,cost}=event.card
+  const prefix=event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name+' · −'+cost+(cost===1?' мана':' маны')
+  if(event.kind==='summon')return prefix
+  if(event.silence){
+    const {slot,ally,damage}=event.contacts[0]
+    return prefix+' · '+(ally?'союзник':'враг')+' №'+slot+' · немота'+result(damage)
+  }
+  if(event.area&&event.contacts.every(c=>typeof c.damage==='number'&&c.damage===event.contacts[0].damage))return prefix+' · отряды соперника ('+event.contacts.length+') · по −'+event.contacts[0].damage
+  return prefix+' · '+event.contacts.map(({slot,damage})=>(slot?'отряд №'+slot:'герой')+result(damage)).join(event.area?' · ':' → ')
+}

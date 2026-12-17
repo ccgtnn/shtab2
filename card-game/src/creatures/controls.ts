@@ -13,9 +13,9 @@ type Form={
   current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key,drag?:boolean)=>void,
   showAura:()=>void,reset:(keys:Key[])=>void,locked:()=>boolean,open:(page:Section)=>void,play:(key:State)=>void
 }
-const labels={poisonEffect:'Срабатывание',placementStyle:'Эффект',placementColor:'Цвет',deathStyle:'Гибель',reaction:'Сценарий',hitStyle:'Удар',guardVoice:'Получение',breakVoice:'Разрушение',sleepPath:'Полёт Z',auraColor:'Цвет',auraStyle:'Эффект',poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
+const labels={lifestealIcon:'Иконка',lifestealColor:'Цвет',lifestealStyle:'Оправа',windStyle:'Траектория',windColor:'Цвет',windDirection:'Вращение',windLeft:'Атаки',poisonEffect:'Срабатывание',placementStyle:'Эффект',placementColor:'Цвет',deathStyle:'Гибель',reaction:'Сценарий',hitStyle:'Удар',guardVoice:'Получение',breakVoice:'Разрушение',sleepPath:'Полёт Z',auraColor:'Цвет',auraStyle:'Эффект',poisonIcon:'Иконка',rattleIcon:'Иконка',rebirthIcon:'Иконка',poisonColor:'Цвет',rattleColor:'Цвет',rebirthColor:'Цвет',poisonStyle:'Оправа',rattleStyle:'Оправа',rebirthStyle:'Оправа',cloakStyle:'Покров',legend:'Редкость',divineMotion:'Движение сферы',dropMotion:'Движение капли',divineStyle:'Сфера щита',bleedStyle:'Капля',silence:'Цепи',finish:'Фактура',taunt:'Провокация',tauntStyle:'Форма щита',legendStyle:'Оформление',face:'Портрет',side:'Сторона',frame:'Рамка',shape:'Форма',style:'Медальоны',state:'Состояние'}
 const options={...choices,legend:{normal:'Обычное',rare:'Легендарное'}}
-const checks={dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
+const checks={windfury:'Неистовство ветра',dropPulse:'Пульсация',legendAnimate:'Блик на рамке',orbit:'Эффект «Орбита»'}
 const actions={cloak:'Вход и выход',bleed:'Импульс',freeze:'Расколоть',barrier:'Снять',divine:'Разрушить'}
 const numeric=Object.values(groups).flat()
 function list(form:Form,box:HTMLElement,k:keyof typeof options){
@@ -41,7 +41,7 @@ function field(form:Form,box:HTMLElement,k:Key){
   if(Object.hasOwn(options,k))return list(form,box,k as keyof typeof options)
   const label=document.createElement('label')
   const input=document.createElement('input')
-  if(k==='dropPulse'||k==='legendAnimate'||k==='orbit'){
+  if(k==='windfury'||k==='dropPulse'||k==='legendAnimate'||k==='orbit'){
     input.type='checkbox'
     label.append(checks[k],input)
     box.append(label)
@@ -62,13 +62,19 @@ function field(form:Form,box:HTMLElement,k:Key){
     input.onchange=update
     return update
   }
-  const unit=['amount','x','y','tx','ty','hx','hy','ax','ay','readyY','sleepY','chainY','panX','panY','dropX','dropY','poisonY','rattleY','rebirthY'].includes(key)?'':'%'
+  const unit=['amount','x','y','tx','ty','hx','hy','ax','ay','readyY','sleepY','chainY','panX','panY','dropX','dropY','poisonY','rattleY','rebirthY','lifestealY'].includes(key)?'':'%'
   const [update]=ranges(box,[[key,name,min,max,1,unit]],form.current,()=>key!=='auraSpread'||form.current().auraStyle==='A'||form.mixed('auraStyle'))
   const row=box.lastElementChild!
   row.addEventListener('input',()=>form.change(key,true))
   return ()=>{update();if(form.mixed(key))row.querySelector('span')!.textContent='Разн.'}
 }
 function hint(page:Section,s:Settings){
+  if(page==='lifesteal')return 'Демо показывает лечение героя после удара. Сила удара берётся из характеристики атаки.'
+  if(page==='windfury'){
+    if(!s.windfury)return 'Включи неистовство ветра для просмотра.'
+    if(s.silence!=='off'||s.freeze||s.state==='spent'||s.state==='tired')return 'Потоки недоступны в этом состоянии.'
+    return 'Один поток на атаку. Демо показывает две атаки и начало нового хода.'
+  }
   if(page==='aura'){
     if(!s.aura)return 'Включите «Ауру» над портретом. По умолчанию источник — средний союзник.'
     if(s.silence!=='off')return 'Безмолвие подавляет ауру этого существа.'

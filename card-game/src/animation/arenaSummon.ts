@@ -1,4 +1,4 @@
-import type {Hand,Card} from '../domain/cards.ts'
+import type {Hand,Card,Creature} from '../domain/cards.ts'
 import type {Point} from '../scene/aim.ts'
 import type {Arena} from './arena.ts'
 import type {HandMotion} from './hand.ts'
@@ -12,6 +12,7 @@ export class ArenaSummon extends CardCarry {
   readonly motion:HandMotion
   private cursor?:Point
   private slot=-1
+  minY=0
   arrival?:Arrival
   clock=0
   arriving?:number
@@ -45,7 +46,7 @@ export class ArenaSummon extends CardCarry {
     if(this.arrival&&this.arriving!==undefined)this.arrival.unit.pose=this.field.points[this.arriving]
     const p=this.cursor
     if(!p)return
-    const slot=p.y>=0&&p.y<this.field.height&&p.x>=0&&p.x<=this.area.w&&this.arena.canInsert(0)
+    const slot=p.y>=this.minY&&p.y<this.field.height&&p.x>=0&&p.x<=this.area.w&&this.arena.canInsert(0)
       ?insertion(this.field.expanded(),p):-1
     this.slot=slot
     this.field.preview(slot)
@@ -57,17 +58,23 @@ export class ArenaSummon extends CardCarry {
     this.field.preview(-1)
   }
   reset(){
+    this.preview=undefined
     this.cancel()
     this.returning=this.arrival=this.arriving=undefined
   }
-  drop(hand:Hand,p:Point){
+  preview?:{source:number,slot:number,id:number,card:Creature}
+  drop(hand:Hand,p:Point,defer=false){
     const from=this.drag
     if(!from)return false
     this.cursor=p
     this.sync()
     const pose=this.gap
-    const id=pose&&hand.summon(from.id,card=>card===from.card?this.arena.insert(card,this.slot):undefined)
-    if(id===undefined||!pose){
+    const card=hand.creature(from.id)
+    if(!pose||!card||card!==from.card){this.cancel();return false}
+    // Reserve only a render ID. No row, hand or mana mutation while aiming.
+    if(defer)this.preview={source:this.arena.shown.length,slot:this.slot,id:from.id,card}
+    const id=this.preview?.source??hand.summon(from.id,unit=>this.arena.insert(unit,this.slot))
+    if(id===undefined){
       this.cancel()
       return false
     }

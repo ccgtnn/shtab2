@@ -10,6 +10,10 @@
 <header><div><small>VOIDBREAKERS II</small><h1>Арена удара</h1></div><select id="weight" aria-label="Сила удара">
   <option value="light">Лёгкий</option><option selected value="medium">Средний</option><option value="heavy">Тяжёлый</option>
 </select>
+<div id="ice-quick" hidden>
+  <button data-ice="shard">Осколок</button><button data-ice="stream">Иней</button><button data-ice="snow">Снег</button>
+  <button data-ice="wave">Волна</button><button data-ice="blizzard">Метель</button><button data-ice="volley">Залп</button>
+</div>
 <details id="tuning">
   <summary aria-label="Настройки" title="Настройки">☷</summary>
   <section>
@@ -138,7 +142,24 @@
           <option value="fireball">Огненный шар · 3 урона</option>
           <option value="meteor">Метеорит · 6 урона</option>
         </optgroup>
+        <optgroup label="Лёд">
+          <option value="shard">A · Ледяной осколок</option>
+          <option value="stream">B · Поток инея</option>
+          <option value="snow">C · Поток снега</option>
+        </optgroup>
+        <optgroup label="Лёд · весь ряд">
+          <option value="wave">A · Ледяная волна</option>
+          <option value="blizzard">B · Метель</option>
+          <option value="volley">C · Ледяной залп</option>
+        </optgroup>
       </select></label>
+      <div class="sliders" id="ice-options" hidden>
+        <label><b id="ice-label">Полёт</b><input id="ice-time" type="range" min="180" max="900" step="20" value="440"><span id="ice-ms"></span></label>
+      </div>
+      <div class="sliders" id="frost-options" hidden>
+        <label>Частицы<input id="frost-density" type="range" min="10" max="150" value="100"><span id="density-value"></span></label>
+        <label>Звук льда<input id="frost-volume" type="range" min="0" max="100" value="72"><span id="volume-value"></span></label>
+      </div>
       <label id="bolt-audio">Звук попадания<select id="bolt-voice">
         <option value="dry">A · Сухой резкий треск</option>
         <option value="body">B · Треск с коротким низким ударом</option>
@@ -153,6 +174,16 @@
       <div class="chain-actions">
         <button id="cast">Запустить</button>
         <button id="recast" disabled>Повторить</button>
+      </div>
+      <div id="ice-files" hidden>
+        <div class="chain-actions">
+          <button id="ice-save">Сохранить JSON</button>
+          <button id="ice-load">Загрузить JSON</button>
+        </div>
+        <button id="ice-copy">Копировать JSON</button>
+        <input id="ice-file" type="file" accept=".json,application/json" hidden>
+        <textarea id="ice-text" rows="7" aria-label="JSON магии льда" readonly hidden></textarea>
+        <small id="ice-status" role="status"></small>
       </div>
       <small id="magic-info"></small>
     </div>

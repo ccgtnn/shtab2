@@ -1,4 +1,4 @@
-import type { Graphics } from 'pixi.js'
+import type { ArrowPen } from './arrowPaint.ts'
 import { crests, crestAt, cycle, palettes, sparkAt, sparkLimit } from '../animation/energy.ts'
 import { offset, type Frame, type Path, type Settings } from './aim.ts'
 
@@ -15,7 +15,7 @@ function samples(path:Path){
   return line
 }
 
-export function energy(g:Graphics,path:Path,s:Settings,width:number,phase:number,active:boolean){
+export function energy(g:ArrowPen,path:Path,s:Settings,width:number,phase:number,active:boolean){
   const c=palettes[s.palette], line=samples(path)
   const power=s.intensity/100
   const glow=s.glow*power*(active?1.2:.9)

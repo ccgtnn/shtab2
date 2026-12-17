@@ -1,0 +1,266 @@
+import {Battlecries,cryTargets} from './battlecry.ts'
+import {lifeDelay} from '../animation/lifeTiming.ts'
+import {drain,type Healing} from './lifesteal.ts'
+import {AttackTurn} from './attacks.ts'
+import {Aftermath} from './aftermath.ts'
+import {CreatureStates,type Damage} from '../domain/creatureStates.ts'
+import {startStrike,type Strike} from './strike.ts'
+import type {Snapshot} from '../animation/route.ts'
+import {BattleSpells} from './spells.ts'
+import {Arena,type Hit} from '../animation/arena.ts'
+import {ArenaSummon} from '../animation/arenaSummon.ts'
+import {HandMotion} from '../animation/hand.ts'
+import {BattleFormation} from './formation.ts'
+import {BattleHistory} from './history.ts'
+import {accepts,spellTarget} from './targets.ts'
+import {Hand,type Card,type Creature,type CardSpell} from '../domain/cards.ts'
+import type {Board,Options} from './layout.ts'
+
+const stats=[4,6,2,5,3,7,1].map((health,i)=>({health,attack:[3,5,2,4,1,5,1][i]}))
+// Session state is independent of the two saved layout profiles.
+export class Match {
+  readonly states=new CreatureStates()
+  readonly arena=new Arena(0,this.states)
+  private frame={width:0,height:0}
+  private castState?:{rows:number[][],name:string,cost:number,frost?:boolean}
+  get casting(){return !!this.castState}
+  get fire(){return this.spells.fire}
+  get shot(){return this.fire.shots[0]}
+  readonly motion=new HandMotion()
+  private formation=new BattleFormation(this.arena)
+  readonly field=this.formation.field
+  readonly spells=new BattleSpells(this.arena,this.field)
+  aftermath?:Aftermath
+  strike?:Strike
+  private options?:Options
+  private reflow=false
+  readonly play=new ArenaSummon(this.arena,this.field,this.motion)
+  readonly attacks=new AttackTurn()
+  readonly justSummoned=this.attacks.summoned
+  hand=new Hand()
+  enemyTurn=false
+  readonly history=new BattleHistory()
+  get log(){return this.history.lines()}
+  readonly deck:readonly Card[]
+  private readonly lifeSpeed:number
+  constructor(deck:readonly Card[],lifeSpeed=100){this.lifeSpeed=lifeSpeed;this.deck=deck;this.reset()}
+  readonly cries=new Battlecries()
+  get visibleHand(){
+    const p=this.play.preview
+    return p?this.hand.cards.filter(c=>c.id!==p.id):this.hand.cards
+  }
+  get choosing(){return this.play.arrival?undefined:this.play.preview}
+  reset(count=4,hand=10,foe=7){
+    this.aftermath=undefined
+    this.cries.reset()
+    this.states.clear()
+    this.attacks.reset()
+    this.spells.clear()
+    this.castState=undefined
+    this.play.reset()
+    this.strike=undefined
+    this.reflow=false
+    this.arena.setupRows(count,foe,stats,24)
+    this.states.grant(this.arena.ownHero,{armor:4})
+    this.hand=new Hand()
+    this.hand.setMana(6)
+    this.deck.slice(0,hand).forEach(c=>this.hand.add(c))
+    this.enemyTurn=false
+    this.history.clear()
+  }
+  // Once every live actor is released, a new command may replace cosmetic tails.
+  // Death and reflow still own the slots until the formation becomes stable.
+  get resolving(){
+    if(this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
+    const rows=this.castState?.rows??this.strike?.rows
+    if(!rows)return false
+    if(this.arena.closed||rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length))return true
+    return this.spells.pending||this.arena.tracks.some(h=>h.elapsed<h.times.release)
+  }
+  private finishTail(){
+    if(!this.casting&&!this.strike)return
+    this.spells.clear()
+    this.arena.tracks=[]
+    this.castState=this.strike=undefined
+  }
+  get needsLayout(){return this.reflow||this.arena.closed}
+  get locked(){return this.resolving||this.reflow||this.field.moving||this.arena.closed}
+  ids(side:0|1){
+    const row=this.aftermath?.rows[side]??this.castState?.rows[side]??this.strike?.rows[side]??this.arena.row(side)
+    const p=this.play.preview
+    if(!side&&p)row.splice(p.slot,0,p.source)
+    return row
+  }
+  readiness(id:number){
+    const s=this.states.get(id)
+    if(this.attacks.tired(id,s))return 'tired'
+    if(this.arena.spent.has(id)||!this.attacks.remaining(id,s))return 'spent'
+    if(s.freeze||this.attacks.unitsOnly(id,s)&&!this.arena.row(1).some(to=>accepts(this,'attack',to,id)))return 'normal'
+    return 'ready'
+  }
+  private syncAttack(id:number){
+    if(this.attacks.remaining(id,this.states.get(id)))this.arena.spent.delete(id)
+    else this.arena.spent.add(id)
+  }
+  canAttack(id:number){
+    return !this.enemyTurn&&!this.locked&&!this.play.active&&this.arena.friendly(id)&&this.arena.ready(id)&&this.readiness(id)==='ready'
+  }
+  attack(from:number,to:number,snapshot?:Snapshot){
+    if(!this.canAttack(from)||!this.options||!accepts(this,'attack',to,from))return false
+    this.finishTail()
+    this.strike=startStrike(this.arena,this.field.points,from,to,this.options,snapshot)
+    if(this.strike){
+      this.states.attack(from)
+      this.attacks.record(from)
+      this.syncAttack(from)
+    }
+    return !!this.strike
+  }
+  get spellPower(){
+    return this.arena.row(0).reduce((total,id)=>total+(this.states.get(id).spellPower??0),0)
+  }
+  spellBonus(kind:CardSpell,target?:number){
+    // The target loses its passive before the damage step. Predict without mutating aim.
+    if(kind==='silence'&&target!==undefined&&this.arena.friendly(target)&&this.arena.shown[target]){
+      return this.spellPower-(this.states.get(target).spellPower??0)
+    }
+    return this.spellPower
+  }
+  cast(id:number,to=-1){
+    const spell=this.hand.spell(id)
+    if(!spell||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell),to))return false
+    this.finishTail()
+    const card=this.hand.cards.find(item=>item.id===id)!.card
+    if(!this.hand.play(id,kind=>this.spells.start(kind,to,this.spellBonus(kind,to))))return false
+    this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost:card.cost}
+    this.motion.consume(id)
+    return true
+  }
+  private settle(rows:number[][],dt:number,impact?:(loss:Damage)=>void){
+    this.castState=this.strike=undefined
+    if(!this.aftermath&&rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length)){
+      const next=new Aftermath(this,rows)
+      if(next.active)this.aftermath=next
+    }
+    if(this.aftermath&&!this.aftermath.advance(this,dt,impact))return false
+    this.aftermath=undefined
+    this.reflow=rows.some((ids,i)=>ids.length!==this.arena.row(i?1:0).length)
+    if(this.reflow)this.states.removeDead(this.arena.shown)
+    return true
+  }
+  advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage)=>void,heal?:(event:Healing)=>void){
+    this.cries.advance(this,dt)
+    if(this.cries.landing!==undefined&&!this.play.arrival){
+      this.castState=this.cries.land(this)
+      return false
+    }
+    if(this.aftermath)return this.settle(this.aftermath.rows,dt,impact)
+    const cast=this.castState
+    if(cast){
+      const done=this.spells.advance(dt,this.frame,hit=>{
+        sound?.(hit,true)
+        if(hit.pulse?.silence&&this.arena.friendly(hit.to)&&!this.attacks.remaining(hit.to,this.states.get(hit.to)))this.arena.spent.add(hit.to)
+        if(cast.frost&&this.arena.shown[hit.to])this.states.freeze(hit.to)
+        this.history.spell(cast,hit,this.arena.enemyHero)
+      })
+      return done&&this.settle(cast.rows,this.spells.remainder,impact)
+    }
+    if(!this.strike)return false
+    const strike=this.strike
+    const {hit,rows}=strike
+    const fromHP=this.arena.shown[hit.from],toHP=this.arena.shown[hit.to]
+    for(const contact of this.arena.advance(dt,h=>sound?.(h,false))){
+      sound?.(contact,true)
+      this.history.attack(hit,this.arena.power(hit.from),this.arena.enemyHero)
+      drain(this.arena,this.states,contact,fromHP,toHP,event=>{
+        const arrival=hit.times.contact+lifeDelay(this.lifeSpeed)
+        hit.times.release=Math.max(hit.times.release,arrival)
+        hit.times.end=Math.max(hit.times.end,arrival)
+        const pending=strike.healing??=[]
+        pending.push(event)
+        heal?.(event)
+      })
+    }
+    if(strike.healing&&hit.elapsed>=hit.times.contact+lifeDelay(this.lifeSpeed)){
+      for(const {hero,amount} of strike.healing){
+        const restored=this.arena.healHero(hero,amount)
+        if(restored)this.history.heal(hero===this.arena.ownHero,restored)
+      }
+      strike.healing=undefined
+    }
+    return hit.elapsed>=hit.times.end&&this.settle(rows,hit.elapsed-hit.times.end,impact)
+  }
+  turn(){
+    if(this.play.active||this.locked)return false
+    this.finishTail()
+    this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
+    this.enemyTurn=!this.enemyTurn
+    if(!this.enemyTurn){
+      this.attacks.reset()
+      this.arena.spent.clear()
+      this.hand.setMana(8)
+    }
+    return true
+  }
+  reason(id:number){
+    const card=this.hand.cards.find(c=>c.id===id)?.card
+    if(this.aftermath)return 'Срабатывают способности'
+    if(this.play.preview||this.cries.pending)return 'Боевой клич'
+    if(this.arena.closed)return 'Бой завершён'
+    if(this.strike&&this.resolving||this.reflow||this.field.moving&&!this.play.drag)return 'Идёт атака'
+    if(this.enemyTurn)return 'Ход соперника'
+    if(this.casting&&this.resolving)return 'Идёт розыгрыш'
+    if(!card)return 'Нет карты'
+    if(this.play.arrival)return 'Идёт призыв'
+    if(card.kind==='creature'&&!this.arena.canInsert(0))return 'В ряду уже семь отрядов'
+    if(card.kind==='spell'&&spellTarget(card.spell)==='row'&&!accepts(this,'row',-1))return 'У соперника нет отрядов'
+    if(card.cost>this.hand.mana)return 'Недостаточно маны'
+    return ''
+  }
+  layout(w:number,h:number,s:Options){
+    this.options=s
+    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],this.visibleHand.length,this.reflow)
+    this.reflow=false
+    this.frame={width:w,height:b.hand.field}
+    this.fire.resize(this.arena,this.field.points,this.frame)
+    this.play.minY=b.mid
+    this.play.sync()
+    return b
+  }
+  aim(id:number,p:{x:number,y:number},touch:boolean,b:Board){
+    if(this.reason(id))return false
+    const ok=this.play.aim(this.hand,id,p,touch,b.hand)
+    if(ok)this.finishTail()
+    return ok
+  }
+  drop(p:{x:number,y:number},b:Board){
+    const drag=this.play.drag
+    const defer=drag?.card.kind==='creature'&&cryTargets(this,drag.card).length>0
+    if(!drag||this.reason(drag.id)||p.y<b.mid||p.y>=b.hand.field||!this.play.drop(this.hand,p,defer)){
+      this.play.cancel()
+      return false
+    }
+    const id=this.play.arriving!
+    if(!defer){
+      const card=this.arena.card(id)!
+      this.register(id,card)
+      if(card.battlecry)this.cries.landing=id
+    }
+    return true
+  }
+  private register(id:number,card:Creature){
+    this.justSummoned.add(id)
+    const abilities=card.abilities
+    if(abilities)this.states.grant(id,abilities)
+    this.syncAttack(id)
+    this.history.summon(card)
+  }
+  chooseCry(to:number){
+    return this.cries.choose(this,to,(id,card)=>this.register(id,card))
+  }
+  cancelCry(){
+    if(!this.choosing)return false
+    this.play.preview=undefined
+    return true
+  }
+}

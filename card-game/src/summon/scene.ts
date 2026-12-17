@@ -115,7 +115,7 @@ export function draw(c:Pen,table:SummonTable,assets:Awaited<ReturnType<typeof pr
 type Assets=Pick<Awaited<ReturnType<typeof prepare>>,'faces'|'fx'>
 type Preview=Pick<SummonTable,'drag'|'floating'> & {gap?:SummonTable['gap']}
 
-export function drawGap(c:Pen,table:Preview,assets:Assets,clock:number){
+export function drawGap(c:Pen,table:Preview,assets:Pick<Assets,'faces'>,clock:number){
   const gap=table.gap
   if(gap&&table.drag){
     const color=assets.faces.get(table.drag.card)!.color
@@ -167,7 +167,7 @@ export function drawArrival(c:Pen,a:Arrival|undefined,assets:Assets,w:number,h:n
   }
 }
 
-export function drawCarry(c:Pen,table:Preview,assets:Assets){
+export function drawCarry(c:Pen,table:Preview,assets:Pick<Assets,'faces'>){
   const f=table.floating
   if(f){
     c.save()

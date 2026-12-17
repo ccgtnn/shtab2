@@ -1,5 +1,5 @@
 import type {Badge} from '../statLayout.ts'
-export const marks=['poison','rattle','rebirth'] as const
+export const marks=['poison','rattle','rebirth','lifesteal'] as const
 export type Mark=typeof marks[number]
 type Row=Record<Mark,boolean>&Record<`${Mark}Size`|`${Mark}Y`,number>
 export function lowerMarks(s:Partial<Row>,rx:number,card:boolean,stats:Badge[]){
@@ -7,7 +7,8 @@ export function lowerMarks(s:Partial<Row>,rx:number,card:boolean,stats:Badge[]){
   if(!list.length)return []
   // Fit against the actual medallions. For extreme manual offsets let the row
   // extend below the stats, and include that extra space in the slot bounds.
-  for(let cap=37;cap>=15;cap--){
+  const minimum=list.length===4?11:15
+  for(let cap=37;cap>=minimum;cap--){
     const radii=list.map(k=>Math.min(cap,27*(s[`${k}Size`]??100)/100))
     let left=-radii.reduce((a,b)=>a+b,0)-2*(list.length-1)
     let offset=0
@@ -23,7 +24,7 @@ export function lowerMarks(s:Partial<Row>,rx:number,card:boolean,stats:Badge[]){
       return {key,x,y,r}
     })
     for(const item of row)item.y+=offset
-    if(cap===15||row.every(p=>p.y+p.r<=170))return row
+    if(cap===minimum||row.every(p=>p.y+p.r<=170))return row
   }
   return []
 }

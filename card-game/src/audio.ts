@@ -39,6 +39,11 @@ export function unlockImpact(){
   if(audio.state==='suspended')void audio.resume()
   return {ctx:audio,mix:bus}
 }
+export function pauseAudio(paused:boolean){
+  if(!audio||audio.state==='closed')return
+  if(paused)void audio.suspend()
+  else void audio.resume()
+}
 export function silence(){
   fireAudio.stop()
   mixer.stop()

@@ -1,0 +1,78 @@
+import {besideCursor} from '../animation/handLayout.ts'
+import type {Board} from './layout.ts'
+import type {Match} from './match.ts'
+import type {Art} from './assets.ts'
+import type {CreatureState} from '../domain/creatureStates.ts'
+
+export function abilities(s:CreatureState){
+  return [s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок. Может сразу атаковать, в том числе героя.',
+    s.rush&&'Натиск. В ход призыва атакует только отряды.',
+    s.windfury&&'Неистовство ветра. До двух атак за свой ход.',
+    s.silenced&&'Немота',s.taunt&&'Провокация',s.divine&&'Божественный щит',s.barrier&&'Неуязвимость',
+    s.lifesteal&&'Похищение жизни. Нанесённый урон лечит своего героя.',s.cloak&&'Маскировка',s.freeze&&'Заморозка',s.poison&&'Яд',s.rebirth&&'Перерождение',
+    s.armor?'Броня '+s.armor:'',s.rattle?'Предсмертный хрип наносит '+s.rattle+' урона герою противника.':'']
+    .filter(Boolean).join(' · ')
+}
+
+export function unitBox(b:Board,p:{x:number,y:number,r:number}){
+  const box=besideCursor(b.hand,p.x,p.y)
+  const distance=p.r+12+box.width/2
+  const right=p.x+distance,left=p.x-distance
+  const y=besideCursor(b.hand,p.x,p.y+box.height/2+12).y
+  if(right+box.width/2<=b.w-8)return {...box,x:right,y}
+  if(left-box.width/2>=8)return {...box,x:left,y}
+  // On portrait screens reserve the wider vertical gap above or below the unit.
+  const above=p.y>b.h/2
+  const height=Math.min(box.height,Math.max(1,(above?p.y:b.h-p.y)-p.r-20))
+  const width=box.width*height/box.height
+  return {width,height,x:box.x,y:p.y+(above?-1:1)*(p.r+12+height/2)}
+}
+
+// Right press never starts a drag or takes part in selecting an attack target.
+export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
+  let board:Board
+  let preview:HTMLCanvasElement|undefined
+  let owner:number|undefined
+  let menu=false
+  function close(){
+    preview?.remove()
+    preview=undefined
+    owner=undefined
+  }
+  function at(e:MouseEvent){
+    const r=canvas.getBoundingClientRect()
+    const x=e.clientX-r.left,y=e.clientY-r.top
+    if(y>=board.hand.field)return
+    for(const side of [0,1] as const)for(const id of match.arena.row(side)){
+      const p=match.field.points[id]
+      if(p&&Math.hypot(p.x-x,p.y-y)<=p.r)return id
+    }
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    menu=false
+    if(e.pointerType!=='mouse'||e.button!==2||!e.isPrimary)return
+    const id=at(e)
+    if(id===undefined)return
+    menu=true
+    e.preventDefault()
+    close()
+    owner=id
+    const {x,y,width,height}=unitBox(board,match.field.points[id])
+    preview=art.unitCard(match.arena,id,abilities(match.states.get(id)))
+    preview.className='unitPreview'
+    Object.assign(preview.style,{width:width+'px',height:height+'px',
+      transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%)'})
+    canvas.parentElement!.append(preview)
+    canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('contextmenu',e=>{
+    if(menu||at(e)!==undefined)e.preventDefault()
+    menu=false
+  })
+  window.addEventListener('mouseup',e=>{if(e.button===2)close()},true)
+  for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,close)
+  window.addEventListener('blur',close)
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
+  document.addEventListener('visibilitychange',close)
+  return {layout(b:Board){close();board=b},sync(){if(owner!==undefined&&!match.arena.shown[owner])close()}}
+}

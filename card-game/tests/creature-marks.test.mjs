@@ -28,7 +28,7 @@ for(const key of marks)test(key+' has its own settings, comparison and selected 
   assert.equal(e.bulk[key],defaults()[key])
 })
 test('all mark combinations stay separated and inside the reserved area',()=>{
- for(const shape of ['circle','oval','card'])for(let mask=0;mask<8;mask++){
+ for(const shape of ['circle','oval','card'])for(let mask=0;mask<2**marks.length;mask++){
   const s={...defaults(),shape,ratio:62}
   marks.forEach((key,i)=>{s[key]=!!(mask&(1<<i));s[key+'Size']=140})
   const row=places(s)
@@ -46,7 +46,7 @@ import {choices} from '../src/creatures/settings.ts'
 test('lower marks leave the stat discs clear at all shapes and stat sizes',()=>{
   for(const shape of ['circle','card','oval'])for(const style of ['A','B','C'])
   for(const icons of [55,93,140])for(const shift of [-15,0,25]){
-    const s={...defaults(),shape,style,icons,ratio:62,poison:true,rattle:true,rebirth:true}
+    const s={...defaults(),shape,style,icons,ratio:62,poison:true,rattle:true,rebirth:true,lifesteal:true}
     for(const k of marks){s[k+'Y']=shift;s[k+'Size']=140}
     for(const {x,y,r} of places(s)){
       assert.ok(y>0&&y+r<=extent(s))

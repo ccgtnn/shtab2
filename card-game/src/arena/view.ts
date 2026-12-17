@@ -1,0 +1,117 @@
+import {healPaint} from './healPaint.ts'
+import {fireAudio,mixer,pauseAudio} from '../audio.ts'
+import {impactAudio} from './impactAudio.ts'
+import {inspection} from './inspect.ts'
+import {aimLayer} from './aimLayer.ts'
+import {combat} from './combat.ts'
+import {targeting} from './targeting.ts'
+import type {Match} from './match.ts'
+import {drawCarry,drawGap} from '../summon/scene.ts'
+import {materialize} from '../summon/materialize.ts'
+import {progress} from '../animation/summon.ts'
+import {arenaHand} from './hand.ts'
+import {frameClock} from '../heroes/timeline.ts'
+import {table} from './table.ts'
+import {furniture,rivalHand,emblem} from './hud.ts'
+import type {Art} from './assets.ts'
+import type {Board,Options,Device} from './layout.ts'
+
+export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void){
+  const c=canvas.getContext('2d')!
+  const clock=frameClock()
+  const audio=impactAudio()
+  const heals=healPaint(art.style.unit)
+  const layer=document.createElement('canvas'),base=document.createElement('canvas')
+  const p=layer.getContext('2d')!,background=base.getContext('2d')!
+  let paused=false
+  let wake=()=>{},resume=()=>{}
+  function pause(flag:boolean){
+    if(paused===flag)return
+    paused=flag
+    pauseAudio(flag)
+    if(paused)clock([],100)
+    else resume()
+  }
+  const aim=targeting(canvas,match,()=>wake(),update)
+  const inspect=inspection(canvas,match,art)
+  const guide=aimLayer(canvas,aim)
+  const hand=arenaHand(canvas,art,()=>wake(),match,update,aim)
+  match.cries.onIce=()=>mixer.cue('crack')
+  match.spells.magic.onCue=cue=>mixer.cue(cue)
+  match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
+  let last=''
+  let session:Match['hand']|undefined
+  let previous:Device|undefined
+  let actors:ReturnType<Art['portraits']>
+  function redraw(b:Board,s:Options){
+    const profile=b.phone?'phone':'desktop'
+    if(session!==match.hand){audio.stop();heals.clear()}
+    if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits();previous=profile}
+    const dpr=Math.min(2,devicePixelRatio)
+    const key=[b.w,b.h,dpr,b.mid].join('/')
+    if(key!==last){
+      for(const surface of [canvas,layer,base]){
+        const w=Math.round(b.w*dpr),h=Math.round(b.h*dpr)
+        if(surface.width!==w)surface.width=w
+        if(surface.height!==h)surface.height=h
+      }
+      background.setTransform(dpr,0,0,dpr,0,0)
+      table(background,b)
+      last=key
+    }
+    p.setTransform(dpr,0,0,dpr,0,0)
+    p.drawImage(base,0,0,b.w,b.h)
+    emblem(p,b);rivalHand(p,b,s.back)
+    for(const side of b.sides){
+      furniture(p,b,side,art,match.hand.mana)
+    }
+    inspect.layout(b)
+    hand.layout(b)
+    aim.layout(b)
+    const fight=combat(b,match,actors,aim,art)
+    const {field,play}=match
+    let lastTime=clock.seconds()
+    let running=false,idle=false
+    function paint(t:number){
+      const dt=(t-lastTime)*1000
+      const passive=!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+        aim.selected===undefined&&!match.motion.active&&!hand.dirty
+      if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
+      idle=passive
+      lastTime=t
+      if(dt>0){
+        field.advance(dt)
+        play.advance(dt)
+        const hit=match.strike?.hit
+        const contact=hit?t+(hit.times.contact-hit.elapsed-dt)/1000:t
+        if(match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))&&match.needsLayout)update()
+        audio.flush(art.style.unit)
+      }
+      aim.syncChoice()
+      c.drawImage(layer,0,0)
+      c.save();c.scale(dpr,dpr)
+      let motion=hand.paint(dt)||field.moving||play.active
+      motion=fight(c,t)||motion
+      motion=heals.draw(c,field.points,t)||motion
+      const a=play.arrival
+      if(a){
+        c.save()
+        c.translate(a.unit.pose.x,a.unit.pose.y)
+        materialize({c,a,t:progress(a),art:art.faces.get(a.unit.card)!,strength:1})
+        c.restore()
+      }
+      drawCarry(c,play,art)
+      drawGap(c,play,art,play.clock)
+      c.restore()
+      inspect.sync()
+      guide(t,dt,dpr)
+      running=motion
+      return motion
+    }
+    resume=()=>{running=true;clock([paint],100)}
+    wake=()=>{if(!paused&&!running)resume()}
+    paint(clock.seconds())
+    if(!paused)resume()
+  }
+  return Object.assign(redraw,{pause})
+}

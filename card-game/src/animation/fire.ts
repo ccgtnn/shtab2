@@ -5,7 +5,7 @@ import {fireTiming,projectile,meteorEntry,type Entry,type FireKind,type Frame} f
 import {rim,type Circle} from '../scene/aim.ts'
 
 export type Shot={
-  id:number,kind:FireKind,to:number,power:number,params:Impact,material?:Material,
+  id:number,kind:FireKind,to:number,damage:number,power:number,params:Impact,material?:Material,
   side:number,entry?:Entry,rushed?:boolean,charge:number,hit?:Hit,trail:Circle[],head:Circle,age:number,fresh:boolean,
   impact?:{b:Circle,point:Circle,dx:number,dy:number}
 }
@@ -20,10 +20,10 @@ export class Fire{
   canStart(arena:Arena,to:number){
     return arena.canTarget(to)&&!this.shots.some(s=>s.to===to&&!s.hit)
   }
-  start(arena:Arena,points:Circle[],kind:FireKind,to:number,power:number,params:Impact,material?:Material){
+  start(arena:Arena,points:Circle[],kind:FireKind,to:number,power:number,params:Impact,material?:Material,damage=fireTiming[kind].damage){
     if(!this.canStart(arena,to))return false
     const side=points[to].x<=points[arena.ownHero].x?1:-1
-    const shot:Shot={kind,to,id:++this.serial,side,power,params:{...params},material,
+    const shot:Shot={kind,to,id:++this.serial,side,power,damage,params:{...params},material,
       charge:0,trail:[],head:rim(points[arena.ownHero]),age:-1,fresh:false}
     this.shots.push(shot)
     this.onCue?.(shot,'start')
@@ -86,7 +86,7 @@ export class Fire{
         if(s.charge<timing.charge||arena.busy(to))return true
         if(kind==='meteor')s.entry=meteorEntry(side,scene)
         s.head=projectile(kind,side,0,scene,s.entry)
-        const pulse:Pulse={kind:'fire',chain:s.id,index:0,origin:s.head,damage:timing.damage,neighbors:[]}
+        const pulse:Pulse={kind:'fire',chain:s.id,index:0,origin:s.head,damage:s.damage,neighbors:[]}
         const heavy=kind==='meteor'
         const params={...s.params,dash:timing.flight,stop:heavy?76:36,recoil:heavy ? .56:.34,
           shake:heavy?18:7,sparks:0}

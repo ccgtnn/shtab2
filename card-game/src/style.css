@@ -87,3 +87,22 @@ details[open] summary{color:#211c2a;background:#edc68b}
 #layout-sliders label{grid-template-columns:114px minmax(0,1fr) 40px}
 #layout-values{width:100%;user-select:text}
 #layout-status:empty{display:none}
+#weight[hidden],#ice-quick button[hidden]{display:none}
+#ice-label{font-weight:500}
+#ice-files:not([hidden]){display:grid;gap:8px}
+#ice-files button{padding-inline:3px}
+#ice-status:empty{display:none}
+#ice-status{letter-spacing:normal;font-size:12px}
+#ice-text{width:100%;user-select:text}
+#ice-quick:not([hidden]){display:flex;gap:4px;margin-right:0}
+#ice-quick button{min-width:0;color:#d7efff;border-color:#4b739a;background:linear-gradient(#26374b,#131b30)}
+#ice-quick button[aria-pressed=true]{border-color:#93e8ff;color:white;box-shadow:inset 0 0 14px #4299c970}
+@media(max-width:750px){
+ header:has(#ice-quick:not([hidden]))>div:first-child{display:none}
+ #ice-quick:not([hidden]){flex:1;display:grid;grid-template-columns:repeat(3,1fr)}
+ #ice-quick button{font-size:13px;padding:0 3px;min-height:38px}
+}
+@media(min-width:751px){
+ header:has(#ice-quick:not([hidden])){width:min(100%,900px);padding-inline:8px}
+ #ice-quick button{padding-inline:7px}
+}

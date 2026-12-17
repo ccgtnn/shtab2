@@ -160,7 +160,8 @@ test('repeat keeps spell and target, aiming overrides only the temporary arrow',
   const {defaults}=await import('../src/scene/aim.ts')
   const {a,t,reset}=setup()
   const controls={}
-  globalThis.document={querySelector:key=>controls[key]??={}}
+  const element=key=>controls[key]??={querySelectorAll:()=>[]}
+  globalThis.document={querySelector:element,getElementById:id=>element('#'+id)}
   ctx.after(()=>{delete globalThis.document})
   let aiming=false
   const panel=magicPanel(a,t,true,demo=>{if(demo)reset()},()=>{aiming=true},ok=>{
@@ -186,6 +187,19 @@ test('repeat keeps spell and target, aiming overrides only the temporary arrow',
   assert.equal(t.magic.pending[0].power,1.5)
   assert.equal(t.magic.pending[0].wait,270)
   assert.deepEqual(t.advance(5000).map(h=>[h.to,h.pulse.damage]),[[11,3]])
+  controls['#spell'].value='stream'
+  controls['#ice-time'].valueAsNumber=400
+  controls['#cast'].onclick()
+  panel.cast(a.enemyHero)
+  assert.equal(t.ice.shot.to,a.enemyHero)
+  assert.equal(t.ice.shot.variant,'stream')
+  t.advance(300)
+  controls['#ice-time'].valueAsNumber=650
+  controls['#recast'].onclick()
+  assert.equal(t.ice.shot.flight,650)
+  assert.equal(t.ice.shot.elapsed,0)
+  reset()
+  assert.equal(t.ice.shot,undefined)
 })
 
 test('reset clears a live cloud and suspended afterglow without delayed callbacks',()=>{

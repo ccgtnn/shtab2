@@ -82,6 +82,32 @@ export class HandMotion {
     }
     return false
   }
+  // Keep the slot as the return target while the card follows the pointer.
+  dragTo(id:number,x:number,y:number){
+    const v=this.views.get(id)
+    if(!v)return
+    v.pose={...v.to,x,y}
+    v.age=v.duration
+  }
+  returnToSlot(id:number){
+    const v=this.views.get(id)
+    if(v)this.views.set(id,flight(v.card,v.pose,v.to,180))
+  }
+  // Install a measured hand without a deal animation (layout editor and resize).
+  place(cards:readonly CardInstance[],area:HandArea,boxes:readonly Box[],reflow=false){
+    this.inspect()
+    const previous=reflow?new Map(this.views):undefined
+    this.views.clear()
+    this.previews.clear()
+    this.bursts=[]
+    this.lifted=this.hovered=undefined
+    this.area=area
+    boxes.forEach((box,i)=>{
+      const pose={...box,alpha:1}
+      const from=previous?.get(cards[i].id)?.pose
+      this.views.set(cards[i].id,flight(cards[i],from?fit(from,area):pose,pose,from?rowTransition:0))
+    })
+  }
   sync(cards:readonly CardInstance[],area:HandArea){
     this.area=area
     const places=slots(area,cards.length)
