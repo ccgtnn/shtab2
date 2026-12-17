@@ -1,0 +1,27 @@
+import {presets,timing} from './presets.ts'
+import {deathDefaults,clamp} from './death.ts'
+import {smooth} from './summon.ts'
+
+export function poisonEnabled(s:{poison:boolean,silence:string}){
+  return s.poison&&s.silence==='off'
+}
+
+// Normalised time for the visual cue only. No target, damage or status changes.
+export function poisonPose(t:number){
+  const u=clamp(t)
+  const open=smooth(u/.32),fade=smooth((u-.52)/.48)
+  return {level:clamp(u/.92),open,fade,alpha:open*(1-fade),flash:Math.sin(Math.PI*clamp(u/.36))}
+}
+
+// Only a successful attack supplies this cue. Keep the target alive until it ends.
+export function poisonTimeline(elapsed:number,speed:number,loop:boolean){
+  const duration=950*100/speed
+  const start=220,contact=start+timing(presets.medium).contact
+  const onset=contact+90,zero=onset+duration,death=zero+240
+  const end=death+deathDefaults.duration+deathDefaults.reflow
+  const time=loop?Math.max(0,elapsed)%(end+500):Math.max(0,elapsed)
+  return {
+    attack:Math.max(0,time-start),effect:clamp((time-onset)/duration),
+    lethal:time>=zero,deathAge:time-death,running:loop||time<end
+  }
+}

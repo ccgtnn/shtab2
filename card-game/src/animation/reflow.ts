@@ -1,3 +1,4 @@
+import {formationEase} from './formationEase.ts'
 import { positions, heroes, layoutDefaults, type Layout } from '../scene/layout.ts'
 import type { Circle } from '../scene/aim.ts'
 import type { Arena } from './arena.ts'
@@ -84,14 +85,12 @@ export class Formation{
     for(const [side,s] of this.shifts){
       s.elapsed+=dt
       const t=Math.min(1,s.elapsed/s.duration)
-      // Smoothstep plus a small late overshoot, zero velocity at either end.
-      const ease=t*t*(3-2*t)
+      const {size:ease,position:u}=formationEase(t,s.inertia)
       if(side===2){
         this.height=t===1?this.h:this.fromHeight+(this.h-this.fromHeight)*ease
         this.stats=this.from.stats+(this.layout.stats-this.from.stats)*ease
         this.health=this.from.health+(this.layout.health-this.from.health)*ease
       }
-      const u=ease+s.inertia/100*10*t**4*(1-t)**2
       for(const {id,start:a,end:b} of s.moves){
         this.points[id]=t===1?b:{
           x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,r:a.r+(b.r-a.r)*ease,

@@ -1,12 +1,11 @@
 import type {Style} from '../../animation/reaction.ts'
 
 type Context=CanvasRenderingContext2D
-type Veil={cloakStyle:Style,cloakPower:number,cloakSpeed:number,transparency:number}
+export type Veil={cloakStyle:Style,cloakPower:number,cloakSpeed:number,transparency:number}
 
 // The portrait layer is already on the canvas. Erase only its interior.
 export function cloak(c:Context,source:HTMLCanvasElement,x:number,y:number,r:number,
   s:Veil,level:number,seconds:number){
-  const t=seconds*s.cloakSpeed/100,power=s.cloakPower/100*level
   c.save()
   c.translate(x,y)
   c.scale(r,r)
@@ -17,6 +16,13 @@ export function cloak(c:Context,source:HTMLCanvasElement,x:number,y:number,r:num
   c.globalAlpha=level*s.transparency/100
   c.fillRect(-1,-1,2,2)
   c.globalCompositeOperation='source-over'
+  veilLight(c,source,s,level,seconds)
+  c.restore()
+}
+
+// The caller owns the clip and opacity of the portrait underneath.
+export function veilLight(c:Context,source:HTMLCanvasElement,s:Veil,level:number,seconds:number){
+  const t=seconds*s.cloakSpeed/100,power=s.cloakPower/100*level
   const silhouette=s.cloakStyle==='B'
   if(s.cloakStyle==='C'){
     const step=source.height/48
@@ -59,7 +65,6 @@ export function cloak(c:Context,source:HTMLCanvasElement,x:number,y:number,r:num
       c.fillRect(-1,-1,2,2)
     }
   }
-  c.restore()
 }
 
 export function criticalHealth(c:Context,x:number,y:number,r:number,power:number,time:number){

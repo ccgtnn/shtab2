@@ -1,3 +1,4 @@
+import {lightTexture} from '../scene/lightTexture'
 import type {Card} from '../domain/cards'
 import {cardSurface,colors,drawCard,loadFrames} from '../workshop/render'
 
@@ -28,27 +29,7 @@ export async function prepare(){
   const fx={} as Effects
   for(const key of Object.keys(files) as (keyof Effects)[]){
     const image=await load(files[key]+'.jpg')
-    const canvas=document.createElement('canvas')
-    canvas.width=key==='trail'?768:512
-    canvas.height=key==='trail'?256:512
-    const ctx=canvas.getContext('2d')!
-    ctx.imageSmoothingQuality='high'
-    ctx.drawImage(image,0,0,canvas.width,canvas.height)
-    // Additive blending on a transparent canvas also accumulates alpha.
-    // Preserve premultiplied light while letting the CSS background show through.
-    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height)
-    const rgba=pixels.data
-    for(let i=0;i<rgba.length;i+=4){
-      const peak=Math.max(rgba[i],rgba[i+1],rgba[i+2])
-      rgba[i+3]=peak<=4?0:peak
-      if(peak<=4)continue
-      const scale=255/peak
-      rgba[i]*=scale
-      rgba[i+1]*=scale
-      rgba[i+2]*=scale
-    }
-    ctx.putImageData(pixels,0,0)
-    fx[key]=canvas
+    fx[key]=lightTexture(image,key==='trail')
   }
   const [frames,hero,images]=await Promise.all([loadFrames(load),load('serafina.webp'),
     Promise.all(samples.map(([id])=>load(id+'.webp')))])

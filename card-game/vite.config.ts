@@ -8,5 +8,6 @@ export default defineConfig(({mode})=>({
     : mode==='cards' ? 'sandbox/cards/index.html'
     : mode==='summon' ? 'sandbox/summon/index.html'
     : mode==='heroes' ? 'sandbox/heroes/index.html'
-    : ['sandbox/index.html','sandbox/heroes/index.html','sandbox/cards/index.html','sandbox/summon/index.html'] } },
+    : mode==='creatures' ? 'sandbox/creatures/index.html'
+    : ['sandbox/creatures/index.html','sandbox/index.html','sandbox/heroes/index.html','sandbox/cards/index.html','sandbox/summon/index.html'] } },
 }))

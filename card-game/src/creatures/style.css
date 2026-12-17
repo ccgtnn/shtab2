@@ -1,0 +1,129 @@
+section{display:block;padding:0;position:relative;overflow:hidden}
+section canvas{position:absolute;width:100%;height:100%;inset:0}
+#caption{margin:4px 0 12px;color:var(--gold)}
+#panel label{min-height:40px}
+input[type=number]{font:inherit;width:80px;padding:6px;border:1px solid var(--line);border-radius:5px;background:#192439}
+input[type=range]{height:34px}
+#field{border-bottom:1px solid var(--line);padding-bottom:6px}
+#field button{width:100%}
+#field button:disabled{opacity:.55}
+@media(max-width:740px){
+  #panel{padding:6px 12px}
+  #caption{margin:2px 0 5px}
+  h1{font-size:20px}
+  select,input[type=number]{font-size:16px}
+}
+#field button{margin-top:5px}
+[hidden],#panel details[hidden],#panel label[hidden]{display:none!important}
+#compare{text-align:center;margin:9px auto 0}
+#compare select{width:100%;min-width:190px;color:var(--gold);text-align:center}
+#scope{display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--gold);margin:8px 0}
+#profileReset{width:100%;background:transparent;color:#edb8ad;margin-bottom:12px}
+#caption{min-height:17px}
+@media(max-width:740px){
+  header{padding:6px 0}
+  h1{font-size:18px;margin:2px 0}
+  nav{gap:4px}
+  nav button{padding:6px 5px}
+  #compare{margin-top:5px}
+  #compare select{font-size:14px;padding:4px}
+  body>details[open]{max-height:38dvh}
+  #caption{font-size:11px;line-height:15px}
+}
+
+@media(max-width:740px) and (max-height:650px){
+  body:has(>details[open]) header{display:none}
+  body:has(>details[open]) nav{margin-top:6px}
+}
+#fxTabs{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:10px auto 0;max-width:100%}
+#fxTabs button{font-size:13px;padding:7px 10px;display:flex;align-items:center;gap:6px}
+#fxTabs button:before{content:'';box-sizing:border-box;width:13px;height:13px;border:1px solid #7d8ba2;border-radius:4px}
+#fxTabs button[aria-pressed=true]{background:#163733;border-color:#459888;color:#c7ffed}
+#fxTabs button[aria-pressed=true]:before{content:'✓';color:#0d2c29;font:bold 12px/12px system-ui;background:#76e6c2;border:0}
+#fxTabs button[aria-pressed=mixed]:before{content:'−';color:var(--gold);line-height:10px}
+#fxTabs button.chosen{box-shadow:0 2px 0 var(--gold)}
+#fxTabs button.zero:before{content:'0';background:#fab897}
+@media(max-width:740px){
+ #fxTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+ #fxTabs button{font-size:12px;padding:6px 5px}
+ header{display:none}
+ nav{margin-top:6px}
+ #compare select{padding:2px}
+}
+#sectionLabel{color:var(--gold);margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#section{width:73%;background:#192439}
+#fields label{font-size:13px;gap:5px}
+#fields label:has(input[type=range]){display:grid;grid-template-columns:110px minmax(0,1fr) 42px}
+#fields button,#groupReset{display:block;width:100%;margin:8px 0;color:var(--gold)}
+#groupReset{color:#b6c6da;background:transparent;font-size:13px}
+#note{margin:6px 0;line-height:1.45}
+#scope button{font-size:12px}
+@media(max-width:740px){
+  #fxTabs{width:min(100% - 8px,480px)}
+  #fxTabs button{justify-content:center;gap:4px;min-height:32px}
+  #fxTabs button:before{flex:none}
+  #panel{padding:6px 12px}
+  body>details>summary{padding:10px 14px}
+  #fields select{font-size:14px}
+}
+@media(min-width:480px) and (max-width:1100px){
+  #fxTabs{display:grid;grid-template-columns:repeat(3,1fr)}
+  #fxTabs button{font-size:12px;padding:5px 4px;justify-content:center}
+}
+@media(max-width:479px){
+ #fxTabs button{min-height:28px;padding:4px}
+}
+@media(min-width:480px) and (max-width:1100px){
+}
+#fields strong{display:block;font:17px Georgia;color:var(--gold);margin:8px 0}
+#fxTabs{max-width:800px}
+@media(min-width:1101px){
+  #fxTabs{display:grid;grid-template-columns:repeat(6,auto)}
+  #fxTabs button{justify-content:center}
+}
+@media(min-width:480px) and (max-width:1100px){
+  #fxTabs button:last-child{grid-column:span 2}
+}
+@media(max-width:479px){
+  #fxTabs button[data-effect=rattle]{font-size:11px;padding:3px 1px}
+}
+
+@media(max-width:479px) and (max-height:650px){
+  body:has(>details[open]) #fxTabs button{min-height:24px;padding-block:2px}
+  body>details[open]{max-height:33dvh}
+}
+#fields .motifs,#fields .palette{display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 14px}
+#fields .motifs button,#fields .palette button{margin:0;padding:4px 1px 7px;font-size:12px;line-height:15px;color:#e1e7f1}
+#fields .motifs canvas{width:46px;height:46px}
+#fields .motifs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#fields .palette{grid-template-columns:repeat(8,1fr);gap:6px}
+#fields .palette div{grid-column:1/-1;color:var(--gold);font-size:13px;margin-bottom:4px}
+#fields .palette button{border-radius:50%;aspect-ratio:1;border:1px solid #abbed1}
+#fields .palette button[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+@media(min-width:1101px){
+ #fxTabs button[data-effect=aura]{grid-column:span 2}
+}
+@media(max-width:479px){
+ #fxTabs button[data-effect=aura]{grid-column:span 2}
+}
+#section optgroup,#compare optgroup{background:#192439;color:var(--gold)}
+#section option,#compare option{color:#e5edf7}
+#unitCombat{margin:8px auto 0;width:min(100% - 12px,420px);text-align:center}
+#unitCombat>div{display:flex;gap:6px;align-items:center;justify-content:center;margin-bottom:5px}
+#unitCombat select{flex:1;min-width:0;color:var(--gold)}
+#unitCombat button,#unitCombat label{font-size:14px;min-height:34px;padding:5px 10px;gap:5px}
+#unitCombat button:disabled{opacity:.45}
+#unitCombat small{letter-spacing:normal;display:block;color:#d5def1;font-size:12px;min-height:17px}
+#strike{color:#ffe3a2;background:#423024;border-color:#b88749}
+@media(max-width:380px){
+ #unitCombat button,#unitCombat label{font-size:13px;padding:4px 7px}
+ #unitCombat small{font-size:11px}
+}
+#abilityDemo{display:flex;align-items:center;justify-content:center;gap:14px;margin:5px auto 0}
+#abilityDemo button,#abilityDemo label{font-size:14px;padding:5px 9px;min-height:32px}
+#abilityDemo button:disabled{opacity:.68}
+#toggleStates[aria-expanded=true]{border-color:var(--gold);color:var(--gold)}
+@media(max-width:420px){
+  #abilityDemo:has(#toggleStates:not([hidden])){gap:4px}
+  #abilityDemo:has(#toggleStates:not([hidden])) :is(button,label){font-size:12px;padding:4px 6px}
+}

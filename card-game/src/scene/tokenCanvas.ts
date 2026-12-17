@@ -17,7 +17,7 @@ export function arenaPortrait(c:Context,image:HTMLImageElement,ally:boolean){
   c.stroke()
 }
 
-export function arenaDisc(c:Context,value:number,color:string,maxWidth?:number,ink='#ffffff'){
+export function discBase(c:Context,color:string){
   c.font='bold 74px Georgia'
   c.textAlign='center'
   c.beginPath()
@@ -27,6 +27,10 @@ export function arenaDisc(c:Context,value:number,color:string,maxWidth?:number,i
   c.lineWidth=5
   c.strokeStyle='#efca8d'
   c.stroke()
+}
+
+export function arenaDisc(c:Context,value:number,color:string,maxWidth?:number,ink='#ffffff'){
+  discBase(c,color)
   c.fillStyle=ink
   if(ink!=='#ffffff'){
     c.lineJoin='round'
