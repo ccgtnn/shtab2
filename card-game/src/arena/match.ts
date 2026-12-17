@@ -139,7 +139,7 @@ export class Match {
     this.finishTail()
     const card=this.hand.cards.find(item=>item.id===id)!.card
     const cost=this.hand.cost(card)
-    if(!this.hand.play(id,kind=>this.spells.start(kind,to,this.spellBonus(kind,to))))return false
+    if(card.kind!=='spell'||!this.hand.play(id,kind=>this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
     this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
     this.motion.consume(id)
     return true

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {appearance} from '../src/arena/appearance.ts'
-import {abilities,unitBox} from '../src/arena/inspect.ts'
+import {abilities,unitBox,cardText} from '../src/arena/inspect.ts'
 import {board,read} from '../src/arena/layout.ts'
 import {storageKey} from '../src/creatures/settings.ts'
 
@@ -35,4 +35,19 @@ test('unit card reports current abilities and armor without inactive effects',()
   assert.match(text,/Броня 3/)
   assert.match(text,/2 урона/)
   assert.doesNotMatch(text,/щит/)
+})
+test('printed keywords keep names without explanations and replace passive labels with field marks',()=>{
+  const card={kind:'creature',description:'Боевой клич: восстановите 3 здоровья персонажу.',
+    abilities:{charge:true,windfury:true,poison:true,rebirth:true,lifesteal:true,rattle:2}}
+  assert.equal(cardText(card,true),card.description+' · Рывок · Неистовство ветра · Предсмертный хрип наносит 2 урона герою противника.')
+  assert.match(cardText(card),/Похищение жизни · Яд · Перерождение/)
+  assert.equal(abilities({rush:true},undefined,true),'Натиск')
+  assert.equal(abilities({silenced:true},undefined,true),'Немота')
+  assert.equal(cardText({kind:'spell',description:'Нанесите 2 урона.'},true),'Нанесите 2 урона.')
+})
+test('armor is a shield on the printed card and a number in the editor summary',()=>{
+  const card={kind:'creature',description:'',abilities:{armor:12,taunt:true}}
+  assert.equal(cardText(card,true),'Провокация')
+  assert.equal(cardText(card),'Провокация · Броня 12')
+  assert.equal(abilities({armor:0},undefined,true),'')
 })

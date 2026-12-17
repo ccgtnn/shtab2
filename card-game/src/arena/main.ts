@@ -1,3 +1,6 @@
+import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
+import {trialSource} from '../domain/edits.ts'
+import {catalog} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -114,12 +117,27 @@ function setup(){
   }
 }
 async function start(){
-  const art=await assets()
-  match=new Match(art.cards.map(c=>c.instance.card),art.style.unit.lifeSpeed)
+  const edits=trialEdits()
+  const requested=new URLSearchParams(location.search).get('test')
+  const source=requested?trialSource(requested,edits):undefined
+  const deck=catalog(edits,source,requested)
+  const art=await assets(deck)
+  match=new Match(deck,art.style.unit.lifeSpeed)
+  if(requested){
+    const selected=deck.find(c=>c.cardId===source)
+    if(!selected)throw Error('Карта не найдена')
+    restart=undefined
+    match.reset(2,0,4)
+    match.hand.setMana(10)
+    match.hand.add(selected)
+    for(const card of deck.filter(c=>c!==selected).slice(0,4))match.hand.add(card)
+  }
+  get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')
   draw=view(canvas,art,match,schedule)
   setup()
   update()
   document.querySelector('output')!.hidden=true
   new ResizeObserver(schedule).observe(canvas)
 }
-start().catch(e=>{document.querySelector('output')!.textContent='Ошибка загрузки';console.error(e)})
+if(location.hash==='#editor')location.replace(editorUrl())
+else start().catch(e=>{document.querySelector('output')!.textContent='Ошибка загрузки';console.error(e)})

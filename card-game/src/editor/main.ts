@@ -1,0 +1,183 @@
+import {abilityFields} from './abilities.ts'
+import {cropping} from './cropping.ts'
+import {cardList} from './list.ts'
+import {template} from './template.ts'
+import {colors} from '../workshop/render.ts'
+import {artPicker} from './artPicker.ts'
+import {cardArt,type CardArt} from '../workshop/cardArt.ts'
+import {key,loadEdits,trialUrl} from '../workshop/cardStore.ts'
+import {cardText} from '../arena/inspect.ts'
+import {creation,freshId} from './create.ts'
+import {identityFields} from './identity.ts'
+import {identity} from '../domain/factions.ts'
+import {custom,type CardId} from '../domain/catalog.ts'
+import {readEdits,editedCard,allIds,baseCard,duplicate,type Edits,type Edit} from '../domain/edits.ts'
+import './style.css'
+
+function editor(art:CardArt,initial:Edits){
+  const root=document.createElement('dialog')
+  root.id='editor'
+  root.setAttribute('aria-label','Редактор карт')
+  root.innerHTML=template
+  document.body.append(root)
+  const el=(id:string)=>root.querySelector<HTMLElement>('#'+id)!
+  const field=(id:string)=>el(id) as HTMLInputElement
+  let edits=initial
+  let current:CardId='eyra'
+  const name=field('cardName'),cost=field('costCard'),attack=field('attackCard'),health=field('healthCard')
+  const gold=field('goldCard'),query=field('searchCard'),group=field('groupCard')
+  const note=(message:string)=>el('feedback').textContent=message
+  const encode=()=>JSON.stringify({version:1,cards:edits},null,2)
+  function save(){
+    try{localStorage.setItem(key,encode());note('Сохранено в браузере · '+Object.keys(edits).length+' изм.')}
+    catch{note('Только в памяти · экспортируй JSON')}
+  }
+  const meta=identityFields(el,auto=>update(auto?{color:undefined}:{}))
+  const populate=cardList(art,el('entries'),id=>{current=id;show()})
+  function list(){
+    el('catalogCount').textContent=populate(current,edits,query.value,group.value)+' / '+allIds(edits).length
+  }
+  const fillRules=abilityFields(el,rules=>{
+    update({rules})
+    if(!rules)fillRules(editedCard(current,edits),edits)
+  })
+  const renderPreview=cropping(art,el,update)
+  function preview(){
+    const card=editedCard(current,edits)
+    meta.paint(card)
+    const legend=card.rarity==='legendary'
+    gold.checked=legend||!!card.profile?.gold
+    gold.disabled=legend
+    el('deleteCard').hidden=!custom(current)
+    el('autoTint').setAttribute('aria-pressed',String(!edits[current]?.color))
+    el('identity').textContent=current
+    renderPreview(card)
+    el('rules').textContent=cardText(card)
+    el('restoreCard').toggleAttribute('disabled',!edits[current]||custom(current)&&Object.keys(edits[current]!).length===1)
+    el('tryCard').textContent=card.token?'Проверить через хрип':'Проверить в бою'
+    renderArt(edits,current)
+    for(const b of root.querySelectorAll<HTMLButtonElement>('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===edits[current]?.color))
+  }
+  function show(){
+    const card=editedCard(current,edits)
+    name.value=card.name
+    cost.value=String(card.cost)
+    meta.show(card)
+    fillRules(card,edits)
+    for(const input of [attack,health]){
+      input.disabled=card.kind==='spell'
+      input.parentElement!.hidden=input.disabled
+    }
+    if(card.kind==='creature'){attack.value=String(card.attack);health.value=String(card.health)}
+    el('tryCard').removeAttribute('disabled')
+    note('Проверка начнёт новый бой с выбранной картой')
+    list();preview()
+  }
+  function update(extra:Edit={}){
+    const base=baseCard(current,edits)
+    const patch:Edit={...edits[current],name:name.value.trim(),cost:cost.valueAsNumber,...meta.read(),...extra}
+    if(base.kind==='creature')Object.assign(patch,{attack:attack.valueAsNumber,health:health.valueAsNumber})
+    if(!gold.disabled)patch.gold=gold.checked
+    const defaults={...base,...identity(current,base.kind==='creature'&&!!base.legend,{}),gold:!!base.profile?.gold}
+    const changed=patch.faction!==defaults.faction||patch.job!==defaults.job
+    for(const k of Object.keys(patch) as (keyof Edit)[]){
+      if(changed&&(k==='faction'||k==='job'))continue
+      if(patch[k]===undefined||k!=='art'&&patch[k]===Reflect.get(defaults,k))delete patch[k]
+    }
+    try{
+      const next:Edits={...edits,[current]:patch}
+      readEdits(JSON.stringify({version:1,cards:next}))
+      if(!Object.keys(patch).length)delete next[current]
+      edits=next
+    }catch{
+      note('Проверь название, ману (0–10), атаку (0–99) и здоровье (1–99)')
+      el('tryCard').setAttribute('disabled','')
+      return
+    }
+    el('tryCard').removeAttribute('disabled')
+    save();list();preview()
+  }
+  for(const input of [name,cost,attack,health,gold])input.oninput=()=>update()
+  const renderArt=artPicker(art,el,id=>update({art:id,crop:undefined,portrait:undefined}))
+  for(const color of Object.keys(colors) as (keyof typeof colors)[]){
+    const b=document.createElement('button')
+    b.dataset.color=color
+    b.title=color
+    b.setAttribute('aria-label',color)
+    b.style.background=colors[color]
+    b.onclick=()=>update({color})
+    el('tints').append(b)
+  }
+  el('autoTint').onclick=()=>update({color:undefined})
+  query.oninput=group.onchange=list
+  function select(id:CardId){
+    current=id
+    query.value=''
+    group.value='all'
+    show();save()
+    el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+    el('baseTab').click()
+  }
+  function insert(patch:Edit){
+    const id=freshId(edits)
+    edits[id]=patch
+    select(id)
+  }
+  creation(el,insert)
+  el('duplicate').onclick=()=>insert(duplicate(current,edits))
+  el('deleteCard').onclick=()=>{
+    if(!custom(current)||!confirm('Удалить «'+editedCard(current,edits).name+'» и освободить арт?'))return
+    delete edits[current]
+    select('eyra')
+  }
+  el('restoreCard').onclick=()=>{
+    if(custom(current))edits[current]={template:edits[current]!.template}
+    else delete edits[current]
+    show();save()
+  }
+  el('identity').onclick=async()=>{
+    const id=current
+    try{await navigator.clipboard.writeText(id);note('ID скопирован · '+id)}
+    catch{
+      const range=document.createRange()
+      range.selectNodeContents(el('identity'))
+      const selection=window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      note('ID выделен · скопируй его')
+    }
+  }
+  el('tryCard').onclick=()=>{
+    window.open(trialUrl(current,edits),'_blank','noopener')
+    note(location.protocol==='file:'?'Для проверки оба HTML должны лежать рядом':'Бой открывается в новой вкладке')
+  }
+  el('exportEdits').onclick=()=>{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([encode()],{type:'application/json'}))
+    link.download='VoidBreakers.cards.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  const file=field('jsonFile')
+  el('importEdits').onclick=()=>file.click()
+  file.onchange=async()=>{
+    const input=file.files?.[0]
+    file.value=''
+    if(!input)return
+    try{
+      if(input.size>100000)throw Error()
+      const next=readEdits(await input.text())
+      if(Object.keys(edits).length&&!confirm('Заменить все локальные правки данными из файла?'))return
+      edits=next
+      select(custom(current)&&!edits[current]?'eyra':current)
+    }catch(error){note(error instanceof Error&&error.message.startsWith('Арт ')?error.message:'Ошибка JSON · правки не заменены')}
+  }
+  root.oncancel=e=>e.preventDefault()
+  root.showModal()
+  show()
+  el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+}
+cardArt().then(art=>{
+  editor(art,loadEdits())
+  document.getElementById('loading')!.remove()
+}).catch(error=>{document.getElementById('loading')!.textContent='Ошибка загрузки · '+error.message})

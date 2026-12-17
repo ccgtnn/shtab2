@@ -24,7 +24,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     const r=canvas.getBoundingClientRect()
     return {x:e.clientX-r.left,y:e.clientY-r.top}
   }
-  const artwork=new Map(art.cards.map(c=>[c.instance.card,c]))
+  const artwork=art.artwork
   const surfaces=new Map<number,Art['cards'][number]>()
   let board:Board
   let spell:number|undefined
@@ -72,7 +72,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
           aim.pointSpell(origin,local(e),spellTarget(kind))
           const bonus=match.spellBonus(kind,aim.target)
           if(match.spellPower){
-            message('Урон '+spellDamage(kind,bonus))
+            const card=surfaces.get(id)?.instance.card
+            message('Урон '+spellDamage(kind,bonus,card?.kind==='spell'?card.damage:undefined))
             notice.classList.add('spellValue')
             left=0
           }

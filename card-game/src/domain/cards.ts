@@ -1,15 +1,29 @@
+import type {Crop} from './crop.ts'
+import type {Identity} from './factions.ts'
 export type Aura={kind:'neighbors'|'otherBeasts',attack:number}|{kind:'beastCharge'}
   |{kind:'void',attack:number,health:number}|{kind:'discount',amount:number}
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
 export type Rattle=number|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
-export type UnitAbilities=AttackAbilities & {taunt?:boolean,rattle?:Rattle,aura?:Aura}
+export type UnitAbilities=AttackAbilities & {taunt?:boolean,divine?:boolean,cloak?:boolean,poison?:boolean,
+  lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
-export type Card = {
+export type CardProfile={
+  color:'Бирюзовый'|'Багровый'|'Фиолетовый'
+  manualColor?:boolean
+  gold?:boolean
+  crop?:Crop
+  portrait?:{zoom?:number,panX?:number,panY?:number}
+  placement?:{placementStyle?:'A'|'B'|'C'|'D'|'E'|'F',placementSpeed?:number,placementSize?:number,placementPower?:number}
+}
+export type Card = Partial<Identity> & {
+  readonly cardId?:string
+  readonly token?:boolean
+  profile?:CardProfile
   name:string
   description:string
   art:string
   cost:number
-} & ({kind:'spell',spell:CardSpell} | {kind:'creature',tribe?:'beast'|'spore'|'void',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
+} & ({kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',tribe?:'beast'|'spore'|'void',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
 
 export type Battlecry=
   | {kind:'freeze',target:'character'|'creature'}

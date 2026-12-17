@@ -4,6 +4,7 @@ import {reactionLight,reactionBadges} from '../scene/reaction.ts'
 import {drawFrost} from '../scene/frost.ts'
 import {drawIce} from '../scene/ice.ts'
 import {cueProgress} from '../animation/abilityCue.ts'
+import {placementFor} from './appearance.ts'
 import {placementPaint} from '../scene/creature/placement.ts'
 import {windCount} from './wind.ts'
 import {returnPortrait} from '../scene/creature/rebirth.ts'
@@ -68,7 +69,7 @@ function gainFrame(match:Match):Frame|undefined{
 export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
-  let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined
+  let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
   const entrances=new Map<number,ReturnType<typeof placementPaint>>()
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
@@ -139,14 +140,14 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         if(!entrances.has(id))entrances.set(id,placementPaint(c,{...art.style.unit,legend:false}))
         entrances.get(id)!(spawn)
       }else if(cue?.id===id){
-        const legend=!!arena.card(id)?.legend
-        const overrides=art.style.byRarity[legend?'legend':'normal'].placement
-        const progress=cueProgress({start:0,loop:false},cue.age/1000,overrides?.placementSpeed??art.style.unit.placementSpeed)
+        if(!signal||signalId!==id){
+          signalId=id
+          const look=placementFor(art.style,arena.card(id))
+          signalSpeed=look.placementSpeed
+          signal=placementPaint(c,look)
+        }
+        const progress=cueProgress({start:0,loop:false},cue.age/1000,signalSpeed)
         if(progress<1){
-          if(!signal||signalId!==id){
-            signalId=id
-            signal=placementPaint(c,{...art.style.unit,...overrides,legend})
-          }
           signal(progress)
           active=true
         }
