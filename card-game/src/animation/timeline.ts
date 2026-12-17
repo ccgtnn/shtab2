@@ -8,6 +8,8 @@ import type {Layout} from '../scene/layout.ts'
 import {HandMotion} from './hand.ts'
 import type { Arena,Hit } from './arena.ts'
 import {lifetime,type Echo} from './thunder.ts'
+import {Frost} from './frost.ts'
+import {Ice} from './ice.ts'
 import {Fire} from './fire.ts'
 import {Magic,sky} from './magic.ts'
 import {Chains} from './chains.ts'
@@ -25,6 +27,8 @@ const tintDuration=150
 export class Timeline{
   readonly hand=new HandMotion()
   readonly summon:ArenaSummon
+  readonly frost=new Frost()
+  readonly ice=new Ice()
   readonly fire=new Fire()
   readonly magic=new Magic()
   readonly chains:Chains
@@ -83,13 +87,15 @@ export class Timeline{
     }
   }
   get active(){
-    return this.summon.active||this.hand.active||this.field.moving||this.chains.active||
+    return !!this.frost.cast||!!this.ice.shot||this.summon.active||this.hand.active||this.field.moving||this.chains.active||
       !!(this.fire.shots.length||this.magic.pending.length||this.echoes.length||this.arena.tracks.length||this.deaths.length)||
       this.fatigue.some((v,i)=>v!==(this.arena.spent.has(i)?tintDuration:0))
   }
   reset(w:number,h:number,seed=52,portrait=w<h){
     this.summon.reset()
     this.fatigue=[]
+    this.frost.reset()
+    this.ice.shot=undefined
     this.fire.clear()
     this.magic.clear()
     this.chains.clear()
@@ -155,6 +161,8 @@ export class Timeline{
   advance(dt:number,onDash?:(h:Hit)=>void,onDeathSound?:(d:Death,accent:boolean)=>void,onContact?:(h:Hit)=>void){
     const contacts:Hit[]=[]
     if(this.arena.paused||!this.active)return contacts
+    this.frost.advance(dt,this.arena)
+    this.ice.advance(dt,this.arena)
     this.hand.advance(dt)
     for(const s of this.fire.shots)s.fresh=false
     for(const echo of this.echoes)echo.fresh=false

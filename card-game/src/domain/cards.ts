@@ -5,8 +5,9 @@ export type Card = {
   description:string
   art:string
   cost:number
-} & ({kind:'spell',spell:CardSpell} | {kind:'creature',attack:number,health:number,abilities?:AttackAbilities})
+} & ({kind:'spell',spell:CardSpell} | {kind:'creature',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:AttackAbilities})
 
+export type Battlecry={kind:'freeze',target:'character'|'creature'}|{kind:'frostWave',damage:number}
 export type Creature=Extract<Card,{kind:'creature'}>
 export type CardInstance={readonly id:number,readonly card:Card}
 

@@ -4,7 +4,7 @@ import { posix as path } from 'node:path'
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
   battle: ['Боевая арена', 'arena/main', 'battle-architecture arena standalone', 'src/arena/** arena/*'],
-  'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/creatureStates.ts src/animation/poison.ts'],
+  'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,battlecry,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/creatureStates.ts src/animation/{poison,ice}.ts'],
   'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,hand,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
   app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],
   domain: ['Карты', 'domain/cards', 'hand', 'src/domain/**'],
@@ -17,7 +17,7 @@ const modules = {
   combat: ['Атака и гибель', 'animation/arena', 'arena combat',
     'src/scene/deaths/** src/**/{arena,aim,guide,impact,death,afterlife,motion,route,reflow,elements,material,presets,contour}.ts'],
   chains: ['Цепочки', 'animation/chains', 'chains', 'src/**/chain*.ts src/**/energy.ts'],
-  magic: ['Заклинания', 'magicPanel', 'storm fire', 'src/**/{magic*,spells,thunder,tempest,electricity,*Art,fire*}.ts'],
+  magic: ['Заклинания', 'magicPanel', 'storm fire', 'src/**/{magic*,ice*,frost*,spells,thunder,tempest,electricity,*Art,fire*}.ts src/frost/audio.ts'],
   fire: ['Огонь', 'animation/fire', 'fire', 'src/**/fire*.ts src/magicPanel.ts public/audio/fire/mix.json'],
   storm: ['Гроза', 'animation/tempest', 'storm',
     'src/**/{tempest,thunder,electricity,cloudArt,lightningArt,magic,magicPanel,stormMixer}.ts public/audio/storm/mix.json'],

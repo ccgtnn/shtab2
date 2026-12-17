@@ -12,6 +12,12 @@ export class CreatureStates {
   grant(id:number,state:CreatureState){
     this.units.set(id,{...this.get(id),...state})
   }
+  canFreeze(id:number){return !this.get(id).barrier}
+  freeze(id:number){
+    if(!this.canFreeze(id))return false
+    this.grant(id,{freeze:true})
+    return true
+  }
   silence(id:number){
     const {armor,taunt,suppressed}=this.get(id)
     this.units.set(id,{silenced:true,armor,suppressed:!!(taunt||suppressed)})

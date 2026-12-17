@@ -8,15 +8,17 @@ function describeLoss(loss:Loss|undefined,amount:number):Damage{
   return loss.block??(loss.armor||loss.poison?loss:loss.hp)
 }
 type Event=
+  | {kind:'freeze',target:string}
   | {kind:'heal',ally:boolean,amount:number}
   | {kind:'rattle',ally:boolean,slot:number,damage:Damage}
   | {kind:'rebirth',ally:boolean,slot:number}
   | {kind:'summon',card:Played}
   | {kind:'attack',hero:boolean,damage:Damage,counter:Damage}
-  | {kind:'spell',card:Played,contacts:{slot:number,ally:boolean,damage:Damage}[],area:boolean,silence:boolean}
+  | {kind:'spell',card:Played,contacts:{slot:number,ally:boolean,damage:Damage}[],area:boolean,silence:boolean,frost:boolean}
 
 export class BattleHistory {
   private events:Event[]=[]
+  freeze(target:string){this.events.push({kind:'freeze',target})}
   heal(ally:boolean,amount:number){this.events.push({kind:'heal',ally,amount})}
   clear(){this.events=[]}
   rattle(ally:boolean,slot:number,loss:Loss){
@@ -27,9 +29,9 @@ export class BattleHistory {
   attack(hit:Hit,damage:number,hero:number){
     this.events.push({kind:'attack',hero:hit.to===hero,damage:describeLoss(hit.direct,damage),counter:describeLoss(hit.reply,hit.counter)})
   }
-  spell(cast:Played & {rows:number[][]},hit:Hit,hero:number){
+  spell(cast:Played & {rows:number[][],frost?:boolean},hit:Hit,hero:number){
     const {index,damage,storm}=hit.pulse!
-    if(!index)this.events.push({kind:'spell',card:{name:cast.name,cost:cast.cost},area:storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]})
+    if(!index)this.events.push({kind:'spell',card:{name:cast.name,cost:cast.cost},frost:!!cast.frost,area:!!cast.frost||storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]})
     const last=this.events.at(-1)
     if(last?.kind==='spell'){
       const ally=cast.rows[0].includes(hit.to)
@@ -48,6 +50,7 @@ function result(damage:Damage){
   return typeof damage==='number'?' −'+damage:damage==='divine'?' — щит снят':' — неуязвимость'
 }
 function describe(event:Event){
+  if(event.kind==='freeze')return 'Боевой клич · заморозка · '+event.target
   if(event.kind==='heal')return 'Похищение жизни · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
   if(event.kind==='rebirth'||event.kind==='rattle'){
     const unit=(event.ally?'союзник':'враг')+' №'+event.slot
@@ -57,7 +60,7 @@ function describe(event:Event){
   if(event.kind==='attack')return 'Удар по '+(event.hero?'герою':'отряду')+result(event.damage)+
     (event.counter?' · ответ'+result(event.counter):'')
   const {name,cost}=event.card
-  const prefix=name+' · −'+cost+(cost===1?' мана':' маны')
+  const prefix=event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name+' · −'+cost+(cost===1?' мана':' маны')
   if(event.kind==='summon')return prefix
   if(event.silence){
     const {slot,ally,damage}=event.contacts[0]

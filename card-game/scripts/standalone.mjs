@@ -4,6 +4,8 @@ import { build } from 'vite'
 
 // Только для этой сборки заменяем вычисляемые пути в загрузчиках на data URL.
 // Загрузка Image и декодирование fetch(...).arrayBuffer() остаются штатными.
+const frost = process.argv[2] === 'frost'
+const ice = process.argv[2] === 'ice'
 const battle = process.argv[2] === 'battle'
 const cards = process.argv[2] === 'cards'
 const summon = process.argv[2] === 'summon'
@@ -67,6 +69,8 @@ if (loaders.size || !js || !css || !page || output.length !== 3 || js.imports.le
   throw new Error('Ожидались все загрузчики, один JS без импортов, CSS и HTML')
 
 const html = page.source
+  .replace('id="hand-show" checked',frost||ice ? 'id="hand-show"' : 'id="hand-show" checked')
+  .replace('<body>',frost ? '<body data-frost-lab>' : ice ? '<body data-ice-lab>' : '<body>')
   .replace(/<script [^>]*src="[^"]+"[^>]*><\/script>/,
     () => '<script type="module">' + js.code.replace(/<\/script/gi, '<\\/script') + '</script>')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css.source + '</style>')
@@ -74,6 +78,6 @@ if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>'
   throw new Error('Не удалось встроить ресурсы')
 mkdirSync('standalone', { recursive: true })
 if (summon && count !== 37) throw new Error('Неполный набор ресурсов призыва')
-const target = battle ? 'standalone/battle.html' : creatures ? 'standalone/creatures.html' : heroes ? 'standalone/heroes.html' : summon ? 'standalone/summon.html' : cards ? 'standalone/cards.html' : 'standalone/index.html'
+const target = frost ? 'standalone/frost.html' : ice ? 'standalone/ice.html' : battle ? 'standalone/battle.html' : creatures ? 'standalone/creatures.html' : heroes ? 'standalone/heroes.html' : summon ? 'standalone/summon.html' : cards ? 'standalone/cards.html' : 'standalone/index.html'
 writeFileSync(target, html)
 console.log(target, Buffer.byteLength(html), 'байт, ресурсов', count)

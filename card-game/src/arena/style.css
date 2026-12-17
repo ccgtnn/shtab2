@@ -72,3 +72,4 @@ button[id$="Demo"]{width:100%;margin-bottom:10px;color:#c3e7ff;border-color:#547
 #aimLayer{z-index:5;pointer-events:none}
 .unitPreview{inset:0 auto auto 0;z-index:4;pointer-events:none;filter:drop-shadow(0 6px 10px #000d) drop-shadow(0 0 3px #ffe7ab99)}
 #notice.spellValue{transform:translate(-50%,-50%);padding:2px 5px;border-color:#6fd994;color:#adffbd;font:700 12px system-ui;background:#09261df7}
+#cancelCry{position:absolute;z-index:4;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;color:#dcf6ff;border:1px solid #80b6cf;background:#101d35f5;padding:9px 14px;border-radius:24px;font:14px system-ui}

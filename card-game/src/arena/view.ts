@@ -32,10 +32,11 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     if(paused)clock([],100)
     else resume()
   }
-  const aim=targeting(canvas,match,()=>wake())
+  const aim=targeting(canvas,match,()=>wake(),update)
   const inspect=inspection(canvas,match,art)
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim)
+  match.cries.onIce=()=>mixer.cue('crack')
   match.spells.magic.onCue=cue=>mixer.cue(cue)
   match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
   let last=''
@@ -73,7 +74,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     let running=false,idle=false
     function paint(t:number){
       const dt=(t-lastTime)*1000
-      const passive=!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+      const passive=!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
@@ -86,6 +87,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))&&match.needsLayout)update()
         audio.flush(art.style.unit)
       }
+      aim.syncChoice()
       c.drawImage(layer,0,0)
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active

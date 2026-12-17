@@ -14,12 +14,14 @@ import {spellText} from './spells.ts'
 import {catalog} from './catalog.ts'
 import type {Arena} from '../animation/arena.ts'
 import type {Turn} from '../scene/creature/turn.ts'
-import type {CardInstance} from '../domain/cards.ts'
+import type {CardInstance,Creature} from '../domain/cards.ts'
 import {loadFrames,cardSurface,drawCard,ornament,colors,type Face} from '../workshop/render.ts'
 import {mobileAppearance} from './appearance.ts'
 import {places} from '../scene/creature/marks.ts'
 import {smallBoost} from '../scene/creature/flow.ts'
 import {faces} from '../creatures/settings.ts'
+import {frameRadius} from '../heroes/markers.ts'
+import {stateLayer} from '../scene/states/index.ts'
 import {drawHero} from '../heroes/render.ts'
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
@@ -48,7 +50,7 @@ export async function assets(){
     const id=card.art
     const image=sample?art[sample.spell]:pictures.get(id)!
     const face:Face={title:card.name,description:card.kind==='creature'&&card.abilities?abilities(card.abilities):card.description,
-      legend:i===3||i===7||id==='meteor',kind:card.kind,color:id==='silence'?colors.Фиолетовый:Object.values(colors)[i%3],
+      legend:card.kind==='creature'&&card.legend||i===3||i===7||id==='meteor',kind:card.kind,color:id==='silence'?colors.Фиолетовый:Object.values(colors)[i%3],
       cost:card.cost,attack:card.kind==='creature'?card.attack:0,health:card.kind==='creature'?card.health:0}
     if(sample&&!patterns.has(face.color))patterns.set(face.color,ornament(textures.spell,face.color))
     const pattern=sample?patterns.get(face.color):undefined
@@ -86,36 +88,45 @@ export async function assets(){
     return ctx.canvas
   }
   function portraits(){
-    const heroes=new Map<number,{hp:number,baseHP:number,armor:number,canvas:HTMLCanvasElement}>()
-    function hero(side:number,hp:number,baseHP:number,armor:number){
+    const heroes=new Map<number,{hp:number,baseHP:number,armor:number,freeze:boolean,canvas:HTMLCanvasElement}>()
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false){
       const old=heroes.get(side)
-      if(old?.hp===hp&&old.baseHP===baseHP&&old.armor===armor)return old.canvas
+      if(old?.hp===hp&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze)return old.canvas
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=520
       const pen=canvas.getContext('2d')!
       pen.translate(260,260);pen.scale(1.35,1.35)
-      drawHero(pen,pictures.get(side?'irga':'serafina')!,{...style.hero,
-        ally:!side,hp,baseHP,armor,attack:side?0:3,secrets:side?1:0,quest:false,mini:0,bleed:false})
-      heroes.set(side,{hp,baseHP,armor,canvas})
+      const look={...style.hero,freeze,ally:!side,hp,baseHP,armor,attack:side?0:3,secrets:side?1:0,quest:false,mini:0,bleed:false}
+      const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
+      overlay?.setTransform(pen.getTransform())
+      drawHero(pen,pictures.get(side?'irga':'serafina')!,look,overlay)
+      if(overlay){
+        stateLayer(look,{},0)?.(pen,0,-8,frameRadius,0)
+        pen.resetTransform()
+        pen.drawImage(overlay.canvas,0,0)
+      }
+      heroes.set(side,{hp,baseHP,armor,freeze,canvas})
       return canvas
     }
     const cache=layerCache()
     const look=style.unit
     const venom=poisonLayer(cache,look,.85)
     const rendered=new Map<number,{key:string,paint:ReturnType<typeof surface>,effects:CreatureState,demos:Demos,wind:ReturnType<typeof windChange>}>()
-    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number){
+    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature){
       const boost=Math.min(1.3,smallBoost(scale))
-      const card=arena.card(id)
-      const enemy=!arena.friendly(id)
+      const card=preview??arena.card(id)
+      const enemy=!preview&&!arena.friendly(id)
       const i=enemy?id-arena.count:id
-      const face=unitArt(arena,id)
-      const hp=arena.shown[id],baseHP=arena.baseHP[id],attack=arena.power(id)
+      const face=preview?.art??unitArt(arena,id)
+      const hp=preview?.health??arena.shown[id],baseHP=preview?.health??arena.baseHP[id],attack=preview?.attack??arena.power(id)
       const legend=card?cards.find(c=>c.instance.card===card)?.legend??false:i===1
       const {lifesteal=false,silenced=false,suppressed=false,rattle=0,rebirth=false,armor=0,poison=false,taunt=false,cloak=false,freeze=false,divine=false,barrier=false}=effects
       const key=[face,hp,attack,baseHP,state,legend,lifesteal,taunt,cloak,freeze,divine,barrier,armor,poison,poisoned,rattle,rebirth,boost,silenced,suppressed,left,scale<.3].join('/')
       const old=rendered.get(id)
       if(old?.key===key)return old.paint
       const demos:Demos={...old?.demos}
+      if(!freeze)delete demos.freeze
+      else if(old&&!old.effects.freeze)demos.freeze={start:now,action:'apply'}
       for(const effect of ['divine','barrier'] as const){
         if(effects[effect])delete demos[effect]
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}

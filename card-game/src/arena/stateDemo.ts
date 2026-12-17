@@ -93,4 +93,16 @@ export function powerDemo(match:Match){
   for(const id of match.arena.row(0).slice(0,2))match.states.grant(id,{spellPower:1})
 }
 
-export const demos={powerDemo,lifeDemo,attackDemo,stateDemo,protectionDemo,poisonDemo,aftermathDemo,silenceDemo}
+export function cryDemo(match:Match){
+  match.reset(4,0,7)
+  match.hand.setMana(8)
+  for(const card of match.deck)if(card.kind==='creature'&&card.battlecry)match.hand.add(card)
+  const enemy=match.arena.row(1)
+  match.states.grant(enemy[0],{divine:true})
+  match.states.grant(enemy[2],{rattle:2,rebirth:true})
+  match.states.grant(enemy[3],{cloak:true})
+  match.states.grant(enemy[4],{armor:1})
+  match.states.grant(enemy[5],{barrier:true})
+}
+
+export const demos={cryDemo,powerDemo,lifeDemo,attackDemo,stateDemo,protectionDemo,poisonDemo,aftermathDemo,silenceDemo}

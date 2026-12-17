@@ -1,3 +1,4 @@
+import {Battlecries,cryTargets} from './battlecry.ts'
 import {lifeDelay} from '../animation/lifeTiming.ts'
 import {drain,type Healing} from './lifesteal.ts'
 import {AttackTurn} from './attacks.ts'
@@ -12,7 +13,7 @@ import {HandMotion} from '../animation/hand.ts'
 import {BattleFormation} from './formation.ts'
 import {BattleHistory} from './history.ts'
 import {accepts,spellTarget} from './targets.ts'
-import {Hand,type Card,type CardSpell} from '../domain/cards.ts'
+import {Hand,type Card,type Creature,type CardSpell} from '../domain/cards.ts'
 import type {Board,Options} from './layout.ts'
 
 const stats=[4,6,2,5,3,7,1].map((health,i)=>({health,attack:[3,5,2,4,1,5,1][i]}))
@@ -21,7 +22,7 @@ export class Match {
   readonly states=new CreatureStates()
   readonly arena=new Arena(0,this.states)
   private frame={width:0,height:0}
-  private castState?:{rows:number[][],name:string,cost:number}
+  private castState?:{rows:number[][],name:string,cost:number,frost?:boolean}
   get casting(){return !!this.castState}
   get fire(){return this.spells.fire}
   get shot(){return this.fire.shots[0]}
@@ -43,8 +44,15 @@ export class Match {
   readonly deck:readonly Card[]
   private readonly lifeSpeed:number
   constructor(deck:readonly Card[],lifeSpeed=100){this.lifeSpeed=lifeSpeed;this.deck=deck;this.reset()}
+  readonly cries=new Battlecries()
+  get visibleHand(){
+    const p=this.play.preview
+    return p?this.hand.cards.filter(c=>c.id!==p.id):this.hand.cards
+  }
+  get choosing(){return this.play.arrival?undefined:this.play.preview}
   reset(count=4,hand=10,foe=7){
     this.aftermath=undefined
+    this.cries.reset()
     this.states.clear()
     this.attacks.reset()
     this.spells.clear()
@@ -63,7 +71,7 @@ export class Match {
   // Once every live actor is released, a new command may replace cosmetic tails.
   // Death and reflow still own the slots until the formation becomes stable.
   get resolving(){
-    if(this.aftermath||this.strike?.healing)return true
+    if(this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
     const rows=this.castState?.rows??this.strike?.rows
     if(!rows)return false
     if(this.arena.closed||rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length))return true
@@ -77,7 +85,12 @@ export class Match {
   }
   get needsLayout(){return this.reflow||this.arena.closed}
   get locked(){return this.resolving||this.reflow||this.field.moving||this.arena.closed}
-  ids(side:0|1){return this.aftermath?.rows[side]??this.castState?.rows[side]??this.strike?.rows[side]??this.arena.row(side)}
+  ids(side:0|1){
+    const row=this.aftermath?.rows[side]??this.castState?.rows[side]??this.strike?.rows[side]??this.arena.row(side)
+    const p=this.play.preview
+    if(!side&&p)row.splice(p.slot,0,p.source)
+    return row
+  }
   readiness(id:number){
     const s=this.states.get(id)
     if(this.attacks.tired(id,s))return 'tired'
@@ -136,12 +149,18 @@ export class Match {
     return true
   }
   advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage)=>void,heal?:(event:Healing)=>void){
+    this.cries.advance(this,dt)
+    if(this.cries.landing!==undefined&&!this.play.arrival){
+      this.castState=this.cries.land(this)
+      return false
+    }
     if(this.aftermath)return this.settle(this.aftermath.rows,dt,impact)
     const cast=this.castState
     if(cast){
       const done=this.spells.advance(dt,this.frame,hit=>{
         sound?.(hit,true)
         if(hit.pulse?.silence&&this.arena.friendly(hit.to)&&!this.attacks.remaining(hit.to,this.states.get(hit.to)))this.arena.spent.add(hit.to)
+        if(cast.frost&&this.arena.shown[hit.to])this.states.freeze(hit.to)
         this.history.spell(cast,hit,this.arena.enemyHero)
       })
       return done&&this.settle(cast.rows,this.spells.remainder,impact)
@@ -174,7 +193,7 @@ export class Match {
   turn(){
     if(this.play.active||this.locked)return false
     this.finishTail()
-    this.states.endTurn(this.arena.row(this.enemyTurn?1:0))
+    this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
     this.enemyTurn=!this.enemyTurn
     if(!this.enemyTurn){
       this.attacks.reset()
@@ -186,6 +205,7 @@ export class Match {
   reason(id:number){
     const card=this.hand.cards.find(c=>c.id===id)?.card
     if(this.aftermath)return 'Срабатывают способности'
+    if(this.play.preview||this.cries.pending)return 'Боевой клич'
     if(this.arena.closed)return 'Бой завершён'
     if(this.strike&&this.resolving||this.reflow||this.field.moving&&!this.play.drag)return 'Идёт атака'
     if(this.enemyTurn)return 'Ход соперника'
@@ -199,7 +219,7 @@ export class Match {
   }
   layout(w:number,h:number,s:Options){
     this.options=s
-    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],this.hand.cards.length,this.reflow)
+    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],this.visibleHand.length,this.reflow)
     this.reflow=false
     this.frame={width:w,height:b.hand.field}
     this.fire.resize(this.arena,this.field.points,this.frame)
@@ -215,16 +235,32 @@ export class Match {
   }
   drop(p:{x:number,y:number},b:Board){
     const drag=this.play.drag
-    if(!drag||this.reason(drag.id)||p.y<b.mid||p.y>=b.hand.field||!this.play.drop(this.hand,p)){
+    const defer=drag?.card.kind==='creature'&&cryTargets(this,drag.card).length>0
+    if(!drag||this.reason(drag.id)||p.y<b.mid||p.y>=b.hand.field||!this.play.drop(this.hand,p,defer)){
       this.play.cancel()
       return false
     }
     const id=this.play.arriving!
+    if(!defer){
+      const card=this.arena.card(id)!
+      this.register(id,card)
+      if(card.battlecry)this.cries.landing=id
+    }
+    return true
+  }
+  private register(id:number,card:Creature){
     this.justSummoned.add(id)
-    const abilities=this.arena.card(id)?.abilities
+    const abilities=card.abilities
     if(abilities)this.states.grant(id,abilities)
     this.syncAttack(id)
-    this.history.summon(drag.card)
+    this.history.summon(card)
+  }
+  chooseCry(to:number){
+    return this.cries.choose(this,to,(id,card)=>this.register(id,card))
+  }
+  cancelCry(){
+    if(!this.choosing)return false
+    this.play.preview=undefined
     return true
   }
 }

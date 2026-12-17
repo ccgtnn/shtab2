@@ -1,3 +1,4 @@
+import {acceptsCry} from './battlecry.ts'
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
 import {combatRim} from './strike.ts'
@@ -7,7 +8,7 @@ import {drawGuide} from './guide.ts'
 import type {Point} from '../scene/aim.ts'
 import {unlockImpact} from '../audio.ts'
 
-export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
+export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,update:()=>void){
   let b:Board
   let source:number|undefined,target:number|undefined,cursor:Point|undefined
   let spell:Point|undefined
@@ -29,11 +30,14 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
     })
   }
   function available(id:number){
+    if(match.choosing)return acceptsCry(match,match.choosing.card,id)
     return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,source))
   }
   function targetAt(p:Point){
     if(policy==='row')return overRow(band,field.points[arena.enemyHero],p)?-1:undefined
-    const ids=policy==='creature'?[...match.ids(0),...match.ids(1)]:intent==='beneficial'?[...match.ids(0),arena.ownHero]:[...match.ids(1),arena.enemyHero]
+    const ids=policy==='character'?[...arena.row(0),...arena.row(1),arena.ownHero,arena.enemyHero]:
+      policy==='creature'?[...arena.row(0),...arena.row(1)]:
+      intent==='beneficial'?[...match.ids(0),arena.ownHero]:[...match.ids(1),arena.enemyHero]
     return ids.find(id=>{
       const a=field.points[id]
       return available(id)&&Math.hypot(a.x-p.x,a.y-p.y)<=a.r
@@ -46,7 +50,37 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
     source=target=cursor=press=spell=undefined
     wake()
   }
+  const cancel=document.getElementById('cancelCry')!
+  function cancelChoice(){
+    if(match.cancelCry()){clear();update()}
+  }
+  cancel.onclick=cancelChoice
+  canvas.addEventListener('contextmenu',e=>{if(match.play.preview)e.preventDefault()})
+  function syncChoice(){
+    const p=match.choosing
+    if(cancel.hidden!==!p)cancel.hidden=!p
+    if(!p||source===p.source)return
+    const cry=p.card.battlecry
+    if(cry?.kind!=='freeze')return
+    policy=cry.target
+    source=p.source
+    intent='harmful'
+  }
   canvas.addEventListener('pointerdown',e=>{
+    if(match.play.preview){
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if(e.button===2){cancelChoice();return}
+      if(!match.choosing||!e.isPrimary||e.button||press)return
+      syncChoice()
+      const start=local(e)
+      press={id:e.pointerId,start,drag:false}
+      cursor=start
+      target=targetAt(start)
+      canvas.setPointerCapture(e.pointerId)
+      wake()
+      return
+    }
     if(!e.isPrimary||e.button!==0||press||match.motion.pinned)return
     const start=local(e)
     if(start.y>=b.hand.field){clear();return}
@@ -73,6 +107,11 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
   canvas.addEventListener('pointerup',e=>{
     if(press?.id!==e.pointerId||source===undefined)return
     const p=local(e),to=targetAt(p)
+    if(match.choosing){
+      if(to!==undefined&&match.chooseCry(to)){clear();update()}
+      else{press=undefined;cursor=target=undefined;wake()}
+      return
+    }
     if(to!==undefined){
       // A flick or second tap can finish before the next paint.
       const line=path.sample(rim(source),p,rim(to),to,settings(b.settings,b.phone,'attack'),b.w,b.h,0)
@@ -88,7 +127,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
   canvas.addEventListener('lostpointercapture',e=>{if(press?.id===e.pointerId)clear()})
   canvas.addEventListener('pointercancel',clear)
   window.addEventListener('blur',clear)
-  window.addEventListener('keydown',e=>{if(e.key==='Escape')clear()})
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){cancelChoice();clear()}})
   function draw(c:CanvasRenderingContext2D,time:number,dt:number){
     if(source===undefined)return
     const origin=spell?{...spell,r:12}:rim(source)
@@ -122,6 +161,6 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
     if(intent==='attack'&&source===id)return 'chosen'
     if(available(id))return marker(intent)
   }
-  return {pointSpell,clear,targetAt,available,state,layout(next:Board){b=next;band=rowBand(b.sides[0].row,b.w);clear()},draw,
+  return {syncChoice,pointSpell,clear,targetAt,available,state,layout(next:Board){b=next;band=rowBand(b.sides[0].row,b.w);clear()},draw,
     get selected(){return source},get target(){return target},get intent(){return intent}}
 }

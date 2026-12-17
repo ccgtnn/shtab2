@@ -5,6 +5,9 @@ import {layoutPanel} from './layoutPanel'
 import {handPanel} from './handPanel'
 import { aimAt, type Aim } from './scene/aim'
 import { Application, Sprite, Text } from 'pixi.js'
+import {frostAudio} from './frost/audio'
+import {iceLayer} from './scene/ice'
+import {defaults as heroDefaults} from './heroes/settings'
 import {FireLayer} from './scene/fire'
 import {fireArt} from './scene/fireArt'
 import {ThunderLayer} from './scene/thunder'
@@ -57,6 +60,7 @@ async function start(){
   const smoke=cloudArt()
   const fire=flame?new FireLayer(flame,smoke):undefined
   const thunder=textures?new ThunderLayer(textures,smoke):undefined
+  const ice=iceLayer(field,heroDefaults)
   const guide=new Guide()
   let aim:Aim|undefined
   const effects=new ImpactLayer()
@@ -66,6 +70,7 @@ async function start(){
   let units:Sprite[]=[],badges:Badges[]=[],labels:Text[]=[]
   const timeline=new Timeline(arena,death,crypto.getRandomValues(new Uint32Array(1))[0])
   soundPanel(()=>enabled,()=>arena.paused)
+  const stopFrost=frostAudio(timeline.frost,timeline.ice,()=>enabled,()=>Number(speed.value))
   timeline.magic.onCue=cue=>{if(enabled&&!document.hidden)mixer.cue(cue)}
   timeline.fire.rushAt=kind=>fireAudio.rushAt(kind)
   timeline.fire.onCue=(shot,event)=>{
@@ -156,6 +161,7 @@ async function start(){
     aim=undefined
     chosen=-1
     hand.interrupt()
+    stopFrost()
     silence()
     pause.textContent='Пауза'
     if(scenario){
@@ -257,7 +263,8 @@ async function start(){
     const inspecting=hand.draw(app.stage.x,app.stage.y)
     round.hidden=timeline.summon.active||!!drag||inspecting||!arena.roundOver||arena.paused||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active
     if(arena.finished)message.textContent='Серия завершена · Нажмите «Сброс»'
-    message.hidden=timeline.summon.active||!!drag||inspecting||!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
+    message.hidden=!!timeline.frost.cast||!!timeline.ice.shot||timeline.summon.active||!!drag||inspecting||!round.hidden||aiming||timeline.fire.charging||timeline.magic.pending.length>0||timeline.chains.active||arena.tracks.some(t=>t.elapsed<t.times.release)
+    ice(timeline.frost.cast??timeline.ice.shot,points,app.screen.width,app.screen.height,app.stage.x,app.stage.y)
     app.render()
   }
 
@@ -327,11 +334,12 @@ async function start(){
     message.textContent='Выберите бойца'
     render()
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){hand.interrupt();silence()}})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){hand.interrupt();stopFrost();silence()}})
   pause.onclick=()=>{
     arena.paused=!arena.paused
     if(arena.paused){
       hand.interrupt()
+      stopFrost()
       silence()
       guide.reset()
       if(chosen>=0)message.textContent='Выберите бойца'
@@ -347,7 +355,7 @@ async function start(){
     sound.setAttribute('aria-pressed',String(enabled))
     sound.textContent=enabled?'Звук ✓':'Тихо'
     if(enabled)unlock()
-    else silence()
+    else{stopFrost();silence()}
   }
   round.onclick=()=>{
     arena.nextRound()
@@ -388,6 +396,7 @@ async function start(){
   })
   app.ticker.remove(app.render,app)
   app.start()
+  magic.previewIce()
 }
 start().catch(error=>{
   console.error(error)

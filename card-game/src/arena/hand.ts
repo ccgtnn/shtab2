@@ -51,6 +51,9 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   const cancel=handInput(canvas,motion,()=>board.hand.field,{
     select(id){
       const kind=match.hand.spell(id)
+      const cry=match.hand.creature(id)?.battlecry
+      if(cry?.kind==='freeze')void unlock()
+      else if(cry)unlockImpact()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()
@@ -104,7 +107,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     reset()
     board=b
     message('')
-    const cards=match.hand.cards
+    const cards=match.visibleHand
     motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length)
     for(const card of surfaces.values())card.release()
     surfaces.clear()
