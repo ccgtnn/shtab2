@@ -2,7 +2,7 @@ import {materialField} from './material.ts'
 import {effectFields} from './effects.ts'
 import {abilityFields} from './abilities.ts'
 import {cropping} from './cropping.ts'
-import {cardList} from './list.ts'
+import {catalogView} from './catalogView.ts'
 import {template} from './template.ts'
 import {colors} from '../workshop/render.ts'
 import {artPicker} from './artPicker.ts'
@@ -13,8 +13,9 @@ import {creation,freshId} from './create.ts'
 import {identityFields} from './identity.ts'
 import {identity} from '../domain/factions.ts'
 import {custom,type CardId} from '../domain/catalog.ts'
-import {readEdits,editedCard,allIds,baseCard,duplicate,type Edits,type Edit} from '../domain/edits.ts'
+import {readEdits,editedCard,baseCard,duplicate,type Edits,type Edit} from '../domain/edits.ts'
 import './style.css'
+import './catalog.css'
 
 function editor(art:CardArt,initial:Edits){
   const root=document.createElement('dialog')
@@ -27,7 +28,7 @@ function editor(art:CardArt,initial:Edits){
   let edits=initial
   let current:CardId='eyra'
   const name=field('cardName'),cost=field('costCard'),attack=field('attackCard'),health=field('healthCard')
-  const gold=field('goldCard'),query=field('searchCard'),group=field('groupCard')
+  const gold=field('goldCard')
   const note=(message:string)=>el('feedback').textContent=message
   const encode=()=>JSON.stringify({version:1,cards:edits},null,2)
   function save(){
@@ -35,10 +36,8 @@ function editor(art:CardArt,initial:Edits){
     catch{note('Только в памяти · экспортируй JSON')}
   }
   const meta=identityFields(el,auto=>update(auto?{color:undefined}:{}))
-  const populate=cardList(art,el('entries'),id=>{current=id;show()})
-  function list(){
-    el('catalogCount').textContent=populate(current,edits,query.value,group.value)+' / '+allIds(edits).length
-  }
+  const catalog=catalogView(root,art,el,id=>{current=id;show()},()=>fx.stop())
+  function list(){catalog.show(current,edits)}
   const fillRules=abilityFields(el,rules=>{
     update({rules})
     if(!rules)fillRules(editedCard(current,edits),edits)
@@ -127,11 +126,9 @@ function editor(art:CardArt,initial:Edits){
     el('tints').append(b)
   }
   el('autoTint').onclick=()=>update({color:undefined})
-  query.oninput=group.onchange=list
   function select(id:CardId){
     current=id
-    query.value=''
-    group.value='all'
+    catalog.reset()
     show();save()
     el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
     el('baseTab').click()

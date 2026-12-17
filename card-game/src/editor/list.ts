@@ -1,5 +1,5 @@
 import {definitions,custom,type CardId} from '../domain/catalog.ts'
-import {baseCard,searchCards,owners,portraitFor,type Edits} from '../domain/edits.ts'
+import {baseCard,owners,portraitFor,type Edits} from '../domain/edits.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
 
 // Keep portrait nodes and scroll position while typing or changing stats.
@@ -16,10 +16,9 @@ export function cardList(art:CardArt,entries:HTMLElement,select:(id:CardId)=>voi
     return {button,icon,title,mana}
   }
   const rows=new Map<CardId,ReturnType<typeof row>>()
-  let previous=''
-  return (current:CardId,edits:Edits,query:string,group:string)=>{
+  let previous:string|undefined
+  return (current:CardId,edits:Edits,found:CardId[])=>{
     const used=owners(edits)
-    const found=searchCards(edits,query,group)
     const buttons=found.map(id=>{
       const item=rows.get(id)??row(id)
       rows.set(id,item)
@@ -42,6 +41,5 @@ export function cardList(art:CardArt,entries:HTMLElement,select:(id:CardId)=>voi
       if(!buttons.length)entries.textContent='Нет подходящих карт'
       previous=signature
     }
-    return found.length
   }
 }

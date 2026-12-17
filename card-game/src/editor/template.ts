@@ -1,14 +1,16 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small>VOIDBREAKERS II　 /　 0.7.15a</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small>VOIDBREAKERS II　 /　 0.7.16</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
-<section class="library"><div class="line"><h2>Каталог</h2><span id="catalogCount"></span></div>
+<section class="library"><div class="line catalogTitle"><h2>Каталог</h2><span id="catalogCount"></span>
+<div class="modes"><button id="listView" aria-pressed="true">Список</button><button id="gridView" aria-pressed="false">Карты</button></div></div>
 <div class="actions"><button id="newCard">＋ Создать</button><button id="duplicate">Дублировать</button></div>
-<input type="search" id="searchCard" aria-label="Поиск по названию, ID, классу, фракции и редкости" placeholder="Название, ID, класс…">
+<div class="catalogBar"><input type="search" id="searchCard" aria-label="Поиск по названию, ID, классу, фракции и редкости" placeholder="Название, ID, класс…">
 <select id="groupCard" aria-label="Фильтр карт"><option value="all">Все карты</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="token">Токены</option><option value="custom">Мои карты</option><option value="changed">Изменённые</option></select>
-<div id="entries"></div></section>
+<button id="openFilters">Фильтры</button><button id="clearCatalog" title="Сбросить поиск и фильтры">Сбросить</button></div>
+<div id="entries"></div><div id="cardGrid" aria-label="Карты каталога"></div></section>
 <section class="stage"><div id="stageHead"><div id="category"></div>
 <div class="modes"><button id="cardMode">Карта</button><button id="fieldMode">На поле</button></div></div><div id="artboard"></div><div id="cropBox">
 <div class="line"><button id="identity" title="Скопировать ID карты"></button><button id="resetCrop">Сбросить кадр</button></div>
@@ -43,6 +45,17 @@ export const template=`
 <div id="rules"></div><button id="deleteCard" hidden>Удалить карту</button>
 </section></div>
 <div class="bottom"><span id="feedback" role="status"></span><button id="tryCard">Проверить в бою</button></div>
+<dialog id="catalogFilters" aria-label="Фильтры каталога">
+<div class="line"><h2>Фильтры каталога</h2><button id="cancelFilters" aria-label="Отменить изменения фильтров">×</button></div>
+<div class="facets">
+<label>Фракция<select id="filter-faction"></select></label>
+<label>Класс<select id="filter-job"></select></label>
+<label>Редкость<select id="filter-rarity"></select></label>
+<label>Мана<select id="filter-mana"></select></label>
+<label>Способность<select id="filter-ability"></select></label>
+<label>Тип существа<select id="filter-tribe"></select></label>
+<label>Сортировка<select id="filter-sort"></select></label></div>
+<div class="line"><button id="resetFilters">Сбросить всё</button><button id="applyFilters">Показать</button></div></dialog>
 <dialog id="gallery" aria-label="Библиотека арта">
 <div class="line"><h2>Библиотека арта</h2><button autofocus id="closeArt" aria-label="Закрыть библиотеку">×</button></div>
 <div class="filters">
