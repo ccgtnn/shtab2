@@ -1,4 +1,6 @@
-import {fireAudio,unlockImpact} from '../audio.ts'
+import {fireAudio,unlockImpact,unlock} from '../audio.ts'
+import {spellDamage} from './spells.ts'
+import {spellTarget} from './targets.ts'
 import type {targeting} from './targeting.ts'
 import type {Match} from './match.ts'
 import {handInput} from '../handInput.ts'
@@ -11,6 +13,9 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   const notice=document.getElementById('notice')!
   let left=0
   function message(text:string){
+    notice.classList.remove('spellValue')
+    notice.style.removeProperty('left')
+    notice.style.removeProperty('top')
     notice.textContent=text
     notice.hidden=!text
     left=text?1400:0
@@ -19,17 +24,19 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     const r=canvas.getBoundingClientRect()
     return {x:e.clientX-r.left,y:e.clientY-r.top}
   }
-  const surfaces=new Map(art.cards.map(c=>[c.instance.id,c.views]))
+  const artwork=new Map(art.cards.map(c=>[c.instance.card,c]))
+  const surfaces=new Map<number,Art['cards'][number]>()
   let board:Board
   let spell:number|undefined
   let floating:number|undefined
-  let dirty=true
+  let dirty=true,wasBlocked=false,lastBonus=0
   function refresh(){dirty=true;wake()}
   function release(e?:PointerEvent){
     if(spell!==undefined){
-      const target=e?aim.enemyAt(local(e)):undefined
+      const target=e?aim.targetAt(local(e)):undefined
       if(target!==undefined&&match.cast(spell,target))update()
       else motion.returnToSlot(spell)
+      message('')
       spell=undefined
       aim.clear()
     }
@@ -42,9 +49,10 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     refresh()
   }
   const cancel=handInput(canvas,motion,()=>board.hand.field,{
-    togglePreview:true,
     select(id){
-      if(match.hand.spell(id)==='fireball'){
+      const kind=match.hand.spell(id)
+      if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
+      if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()
         if(audio)void fireAudio.connect(audio.ctx,audio.mix,import.meta.env.BASE_URL)
       }
@@ -53,12 +61,19 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     aim(id,e){
       const reason=match.reason(id)
       if(!reason){
-        if(match.hand.spell(id)==='fireball'){
+        const kind=match.hand.spell(id)
+        if(kind){
           spell=id
           const slot=motion.views.get(id)!.to
           const origin={x:slot.x,y:board.hand.field+slot.height*.24}
           motion.dragTo(id,origin.x,origin.y)
-          aim.pointSpell(origin,local(e))
+          aim.pointSpell(origin,local(e),spellTarget(kind))
+          const bonus=match.spellBonus(kind,aim.target)
+          if(match.spellPower){
+            message('Урон '+spellDamage(kind,bonus))
+            notice.classList.add('spellValue')
+            left=0
+          }
           refresh()
           return true
         }
@@ -90,12 +105,18 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     board=b
     message('')
     const cards=match.hand.cards
-    motion.place(cards,b.hand,b.cards,!!(play.arrival||match.shot)&&motion.views.size===cards.length)
-    root.replaceChildren(...cards.flatMap(c=>surfaces.get(c.id)!))
-    for(const [,full] of surfaces.values())full.hidden=true
+    motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length)
+    for(const card of surfaces.values())card.release()
+    surfaces.clear()
+    for(const item of cards)surfaces.set(item.id,artwork.get(item.card)!)
+    root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.mini))
   }
   function paint(dt:number){
     if(left>0&&(left-=dt)<=0)notice.hidden=true
+    const bonus=motion.previews.size?match.spellPower:0
+    if(bonus!==lastBonus){dirty=true;lastBonus=bonus}
+    const blocked=match.locked||play.active||match.enemyTurn
+    if(blocked!==wasBlocked){dirty=true;wasBlocked=blocked}
     if(!dirty&&!motion.active&&!play.active&&!canvas.classList.contains('carrying'))return left>0
     canvas.classList.toggle('carrying',!!play.floating)
     dirty=false
@@ -103,9 +124,15 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     canvas.style.cursor=floating!==undefined||play.drag?'grabbing':motion.hovered!==undefined?'grab':''
     for(const [layer,full] of [[motion.views,false],[motion.previews,true]] as const){
       for(const [id,{pose,to}] of layer){
-        const surface=surfaces.get(id)![full?1:0]
+        const card=surfaces.get(id)!
+        const surface=full?card.preview(bonus):card.mini
+        if(full&&!surface.isConnected)root.append(surface)
         const drag=!full&&(floating===id||spell===id)
         const {x,y,width,height,alpha}=pose
+        if(!full&&spell===id&&!notice.hidden){
+          notice.style.left=x+'px'
+          notice.style.top=(y+height*.29)+'px'
+        }
         surface.hidden=!full&&id===play.floating?.id
         surface.className=full?'preview':drag?'drag':motion.hovered===id?'hover':!match.reason(id)?'playable':''
         const style=surface.style
@@ -116,8 +143,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
       }
     }
-    for(const [id,[,full]] of surfaces)if(!motion.previews.has(id))full.hidden=true
+    for(const [id,card] of surfaces)if(!motion.previews.has(id)&&play.floating?.id!==id)card.release()
     return motion.active||left>0
   }
-  return {layout,paint}
+  return {layout,paint,get dirty(){return dirty}}
 }

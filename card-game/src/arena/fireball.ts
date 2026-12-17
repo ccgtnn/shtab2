@@ -4,8 +4,16 @@ import type {Circle} from '../scene/aim.ts'
 import type {Art} from './assets.ts'
 
 // Canvas pass for the same sampled path and light textures used in the impact lab.
-export function fireball(c:CanvasRenderingContext2D,s:Shot,own:Circle,target:Circle,art:Art){
-  const timing=fireTiming.fireball
+export function projectileFx(c:CanvasRenderingContext2D,s:Shot,own:Circle,target:Circle,art:Art){
+  const timing=fireTiming[s.kind]
+  const meteor=s.kind==='meteor'
+  if(meteor&&!s.hit){
+    const k=s.charge/timing.charge,r=target.r*(1.6-.6*k)
+    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=k*.8
+    c.drawImage(art.ring,target.x-r,target.y-r,2*r,2*r)
+    c.restore()
+    return
+  }
   const charge=s.charge/timing.charge
   const head=s.hit?s.head:{x:own.x,y:own.y-own.r*.78,r:own.r*.41*charge}
   const {x,y,r}=head
@@ -25,12 +33,19 @@ export function fireball(c:CanvasRenderingContext2D,s:Shot,own:Circle,target:Cir
     }
     c.globalAlpha=fade
     c.drawImage(art.fire,x-1.8*r,y-1.8*r,3.6*r,3.6*r)
-    c.beginPath();c.arc(x,y,r*.49,0,Math.PI*2)
-    c.fillStyle='#ffb52c';c.shadowBlur=16;c.shadowColor='#ff7617';c.fill()
+    if(meteor){
+      c.save();c.globalCompositeOperation='source-over'
+      c.translate(x,y);c.rotate(s.hit!.elapsed*.006)
+      c.drawImage(art.rock,-r,-r,2*r,2*r)
+      c.restore()
+    }else{
+      c.beginPath();c.arc(x,y,r*.49,0,Math.PI*2)
+      c.fillStyle='#ffb52c';c.shadowBlur=16;c.shadowColor='#ff7617';c.fill()
+    }
   }
   if(s.impact){
     const t=s.age/timing.tail,u=1-(1-t)**3
-    const size=target.r*(1.2+u*3.2)
+    const size=target.r*(1.2+u*(meteor?5:3.2))
     c.translate(target.x,target.y)
     c.globalAlpha=(1-t)**2
     c.drawImage(art.burst,-size,-size,2*size,2*size)

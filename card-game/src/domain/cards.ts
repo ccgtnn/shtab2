@@ -1,10 +1,11 @@
-export type CardSpell='spark'|'fireball'|'judgment'|'meteor'
+export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
+export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
 export type Card = {
   name:string
   description:string
   art:string
   cost:number
-} & ({kind:'spell',spell:CardSpell} | {kind:'creature',attack:number,health:number})
+} & ({kind:'spell',spell:CardSpell} | {kind:'creature',attack:number,health:number,abilities?:AttackAbilities})
 
 export type Creature=Extract<Card,{kind:'creature'}>
 export type CardInstance={readonly id:number,readonly card:Card}

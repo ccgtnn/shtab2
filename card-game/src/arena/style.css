@@ -64,5 +64,11 @@ main>canvas{touch-action:none;-webkit-touch-callout:none;user-select:none}
 #handLayer .hover{filter:brightness(1.16) drop-shadow(0 0 5px #ffe7ab)}
 #handLayer .drag,#handLayer .preview{filter:drop-shadow(0 6px 10px #000d) drop-shadow(0 0 3px #ffe7ab99)}
 #notice{position:absolute;z-index:3;top:8%;left:50%;transform:translateX(-50%);pointer-events:none;background:#0b1226f5;border:1px solid #b09357;border-radius:20px;padding:7px 13px;font:13px system-ui;white-space:nowrap;color:#ffe5b4}
+button[id$="Demo"]{width:100%;margin-bottom:10px;color:#c3e7ff;border-color:#54799b}
 #restart{display:block;width:100%;margin-top:10px;color:#afffeb;border-color:#408080}
 #handLayer .playable{filter:drop-shadow(0 0 2px #59ffab) drop-shadow(0 0 3px #36d594)}
+#controls .adjustment select{grid-column:2/-1;min-width:0;padding:6px;color:#ffdfac;background:#101929;border:1px solid #505769;border-radius:6px;font:13px system-ui}
+#controls canvas{position:static;display:block;width:100%;height:auto;margin:8px 0;border-radius:8px;background:#091223}
+#aimLayer{z-index:5;pointer-events:none}
+.unitPreview{inset:0 auto auto 0;z-index:4;pointer-events:none;filter:drop-shadow(0 6px 10px #000d) drop-shadow(0 0 3px #ffe7ab99)}
+#notice.spellValue{transform:translate(-50%,-50%);padding:2px 5px;border-color:#6fd994;color:#adffbd;font:700 12px system-ui;background:#09261df7}

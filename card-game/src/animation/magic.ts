@@ -12,7 +12,7 @@ export const spells={
 export type Cue='shortCharge'|'begin'|'charge'|'arc'|'crack'
 export type Strike=keyof typeof spells
 export type Spell=Strike|'chain'
-export type Cast={kind:Strike,to:number,power:number,params:Impact,material?:Material,wait:number,id:number}
+export type Cast={damage:number,kind:Strike,to:number,power:number,params:Impact,material?:Material,wait:number,id:number}
 
 export function sky(b:Circle,kind:Strike,index:number):Circle{
   return {x:b.x+(kind==='tempest'?Math.sin(index*4.1)*b.r*.48:0),
@@ -33,11 +33,11 @@ export class Magic{
     if(kind==='tempest')return arena.row(1).length>0&&!this.pending.some(c=>c.kind===kind)
     return arena.canTarget(to)&&!this.pending.some(c=>c.kind!=='tempest'&&c.to===to)
   }
-  start(arena:Arena,points:Circle[],kind:Strike,to:number,power:number,params:Impact,material?:Material){
+  start(arena:Arena,points:Circle[],kind:Strike,to:number,power:number,params:Impact,material?:Material,damage=spells[kind].damage){
     if(!this.canStart(arena,kind,to))return false
     if(kind==='tempest')this.onCue?.('begin')
     if(kind==='bolt')this.onCue?.('shortCharge')
-    this.pending.push({kind,to,power,params:{...params},material,wait:spells[kind].charge,id:--this.serial})
+    this.pending.push({kind,to,damage,power,params:{...params},material,wait:spells[kind].charge,id:--this.serial})
     this.advance(0,arena,points)
     return true
   }
@@ -75,7 +75,8 @@ export class Magic{
       const ids=area?arena.row(1):[c.to]
       if(!ids.length)return false
       if(ids.some(id=>arena.busy(id)))return true
-      const {dash,damage}=spells[kind]
+      const {dash}=spells[kind]
+      const {damage}=c
       const impact={...params,dash,sparks:area||weak?0:params.sparks,
         recoil:weak ? .07:area ? .19:kind==='judgment' ? .51:.36,
         shake:weak?0:area?params.shake/ids.length:params.shake*(kind==='judgment'?2:1)}

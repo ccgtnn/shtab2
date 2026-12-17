@@ -1,3 +1,6 @@
+import {lifePreview} from './lifeDemo.ts'
+import type {Styles} from './rarityEffects.ts'
+import {windLayer} from '../scene/creature/wind.ts'
 import {poisonPairs} from './poisonDemo.ts'
 import {poisonLayer,poisonFill} from '../scene/creature/poison.ts'
 import {cueProgress} from '../animation/abilityCue.ts'
@@ -45,19 +48,21 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
     return slots.find(p=>p.id!==absent&&Math.abs(x-p.x)<=p.r!&&Math.abs(y-p.y)<=p.r!)
   }
   let replay:((key:State)=>void)|undefined
-  function render(mode:Mode,category:CategoryId,s:Settings,n:number,edits:Overrides,selected?:number,run?:Run,cue?:AbilityCue){
+  function render(mode:Mode,category:CategoryId,s:Settings,n:number,edits:Overrides,selected?:number,run?:Run,cue?:AbilityCue,styles?:Styles){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     const dpr=Math.min(3,devicePixelRatio)
     if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr)
     if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr)
     c.setTransform(dpr,0,0,dpr,0,0)
-    const row=mode==='field'?field(w,innerHeight,n,s,edits):undefined
+    const row=mode==='field'?field(w,innerHeight,n,s,edits,styles):undefined
     if(row){
       const factor=fitRow(row,w,h,innerHeight)
       for(const p of row)p.scale*=factor
     }
     const items:Item[]=row??arrange(mode,category,s,w,h,cue?.kind==='poison')
+    const life=cue?.kind==='lifesteal'&&mode==='large'&&s.lifesteal&&s.silence==='off'?
+      lifePreview(c,items[0],images.get('serafina')!,cue,w,h):undefined
     const poison=cue?.kind==='poison'?poisonPairs(items,cue,w,h,mode==='game',row,selected,innerHeight):undefined
     const underlays:((time:number)=>void)[]=[]
     absent=undefined
@@ -129,9 +134,10 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
       const notify=plan&&leader
       if(notify)leader=false
       const tint=victim?.attacker.poisonEffect==='A'?poisonFill(s,victim.attacker):undefined
+      const wind=windLayer(cache,s,density,scale,ability?.kind==='windfury'?ability:undefined)
       const build=(settings:Settings)=>surface(cache,images.get(s.face)!,{...settings,dropSize:s.dropSize*boost,
-        poisonSize:s.poisonSize*icon,rattleSize:s.rattleSize*icon,rebirthSize:s.rebirthSize*icon},density,
-        selected===undefined||mode!=='field'||selected===item.id?demos:{},clock.seconds(),tint)
+        poisonSize:s.poisonSize*icon,rattleSize:s.rattleSize*icon,rebirthSize:s.rebirthSize*icon,lifestealSize:s.lifestealSize*icon},density,
+        selected===undefined||mode!=='field'||selected===item.id?demos:{},clock.seconds(),tint,wind)
       let paint=build(plan?.before??s)
       const after=victim?build({...s,hp:0}):plan?build(plan.after):undefined
       const death=(victim||lethal)&&after?demise(after,s.deathStyle,s.reactionPower):undefined
@@ -216,7 +222,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
       for(const underlay of underlays)underlay(phase)
       let active=false
       for(const item of draws)if(item.draw(phase))active=true
-      return active
+      return life?.(clock.seconds())||active
     }
     if(!painting){painting=true;clock([tick],100)}
   }
@@ -226,7 +232,7 @@ export function preview(canvas:HTMLCanvasElement,images:Map<string,HTMLImageElem
 function arrange(mode:Mode,category:CategoryId,s:Settings,w:number,h:number,duel:boolean):Item[]{
   const wide=innerWidth>740&&innerWidth>innerHeight
   const variants=mode==='compare'?comparison(category,s,wide):[{s,label:''}]
-  const strip=(isMark(category)||category==='poisonFx'||category==='aura')&&variants.length===3&&h<w*.68
+  const strip=(isMark(category)||category==='windfury'||category==='poisonFx'||category==='aura')&&variants.length===3&&h<w*.68
   const cols=variants.length===1?1:duel||strip?3:wide?(variants.length===6?3:variants.length):2
   const cw=w/cols,ch=h/Math.ceil(variants.length/cols)
   const room=Math.max(1,Math.min(cw,ch-(variants.length>1?24:0)))

@@ -7,6 +7,7 @@ import {colors,type Textures} from './workshop/render'
 import {HandLayer} from './scene/hand'
 import {handInput} from './handInput'
 
+type LabSpell=Exclude<CardSpell,'silence'>
 type Sample=Card & {faction:keyof typeof colors,legend?:boolean}
 const demo:Sample[]=[
   {kind:'creature',name:'Ловчий Бездны',art:'02',faction:'Фиолетовый',cost:2,attack:3,health:2,description:'При атаке наносит 3 урона цели.'},
@@ -25,10 +26,10 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
   frames:Textures,resize:()=>void,render:()=>void,casting:{
     fx:Effects
     local:(e:PointerEvent)=>{x:number,y:number}
-    warm:(kind:CardSpell)=>Promise<void>|undefined
+    warm:(kind:LabSpell)=>Promise<void>|undefined
     target:(event:PointerEvent)=>number
-    available:(kind:CardSpell,to:number)=>boolean
-    launch:(kind:CardSpell,to:number)=>boolean
+    available:(kind:LabSpell,to:number)=>boolean
+    launch:(kind:LabSpell,to:number)=>boolean
     begin:()=>void
   }){
   const motion=timeline.hand
@@ -59,7 +60,7 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
     remove.disabled=n===0
     remove.textContent=selected===undefined?'Убрать последнюю':'Убрать выбранную'
   }
-  let aiming:{id:number,kind:CardSpell,event:PointerEvent}|undefined
+  let aiming:{id:number,kind:LabSpell,event:PointerEvent}|undefined
   let audio:Promise<void>|undefined
   let generation=0
   const pending=new Set<number>()
@@ -88,7 +89,7 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
     function confirm(){
       if(token!==generation)return
       pending.delete(id)
-      if(!hand.play(id,spell=>casting.launch(spell,to)))return
+      if(!hand.play(id,spell=>spell!=='silence'&&casting.launch(spell,to)))return
       motion.consume(id)
       if(selected===id)selected=undefined
       update()
@@ -99,13 +100,13 @@ export function handPanel(field:HTMLElement,timeline:Timeline,art:Map<string,HTM
   }
   function playable(id:number){
     const kind=hand.spell(id)
-    if(kind&&!pending.has(id)&&timeline.points.some((_,i)=>casting.available(kind,i)))return kind
+    if(kind&&kind!=='silence'&&!pending.has(id)&&timeline.points.some((_,i)=>casting.available(kind,i)))return kind
   }
   const cancel=handInput(field,motion,()=>show.checked?timeline.height:Infinity,{
     select(id){
       const kind=hand.spell(id)
       selected=id
-      audio=kind?casting.warm(kind):undefined
+      audio=kind&&kind!=='silence'?casting.warm(kind):undefined
       update()
       render()
     },

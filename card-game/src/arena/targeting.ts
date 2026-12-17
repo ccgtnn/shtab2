@@ -1,26 +1,48 @@
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
-import {arrow,defaults,type Point} from '../scene/aim.ts'
+import {combatRim} from './strike.ts'
+import {accepts,type Target} from './targets.ts'
+import {AimPath,marker,settings,rowBand,overRow,type Intent} from './aiming.ts'
+import {drawGuide} from './guide.ts'
+import type {Point} from '../scene/aim.ts'
 import {unlockImpact} from '../audio.ts'
 
 export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
   let b:Board
   let source:number|undefined,target:number|undefined,cursor:Point|undefined
   let spell:Point|undefined
+  let policy:Target='attack'
+  let band:ReturnType<typeof rowBand>
+  let intent:Intent='attack'
+  const path=new AimPath()
   let press:{id:number,start:Point,drag:boolean,previous?:number}|undefined
   const {arena,field}=match
   function local(e:PointerEvent){
     const r=canvas.getBoundingClientRect()
     return {x:e.clientX-r.left,y:e.clientY-r.top}
   }
-  function hit(p:Point,enemy:boolean){
-    const ids=enemy?[...match.ids(1),arena.enemyHero]:match.ids(0)
+  function allyAt(p:Point){
+    const ids=match.ids(0)
     return ids.find(id=>{
       const a=field.points[id]
       return Math.hypot(a.x-p.x,a.y-p.y)<=a.r
     })
   }
+  function available(id:number){
+    return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,source))
+  }
+  function targetAt(p:Point){
+    if(policy==='row')return overRow(band,field.points[arena.enemyHero],p)?-1:undefined
+    const ids=policy==='creature'?[...match.ids(0),...match.ids(1)]:intent==='beneficial'?[...match.ids(0),arena.ownHero]:[...match.ids(1),arena.enemyHero]
+    return ids.find(id=>{
+      const a=field.points[id]
+      return available(id)&&Math.hypot(a.x-p.x,a.y-p.y)<=a.r
+    })
+  }
   function clear(){
+    policy='attack'
+    intent='attack'
+    path.reset()
     source=target=cursor=press=spell=undefined
     wake()
   }
@@ -28,15 +50,16 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
     if(!e.isPrimary||e.button!==0||press||match.motion.pinned)return
     const start=local(e)
     if(start.y>=b.hand.field){clear();return}
-    const previous=source,id=hit(start,false)
+    const previous=source,id=allyAt(start)
     if(id!==undefined&&match.canAttack(id)){
+      path.reset()
       source=id
       unlockImpact()
-    }else if(previous===undefined||hit(start,true)===undefined){clear();return}
+    }else if(previous===undefined||targetAt(start)===undefined){clear();return}
     press={id:e.pointerId,start,drag:false,previous}
     canvas.setPointerCapture(e.pointerId)
-    target=hit(start,true)
-    cursor=undefined
+    target=targetAt(start)
+    cursor=target===undefined?undefined:start
     wake()
   })
   canvas.addEventListener('pointermove',e=>{
@@ -44,14 +67,18 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
     const p=local(e)
     if(press&&Math.hypot(p.x-press.start.x,p.y-press.start.y)>7)press.drag=true
     cursor=p
-    target=hit(p,true)
+    target=targetAt(p)
     wake()
   })
   canvas.addEventListener('pointerup',e=>{
     if(press?.id!==e.pointerId||source===undefined)return
-    const p=local(e),to=hit(p,true)
-    if(to!==undefined)match.attack(source,to)
-    else if(!press.drag&&hit(p,false)===source&&press.previous!==source){
+    const p=local(e),to=targetAt(p)
+    if(to!==undefined){
+      // A flick or second tap can finish before the next paint.
+      const line=path.sample(rim(source),p,rim(to),to,settings(b.settings,b.phone,'attack'),b.w,b.h,0)
+      match.attack(source,to,line?.cubic??'straight')
+    }
+    else if(!press.drag&&allyAt(p)===source&&press.previous!==source){
       press=undefined
       wake()
       return
@@ -62,33 +89,39 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void){
   canvas.addEventListener('pointercancel',clear)
   window.addEventListener('blur',clear)
   window.addEventListener('keydown',e=>{if(e.key==='Escape')clear()})
-  function draw(c:CanvasRenderingContext2D){
+  function draw(c:CanvasRenderingContext2D,time:number,dt:number){
     if(source===undefined)return
-    const end=target!==undefined?field.points[target]:cursor
-    if(!end)return
-    const line=arrow(spell?{...spell,r:12}:field.points[source],end,defaults,b.w,b.h)
-    if(!line)return
-    c.save()
-    c.shadowBlur=8;c.shadowColor='#ff4732';c.lineCap='round'
-    c.beginPath()
-    for(let i=0;i<=20;i++){
-      const p=line.at(line.shaft*i/20)
-      c.lineTo(p.x,p.y)
+    const origin=spell?{...spell,r:12}:rim(source)
+    const area=policy==='row'
+    if(area&&band){
+      const {left,right,top,bottom}=band
+      c.save()
+      c.beginPath();c.roundRect(left,top,right-left,bottom-top,Math.min(20,(bottom-top)*.3))
+      c.fillStyle=target===-1?'#ff224638':'#ff224611'
+      c.fill()
+      c.strokeStyle=target===-1?'#ffbd91':'#ff4259'
+      c.lineWidth=target===-1?2.5:1.5
+      if(target!==-1)c.setLineDash([7,5])
+      c.stroke();c.restore()
     }
-    c.strokeStyle='#671627';c.lineWidth=b.phone?6:9;c.stroke()
-    c.strokeStyle='#ff8055';c.lineWidth=b.phone?3:5;c.stroke()
-    c.beginPath()
-    for(const p of [line.tip,line.left,line.base,line.right])c.lineTo(p.x,p.y)
-    c.fillStyle='#ff573f';c.fill()
-    c.restore()
+    drawGuide(c,b,path,intent,origin,cursor,target===undefined||area?undefined:rim(target),target,time,dt)
   }
-  function pointSpell(origin:Point,p:Point){
+  function rim(id:number){
+    return combatRim(field.points[id],arena.hero(id))
+  }
+  function pointSpell(origin:Point,p:Point,kind:Exclude<Target,'attack'>){
+    policy=kind
+    intent=kind==='beneficial'?'beneficial':'harmful'
     spell=origin
     source=arena.ownHero
-    target=hit(p,true)
+    target=targetAt(p)
     cursor=p
     wake()
   }
-  return {pointSpell,clear,enemyAt:(p:Point)=>hit(p,true),layout(next:Board){b=next;clear()},draw,
-    get selected(){return source},get target(){return target}}
+  function state(id:number){
+    if(intent==='attack'&&source===id)return 'chosen'
+    if(available(id))return marker(intent)
+  }
+  return {pointSpell,clear,targetAt,available,state,layout(next:Board){b=next;band=rowBand(b.sides[0].row,b.w);clear()},draw,
+    get selected(){return source},get target(){return target},get intent(){return intent}}
 }

@@ -1,10 +1,11 @@
+import {profileData} from './rarityEffects.ts'
 import {loadProfile,storageKey} from './settings.ts'
 type Device='desktop'|'phone'
 type Data=ReturnType<typeof loadProfile>
 
 export function readProfile(device:Device){
-  try{return loadProfile(localStorage.getItem(storageKey(device)),device)}
-  catch{return loadProfile(null,device)}
+  try{return profileData(localStorage.getItem(storageKey(device)),device)}
+  catch{return profileData(null,device)}
 }
 
 export function storage(output:HTMLElement){

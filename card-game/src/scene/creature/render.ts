@@ -25,7 +25,8 @@ type Appearance={reactionPower:number,reactionShake:number} & Marks & Mask & Blo
 
 export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageElement,
   s:Appearance & {face:string},density:number,demos:Previews={},now=0,
-  tint?:(c:Context,t:number)=>void){
+  tint?:(c:Context,t:number)=>void,
+  orbit?:(c:Context,phase:number,slot:number)=>{playing:boolean,left:number}){
   const ratio=geometry(s).rx/136
   const aura=stateLayer({...s,bleed:false},{...demos,bleed:undefined},now,{
     divine:{speed:s.divineSpeed/100,prepare(c,t,level){
@@ -85,6 +86,8 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     }
     if(turn)playing=turn(c,phase,slot)||playing
     chains?.(c,phase,slot)
+    const orbitFrame=orbit?.(c,phase,slot)
+    if(orbitFrame?.playing)playing=true
     if(drop)playing=drop(c,phase,slot)||playing
     if(signs){
       c.save()
@@ -100,7 +103,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       reactionBadges(c,hit,s,s.reactionPower,undefined,positions)
     }
 
-    if(arrows)playing=arrows(c,phase,slot)||playing
+    if(arrows&&!(s.state==='ready'&&orbitFrame?.left===0))playing=arrows(c,phase,slot)||playing
     return playing
   }
   return Object.assign(paint,{base,pulse})

@@ -1,7 +1,9 @@
+import {profileData} from './rarityEffects.ts'
+import {rarityPanel} from './rarityPanel.ts'
 import {abilityPanel,type AbilityCue} from './abilityPanel.ts'
 import {isStrike} from './combat.ts'
 import {combatPanel,type Run} from './combatPanel.ts'
-import {faces,loadProfile,profile,type Settings} from './settings.ts'
+import {faces,profile,type Settings} from './settings.ts'
 import {effectControls} from './effectControls.ts'
 import {menu,owner,inactiveEffect,type Section} from './sections.ts'
 import {controls} from './controls.ts'
@@ -26,9 +28,11 @@ const panel=document.querySelector<HTMLDetailsElement>('body>details')!
 const expanded={desktop:true,phone:false}
 let active=device()
 let mode:Mode='large'
-let id:CategoryId='frames'
-let page:Section='portrait'
+let id:CategoryId=profiles[active].data.settings.windfury?'windfury':'frames'
+let page:Section=id==='windfury'?'windfury':'portrait'
 const model=()=>profiles[active]
+const rarity=rarityPanel(refresh)
+const styles=()=>model().data.byRarity!
 const bulk=()=>mode==='field'&&model().selected===undefined
 let current:Settings
 let queued=0
@@ -36,7 +40,12 @@ let notice=''
 let run:Run|undefined
 let cue:AbilityCue|undefined
 const syncAbility=abilityPanel(
-  (kind,loop)=>{cue={kind,start:view.seconds(),loop};schedule()},
+  (kind,loop)=>{
+    if(kind==='lifesteal'&&mode!=='large'){
+      mode='large'
+      refresh()
+    }
+    cue={kind,start:view.seconds(),loop};schedule()},
   ()=>{cue=undefined;schedule()}
 )
 const combat=combatPanel(
@@ -52,7 +61,7 @@ function draw(){
   queued=0
   const {selected,data}=model()
   const inactive=mode==='compare'?inactiveEffect(id,current):undefined
-  view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected,run,cue)
+  view.render(inactive?'large':mode,id,mode==='field'?data.settings:current,data.count,data.edits,selected,run,cue,styles())
   const scope=selected===undefined?'':(selected>=7?'Противник':'Союзник')+' №'+(selected%7+1)
   const hint=inactive?'Для сравнения включите «'+categories[inactive].title+'»':
     id==='sleep'?'Выбери траекторию для обоих состояний сна':
@@ -62,6 +71,7 @@ function draw(){
     categories[id].shield?'Демо без цепей · выбор меняет оформление':'Нажми на вариант, чтобы применить'
   caption.textContent=mode==='compare'?(notice||hint):bulk()?'Все существа · противник сверху':
     (scope|| (current.side==='ally'?'Союзник':'Противник'))+' · '+faces[current.face]
+  if(cue?.kind==='lifesteal')caption.textContent='До удара у героя 17 / 30 ОЗ · атака '+current.attack
   if(cue?.kind==='poison')caption.textContent=mode==='field'?'Атакует '+scope+' · цель напротив':'Снизу — атакующий · сверху — цель'
   if(mode!=='compare'&&selected!==undefined&&current.aura&&current.silence==='off')caption.textContent+=' · Источник ауры'
   document.querySelector('#scope strong')!.textContent=scope
@@ -76,15 +86,20 @@ function save(drag=false){
 }
 function commit(patch:Partial<Settings>,drag=false){
   if(run){run=undefined;combat(page==='combat',current,bulk())}
-  model().write(patch,bulk())
+  model().write(rarity.split(styles(),patch),bulk())
   save(drag)
   if(drag){syncEffects(page,current,k=>bulk()&&model().mixedEffect(k));schedule()}
   else refresh()
 }
 const sync=controls({
-  current:()=>current,mixed:k=>bulk()&&model().mixed(k),
+  current:()=>current,mixed:k=>bulk()&&!rarity.scoped(k)&&model().mixed(k),
   change:(k,drag)=>commit({[k]:current[k]},drag),
-  reset:keys=>{model().resetGroup(keys,bulk());save();refresh()},
+  reset:keys=>{
+    if(rarity.reset(styles()))model().select()
+    else model().resetGroup(keys,bulk())
+    save()
+    refresh()
+  },
   play:key=>view.replay(key),
   showAura:()=>{
     if(!current.aura&&model().selected===undefined){model().toggle('aura',bulk());save()}
@@ -113,7 +128,7 @@ const syncEffects=effectControls(key=>{
 function refresh(){
   notice=''
   const m=model(),chosen=m.selected!==undefined
-  current={...(bulk()?m.bulk:m.current)}
+  current=rarity.sync(page,styles(),m.data.settings,{...(bulk()?m.bulk:m.current)},chosen)
   run=undefined
   if(mode==='compare'&&id==='combat'&&!isStrike(current.reaction)){
     current.reaction='damage'
@@ -190,7 +205,7 @@ function actions(){
   document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{model().resetSlot();save();refresh()}
   document.querySelector<HTMLButtonElement>('#profileReset')!.onclick=()=>{
     if(!confirm('Сбросить весь профиль '+(active==='phone'?'телефона':'ПК')+', включая настройки всех существ?'))return
-    profiles[active]=editor(loadProfile(null,active),active)
+    profiles[active]=editor(profileData(null,active),active)
     save()
     refresh()
   }
@@ -209,7 +224,7 @@ function actions(){
   new ResizeObserver(schedule).observe(canvas)
 }
 async function start(){
-  await Promise.all([...Object.keys(faces),'fire-trail','fire-burst'].map(async key=>{
+  await Promise.all([...Object.keys(faces),'serafina','fire-trail','fire-burst'].map(async key=>{
     const image=new Image()
     const file=key.startsWith('fire-')?'fire/'+key+'.jpg':key+'.webp'
     image.src=import.meta.env.BASE_URL+'art/'+file
@@ -218,6 +233,7 @@ async function start(){
   }))
   panel.open=expanded[active]
   navigation()
+  document.querySelector<HTMLElement>('#fxTabs')!.hidden=false
   actions()
   refresh()
 }

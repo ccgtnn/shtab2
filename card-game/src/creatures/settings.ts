@@ -2,7 +2,7 @@ import {placementSizes} from '../animation/abilityCue.ts'
 import {motifs,hues} from '../scene/creature/markArt.ts'
 import {stateNames} from '../scene/states/model.ts'
 import {marks} from '../scene/creature/marks.ts'
-export const flags=[...stateNames,...marks,'aura','dropPulse','cloak'] as const
+export const flags=[...stateNames,...marks,'aura','windfury','dropPulse','cloak'] as const
 export const faces={'01':'Хранитель врат','02':'Ловчий Бездны','06':'Скиталец','08':'Каменный исполин',
   '12':'Стальной страж','13':'Железный дозор','17':'Камень · 17'}
 export const frames={A:'Арена',B:'Классическая',C:'Фэнтезийная',D:'VoidBreakers'}
@@ -25,8 +25,11 @@ export const choices={
   guardVoice:{A:'A · Сталь',B:'B · Чары',C:'C · Энергия'},
   breakVoice:{A:'A · Разрыв металла',B:'B · Раскол щита',C:'C · Тяжёлый слом'},
   sleepPath:{A:'Качание',B:'Разлёт',C:'Спираль'},
+  windStyle:{A:'Орбита',B:'Переплетение',C:'Вихрь'},windColor:hues,
+  windLeft:{'2':'Две','1':'Одна','0':'Исчерпаны'},windDirection:{cw:'По часовой',ccw:'Против часовой'},
   auraStyle:{A:'Волна',B:'Руны',C:'Искры'},auraColor:hues,
   poisonEffect:{A:'Пузырьки',B:'Клыки',C:'Вихрь'},
+  lifestealIcon:motifs.lifesteal,lifestealColor:hues,lifestealStyle:mount,
   poisonIcon:motifs.poison,rattleIcon:motifs.rattle,rebirthIcon:motifs.rebirth,
   poisonColor:hues,rattleColor:hues,rebirthColor:hues,
   poisonStyle:mount,rattleStyle:mount,rebirthStyle:mount,cloakStyle:{A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
@@ -40,7 +43,12 @@ export const groups={
   'При размещении':[['placementSize','Размер эффекта',placementSizes.min,placementSizes.max],['placementPower','Яркость',10,100],['placementSpeed','Скорость',25,200]],
   'Реакции':[['amount','Величина',1,50],['reactionPower','Сила эффекта',0,100],['reactionShake','Встряска',0,100],['reactionSpeed','Скорость',25,200],['armorVolume','Звук брони',0,100]],
   'Ход и атака':[['readyY','Стрелка по Y',-60,60],['sleepShade','Затемнение',0,85],['sleepSize','Размер Z',65,140],['sleepSwing','Размах Z',0,150],['sleepY','Сдвиг Z по Y',-25,50],['turnLight','Яркость',30,100],['turnWidth','Толщина контура',60,150],['turnSpeed','Темп анимации',0,200]],
+  'Неистовство ветра':[
+    ['windSpeed','Скорость полёта',0,220],['windRadius','Радиус',92,114],['windLength','Длина следа',40,140],
+    ['windWidth','Толщина',40,180],['windWave','Размах волны',0,150],['windPower','Яркость',10,100],
+    ['windGlow','Свечение',0,100],['windBurst','Импульс',0,150],['windTempo','Темп демо',40,200]],
   'Аура':[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraEdge','Выступ ауры',0,25],['auraSpread','Дальность волны',0,100]],
+  'Похищение жизни':[...markFields('lifesteal'),['lifeSpeed','Скорость потока',50,180],['lifePower','Яркость потока',15,100]],
   'Яд':[...markFields('poison'),['poisonScale','Размер эффекта',60,140],['poisonSpeed','Скорость',25,200]],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
   'Маскировка':[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]],
   'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
@@ -71,8 +79,11 @@ export function defaults(device:Device='desktop'):Settings{
     placementStyle:'A',placementColor:'gold',placementSize:100,placementPower:85,placementSpeed:100,
     deathStyle:'A',reaction:'damage',amount:7,hitStyle:'A',reactionPower:85,reactionShake:45,reactionSpeed:100,
     guardVoice:'A',breakVoice:'A',armorVolume:100,frame:'B',shape:'circle',style:'B',state:'normal',sleepPath:'B',sleepSwing:100,readyY:0,sleepShade:40,sleepSize:125,sleepY:0,turnLight:95,turnWidth:100,turnSpeed:100,face:'02',side:'ally',
+    windfury:false,windStyle:'A',windColor:'ice',windDirection:'cw',windLeft:'2',
+    windSpeed:100,windRadius:100,windLength:100,windWidth:100,windWave:80,windPower:95,windGlow:70,windBurst:100,windTempo:100,
     aura:false,auraStyle:'A',auraColor:'jade',auraPower:90,auraSpeed:100,auraEdge:12,auraSpread:48,
     poisonEffect:'A',poisonScale:100,poisonSpeed:100,poison:false,poisonIcon:'A',poisonColor:'acid',poisonStyle:'A',poisonSize:100,poisonY:0,poisonGlow:50,
+    lifesteal:false,lifestealIcon:'A',lifestealColor:'rose',lifestealStyle:'A',lifestealSize:100,lifestealY:0,lifestealGlow:60,lifeSpeed:100,lifePower:95,
     rattle:false,rattleIcon:'A',rattleColor:'ivory',rattleStyle:'A',rattleSize:100,rattleY:0,rattleGlow:50,
     rebirth:false,rebirthIcon:'A',rebirthColor:'ice',rebirthStyle:'A',rebirthSize:100,rebirthY:0,rebirthGlow:50,
     cloak:false,cloakStyle:'C',transparency:58,cloakPower:75,cloakSpeed:100,
@@ -88,7 +99,7 @@ export function defaults(device:Device='desktop'):Settings{
     attack:3,hp:12,baseHP:12,maxHP:12,armor:4,icons:100,digits:100,shield:100,
     x:0,y:0,tx:0,ty:0,hx:0,hy:0,ax:0,ay:0}
   if(device==='phone')return phone
-  return {...phone,reaction:'absorb',state:'ready',readyY:42,rebirthStyle:'B',sleepShade:0,turnSpeed:49,divinePower:67,divineDepth:68,divineGlow:0,aura:false,auraColor:'gold',auraPower:75,auraSpeed:75,auraEdge:2,auraSpread:32,cloak:false,cloakStyle:'D',transparency:23,cloakPower:47,poison:true,poisonSpeed:154,poisonIcon:'B',rebirthIcon:'C',poisonY:4,rattleY:4,rebirthY:4,chainSize:88,chainLight:31,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
+  return {...phone,reaction:'absorb',state:'ready',readyY:42,rebirthStyle:'B',sleepShade:0,turnSpeed:49,divinePower:67,divineDepth:68,divineGlow:0,aura:false,auraColor:'gold',auraPower:75,auraSpeed:75,auraEdge:2,auraSpread:32,cloak:false,cloakStyle:'D',transparency:23,cloakPower:47,poison:true,poisonSpeed:154,poisonIcon:'B',rebirthIcon:'C',poisonY:4,lifestealY:4,rattleY:4,rebirthY:4,chainSize:88,chainLight:31,legend:true,legendStyle:'L2',goldWidth:121,goldGlow:50,glint:69,goldSpeed:106,
     face:'06',size:97,thickness:101,panX:2,panY:4,glow:58,motion:41,
     speed:63,icons:93,digits:97,shield:108,ax:5,ay:2}
 }
@@ -117,9 +128,13 @@ export function restore(saved:Partial<Settings>|null,device:Device='desktop'){
 export const profile=(w:number,h:number):'phone'|'desktop'=>w<=640&&h>=w?'phone':'desktop'
 export const storageKey=(device:string)=>'voidbreakers.sandbox.creatures.'+device
 
+export function parseProfile(raw:string|null){
+  try{return JSON.parse(raw??'null')}catch{return null}
+}
 export function loadProfile(raw:string|null,device:Device='desktop'){
-  let saved
-  try{saved=JSON.parse(raw??'null')}catch{saved=null}
+  return restoreProfile(parseProfile(raw),device)
+}
+export function restoreProfile(saved:ReturnType<typeof parseProfile>,device:Device){
   const settings=restore(saved?.settings,device)
   const count:number=Number.isInteger(saved?.count)&&saved.count>=1&&saved.count<=7?saved.count:device==='phone'?7:3
   const edits:Record<number,Partial<Settings>>={}

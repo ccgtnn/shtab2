@@ -6,9 +6,9 @@ type Key=keyof Settings
 type Form={current:()=>Settings,mixed:(k:Key)=>boolean,change:(k:Key)=>void}
 export function markPicker(box:HTMLElement,key:Key,form:Form){
   const mark=marks.find(k=>key===k+'Icon'||key===k+'Color')
-  if(!mark&&key!=='auraColor'&&key!=='placementColor')return
+  if(!mark&&key!=='windColor'&&key!=='auraColor'&&key!=='placementColor')return
   const color=key.endsWith('Color')
-  const colorKey=key as 'auraColor'|`${typeof marks[number]}Color`
+  const colorKey=key as 'windColor'|'auraColor'|`${typeof marks[number]}Color`
   const group=document.createElement('div')
   group.className=color?'palette':'motifs'
   group.setAttribute('role','group')

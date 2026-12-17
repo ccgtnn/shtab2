@@ -51,7 +51,7 @@ export function compareEffects(s:Settings):Variant[]{
     {label:'Капля и лёд',s:{...clear,bleed:true,freeze:true}}
   ]
 }
-function markSamples(key:'poisonStyle'|'rattleStyle'|'rebirthStyle'){
+function markSamples(key:'lifestealStyle'|'poisonStyle'|'rattleStyle'|'rebirthStyle'){
   return (s:Settings)=>Object.entries(choices[key]).map(([id,title])=>({
     s:{...s,[key]:id},label:id+' · '+title}))
 }
@@ -69,12 +69,15 @@ const registry={
   turn:{title:'Ход и атака',keys:['state'],build:s=>
     (['normal','tired','spent','ready','chosen','target'] as const).map(state=>({
       s:{...s,state},label:choices.state[state]}))},
+  windfury:{title:'Неистовство ветра',keys:['windStyle'],build:s=>
+    (['A','B','C'] as const).map(windStyle=>({s:{...s,windStyle},label:windStyle+' · '+choices.windStyle[windStyle]}))},
   aura:{title:'Аура',keys:['auraStyle'],build:s=>Object.entries(choices.auraStyle).map(([key,title])=>({
     s:{...s,silence:'off',auraStyle:key as Settings['auraStyle']},label:key+' · '+title}))},
   poisonFx:{title:'Яд · срабатывание',keys:['poisonEffect'],build:s=>
     (['A','B','C'] as const).map(poisonEffect=>({s:{...s,poisonEffect},label:poisonEffect+' · '+choices.poisonEffect[poisonEffect]}))},
   poison:{title:'Яд · оправа',keys:['poisonStyle'],build:markSamples('poisonStyle')},
   rattle:{title:'Предсмертный хрип',keys:['rattleStyle'],build:markSamples('rattleStyle')},
+  lifesteal:{title:'Похищение жизни',keys:['lifestealStyle'],build:markSamples('lifestealStyle')},
   rebirth:{title:'Перерождение',keys:['rebirthStyle'],build:markSamples('rebirthStyle')},
   cloak:{title:'Маскировка',keys:['cloakStyle'],build:s=>Object.entries(choices.cloakStyle).map(([key,title])=>({
     s:{...s,cloakStyle:key as Settings['cloakStyle']},label:key+' · '+title}))},

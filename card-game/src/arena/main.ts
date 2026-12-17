@@ -1,3 +1,4 @@
+import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
 import {assets} from './assets.ts'
@@ -16,8 +17,7 @@ let s:Options
 let scene:ReturnType<typeof board>
 let draw:ReturnType<typeof view>
 let match:Match
-let counts=''
-let restart:'demo'|'profile'|undefined
+let restart:keyof typeof demos|'demo'|'profile'|undefined='profile'
 const kinds=Object.keys(presets) as Options['kind'][]
 const notes={A:'Классика · герои по центру',B:'Фланги · герои по краям',C:'Компактная · больше места для отрядов'}
 const sync=controls(panel,()=>s,save)
@@ -26,14 +26,15 @@ function update(){
   if(!w||!h)return
   profile=device(w,h)
   s=profiles[profile]
-  const next=s.ally+'/'+s.hand+'/'+s.foe
-  // Reset and replace the renderer's ID list in the same frame.
-  if(restart==='demo'||!counts)match.reset(4,10,s.foe)
-  else if(restart==='profile'||counts&&counts!==next)match.reset(s.ally,s.hand,s.foe)
+  // Changing devices must never apply a new starting roster to a live battle.
+  if(restart==='demo')match.reset(4,10,s.foe)
+  else if(restart==='profile')match.reset(s.ally,s.hand,s.foe)
+  else if(restart)demos[restart](match)
   restart=undefined
-  counts=next
   scene=match.layout(w,h,s)
-  get('turn').textContent=match.arena.closed?'Победа':match.enemyTurn?'Ход врага':'Конец хода'
+  const {arena}=match
+  const outcome=arena.shown[arena.ownHero]?'Победа':arena.shown[arena.enemyHero]?'Поражение':'Ничья'
+  get('turn').textContent=arena.closed?outcome:match.enemyTurn?'Ход врага':'Конец хода'
   get('time').textContent=match.enemyTurn?'00:45':'01:12'
   const {rail,mid,phone}=scene
   const place=(id:string,x:number,y:number,k?:'history'|'switcher'|'timer'|'endTurn')=>{
@@ -65,9 +66,15 @@ let pending=0
 function schedule(){
   if(!pending)pending=requestAnimationFrame(()=>{pending=0;update()})
 }
-function save(){
+function save(field?:string){
+  if(field==='ally'||field==='hand'||field==='foe')restart='profile'
   document.querySelector('textarea')!.hidden=true
   try{localStorage.setItem(key(profile),JSON.stringify(s))}catch{}
+  if(field?.startsWith('aim')||field?.startsWith('strike')||field==='attackStyle'||field==='spellStyle'){
+    Object.assign(scene.settings,s)
+    sync(profile)
+    return
+  }
   schedule()
 }
 function setup(){
@@ -78,7 +85,11 @@ function setup(){
     get('modes').append(el)
   }
   get('variant').onclick=()=>{s.kind=kinds[(kinds.indexOf(s.kind)+1)%kinds.length];save()}
-  get('settings').onclick=()=>{panel.showModal();panel.scrollTop=0}
+  get('settings').onclick=()=>{draw.pause(true);panel.showModal();panel.scrollTop=0}
+  panel.addEventListener('close',()=>draw.pause(false))
+  for(const key of Object.keys(demos) as (keyof typeof demos)[]){
+    get(key).onclick=()=>{restart=key;panel.close();schedule()}
+  }
   get('restart').onclick=()=>{restart='demo';panel.close();schedule()}
   get('full').onclick=()=>{restart='profile';Object.assign(s,{ally:7,foe:7,hand:10,back:10});save()}
   get('reset').onclick=()=>{restart='profile';Object.assign(s,read(null,profile));save()}
@@ -97,14 +108,14 @@ function setup(){
     info.showModal()
   }
   get('turn').onclick=()=>{
-    if(match.strike||match.shot)return
+    if(match.resolving)return
     if(match.arena.closed){restart='demo';schedule()}
     else if(match.turn())schedule()
   }
 }
 async function start(){
   const art=await assets()
-  match=new Match(art.cards.map(c=>c.instance.card))
+  match=new Match(art.cards.map(c=>c.instance.card),art.style.unit.lifeSpeed)
   draw=view(canvas,art,match,schedule)
   setup()
   update()

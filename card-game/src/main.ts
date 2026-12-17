@@ -102,8 +102,8 @@ async function start(){
     },
     warm:kind=>enabled?(kind==='fireball'||kind==='meteor'?prepareFire():unlock()):undefined,
     target:e=>targetAt(local(e)),
-    available:(kind,to)=>timeline.canCast(kind,to),
-    launch:(kind,to)=>timeline.startSpell(kind,to,1,params(),override()),
+    available:(kind,to)=>kind!=='chain'&&timeline.canCast(kind,to),
+    launch:(kind,to)=>kind!=='chain'&&timeline.startSpell(kind,to,1,params(),override()),
     begin(){
       chosen=-1
       aim=undefined
@@ -251,7 +251,7 @@ async function start(){
     // Re-sample the live formation even when the finger hasn't moved.
     const cursor=drag?aimAt(undefined,{x:drag.event.clientX,y:drag.event.clientY},
       local(drag.event),targetAt,0,points,origin):aim
-    const aiming=guide.draw(points,origin,cursor,i=>drag?timeline.canCast(drag.kind,i):arena.canTarget(i),
+    const aiming=guide.draw(points,origin,cursor,i=>drag?drag.kind!=='chain'&&timeline.canCast(drag.kind,i):arena.canTarget(i),
       arrow(),app.screen.width,battleHeight)
     mana.draw(points[arena.ownHero],hand.mana,timeline.hand)
     const inspecting=hand.draw(app.stage.x,app.stage.y)

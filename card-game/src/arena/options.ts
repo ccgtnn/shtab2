@@ -8,6 +8,16 @@ const adjustable=<K extends string>(key:K,title:string)=>[
   [key,title+' · размер',50,160,100],...shift(key,title)
 ] as const
 export const groups={
+  'Прицеливание':[
+    ['attackStyle','Атака',0,3,1],['spellStyle','Заклинание',0,3,3],
+    ['aimScale','Размер стрелки',60,145,100],['aimGlow','Свечение',0,180,100],
+    ['aimSpeed','Скорость',25,200,100],['aimBend','Упругость',0,150,80],
+    ['aimParticles','Частицы',0,1,1]],
+  'Удар':[
+    ['strikeMode','Траектория',0,2,2],['strikeWeight','Сила удара',0,2,1],
+    ['strikeBend','Изгиб дуги',0,150,100],['strikeLean','Наклон',0,150,100],
+    ['strikeTrail','След',0,150,100],['strikeShake','Встряска',0,150,100],
+    ['strikeSparks','Частицы',0,150,100]],
   'Отряды':[
     ['unit','Размер отрядов',50,125,100],['gap','Между рядами',50,150,100],
     ['pitch','Шаг по горизонтали',60,165,100],['zig','Шахматный шаг',65,150,100],
@@ -30,12 +40,12 @@ export function read(raw:string|null,d:Device='desktop'):Options{
   const s:Options={kind:'C'} as Options
   for(const [key,,,,value] of ranges)s[key]=value
   if(d==='phone')Object.assign(s,{
-    unit:120,gap:79,pitch:92,zig:65,ally:7,foe:7,hero:90,enemyY:1,
+    unit:120,gap:79,pitch:92,zig:65,ally:4,foe:7,hero:90,enemyY:1,
     hand:10,back:10,cover:106,coverY:1,fan:96,manaY:-1,deck:120,
     weaponX:-1,powerX:1,historyX:1,switcherX:-1
   })
   else Object.assign(s,{
-    unit:125,gap:101,pitch:89,ally:7,foe:7,alliesY:-1,enemiesY:1,playerY:-1,enemyY:1,
+    unit:125,gap:101,pitch:89,ally:4,foe:7,alliesY:-1,enemiesY:1,playerY:-1,enemyY:1,
     hand:10,cards:93,cardGap:6,lift:2,back:10,fan:101,mana:110,deck:132,
     endTurn:133,timer:122,timerY:-1,history:119,switcherY:1
   })

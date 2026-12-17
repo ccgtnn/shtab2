@@ -27,22 +27,23 @@ test('arena hand hits measured slots and returns without consuming a card',()=>{
     assert.equal(hand.views.size,10)
   }
 })
-test('toggle preview survives release and closes on second right click',t=>{
+test('right preview lasts exactly while the button is held',t=>{
   const {hand,b}=setup(1280,720)
   globalThis.window=new EventTarget()
   t.after(()=>{delete globalThis.window})
-  const field=Object.assign(new EventTarget(),{getBoundingClientRect:()=>({left:0,top:0})})
-  handInput(field,hand,()=>b.hand.field,{togglePreview:true,select:assert.fail,aim:assert.fail,end:assert.fail})
+  const field=Object.assign(new EventTarget(),{setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0})})
+  handInput(field,hand,()=>b.hand.field,{select:assert.fail,aim:assert.fail,end:assert.fail})
   const {x,y}=b.cards[9]
   function send(name){
     field.dispatchEvent(Object.assign(new Event(name),{pointerType:'mouse',pointerId:1,isPrimary:true,button:2,clientX:x,clientY:y}))
   }
   send('pointerdown')
-  send('pointerup')
-  window.dispatchEvent(Object.assign(new Event('mouseup'),{button:2}))
   assert.ok(hand.pinned)
   assert.ok(hand.previews.get(10).pose.x<x)
+  send('pointerup')
+  assert.equal(hand.pinned,false)
   send('pointerdown')
+  window.dispatchEvent(Object.assign(new Event('mouseup'),{button:2}))
   assert.equal(hand.previews.size,0)
   assert.equal(hand.pinned,false)
 })
