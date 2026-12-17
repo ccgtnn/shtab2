@@ -144,7 +144,7 @@ export class Match {
     this.motion.consume(id)
     return true
   }
-  private settle(rows:number[][],dt:number,impact?:(loss:Damage)=>void){
+  private settle(rows:number[][],dt:number,impact?:(loss:Damage,to:number)=>void){
     const cast=this.castState,hit=this.strike?.hit
     this.castState=this.strike=undefined
     const revealed=this.aftermath?.revealing
@@ -169,7 +169,7 @@ export class Match {
     }
     return true
   }
-  advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage)=>void,heal?:(event:Healing)=>void){
+  advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void){
     if(this.arena.paused)return false
     this.cries.advance(this,dt)
     const death=this.cries.death

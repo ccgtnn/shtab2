@@ -57,7 +57,7 @@ export class Aftermath {
   spawn(id:number){
     return this.revealing&&this.tokens.has(id)?Math.min(1,(this.elapsed-this.riseAt)/620):undefined
   }
-  private fire(ctx:Context,trigger:Trigger,onImpact?:(loss:Damage)=>void){
+  private fire(ctx:Context,trigger:Trigger,onImpact?:(loss:Damage,to:number)=>void){
     const {arena,states,history,justSummoned}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
@@ -87,7 +87,7 @@ export class Aftermath {
     states.absorb(to,loss)
     arena.hurt(to,loss.hp)
     history.rattle(ally,slot,loss,targetSlot)
-    onImpact?.(loss)
+    onImpact?.(loss,to)
     if(targetSlot&&!arena.shown[to]){
       const at=start+impactAt
       this.deaths.set(to,at)
@@ -95,7 +95,7 @@ export class Aftermath {
       this.enqueue(ctx,{id:to,ally:!ally,slot:targetSlot},at+500)
     }
   }
-  advance(ctx:Context,dt:number,onImpact?:(loss:Damage)=>void){
+  advance(ctx:Context,dt:number,onImpact?:(loss:Damage,to:number)=>void){
     if(ctx.arena.paused)return false
     this.elapsed+=dt
     const {arena,states,history,justSummoned}=ctx

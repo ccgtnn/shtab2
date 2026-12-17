@@ -1,7 +1,7 @@
 import type {Healing} from './lifesteal.ts'
 import type {Arena,Hit} from '../animation/arena.ts'
-import {creatures} from '../animation/material.ts'
-import {strikeWeight} from '../animation/cardCombat.ts'
+import {materialFor} from '../animation/material.ts'
+import {presets} from '../animation/presets.ts'
 import {prepare,type Snapshot,type RouteOptions} from '../animation/route.ts'
 import {motion} from '../animation/motion.ts'
 import {palettes} from '../animation/energy.ts'
@@ -18,10 +18,10 @@ const modes=['straight','arc','guide'] as const
 export type Strike={healing?:Healing[],hit:Hit,rows:number[][],route:RouteOptions,snapshot?:Snapshot,chord:Point}
 
 export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:Options,snapshot?:Snapshot):Strike|undefined{
-  const weight=strikeWeight(arena.card(from),o.strikeWeight)
+  const weight=[presets.light,presets.medium,presets.heavy][o.strikeWeight]
   const params={...weight,shake:weight.shake*o.strikeShake/100,sparks:Math.round(weight.sparks*o.strikeSparks/100)}
   const art=arena.hero(to)?undefined:unitArt(arena,to)
-  const material=art?creatures.find(c=>c.art===art)?.material:'flesh'
+  const material=art?materialFor(art,arena.card(to)?.material):'flesh'
   if(!arena.attack(from,to,params,material))return
   const route={mode:modes[o.strikeMode],bend:o.strikeBend,lean:o.strikeLean,trail:o.strikeTrail,color:palettes.scarlet.inner}
   const chord=delta(points[from],points[to])

@@ -1,7 +1,7 @@
 import {arrival} from '../animation/summon.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
 import {summonNames} from '../domain/summon.ts'
-import {weights,tones,endings,voices} from '../domain/combatFx.ts'
+import {endings,voices} from '../domain/combatFx.ts'
 import type {Creature,Card} from '../domain/cards.ts'
 import type {Edit} from '../domain/edits.ts'
 import {face} from '../summon/effects.ts'
@@ -12,7 +12,6 @@ import {combatPreview} from './combatPreview.ts'
 
 const options={
   summon:{visual:summonNames,sound:summonNames,label:'Призыв',hint:'«Авто» подбирает звук к анимации. Стандартный призыв беззвучный.'},
-  strikeFx:{visual:weights,sound:tones,label:'Атака',hint:'«Авто» учитывает материал цели. Звуки брони и щита сохраняются.'},
   deathFx:{visual:endings,sound:voices,label:'Гибель',hint:'Выбери анимацию для парного звука или назначь звук отдельно.'},
 }
 type Event=keyof typeof options
@@ -66,7 +65,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       const audio=event==='summon'&&summonPlan(card.profile?.summon).sound!=='off'?player.prepare():undefined
       await Promise.all([art.thumbnail(card.art).decode(),audio])
       if(id!==revision)return
-      const render=event==='summon'?summon(card):combatPreview(c,art,card,event)
+      const render=event==='summon'?summon(card):combatPreview(c,art,card)
       button.textContent='↻　Повторить'
       let last=performance.now(),elapsed=0
       function paint(now:number){
@@ -88,7 +87,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     if(!available){stop();return}
     current=card
     kind.options[0].disabled=!!card.token
-    if(card.token&&kind.value==='summon')kind.value='strikeFx'
+    if(card.token&&kind.value==='summon')kind.value='deathFx'
     event=kind.value as Event
     stop()
     const id=revision,config=options[event],fx=card.profile?.[event]

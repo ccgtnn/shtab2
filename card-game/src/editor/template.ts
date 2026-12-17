@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small>VOIDBREAKERS II　 /　 0.7.15</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small>VOIDBREAKERS II　 /　 0.7.15a</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
@@ -22,6 +22,8 @@ export const template=`
 <div class="stats"><label>Мана<input id="costCard" type="number" min="0" max="10" required></label>
 <label>Атака<input id="attackCard" type="number" min="0" max="99" required></label>
 <label>Здоровье<input id="healthCard" type="number" min="1" max="99" required></label></div>
+<div id="materialRow"><label>Материал<select id="bodyMaterial"></select></label>
+<button id="listenMaterial" title="Звук попадания без брони и щита">▶ Слушать</button></div>
 <div class="identityFields"><label>Фракция<select id="faction"></select></label><label>Класс<select id="job"></select></label></div>
 <label>Редкость<select id="rarity"></select></label>
 <div id="portraitRow"><button id="openArt">✦　Библиотека арта</button>
@@ -32,7 +34,7 @@ export const template=`
 <div id="fxFields" hidden><h2>Анимации и звуки</h2>
 <p id="summonNotice">Эффекты доступны для существ и токенов.</p>
 <div id="summonControls">
-<label>Событие<select id="fxEvent"><option value="summon">Призыв из руки</option><option value="strikeFx">Атака</option><option value="deathFx">Гибель</option></select></label>
+<label>Событие<select id="fxEvent"><option value="summon">Призыв из руки</option><option value="deathFx">Гибель</option></select></label>
 <label>Анимация<select id="summonVisual"></select></label>
 <label>Звук<select id="summonSound"></select></label>
 <small id="fxHint"></small>

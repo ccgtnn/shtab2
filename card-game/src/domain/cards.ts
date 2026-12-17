@@ -8,7 +8,6 @@ export type UnitAbilities=AttackAbilities & {taunt?:boolean,divine?:boolean,cloa
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
 export type CardProfile={
-  strikeFx?:import('./combatFx.ts').StrikeFx
   deathFx?:import('./combatFx.ts').DeathFx
   summon?:import('./summon.ts').SummonProfile
   color:'Бирюзовый'|'Багровый'|'Фиолетовый'
@@ -26,7 +25,7 @@ export type Card = Partial<Identity> & {
   description:string
   art:string
   cost:number
-} & ({kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',tribe?:'beast'|'spore'|'void',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
+} & ({kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',material?:import('./combatFx.ts').BodyMaterial,tribe?:'beast'|'spore'|'void',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
 
 export type Battlecry=
   | {kind:'freeze',target:'character'|'creature'}

@@ -1,4 +1,5 @@
-import {strikeSound,deathPlan} from '../animation/cardCombat.ts'
+import {contactSound,materialFor} from '../animation/material.ts'
+import {deathPlan} from '../animation/cardCombat.ts'
 import type {Arena} from '../animation/arena.ts'
 import {presets} from '../animation/presets.ts'
 import {play,playDeath,playAbsorb,unlockImpact} from '../audio.ts'
@@ -19,12 +20,17 @@ export function impactAudio(arena:Arena){
   function sound(hit:Hit,contact:boolean){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
     cue=Math.max(cue,level)
-    const material=strikeSound(hit,arena.card(hit.from))
-    if(material!=='off'&&!hit.pulse?.frost&&(!level||hit.pulse))play({...hit,material},contact)
+    if(hit.pulse?.frost)return
+    // Preserve dedicated spell cues and the shared armor channel.
+    if(hit.pulse?.storm||hit.pulse?.kind==='fire'){play(hit,contact);return}
+    const material=contact?contactSound(hit.material,hit.direct):hit.material
+    if(material&&(!level||hit.direct?.block))play({...hit,material},contact)
   }
-  function rattle(loss:Damage){
+  function rattle(loss:Damage,to:number){
     cue=Math.max(cue,strength(loss))
-    if(!loss.armor)play({material:loss.block?'shield':'flesh',params:presets.light},true)
+    const card=arena.card(to)
+    const material=contactSound(card?materialFor(card.art,card.material):'flesh',loss)
+    if(material)play({material,params:presets.light},true)
   }
   function flush(settings:Settings){
     if(!cue)return

@@ -1,3 +1,4 @@
+import {materialField} from './material.ts'
 import {effectFields} from './effects.ts'
 import {abilityFields} from './abilities.ts'
 import {cropping} from './cropping.ts'
@@ -42,6 +43,7 @@ function editor(art:CardArt,initial:Edits){
     update({rules})
     if(!rules)fillRules(editedCard(current,edits),edits)
   })
+  const showMaterial=materialField(el,update)
   const fx=effectFields(art,el,update)
   const tabs=['base','ability','fx']
   function tab(active:string){
@@ -59,6 +61,7 @@ function editor(art:CardArt,initial:Edits){
   function preview(){
     const card=editedCard(current,edits)
     meta.paint(card)
+    showMaterial(card)
     const legend=card.rarity==='legendary'
     gold.checked=legend||!!card.profile?.gold
     gold.disabled=legend

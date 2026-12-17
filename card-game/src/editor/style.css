@@ -182,3 +182,6 @@ body{margin:0}
  #editor #summonPreview{height:clamp(126px,calc(94dvh - 514px),236px);object-fit:contain}
  #editor #fxFields{scroll-margin-top:50px}
 }
+#editor #materialRow:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+#editor #materialRow select{min-width:0;width:100%}
+#editor #listenMaterial{height:35px;padding:4px 9px;color:#ffe4ad}

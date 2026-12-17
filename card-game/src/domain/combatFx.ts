@@ -1,9 +1,10 @@
-export const weights={light:'Лёгкий',medium:'Средний',heavy:'Тяжёлый'}
+const weights={light:'Лёгкий',medium:'Средний',heavy:'Тяжёлый'}
 export const endings={A:'Раскол',B:'Воронка',C:'Пепел'}
 export const tones={flesh:'Плоть',metal:'Металл',stone:'Камень',shield:'Силовой щит'}
 export const voices={break:'Раскол',mist:'Воронка',burn:'Пепел'}
 type Fx<V,S>={visual?:keyof V|'off',sound?:keyof S|'off'}
-export type StrikeFx=Fx<typeof weights,typeof tones>
+export const materialNames={flesh:'Плоть',metal:'Металл',stone:'Камень',energy:'Энергия'} as const
+export type BodyMaterial=keyof typeof materialNames
 export type DeathFx=Fx<typeof endings,typeof voices>
 export function validCombatFx(key:'strikeFx'|'deathFx',value:unknown){
   const visual=key==='strikeFx'?weights:endings

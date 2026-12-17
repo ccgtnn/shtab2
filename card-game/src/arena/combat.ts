@@ -77,8 +77,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   return (c:Pen,t:number)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
-    const still=hit&&arena.card(hit.from)?.profile?.strikeFx?.visual==='off'
-    const m=hit&&!still?flight?.sample():undefined
+    const m=hit&&flight?.sample()
     if(m&&flight){
       c.save()
       c.translate(m.dx*m.shake,m.dy*m.shake)
@@ -120,7 +119,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     function draw(id:number){
       const chain=match.aftermath?.deaths.get(id)
-      const age=chain!==undefined?match.aftermath!.age-chain:death?.to===id?death.age:hit?hit.elapsed-hit.times.contact:match.spells.contacts.get(id)?.age??-1
+      const age=chain!==undefined?match.aftermath!.age-chain:death?.to===id?death.age:m?.age??match.spells.contacts.get(id)?.age??-1
       const preview=match.play.preview?.source===id?match.play.preview.card:undefined
       if((id===match.play.arriving&&match.play.arrival?.unit.card.profile?.summon?.visual!=='off')||(age<0&&!arena.shown[id]&&!preview))return
       const p=field.points[id],attacking=hit?.from===id
@@ -172,12 +171,6 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       c.restore()
     }
     for(const id of ids)if(id!==hit?.from)draw(id)
-    if(hit&&still){
-      draw(hit.from)
-      const age=hit.elapsed-hit.times.contact
-      damage(c,field.points[hit.from],hit.counter,age,'strike',hit.reply)
-      damage(c,field.points[hit.to],arena.power(hit.from),age,'strike',hit.direct)
-    }
     if(hit&&m&&flight){
       c.save()
       c.globalCompositeOperation='lighter'
