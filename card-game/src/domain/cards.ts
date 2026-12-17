@@ -8,6 +8,8 @@ export type UnitAbilities=AttackAbilities & {taunt?:boolean,divine?:boolean,cloa
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
 export type CardProfile={
+  strikeFx?:import('./combatFx.ts').StrikeFx
+  deathFx?:import('./combatFx.ts').DeathFx
   summon?:import('./summon.ts').SummonProfile
   color:'Бирюзовый'|'Багровый'|'Фиолетовый'
   manualColor?:boolean

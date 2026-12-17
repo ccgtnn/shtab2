@@ -1,4 +1,4 @@
-import {summonFields} from './summon.ts'
+import {effectFields} from './effects.ts'
 import {abilityFields} from './abilities.ts'
 import {cropping} from './cropping.ts'
 import {cardList} from './list.ts'
@@ -42,7 +42,7 @@ function editor(art:CardArt,initial:Edits){
     update({rules})
     if(!rules)fillRules(editedCard(current,edits),edits)
   })
-  const fx=summonFields(art,el,update)
+  const fx=effectFields(art,el,update)
   const tabs=['base','ability','fx']
   function tab(active:string){
     for(const name of tabs){

@@ -1,7 +1,7 @@
 import type {Healing} from './lifesteal.ts'
 import type {Arena,Hit} from '../animation/arena.ts'
 import {creatures} from '../animation/material.ts'
-import {presets} from '../animation/presets.ts'
+import {strikeWeight} from '../animation/cardCombat.ts'
 import {prepare,type Snapshot,type RouteOptions} from '../animation/route.ts'
 import {motion} from '../animation/motion.ts'
 import {palettes} from '../animation/energy.ts'
@@ -14,12 +14,11 @@ export function unitArt(arena:Arena,id:number){
   return arena.card(id)?.art??lineup[index%lineup.length]
 }
 
-const weights=[presets.light,presets.medium,presets.heavy]
 const modes=['straight','arc','guide'] as const
 export type Strike={healing?:Healing[],hit:Hit,rows:number[][],route:RouteOptions,snapshot?:Snapshot,chord:Point}
 
 export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:Options,snapshot?:Snapshot):Strike|undefined{
-  const weight=weights[o.strikeWeight]
+  const weight=strikeWeight(arena.card(from),o.strikeWeight)
   const params={...weight,shake:weight.shake*o.strikeShake/100,sparks:Math.round(weight.sparks*o.strikeSparks/100)}
   const art=arena.hero(to)?undefined:unitArt(arena,to)
   const material=art?creatures.find(c=>c.art===art)?.material:'flesh'

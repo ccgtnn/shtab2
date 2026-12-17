@@ -66,7 +66,7 @@ function gainFrame(match:Match):Frame|undefined{
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
-export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art){
+export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,onDeath:(id:number)=>void){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
   let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
@@ -77,7 +77,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   return (c:Pen,t:number)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
-    const m=hit&&flight?.sample()
+    const still=hit&&arena.card(hit.from)?.profile?.strikeFx?.visual==='off'
+    const m=hit&&!still?flight?.sample():undefined
     if(m&&flight){
       c.save()
       c.translate(m.dx*m.shake,m.dy*m.shake)
@@ -87,7 +88,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     const gain=gainFrame(match),recipient=match.cries.gain?.to
     const death=match.cries.death
     if(!match.casting&&!hit&&!death&&!match.aftermath)deaths.clear()
-    let active=!!gain||!!death||!!match.aftermath||match.casting||!!m||aim.selected!==undefined
+    let active=!!gain||!!death||!!match.aftermath||match.casting||!!hit||aim.selected!==undefined
     for(const id of ids){
       const state=match.states.get(id)
       if(!arena.shown[id]||!state.aura||id===match.play.arriving)continue
@@ -119,7 +120,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     function draw(id:number){
       const chain=match.aftermath?.deaths.get(id)
-      const age=chain!==undefined?match.aftermath!.age-chain:death?.to===id?death.age:m?.age??match.spells.contacts.get(id)?.age??-1
+      const age=chain!==undefined?match.aftermath!.age-chain:death?.to===id?death.age:hit?hit.elapsed-hit.times.contact:match.spells.contacts.get(id)?.age??-1
       const preview=match.play.preview?.source===id?match.play.preview.card:undefined
       if((id===match.play.arriving&&match.play.arrival?.unit.card.profile?.summon?.visual!=='off')||(age<0&&!arena.shown[id]&&!preview))return
       const p=field.points[id],attacking=hit?.from===id
@@ -162,12 +163,21 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(rise!==undefined){
         returnPortrait(layer,art.flames())(c,rise,t,id)
       }else if(!arena.shown[id]&&deathAge>=0){
-        if(!deaths.has(id))deaths.set(id,demise(layer,art.style.unit.deathStyle,art.style.unit.reactionPower))
+        const style=arena.card(id)?.profile?.deathFx?.visual??art.style.unit.deathStyle
+        onDeath(id)
+        if(style==='off'){c.restore();return}
+        if(!deaths.has(id))deaths.set(id,demise(layer,style,art.style.unit.reactionPower))
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
       }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
       c.restore()
     }
     for(const id of ids)if(id!==hit?.from)draw(id)
+    if(hit&&still){
+      draw(hit.from)
+      const age=hit.elapsed-hit.times.contact
+      damage(c,field.points[hit.from],hit.counter,age,'strike',hit.reply)
+      damage(c,field.points[hit.to],arena.power(hit.from),age,'strike',hit.direct)
+    }
     if(hit&&m&&flight){
       c.save()
       c.globalCompositeOperation='lighter'

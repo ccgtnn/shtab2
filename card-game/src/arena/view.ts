@@ -1,6 +1,6 @@
 import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
-import {fireAudio,mixer,pauseAudio,playDeath,tokenArrival} from '../audio.ts'
+import {fireAudio,mixer,pauseAudio,tokenArrival} from '../audio.ts'
 import {impactAudio} from './impactAudio.ts'
 import {inspection} from './inspect.ts'
 import {aimLayer} from './aimLayer.ts'
@@ -19,7 +19,7 @@ import type {Board,Options,Device} from './layout.ts'
 export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void){
   const c=canvas.getContext('2d')!
   const clock=frameClock()
-  const audio=impactAudio()
+  const audio=impactAudio(match.arena)
   const summon=playback(art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
@@ -37,7 +37,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const inspect=inspection(canvas,match,art)
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
-  match.cries.onDestroy=()=>playDeath(art.style.unit.deathStyle==='A'?'break':art.style.unit.deathStyle==='B'?'mist':'burn',false,500)
+  match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
   match.spells.magic.onCue=cue=>mixer.cue(cue)
   match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
@@ -70,7 +70,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     inspect.layout(b)
     hand.layout(b)
     aim.layout(b)
-    const fight=combat(b,match,actors,aim,art)
+    const fight=combat(b,match,actors,aim,art,id=>audio.death(id,art.style.unit))
     const {field,play}=match
     let lastTime=clock.seconds()
     let running=false,idle=false
@@ -91,6 +91,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         const changed=match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))
         if(!revealing&&match.aftermath?.revealing)tokenArrival()
         if(changed&&match.needsLayout)update()
+        audio.sync()
         audio.flush(art.style.unit)
       }
       aim.syncChoice()

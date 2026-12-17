@@ -1,6 +1,5 @@
-export const materials={
-  flesh:'Плоть', metal:'Металл', stone:'Камень', shield:'Силовой щит',
-}
+import {tones as materials} from '../domain/combatFx.ts'
+export {materials}
 export type Material=keyof typeof materials
 export const creatures=[
   {art:'02',material:'flesh'}, {art:'12',material:'metal'},

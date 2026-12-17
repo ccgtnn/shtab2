@@ -48,7 +48,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
       g.history.cry('destroy',label(g,to))
       cries.death={to,rows:[g.arena.row(0),g.arena.row(1)],age:0}
       g.arena.destroy(to)
-      cries.onDestroy?.()
+      cries.onDestroy?.(to)
     }
   },
   freeze:{
@@ -117,7 +117,7 @@ const automatic:Record<Automatic['kind'],(cries:Battlecries,g:Context,id:number,
 export class Battlecries {
   gain?:{to:number,kind:'buff'|'heal',amount:number,age:number}
   death?:{to:number,rows:number[][],age:number}
-  onDestroy?:()=>void
+  onDestroy?:(id:number)=>void
   landing?:number
   cue?:{id:number,age:number}
   readonly ice=new Ice()

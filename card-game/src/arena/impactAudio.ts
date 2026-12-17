@@ -1,5 +1,7 @@
+import {strikeSound,deathPlan} from '../animation/cardCombat.ts'
+import type {Arena} from '../animation/arena.ts'
 import {presets} from '../animation/presets.ts'
-import {play,playAbsorb,unlockImpact} from '../audio.ts'
+import {play,playDeath,playAbsorb,unlockImpact} from '../audio.ts'
 import {ArmorAudio} from '../armorAudio.ts'
 import bank from '../heroes/armor.mp3?inline'
 import type {Hit} from '../animation/arena.ts'
@@ -11,13 +13,14 @@ function strength(loss?:Damage){
 }
 
 // A reciprocal strike or a whole row of simultaneous impacts shares one armor cue.
-export function impactAudio(){
+export function impactAudio(arena:Arena){
   const armor=new ArmorAudio(bank)
   let cue=0
   function sound(hit:Hit,contact:boolean){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
     cue=Math.max(cue,level)
-    if(!hit.pulse?.frost&&(!level||hit.pulse))play(hit,contact)
+    const material=strikeSound(hit,arena.card(hit.from))
+    if(material!=='off'&&!hit.pulse?.frost&&(!level||hit.pulse))play({...hit,material},contact)
   }
   function rattle(loss:Damage){
     cue=Math.max(cue,strength(loss))
@@ -32,5 +35,16 @@ export function impactAudio(){
     if(output)void armor.play(output,level===3?'pierce':'break',settings)
       .catch(()=>playAbsorb(settings.armorVolume))
   }
-  return {sound,rattle,flush,stop:()=>armor.stop()}
+  // Preserve the cue across resizes. Rebirth re-arms the same slot.
+  const played=new Set<number>()
+  function death(id:number,settings:Settings,destroy=false){
+    if(played.has(id))return
+    played.add(id)
+    const {sound}=deathPlan(arena.card(id)?.profile?.deathFx,settings.deathStyle,destroy)
+    if(sound!=='off')playDeath(sound,false,500)
+  }
+  function sync(){
+    for(const id of played)if(arena.shown[id])played.delete(id)
+  }
+  return {sound,rattle,flush,death,sync,stop(){armor.stop();played.clear()}}
 }

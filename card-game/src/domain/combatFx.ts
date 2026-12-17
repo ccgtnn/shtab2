@@ -1,0 +1,13 @@
+export const weights={light:'Лёгкий',medium:'Средний',heavy:'Тяжёлый'}
+export const endings={A:'Раскол',B:'Воронка',C:'Пепел'}
+export const tones={flesh:'Плоть',metal:'Металл',stone:'Камень',shield:'Силовой щит'}
+export const voices={break:'Раскол',mist:'Воронка',burn:'Пепел'}
+type Fx<V,S>={visual?:keyof V|'off',sound?:keyof S|'off'}
+export type StrikeFx=Fx<typeof weights,typeof tones>
+export type DeathFx=Fx<typeof endings,typeof voices>
+export function validCombatFx(key:'strikeFx'|'deathFx',value:unknown){
+  const visual=key==='strikeFx'?weights:endings
+  const sound=key==='strikeFx'?tones:voices
+  return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(
+    ([k,v])=>(k==='visual'||k==='sound')&&typeof v==='string'&&(v==='off'||Object.hasOwn(k==='visual'?visual:sound,v)))
+}

@@ -1,9 +1,20 @@
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
 import {centered,type Crop} from '../domain/crop.ts'
-import type {Card} from '../domain/cards.ts'
+import type {Card,Creature} from '../domain/cards.ts'
 import type {Edit} from '../domain/edits.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
+
+export function unitLayer(art:CardArt,card:Creature,cache:ReturnType<typeof layerCache>,density:number,
+  values:Crop={...centered,...card.profile?.portrait}){
+  const image=art.thumbnail(card.art)
+  const look={...art.style.unit,...values,face:card.art,legend:!!(card.legend||card.profile?.gold),
+    side:'ally',state:'normal',hp:card.health,baseHP:card.health,attack:card.attack,
+    taunt:card.abilities?.taunt?'active':'none',cloak:!!card.abilities?.cloak,divine:!!card.abilities?.divine,freeze:false,
+    poison:!!card.abilities?.poison,rebirth:!!card.abilities?.rebirth,lifesteal:!!card.abilities?.lifesteal,
+    rattle:!!card.abilities?.rattle,armor:card.abilities?.armor??0,barrier:!!card.abilities?.barrier} as const
+  return surface(cache,image,look,density)
+}
 
 export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:Edit)=>void){
   const target=el('artboard'),cache=layerCache()
@@ -25,12 +36,7 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
       canvas.width=canvas.height=680
       const c=canvas.getContext('2d')!
       c.translate(340,340);c.scale(1.8,1.8)
-      const look={...art.style.unit,...values,face:card.art,legend:!!(card.legend||card.profile?.gold),
-        side:'ally',state:'normal',hp:card.health,baseHP:card.health,attack:card.attack,
-        taunt:card.abilities?.taunt?'active':'none',cloak:!!card.abilities?.cloak,divine:!!card.abilities?.divine,freeze:false,
-        poison:!!card.abilities?.poison,rebirth:!!card.abilities?.rebirth,lifesteal:!!card.abilities?.lifesteal,
-        rattle:!!card.abilities?.rattle,armor:card.abilities?.armor??0,barrier:!!card.abilities?.barrier} as const
-      surface(cache,image,look,1.8)(c,0)
+      unitLayer(art,card,cache,1.8,values)(c,0)
       cache.prune()
       target.replaceChildren(canvas)
     }else{

@@ -175,3 +175,10 @@ body{margin:0}
 #editor #summonControls small{display:block;letter-spacing:normal;font-size:12px}
 #editor #summonControls small,#editor #summonNotice{color:#afbed4;line-height:1.45}
 #editor #replaySummon{border-color:#aa8651;color:#ffe4ad;background:#372d28}
+@media(min-width:721px){
+ #editor #fxFields:not([hidden]),#editor #summonControls:not([hidden]){gap:8px}
+ #editor #summonControls label{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center}
+ #editor #summonControls select{width:100%;min-width:0}
+ #editor #summonPreview{height:clamp(126px,calc(94dvh - 514px),236px);object-fit:contain}
+ #editor #fxFields{scroll-margin-top:50px}
+}

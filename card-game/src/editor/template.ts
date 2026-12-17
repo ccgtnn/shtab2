@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small>VOIDBREAKERS II　 /　 0.7.14</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small>VOIDBREAKERS II　 /　 0.7.15</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
@@ -29,13 +29,14 @@ export const template=`
 <div class="line"><span id="currentArt"></span><button id="freeArt">Освободить</button></div></div>
 <h3>Оформление</h3><div class="line"><div id="tints"><button id="autoTint" title="По фракции и классу"><i id="classTint"></i>Авто</button></div><label class="check"><input id="goldCard" type="checkbox">Золото</label></div>
 </div>${abilityTemplate}
-<div id="fxFields" hidden><h2>Призыв из руки</h2>
-<p id="summonNotice">Выбери существо, которое можно разыграть из руки.</p>
+<div id="fxFields" hidden><h2>Анимации и звуки</h2>
+<p id="summonNotice">Эффекты доступны для существ и токенов.</p>
 <div id="summonControls">
-<label>Анимация<select id="summonVisual"><option value="">По умолчанию · A</option></select></label>
-<label>Звук<select id="summonSound"><option value="">Авто</option></select></label>
-<small>«Авто» подбирает звук к анимации. По умолчанию призыв беззвучный.</small>
-<canvas width="640" height="480" id="summonPreview" aria-label="Предпросмотр призыва"></canvas>
+<label>Событие<select id="fxEvent"><option value="summon">Призыв из руки</option><option value="strikeFx">Атака</option><option value="deathFx">Гибель</option></select></label>
+<label>Анимация<select id="summonVisual"></select></label>
+<label>Звук<select id="summonSound"></select></label>
+<small id="fxHint"></small>
+<canvas width="640" height="480" id="summonPreview" aria-label="Предпросмотр эффекта"></canvas>
 <button id="replaySummon"></button></div></div>
 <div id="rules"></div><button id="deleteCard" hidden>Удалить карту</button>
 </section></div>
