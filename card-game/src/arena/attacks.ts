@@ -9,6 +9,9 @@ export class AttackTurn {
     this.used.clear()
   }
   record(id:number){this.used.set(id,(this.used.get(id)??0)+1)}
+  heroReady(id:number,state:CreatureState,power:number){
+    return power>0&&!state.freeze&&!this.used.has(id)
+  }
   tired(id:number,s:CreatureState){
     return this.summoned.has(id)&&!s.charge&&!s.rush
   }
