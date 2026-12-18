@@ -1,5 +1,6 @@
-import {placeCreated} from './creation.ts'
-import {returnCard} from './handEffects.ts'
+import {copyCards} from './cardCopy.ts'
+import {fallenCopy,placeCreated} from './creation.ts'
+import {printedCreature,returnCard} from './handEffects.ts'
 import {hasSurvivor} from '../domain/effects/filters.ts'
 import {candidate} from './targets.ts'
 import type {Match} from './match.ts'
@@ -8,8 +9,9 @@ import type {Damage} from '../domain/creatureStates.ts'
 import type {SimpleRattle} from '../domain/cards.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
-type Trigger=Fallen & {effect:SimpleRattle,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context=Pick<Match,'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
+type MarkReward={kind:'markReward',owner:number,name:string,amount:number}
+type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>|MarkReward,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
+type Context=Pick<Match,'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -30,23 +32,40 @@ export class Aftermath {
     const fallen=rows.flatMap((row,side)=>row.map((id,i)=>({id,ally:side===0,slot:i+1})))
       .filter(unit=>!ctx.arena.shown[unit.id])
     fallen.sort((a,b)=>(ages.get(b.id)??0)-(ages.get(a.id)??0))
+    // Record the entire wave before resolving any death selectors.
+    for(const unit of fallen)this.record(ctx,unit)
     for(const unit of fallen)this.enqueue(ctx,unit,0)
   }
-  private enqueue({arena,states,onFallen}:Context,unit:Fallen,earliest:number){
+  private record({arena,graveyard}:Context,{ally,id}:Fallen){
+    arena.forgetControl(id)
+    graveyard.push({owner:ally?arena.ownHero:arena.enemyHero,card:{...printedCreature(arena,id)}})
+  }
+  private enqueue(ctx:Context,unit:Fallen,earliest:number){
+    const {arena,states,onFallen}=ctx
     onFallen?.(unit.ally)
-    const {rattle,rebirth}=states.get(unit.id)
+    const {rattle,rebirth,drawMarks}=states.get(unit.id)
     const side=unit.ally?0:1
-    let room=7-arena.row(side).length-this.reserved[side]
+    let room=arena.room(side)-this.reserved[side]
     const actions=typeof rattle==='object'&&rattle.kind==='sequence'?rattle.actions:rattle?[rattle]:[]
     // Evaluate once per block against survivors of this death wave.
     let survivors:ReturnType<typeof candidate>[]|undefined
-    const pending=actions.flatMap<SimpleRattle>(action=>{
+    const pending:(SimpleRattle|MarkReward)[]=actions.flatMap<SimpleRattle>(action=>{
       if(typeof action==='number'||action.kind!=='conditional')return [action]
       survivors??=[arena.ownHero,arena.enemyHero,...arena.row(0),...arena.row(1)]
         .filter(id=>arena.shown[id]>0).map(id=>candidate({arena,states},id))
       return hasSurvivor(action.test,survivors,unit.ally)?action.actions:[]
     })
-    for(const effect of pending){
+    // Marks belong to the caster. Queue once, separately from the dying creature's text.
+    if(drawMarks?.length){
+      states.grant(unit.id,{drawMarks:undefined})
+      for(const mark of drawMarks)pending.push({kind:'markReward',...mark})
+    }
+    for(let effect of pending){
+      if(typeof effect==='object'&&effect.kind==='resurrect'){
+        const card=fallenCopy(ctx,effect.step,unit.ally)
+        if(!card){ctx.history.step('Кладбище · нет подходящих существ');continue}
+        effect={kind:'summon',card,count:effect.step.amount}
+      }
       const start=Math.max(earliest,(this.triggers.at(-1)?.start??-stagger)+stagger)
       const places=typeof effect==='object'&&effect.kind==='summon'?Math.min(room,effect.count):0
       this.reserved[side]+=places
@@ -76,6 +95,31 @@ export class Aftermath {
     const {arena,states,history}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='markReward'){
+      ctx.drawCards({action:'draw',target:'deck',amount:effect.amount},effect.owner===arena.ownHero,effect.name)
+      return
+    }
+    if(typeof effect==='object'&&effect.kind==='control'){
+      const side=ally?0:1
+      const pool=arena.row(ally?1:0).filter(to=>!states.get(to).barrier)
+      const wounded=effect.step.preferWounded?pool.filter(to=>arena.shown[to]<arena.maxHealth(to)):[]
+      const choices=wounded.length?wounded:pool
+      if(!choices.length||arena.room(side)<=this.reserved[side]){
+        history.step('Захват · '+(!choices.length?'нет подходящих существ':'нет места в ряду'))
+        return
+      }
+      const to=choices[Math.floor(ctx.random()*choices.length)]
+      if(arena.takeControl(to,side)){
+        if(ally)ctx.justSummoned.add(to)
+        else ctx.justSummoned.delete(to)
+        history.step((arena.card(id)?.name??'Предсмертный хрип')+' · захват '+(arena.card(to)?.name??'существа'))
+      }
+      return
+    }
+    if(typeof effect==='object'&&effect.kind==='copyCards'){
+      copyCards(ctx,effect.step,ally)
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='returnSelf'){
       const card=arena.card(id)
       if(card)returnCard(ctx,ally,card)
@@ -122,7 +166,9 @@ export class Aftermath {
       const at=start+impactAt
       this.deaths.set(to,at)
       this.riseAt=Math.max(this.riseAt,at+500)
-      this.enqueue(ctx,{id:to,ally:!ally,slot:targetSlot},at+500)
+      const fallen={id:to,ally:!ally,slot:targetSlot}
+      this.record(ctx,fallen)
+      this.enqueue(ctx,fallen,at+500)
     }
   }
   advance(ctx:Context,dt:number,onImpact?:(loss:Damage,to:number)=>void){

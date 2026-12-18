@@ -30,6 +30,7 @@ const member=(o:object,v:unknown)=>typeof v==='string'&&Object.hasOwn(o,v)
 export function validRules(card:Pick<Card,'kind'|'token'>,value:unknown){
  if(!value||typeof value!=='object'||Array.isArray(value))return false
  const r=value as Rules
+ if(card.kind==='weapon')return false
  if(card.kind==='spell')return Object.keys(r).length===2&&member(samples,r.spell)&&number(r.damage)
  if(r.charge&&r.rush)return false
  const allowed=new Set([...Object.keys(keywords),'tribe','armor','spellPower','cry','rattle','aura'])
@@ -72,6 +73,7 @@ export function validRules(card:Pick<Card,'kind'|'token'>,value:unknown){
 }
 
 export function toRules(card:Card):Rules{
+ if(card.kind==='weapon')return {}
  if(card.kind==='spell')return {spell:card.spell,damage:spellDamage(card.spell,0,card.damage)}
  const {rattle,aura,auras:_list,...passives}=card.abilities??{}
  const r:Rules={...passives}
@@ -125,6 +127,7 @@ function description(r:Rules){
  }
 }
 export function applyRules(card:Card,r:Rules){
+ if(card.kind==='weapon')return
  if(card.kind==='spell'){
    card.spell=r.spell!
    card.damage=r.damage

@@ -1,3 +1,14 @@
+import {bonusSpells} from './drawText.ts'
+import {validControl} from './control.ts'
+import {validSearch} from './drawSearch.ts'
+import {validFrost} from './frostGroup.ts'
+import {validSchoolPrice} from './schoolPrice.ts'
+import {validPlayFilter,validFirstPrice} from './playHistory.ts'
+import {validEquipment} from './equipment.ts'
+import {validChoice} from './cardChoice.ts'
+import {validCopy} from './cardCopy.ts'
+import {validGroup} from './groupStats.ts'
+import {destroyTargets} from './destroy.ts'
 import {validCreation} from './creation.ts'
 import {validDelta} from './price.ts'
 import {validPart} from './unitChanges.ts'
@@ -33,8 +44,26 @@ function steps(items:unknown,depth=0):boolean{
     const extra='filter' in s?['filter']:[]
     if('filter' in s){
       if(depth!==0||!filter(s.filter,unit))return false
-      if(!direct&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
+      if(!direct&&s.action!=='groupStats'&&s.action!=='destroy'&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
     }
+    if(s.action==='secret')return !depth&&s.target==='free'&&amount(s.threshold)&&exact(s,'action','target','threshold')
+    if(s.action==='healGrowth')return !depth&&s.target==='healedUnit'&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='splash')return !depth&&s.target==='chosenCharacter'&&amount(s.amount)&&amount(s.adjacent)&&
+      exact(s,'action','target','amount','adjacent')
+    if(s.action==='armorVolley')return !depth&&s.target==='allOthers'&&amount(s.amount)&&amount(s.armor)&&amount(s.extra)&&
+      exact(s,'action','target','amount','armor','extra')
+    if(s.action==='markDraw')return !depth&&s.target==='chosenUnit'&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='draw'&&'frozenBonus' in s)return !depth&&s.target==='deck'&&amount(s.amount)&&
+      exact(s,'action','target','amount','frozenBonus')&&typeof s.frozenBonus==='string'&&Object.hasOwn(bonusSpells,s.frozenBonus)
+    if(s.action==='control')return !depth&&validControl(s)
+    if(s.action==='freezeGroup')return !depth&&validFrost(s)
+    if(s.action==='schoolPrice')return !depth&&validSchoolPrice(s)
+    if(s.action==='groupStats')return !depth&&exact(s,'action','target','attack','health','duration',...extra)&&validGroup(s)&&
+      (s.target!=='neighbors'||!s.filter||(s.filter as Filter).side!=='enemy')
+    if(s.action==='destroy')return !depth&&exact(s,'action','target',...extra)&&
+      typeof s.target==='string'&&Object.hasOwn(destroyTargets,s.target)
+    if(s.action==='chooseCard')return !depth&&validChoice(s)
+    if(s.action==='copyCards')return !depth&&validCopy(s)
     if(s.action==='create')return !depth&&validCreation(s)
     if(s.action==='sequence')return depth===0&&(s.target==='free'||s.target==='chosenUnit'||s.target==='chosenCharacter')&&
       exact(s,'action','target','steps',...extra)&&validOperations(s.target,s.steps)
@@ -47,6 +76,15 @@ function steps(items:unknown,depth=0):boolean{
     if(s.action==='freeze')return exact(s,'action','target',...extra)&&s.target==='chosenUnit'
     if(s.action==='attack')return s.target==='self'&&amount(s.amount)&&(s.duration==='turn'||s.duration==='board')&&exact(s,'action','target','amount','duration')
     if(s.action==='growth'||s.action==='mend')return s.target===(s.action==='growth'?'self':'mostWounded')&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='draw'&&s.target==='search')return !depth&&amount(s.amount)&&validSearch(s)
+    if(s.action==='setAttack')return !depth&&s.target==='chosenUnit'&&s.duration==='turn'&&
+      (s.from==='hp'||s.from==='maxHP')&&exact(s,'action','target','from','duration',...extra)
+    if(s.action==='health'&&s.enemyWard==='nextStart')extra.push('enemyWard')
+    if('previous' in s){
+      const p=s.previous
+      if(depth||!direct||s.action!=='damage'||!row(p)||!exact(p,'filter','amount')||!validPlayFilter(p.filter)||!amount(p.amount))return false
+      extra.push('previous')
+    }
     if(!exact(s,'action','target','amount',...extra))return false
     const n=s.amount
     if(s.action==='draw')return (s.target==='deck'||s.target==='spellDeck'||s.target==='expensiveDeck')&&amount(n)
@@ -90,13 +128,27 @@ export function validRecipe(v:unknown):v is Recipe{
     if(!row(p)||!Object.keys(p).length||!Object.keys(p).every(k=>passiveKey(k)&&(v.version===2||!k.startsWith('aura')))||
        !validRules({kind:'creature'},p))return false
   }
-  return exact(v,'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
+  if('equipment' in v&&(v.version!==3||!validEquipment(v.equipment)))return false
+  if('firstPrice' in v&&(v.version!==3||!validFirstPrice(v.firstPrice)))return false
+  return exact(v,...('firstPrice' in v?['firstPrice']:[]),...('equipment' in v?['equipment']:[]),'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
     Array.isArray(v.keywords)&&v.keywords.length<=Object.keys(keywords).length&&
     new Set(v.keywords).size===v.keywords.length&&v.keywords.every(k=>typeof k==='string'&&Object.hasOwn(keywords,k))&&
     !(v.keywords.includes('charge')&&v.keywords.includes('rush'))&&
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if(s.action==='secret')return e.when==='play'&&v.version===2&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1&&exact(e,'when','steps')
+        if(s.action==='healGrowth')return v.version===3&&e.when==='allyHealed'
+        if(s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||'frozenBonus' in s)return e.when==='play'
+        if(s.action==='setAttack'||'enemyWard' in s)return e.when==='play'
+        if(s.action==='control')return s.target==='chosenUnit'?e.when==='play':v.version===3&&e.when==='death'
+        if(s.action==='schoolPrice')return v.version===3&&e.when==='enter'
+        if(s.action==='freezeGroup')return e.when==='play'||v.version===3&&e.when==='enter'
+        if('previous' in s&&e.when!=='play')return false
+        if(s.action==='copyCards')return e.when==='play'||v.version===3
+        if(s.action==='groupStats')return e.when==='play'?s.target==='allUnits':
+          v.version===3&&e.when!=='death'&&!(e.when==='turnEnd'&&s.duration==='turn')
+        if(s.action==='chooseCard'||s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
         if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
           s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
         if(s.action==='returnSelf')return v.version===3&&e.when==='death'

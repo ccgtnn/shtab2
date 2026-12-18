@@ -52,7 +52,7 @@ export function continuousEffects(row:readonly number[],states:Pick<CreatureStat
 
 // A new bonus raises HP once. Removal clamps it without inflicting damage.
 export function adjustHealth(hp:number,base:number,prior:number,bonus:number){
-  return hp?Math.min(base+bonus,hp+Math.max(0,bonus-prior)):0
+  return hp?Math.min(Math.max(1,base+bonus),hp+Math.max(0,bonus-prior)):0
 }
 
 // Side is relative to the aura source, independently of whose turn it is.

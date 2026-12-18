@@ -21,8 +21,8 @@ test('release 1 · 94 unique IDs, known dependencies and reproducible forecast',
     for(const k of c.needs)assert.ok(Object.hasOwn(blocks,k),k)
   }
   for(const id in recipes)assert.ok(ids.has(id))
-  const report=execFileSync(process.execPath,['scripts/coverage.mjs','grave','copy','summon','stats','--all'],{encoding:'utf8'})
-  assert.match(report,/→ 57 \(\+1\)/)
+  const report=execFileSync(process.execPath,['scripts/coverage.mjs','discover','foreign','generate','branch','--all'],{encoding:'utf8'})
+  assert.match(report,/→ 94 \(\+0\)/)
   assert.equal(report.match(/^VB2-/gm).length,94)
 })
 

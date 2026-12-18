@@ -1,3 +1,4 @@
+import {deltaText,total} from '../domain/effects/groupStats.ts'
 import {presenceText} from '../domain/effects/filters.ts'
 import {activeAuras} from '../domain/auras.ts'
 import {auraText} from '../domain/effects/auraText.ts'
@@ -15,7 +16,7 @@ function rattleAction(r:RattleAction):string{
   if(r.kind==='conditional'){
     return presenceText(r.test)+', '+r.actions.map(rattleAction).join(', затем ')
   }
-  if(r.kind==='draw'||r.kind==='hero')return describe(r.step)
+  if(r.kind==='control'||r.kind==='copyCards'||r.kind==='resurrect'||r.kind==='draw'||r.kind==='hero')return describe(r.step)
   if(r.kind==='random')return 'нанесите '+r.damage+' урона случайному противнику'
   if(r.step)return describe(r.step)
   const {card,count}=r
@@ -30,7 +31,10 @@ function rattleText(r:CreatureState['rattle']){
 }
 export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void',printed=false){
   const aura=activeAuras(s).map(auraText).join(' ')
-  return [tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.attackBonus&&'+'+s.attackBonus+' к атаке',s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
+  return [...(s.deltas??[]).map(deltaText),tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.attackBonus&&'+'+s.attackBonus+' к атаке',s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
+    ...(s.drawMarks??[]).map(m=>'Метка «'+m.name+'» · добор заклинателя после гибели +'+m.amount),
+    s.attackOverride&&'Атака равна '+(s.attackOverride.from==='hp'?'текущим':'максимальным')+' ОЗ до конца хода',
+    !!s.enemyWardOwners?.length&&'Защита от вражеских заклинаний до начала следующего хода заклинателя',
     s.rush&&'Натиск',s.windfury&&'Неистовство ветра',
     s.silenced&&'Немота',s.taunt&&'Провокация',s.ward&&'Не может быть целью заклинаний',s.divine&&'Божественный щит',s.barrier&&'Неуязвимость',
     !printed&&s.lifesteal&&'Похищение жизни',s.cloak&&'Маскировка',s.freeze&&'Заморозка',!printed&&s.poison&&'Яд',!printed&&s.rebirth&&'Перерождение',
@@ -39,7 +43,7 @@ export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void',printed=
 }
 
 export function cardText(card:Card,printed=false){
-  if(card.kind==='spell')return card.description
+  if(card.kind!=='creature')return card.description
   const text=abilities(card.abilities??{},undefined,printed)
     .replace('Неуязвимость','Неуязвимость до конца хода')
   return [card.description,text].filter(Boolean).join(card.recipe&&card.description?.endsWith('.')?' ':' · ')
@@ -92,7 +96,8 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
     const bonus=match.arena.bonus(id)
     const state=match.states.get(id)
     const text=abilities(state,undefined,true)
-    const extra=match.arena.maxHealth(id)-(state.copiedHealth??match.arena.baseHP[id])-(state.growth??0)
+    const base=(state.copiedHealth??match.arena.baseHP[id])+(state.growth??0)+total(state.deltas,'health')
+    const extra=match.arena.maxHealth(id)-Math.max(1,base)
     preview=art.unitCard(match.arena,id,state,[text,state.growth&&'+'+state.growth+' к здоровью',bonus.attack&&'Аура: +'+bonus.attack+(extra?'/+'+extra:' к атаке'),bonus.charge&&'Рывок от ауры'].filter(Boolean).join(' · '))
     preview.className='unitPreview'
     Object.assign(preview.style,{width:width+'px',height:height+'px',

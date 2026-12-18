@@ -1,15 +1,18 @@
+import {playObject,validPlayFilter} from './playHistory.ts'
+import {copyLabel} from './cardCopy.ts'
+import {groupLabel} from './groupStats.ts'
 import {schools} from '../factions.ts'
 import type {Effect,Step,Trigger} from './model.ts'
 
 export const events={
   turnStart:'Начало вашего хода',turnEnd:'Конец вашего хода',freezeEnemy:'Заморозка противника',
-  spellCast:'Розыгрыш заклинания',allyFull:'Полное исцеление союзника',
-  allyDeath:'Гибель союзника',enemyDeath:'Гибель врага'
+  cardPlayed:'Розыгрыш карты',spellCast:'Розыгрыш заклинания',allyFull:'Полное исцеление союзника',
+  allyHealed:'Исцеление союзника',allyDeath:'Гибель союзника',enemyDeath:'Гибель врага'
 }
 export type EventName=keyof typeof events
 export const isEvent=(when:Trigger):when is EventName=>Object.hasOwn(events,when)
 export const turnEvent=(when:Trigger)=>when==='turnStart'||when==='turnEnd'
-export const reactionActions={armor:'Дать броню герою',heal:'Лечить своего героя',mend:'Лечить самого раненого союзника',
+export const reactionActions={copyCards:copyLabel,groupStats:groupLabel,armor:'Дать броню герою',heal:'Лечить своего героя',mend:'Лечить самого раненого союзника',
   attack:'Усилить атаку источника',growth:'Увеличить здоровье источника'}
 
 export function reactionOptions(when:Trigger,persistent=false):Record<string,string>{
@@ -17,7 +20,8 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
   if(when==='turnEnd')return {...reactionActions,create:'Создать существо'}
-  if(when==='allyFull')return {armor,heal,attack,growth}
+  if(when==='allyHealed')return {healGrowth:'Увеличить здоровье исцелённого существа',armor,heal,attack,growth}
+  if(when==='allyFull')return {armor,heal,attack,growth,copyCards:copyLabel,groupStats:groupLabel}
   return reactionActions
 }
 
@@ -34,6 +38,7 @@ export function validEvent(e:Record<string,unknown>,version:unknown){
   if('limit' in e&&!count(e.limit)||'perTurn' in e&&!count(e.perTurn))return false
   if(turnEvent(when)&&e.duration==='match')keys.push('duration')
   if(when==='freezeEnemy'&&e.first===true&&!('perTurn' in e))keys.push('first')
+  if(when==='cardPlayed'){if(!validPlayFilter(e.played))return false;keys.push('played')}
   if(when==='spellCast'&&typeof e.school==='string'&&Object.hasOwn(schools,e.school))keys.push('school')
   return Object.keys(e).every(k=>keys.includes(k))&&
     (e.steps as Step[]).every(s=>reactionStep(s,when,e.duration==='match'))
@@ -44,7 +49,9 @@ export function eventText(e:Effect){
   const prefix={
     turnStart:'В начале вашего хода',turnEnd:'В конце вашего хода',
     freezeEnemy:e.first?'При первой за ход заморозке противника':'Когда вы замораживаете противника',
+    cardPlayed:'После розыгрыша вами '+playObject[e.played??'any'],
     spellCast:'При розыгрыше вами заклинания '+school,
+    allyHealed:'После исцеления союзного существа',
     allyFull:'Когда другое союзное существо полностью исцелено',
     allyDeath:'После гибели другого союзного существа',enemyDeath:'После гибели вражеского существа',
     selfDamaged:'После получения урона этим существом'

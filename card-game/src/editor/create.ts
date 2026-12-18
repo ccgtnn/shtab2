@@ -30,6 +30,7 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
   function sync(){
     effect.replaceChildren()
     effect.add(new Option('Конструктор способностей','blocks'))
+    if(kind.value==='weapon'){name.placeholder='Новое оружие';return}
     if(kind.value==='spell'){
       for(const [id,c] of Object.entries(definitions))if(c.kind==='spell')effect.add(new Option(c.name,id))
     }
@@ -49,7 +50,9 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
     const title=name.value.trim()||name.placeholder
     const preset=presets.get(effect.value)
     dialog.close()
-    if(effect.value==='blocks'){
+    if(kind.value==='weapon'){
+      insert({name:title,template:'weapon',recipe:{version:3,keywords:[],effects:[],auras:[]}})
+    }else if(effect.value==='blocks'){
       const spell=kind.value==='spell'
       insert({name:title,template:spell?'spark':'blank',recipe:spell?
         {version:2,keywords:[],effects:[{when:'play',steps:[{action:'damage',target:'chosenUnit',amount:3}]}]}:

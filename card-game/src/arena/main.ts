@@ -1,6 +1,8 @@
+import {discoveryCatalog} from './discovery.ts'
+import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
-import {duelDeck,catalog,trialSupport} from './catalog.ts'
+import {seedEquipment,duelDeck,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -153,28 +155,46 @@ async function start(){
   const deck=catalog(edits,source,requested)
   const trial=source&&deck.find(c=>c.cardId===source)
   if(trial&&trial.kind==='spell'&&trial.recipe)deck.push({...trial})
-  const support=trial?trialSupport(deck,trial):undefined
-  const art=await assets(deck)
-  match=new Match(deck,art.style.unit.lifeSpeed)
+  const library=discoveryCatalog(edits)
+  const support=trial?trialSupport(deck,trial,library):undefined
+  const art=await assets(deck,library)
+  match=new Match(deck,art.style.unit.lifeSpeed,library)
   if(requested){
     const selected=deck.find(c=>c.cardId===source)
     if(!selected)throw Error('Карта не найдена')
     restart=undefined
     match.reset(2,0,4)
+    seedEquipment(match,selected)
+    for(const entry of trialGraves(deck,selected,match.arena)){
+      match.graveyard.push(entry)
+      match.history.step("Пробный бой · кладбище · "+entry.card.name)
+    }
     const step=selectedStep(selected.recipe)
     const filter=selectionFilter(selected.recipe)??(step&&'if' in step&&step.if==='matches'?step.test:undefined)??
       selected.recipe?.effects.find(e=>e.requires)?.requires??selected.recipe?.effects[0]?.price?.test
+    const id=trialTarget(match,filter)
     if(step&&'action' in step&&step.action==='cleanse'){
-      const id=match.arena.row(filter?.side==='ally'?0:1)[1]
       match.states.grant(id,{attackBonus:2,growth:2,...(filter?.burning===false?{}:{burn:2})})
     }
-    if(filter?.frozen)match.states.freeze(match.arena.row(filter.side==='ally'?0:1)[1])
-    if(filter?.burning)match.states.grant(match.arena.row(filter.side==='ally'?0:1)[1],{burn:2})
+    if(step&&'action' in step&&step.action==='freezeGroup'&&step.frozenDamage){
+      for(const target of match.arena.row(1).slice(0,2))match.states.freeze(target)
+    }
+    if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='control'&&s.target==='randomEnemyUnit'&&s.preferWounded)))
+      match.arena.hurt(id,1)
+    if(step&&'action' in step&&step.action==='draw'&&step.target==='deck'&&step.frozenBonus)match.states.freeze(id)
+    if(filter?.frozen)match.states.freeze(id)
+    if(filter?.burning)match.states.grant(id,{burn:2})
     if(support?.wound||step&&'action' in step&&step.action==='sequence'&&step.steps.some(s=>s.op==='heal'||s.op==='allies')){
       match.arena.hurt(match.arena.row(0)[1],3)
     }
-    if(filter?.health==='wounded')match.arena.hurt(match.arena.row(filter.side==='ally'?0:1)[1],1)
+    if(filter?.health==='wounded')match.arena.hurt(id,1)
     if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
+    if(step&&'action' in step&&step.action==='secret'){
+      const hero=match.arena.ownHero
+      match.states.grant(hero,{armor:0})
+      match.arena.hurtHero(hero,Math.max(0,match.arena.shown[hero]-step.threshold-2))
+    }
+    if(support?.woundHero)match.arena.hurtHero(match.arena.ownHero,6)
     match.hand.setMana(10)
     match.hand.add(selected)
     // Separate objects provide independent card surfaces in the trial hand.
@@ -184,6 +204,7 @@ async function start(){
     }
     for(const card of support?.hand??[])match.hand.add(card)
     match.prepareReserve()
+    seedCopyTrial(match,selected)
   }
   get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')
   draw=view(canvas,art,match,schedule)

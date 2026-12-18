@@ -8,8 +8,23 @@ export type Filter={
 }
 // A small, closed vocabulary. Extend only with a tested consumer.
 export type Amount=number|{count:'enemyUnits',factor:number,cap:number}
-export type DrawStep={action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',amount:number}
+export type DrawStep=
+  | import('./drawSearch.ts').SearchDraw
+  | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
+  | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | {action:'secret',target:'free',threshold:number,amount?:never}
+  | {action:'healGrowth',target:'healedUnit',amount:number}
+  | {action:'splash',target:'chosenCharacter',amount:number,adjacent:number}
+  | {action:'armorVolley',target:'allOthers',amount:number,armor:number,extra:number}
+  | {action:'markDraw',target:'chosenUnit',amount:number}
+  | import('./control.ts').Control
+  | import('./frostGroup.ts').FrostGroup
+  | import('./schoolPrice.ts').SchoolPrice
+  | import('./cardChoice.ts').CardChoice
+  | import('./cardCopy.ts').CopyCards
+  | import('./groupStats.ts').GroupStats
+  | import('./destroy.ts').Destroy
   | import('./sequence.ts').Sequence
   | DrawStep
   | import('./creation.ts').Creation
@@ -19,15 +34,16 @@ export type Step=
   | {action:'attack',target:'self',amount:number,duration:'turn'|'board'}
   | {action:'growth',target:'self',amount:number}
   | {action:'mend',target:'mostWounded',amount:number}
-  | {action:'health',target:'chosenUnit',amount:number,filter?:Filter}
+  | {action:'setAttack',target:'chosenUnit',from:'hp'|'maxHP',duration:'turn',amount?:never,filter?:Filter}
+  | {action:'health',target:'chosenUnit',amount:number,enemyWard?:'nextStart',filter?:Filter}
   | {action:'heal',target:'chosenCharacter'|'ownHero',amount:Amount,filter?:Filter}
-  | {action:'damage',target:'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
+  | {action:'damage',previous?:import('./playHistory.ts').Previous,target:'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
   | {action:'freeze',target:'chosenUnit',filter?:Filter}
   | {action:'armor',target:'ownHero',amount:number}
   | {if:'matches',target:'chosenCharacter'|'chosenUnit',test:Filter,filter?:Filter,then:Step[],else:Step[]}
   | {if:'chosenFrozen',then:Step[],else:Step[]}
 export type Trigger='enter'|'death'|'play'|'selfDamaged'|import('./events.ts').EventName
-export type Effect={price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
+export type Effect={played?:import('./playHistory.ts').PlayFilter,price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
   first?:true,limit?:number,perTurn?:number}
 type Properties=Pick<import('../abilityBuilder.ts').Rules,'tribe'|'armor'|'spellPower'>
 type LegacyAura=Pick<import('../abilityBuilder.ts').Rules,'aura'|'auraTarget'|'auraValue'|'auraHealth'>
@@ -35,5 +51,5 @@ type Blocks={
   keywords:(keyof typeof import('../abilityBuilder.ts').keywords)[]
   effects:Effect[]
 }
-export type CreatureRecipe=Blocks & {version:3,auras:import('../cards.ts').Aura[],passive?:Properties}
+export type CreatureRecipe=Blocks & {version:3,firstPrice?:import('./playHistory.ts').FirstPrice,equipment?:import('./equipment.ts').GearRule[],auras:import('../cards.ts').Aura[],passive?:Properties}
 export type Recipe=CreatureRecipe | (Blocks & {version:2,auras?:never,passive?:Properties & LegacyAura})

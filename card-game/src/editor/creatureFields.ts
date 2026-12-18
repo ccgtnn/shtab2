@@ -1,26 +1,45 @@
+import {controlFields} from './controlFields.ts'
+import {frostFields,schoolPriceFields} from './frostFields.ts'
+import {newSchoolPrice} from '../domain/effects/schoolPrice.ts'
+import {newFrost} from '../domain/effects/frostGroup.ts'
+import {firstPriceFields} from './priceFields.ts'
+import {newChoice} from '../domain/effects/cardChoice.ts'
+import {choiceFields} from './choiceFields.ts'
+import {newCopy} from '../domain/effects/cardCopy.ts'
+import {copyFields} from './copyFields.ts'
+import {newGroup} from '../domain/effects/groupStats.ts'
+import {groupFields} from './groupFields.ts'
 import {newCreation} from '../domain/effects/creation.ts'
 import {creationFields} from './creationFields.ts'
 import {parts,removable} from '../domain/effects/unitChanges.ts'
 import {burnGroups} from '../domain/effects/modifiers.ts'
-import {eventFields,eventPicker,hints as eventHints} from './eventFields.ts'
+import {eventDefaults,eventFields,eventPicker,hints as eventHints} from './eventFields.ts'
 import {isEvent,reactionOptions} from '../domain/effects/events.ts'
 import {aimedFields} from './spellFields.ts'
 import {directed} from '../domain/effects/filters.ts'
 import {passiveFields} from './passiveFields.ts'
 import type {CreatureRecipe,Step,Trigger} from '../domain/effects/model.ts'
 import {changeTarget,filterFields} from './targetFilters.ts'
-import {draw,groups} from './recipeActions.ts'
+import {destroyFields,draw,groups} from './recipeActions.ts'
 import type {Controls} from './recipeControls.ts'
 
 import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'control':return {action:'control',target:'randomEnemyUnit',preferWounded:true}
+    case 'freezeGroup':return newFrost()
+    case 'schoolPrice':return newSchoolPrice()
+    case 'chooseCard':return newChoice()
+    case 'copyCards':return newCopy()
+    case 'groupStats':return newGroup()
+    case 'destroy':return {action:'destroy',target:'chosenUnit'}
     case 'create':return newCreation()
     case 'copyStats':return {action:'copyStats',target:'chosenUnit',part:'both'}
     case 'cleanse':return {action:'cleanse',target:'chosenUnit',part:'all'}
     case 'returnSelf':return {action:'returnSelf',target:'self'}
     case 'burn':return {action:'burn',target:'enemies',amount:n}
     case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
+    case 'healGrowth':return {action:'healGrowth',target:'healedUnit',amount:1}
     case 'growth':return {action:'growth',target:'self',amount:n}
     case 'mend':return {action:'mend',target:'mostWounded',amount:n}
     case 'draw':return {action:'draw',target:'deck',amount:1}
@@ -32,7 +51,7 @@ function make(key:string,when:Trigger,n=1):Step{
   }
 }
 function finalStep(s?:Step){
-  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='damage'||s.target==='chosenCharacter')
+  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='destroy'||s.action==='damage'||s.target==='chosenCharacter')
 }
 function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void,persistent=false){
   const choices=(last:boolean)=>persistent?reactionOptions(when,true):options(when,last)
@@ -49,7 +68,14 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     const key=actionKey(s)!
     ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
-    if(s.action==='create')creationFields(ui,s,next=>steps[i]=next,when==='enter'&&lastBlock&&i===steps.length-1,when==='death')
+    if(s.action==='control')controlFields(ui,s)
+    else if(s.action==='freezeGroup')frostFields(ui,s)
+    else if(s.action==='schoolPrice')schoolPriceFields(ui,s)
+    else if(s.action==='chooseCard')choiceFields(ui,s,next=>steps[i]=next)
+    else if(s.action==='copyCards')copyFields(ui,s)
+    else if(s.action==='groupStats')groupFields(ui,s,when)
+    else if(s.action==='destroy')destroyFields(ui,s,false)
+    else if(s.action==='create')creationFields(ui,s,next=>steps[i]=next,when==='enter'&&lastBlock&&i===steps.length-1,when==='death')
     else if('part' in s){
       if(s.action==='copyStats'){
         ui.pick('Что скопировать',parts,s.part,v=>s.part=v as typeof s.part)
@@ -65,7 +91,8 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       ui.pick('Наложить на',burnGroups,s.target,v=>s.target=v as typeof s.target)
       ui.number('Уровни горения',s.amount,x=>s.amount=x)
     }
-    else if(s.action==='draw')draw(ui,s)
+    else if(s.action==='healGrowth')ui.number('Множитель лечения',s.amount,x=>s.amount=x)
+    else if(s.action==='draw')draw(ui,s,next=>steps[i]=next)
     else if(s.action==='damage'){
       if(when==='enter')ui.pick('Цель',{chosenUnit:'Выбранное существо',chosenCharacter:'Выбранный персонаж',...groups},
         s.target,v=>changeTarget(s,v as typeof s.target))
@@ -106,9 +133,10 @@ export function creature(ui:Controls,r:CreatureRecipe){
     ui.traits(r.keywords)
   })
   passiveFields(ui,r.auras)
+  firstPriceFields(ui,r)
   const hints={
     ...eventHints,
-    enter:'Срабатывает при розыгрыше из руки. Действие с выбором цели или уроном завершает цепочку.',
+    enter:'Срабатывает при розыгрыше из руки. Выбор цели, урон или уничтожение завершают цепочку.',
     death:'После гибели существа действия выполняются по порядку.',
     selfDamaged:'Когда существо получает урон, его герой получает броню с учётом заданного лимита.'
   }
@@ -120,7 +148,7 @@ export function creature(ui:Controls,r:CreatureRecipe){
       const before=blocks[index]
       ui.pick(before?'Новый блок перед завершающим':'Добавить блок',{'':'＋ Выбрать действие',...options(when,!before)},'',key=>{
         const pos=before?r.effects.indexOf(before):r.effects.length
-        r.effects.splice(pos,0,{when,steps:[make(key,when)]})
+        r.effects.splice(pos,0,{when,...eventDefaults(when),steps:[make(key,when)]})
         ui.select(when+index)
       })
     }

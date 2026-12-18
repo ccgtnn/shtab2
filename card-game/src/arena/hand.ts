@@ -36,7 +36,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   function release(e?:PointerEvent){
     if(spell!==undefined){
       const target=e?aim.targetAt(local(e)):undefined
-      if(target!==undefined&&match.cast(spell,target))update()
+      const weapon=surfaces.get(spell)?.instance.card.kind==='weapon'
+      if(target!==undefined&&(weapon?match.equip(spell):match.cast(spell,target)))update()
       else motion.returnToSlot(spell)
       message('')
       spell=undefined
@@ -53,11 +54,12 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   const cancel=handInput(canvas,motion,()=>board.hand.field,{
     select(id){
       const kind=match.hand.spell(id)
-      const cry=match.hand.creature(id)?.battlecry
-      const summon=match.hand.creature(id)?.profile?.summon
+      const card=surfaces.get(id)?.instance.card
+      const creature=match.hand.creature(id)
+      const summon=creature?.profile?.summon
       if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
-      if(cry)unlockImpact()
-      if(match.hand.creature(id)?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'if' in s||s.action==='damage')))void unlock()
+      if(creature?.battlecry||card?.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&(s.action==='destroy'||s.action==='freezeGroup'))))unlockImpact()
+      if(creature?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'if' in s||s.action==='damage')))void unlock()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()
@@ -69,17 +71,24 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const reason=match.reason(id)
       if(!reason){
         const kind=match.hand.spell(id)
-        if(kind){
+        const weapon=surfaces.get(id)?.instance.card.kind==='weapon'
+        if(kind||weapon){
           spell=id
           const slot=motion.views.get(id)!.to
           const origin={x:slot.x,y:board.hand.field+slot.height*.24}
           motion.dragTo(id,origin.x,origin.y)
           const card=surfaces.get(id)?.instance.card
+          if(!kind){
+            aim.pointSpell(origin,local(e),'free')
+            message('Отпусти на поле, чтобы вооружить героя')
+            refresh()
+            return true
+          }
           aim.pointSpell(origin,local(e),spellTarget(kind,card?.recipe),card?.recipe)
           const bonus=match.spellBonus(kind,aim.target)
           const cmd=card?.recipe&&aim.target!==undefined?spellCommand(match,card.recipe,aim.target):undefined
           if(card?.recipe)message(spellTarget(kind,card.recipe)==='free'?'Разыграй на поле без выбора цели':'')
-          if(match.spellPower&&(!card?.recipe||cmd?.action==='damage')){
+          if(cmd?.action==='damage'&&(cmd.previous||match.spellPower)||!card?.recipe&&match.spellPower){
             const base=cmd?.action==='damage'?cmd.amount:card?.kind==='spell'?card.damage:undefined
             message('Урон '+spellDamage(kind,bonus,base))
             notice.classList.add('spellValue')
@@ -125,9 +134,13 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     conditional.clear()
+    const firstPrice=match.arena.row(0).some(id=>{
+      const r=match.arena.card(id)?.recipe
+      return r?.version===3&&r.firstPrice
+    })
     for(const item of cards){
       surfaces.set(item.id,art.handSurface(item.card))
-      if(item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
+      if(firstPrice||item.card.kind==='spell'||item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
     }
     root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))
   }

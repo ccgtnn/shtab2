@@ -16,25 +16,36 @@ export function changeTarget<T extends Subject>(s:T,target:T['target']){
   if(!restricted(f))delete s.filter
 }
 
-export function filterFields(ui:Controls,s:Subject){
-  ui.group('filters',s.filter?'Ограничения цели · активны':'Ограничения цели',!!s.filter,()=>{
+export function filterFields(ui:Controls,s:Subject,separateSide=false){
+  const side=s.filter?.side??'either'
+  if(separateSide&&s.target!=='neighbors')sideField(ui,side,v=>{
+    const f:Filter={health:'any',...s.filter,side:v}
+    if(restricted(f))s.filter=f
+    else delete s.filter
+  })
+  const active=s.filter&&(!separateSide||restricted({...s.filter,side:'either'}))
+  ui.group('filters',active?'Ограничения цели · активны':'Ограничения цели',!!active,()=>{
     ui.note('Все выбранные ограничения должны выполняться одновременно.')
     const f:Filter=s.filter??{side:'either',health:'any'}
     filters(ui,f,s.target,()=>{
       if(restricted(f))s.filter=f
       else delete s.filter
+    },false,separateSide)
+    if(active)ui.button('Сбросить ограничения',()=>{
+      if(separateSide&&side!=='either')s.filter={side,health:'any'}
+      else delete s.filter
     })
-    if(s.filter)ui.button('Сбросить ограничения',()=>delete s.filter)
   })
 }
 
-export function filters(ui:Controls,f:Filter,target:string,save:()=>void,required=false){
+function sideField(ui:Controls,side:Filter['side'],set:(side:Filter['side'])=>void,either=true){
+  ui.pick('Сторона',{...(either?{either:'Обе стороны'}:{}),enemy:'Противник',ally:'Союзник'},side,v=>set(v as Filter['side']))
+}
+
+export function filters(ui:Controls,f:Filter,target:string,save:()=>void,required=false,separateSide=false){
   // A branch must retain at least one criterion. The last one can be replaced via the preset selector.
   const optional=(key:keyof Filter)=>!required||restricted({...f,[key]:key==='side'?'either':key==='health'?'any':undefined})
-  if(!fixedEnemy(target))ui.pick('Сторона',{...(optional('side')?{either:'Обе стороны'}:{}),enemy:'Противник',ally:'Союзник'},f.side,v=>{
-    f.side=v as Filter['side']
-    save()
-  })
+  if(!separateSide&&!fixedEnemy(target))sideField(ui,f.side,v=>{f.side=v;save()},optional('side'))
   ui.pick('Здоровье',{...(optional('health')?{any:'Любое'}:{}),wounded:'Ниже максимума',full:'Полное здоровье'},f.health,v=>{
     f.health=v as Filter['health']
     save()

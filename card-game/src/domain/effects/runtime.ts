@@ -1,3 +1,12 @@
+import {controlText} from './control.ts'
+import {frostText} from './frostGroup.ts'
+import {schoolPriceText} from './schoolPrice.ts'
+import {firstPriceText,previousText} from './playHistory.ts'
+import {gearRules,gearText,weaponRules,unitRules} from './equipment.ts'
+import {choiceText} from './cardChoice.ts'
+import {copyText} from './cardCopy.ts'
+import {groupText} from './groupStats.ts'
+import {destroyText} from './destroy.ts'
 import {creationText} from './creation.ts'
 import {ruleText} from './price.ts'
 import {parts,removable} from './unitChanges.ts'
@@ -27,10 +36,13 @@ export function automaticHit(s:Step){
 export {drawText} from './drawText.ts'
 export function supported(card:Card,value:unknown):value is Recipe{
   if(!validRecipe(value)||card.token)return false
+  if(card.kind==='weapon')return value.version===3&&!value.firstPrice&&!value.passive&&!value.auras.length&&!value.keywords.length&&
+    !value.effects.length&&gearRules(value).every(s=>Object.hasOwn(weaponRules,s.kind))
+  if(!gearRules(value).every(s=>Object.hasOwn(unitRules,s.kind)))return false
   if(card.kind==='spell'){
     if(value.version!==2||value.passive||value.keywords.length||value.effects.length!==1||!['spark','bolt','fireball'].includes(card.spell))return false
     const {when,steps}=value.effects[0],s=steps[0]
-    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='create'||s.action==='sequence'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
+    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='secret'||s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
   }
   if(value.version===2&&value.effects.filter(e=>e.when==='death').length>1)return false
   const entries=value.effects.filter(e=>e.when==='enter').flatMap(e=>e.steps)
@@ -51,6 +63,18 @@ export function describe(s:Step,bonus=0,spell=false):string{
   }
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
+  if(s.action==='secret')return 'секрет. Если после получения урона у вашего героя осталось от 1 до '+s.threshold+' ОЗ, предотвратите весь последующий урон герою до конца хода'
+  if(s.action==='healGrowth')return 'увеличьте его максимальное и текущее здоровье на величину восстановленного здоровья'+(s.amount===1?'':' × '+s.amount)
+  if(s.action==='splash')return 'нанесите выбранному противнику '+(s.amount+bonus)+' урона и '+(s.adjacent+bonus)+' урона соседним с ним существам'
+  if(s.action==='armorVolley')return 'нанесите всем существам '+(s.amount+bonus)+' урона. Можете потратить '+s.armor+' брони, чтобы нанести выжившим ещё '+(s.extra+bonus)+' урона'
+  if(s.action==='markDraw')return 'отметьте вражеское существо. После его гибели '+drawText({action:'draw',target:'deck',amount:s.amount})
+  if(s.action==='control')return controlText(s)
+  if(s.action==='freezeGroup')return frostText(s,spell?bonus:0)
+  if(s.action==='schoolPrice')return schoolPriceText(s)
+  if(s.action==='chooseCard')return choiceText(s)
+  if(s.action==='copyCards')return copyText(s)
+  if(s.action==='groupStats')return groupText(s)
+  if(s.action==='destroy')return destroyText(s,spell)
   if(s.action==='create')return creationText(s)
   if(s.action==='copyStats')return 'скопируйте '+parts[s.part]+' выбранного существа'+scope
   if(s.action==='cleanse')return 'снимите с выбранного существа '+removable[s.part]+scope
@@ -63,18 +87,21 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(s.action==='freeze')return 'заморозьте существо'+scope
   if(s.action==='draw')return drawText(s)
   if(s.action==='damage')return 'нанесите '+(s.amount+bonus)+' урона '+(s.target==='chosenCharacter'||s.target==='chosenUnit'?
-    targetText(s):s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])+(s.target==='chosenCharacter'||s.target==='chosenUnit'?'':scope)
-  if(s.action==='health')return 'дайте '+targetText(s)+' +'+s.amount+' здоровья'
+    targetText(s):s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])+(s.target==='chosenCharacter'||s.target==='chosenUnit'?'':scope)+(s.previous?previousText(s.previous,bonus):'')
+  if(s.action==='setAttack')return 'до конца хода атака существа'+scope+' равна его '+(s.from==='hp'?'текущему':'максимальному')+' здоровью'
+  if(s.action==='health')return 'дайте '+targetText(s)+' +'+s.amount+' здоровья'+
+    (s.enemyWard?'. Оно не может быть целью вражеских заклинаний до начала вашего следующего хода':'')
   if(s.action==='armor')return 'дайте своему герою '+s.amount+' брони'
   if(s.target==='chosenCharacter')return 'восстановите '+(s.filter?targetText(s):'персонажу')+' '+s.amount+' здоровья'
   const n=s.amount
   return 'восстановите своему герою '+(typeof n==='number'?n+' здоровья':n.factor+' здоровья за каждое вражеское существо, максимум '+n.cap)
 }
 export function recipeText(recipe:Recipe,bonus=0){
-  return recipe.effects.filter(e=>e.when!=='death').map(e=>{
+  const price=recipe.version===3&&recipe.firstPrice?firstPriceText(recipe.firstPrice):undefined
+  return [...(price?[price]:[]),...gearRules(recipe).map(gearText),...recipe.effects.filter(e=>e.when!=='death').map(e=>{
     const {when,steps}=e
     const prefix=when==='enter'?'Боевой клич: ':when==='play'?'':eventText(e)
     const line=prefix+steps.map(s=>describe(s,bonus,when==='play')).join(', затем ')
     return line.charAt(0).toUpperCase()+line.slice(1)+'.'+(e.price?' '+ruleText(e.price):'')
-  }).join(' ')
+  })].join(' ')
 }

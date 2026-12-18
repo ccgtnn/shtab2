@@ -1,5 +1,6 @@
+import {freezeGroup} from './frostGroup.ts'
 import {candidate} from './targets.ts'
-import {areaHit} from './area.ts'
+import {areaHit,launchHits} from './area.ts'
 import {automaticHit} from '../domain/effects/runtime.ts'
 import type {CardSpell} from '../domain/cards.ts'
 import {plan} from '../domain/effects/plan.ts'
@@ -15,17 +16,19 @@ export function grantArmor(g:Pick<Match,'arena'|'states'|'history'>,name:string,
 
 export function spellCommand(g:Match,recipe:Recipe,to:number){
   const chosen=to>=0?candidate(g,to):undefined
-  return plan(recipe,'play',{chosen,chosenFrozen:chosen?.frozen,enemyUnits:g.arena.row(1).length})[0]
+  return plan(recipe,'play',{played:filter=>g.plays.has(g,filter),chosen,chosenFrozen:chosen?.frozen,enemyUnits:g.arena.row(1).length})[0]
 }
 
 export function launchRecipe(g:Match,recipe:Recipe,to:number,spell:CardSpell,name:string,cost:number){
   const cmd=spellCommand(g,recipe,to)
   const {arena}=g
-  if(cmd.action==='health'){
-    grow(g,to,cmd.amount)
-    return true
+  if(cmd.action==='splash'){
+    const row=arena.row(1),index=row.indexOf(to)
+    const neighbors=index<0?[]:row.filter((_,i)=>Math.abs(i-index)===1)
+    const bonus=g.spellPower
+    return launchHits(g,arena.ownHero,[to,...neighbors],id=>(id===to?cmd.amount:cmd.adjacent)+bonus)
   }
-  if(cmd.action==='draw')return true
+  if(cmd.action==='freezeGroup')return freezeGroup(g,cmd,g.spellPower)
   if(cmd.action==='damage'&&automaticHit(cmd))return areaHit(g,arena.ownHero,cmd,g.spellPower)
   if(cmd.action==='freeze'){
     if(!g.states.canFreeze(to))return false

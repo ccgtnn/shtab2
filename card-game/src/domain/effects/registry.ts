@@ -1,3 +1,9 @@
+import {controlLabel} from './control.ts'
+import {frostLabel} from './frostGroup.ts'
+import {schoolPriceLabel} from './schoolPrice.ts'
+import {choiceLabel} from './cardChoice.ts'
+import {copyLabel} from './cardCopy.ts'
+import {groupLabel} from './groupStats.ts'
 import {changes} from './unitChanges.ts'
 import {events,isEvent,reactionOptions} from './events.ts'
 import type {Step,Trigger} from './model.ts'
@@ -5,7 +11,7 @@ import type {Step,Trigger} from './model.ts'
 export const limits={blocks:8,steps:8,auras:8}
 export const triggers={enter:'Боевой клич',death:'Предсмертный хрип',selfDamaged:'При получении урона',...events}
 export type EventKey=keyof typeof triggers
-const actions={...changes,
+const actions={freezeGroup:frostLabel,...changes,chooseCard:choiceLabel,destroy:'Уничтожить существо',
   armor:'Дать броню герою',heal:'Лечить своего героя',draw:'Взять карты',
   count:'Лечить за каждого врага',targetHeal:'Лечить персонажа',damage:'Нанести урон'
 }
@@ -13,12 +19,12 @@ export function options(when:EventKey,last:boolean):Record<string,string>{
   const {armor,heal,draw,count}=actions
   if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
   const create='Создать существо'
-  if(when==='death')return {create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
-  return {create,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
+  if(when==='death')return {control:controlLabel,copyCards:copyLabel,create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
+  return {schoolPrice:schoolPriceLabel,copyCards:copyLabel,create,groupStats:groupLabel,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return
-  if(s.action==='returnSelf'||'part' in s)return s.action
+  if(s.action==='control'||s.action==='freezeGroup'||s.action==='schoolPrice'||s.action==='chooseCard'||s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
   return typeof s.amount!=='number'?'count':s.action==='heal'&&s.target==='chosenCharacter'?'targetHeal':s.action
 }
 export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){

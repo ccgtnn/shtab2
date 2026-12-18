@@ -1,3 +1,4 @@
+import type {Match} from './match.ts'
 import type {Player} from '../domain/duel.ts'
 import {line,ring,glow,back,compass} from './table.ts'
 import {fit,type Board} from './layout.ts'
@@ -37,7 +38,7 @@ function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageEle
     c.save();c.clip();c.drawImage(fire,-35,-35,70,70);c.restore()
   }
   ring(c,31,'#765439',4);ring(c,32,gold,1.5);ring(c,28,'#ffe7ad88')
-  label(c,0,26,'2',20,'white')
+  if(!weapon)label(c,0,26,'2',20,'white')
   c.restore()
 }
 export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number,player?:Player){
@@ -47,9 +48,8 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   const scale=Math.min(w*.09,hero*.47,36)
   const shiftX=(p:number,d:number,r:number)=>fit(p+w*d/100,r+3,w-r-3)
   const shiftY=(p:number,d:number,r:number)=>fit(p+b.h*d/100,r+3,b.h-r-3)
-  const power=scale*o.power/100,weapon=scale*o.weapon/100
+  const power=scale*o.power/100
   if(!player)token(c,shiftX(x+1.51*hero,o.powerX,power),shiftY(y,o.powerY,power),power,false,art.fire)
-  if(!side&&!player)token(c,shiftX(x-1.51*hero,o.weaponX,weapon),shiftY(y,o.weaponY,weapon),weapon,true,art.fire)
   const baseX=phone?(flank?x+dir*w*.344:w*.121):x-hero*2.95
 
   const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??8
@@ -89,4 +89,24 @@ export function emblem(c:Pen,b:Board){
   c.save();c.translate(b.rail/2,46)
   ring(c,18,'#98753d');compass(c,25,gold);label(c,0,38,'VOIDBREAKERS',Math.min(14,b.rail*.1))
   label(c,0,55,'II',13);c.restore()
+}
+
+// Durability can change on contact without rebuilding the static table.
+export function weaponHud(c:Pen,b:Board,g:Match,art:Art){
+  const o=b.settings
+  const r=Math.min(b.w*.09,b.hero*.47,36)*o.weapon/100
+  for(const side of b.sides){
+    const slot=g.gear.slot(g.gear.seat(g,!side.side))
+    if(!slot&&(side.side||g.duel))continue
+    const x=fit(side.x-1.51*b.hero+b.w*o.weaponX/100,r+3,b.w-r-3)
+    const y=fit(side.y+b.h*o.weaponY/100,r+3,b.h-r-3)
+    token(c,x,y,r,true,art.fire)
+    if(slot){
+      c.save()
+      const size=Math.max(12,r*.82)
+      label(c,x-r*.61,y+r*.64,String(slot.weapon.attack),size,'#ffe68a')
+      label(c,x+r*.61,y+r*.64,String(slot.remaining),size,'#a8efff')
+      c.restore()
+    }
+  }
 }

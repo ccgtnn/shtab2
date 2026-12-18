@@ -1,18 +1,37 @@
+import {costRange} from './priceFields.ts'
+import {graveOrders,graveSides,type GraveFilter} from '../domain/effects/graveyard.ts'
 import {keywords,tribes} from '../domain/abilityBuilder.ts'
 import {templates,tokenArt,newCreation,type Creation,type Grant} from '../domain/effects/creation.ts'
 import {filterFields} from './targetFilters.ts'
 import type {Controls} from './recipeControls.ts'
 
+function graveFields(ui:Controls,f:GraveFilter){
+  ui.pick('Чьи существа',graveSides,f.side,v=>f.side=v as GraveFilter['side'])
+  ui.pick('Как выбрать',graveOrders,f.order,v=>f.order=v as GraveFilter['order'])
+  ui.pick('Тип погибшего',{any:'Любой',...tribes},f.tribe??'any',v=>{
+    if(v==='any')delete f.tribe
+    else f.tribe=v as GraveFilter['tribe']
+  })
+  costRange(ui,f)
+  ui.note('Выбирается одна запись за всю партию. Она остаётся на кладбище.'+
+    (f.order==='lowest'||f.order==='highest'?' При равной стоимости берётся последнее погибшее существо.':''))
+}
+
 export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>void,copy=true,death=false){
-  if(copy)ui.pick('Источник существа',{free:'Настраиваемый токен',chosenUnit:'Копия существа на поле'},s.target,v=>{
+  const sources:Record<string,string>={free:'Настраиваемый токен',grave:'Кладбище · воскрешение'}
+  if(copy)sources.chosenUnit='Копия существа на поле'
+  ui.pick('Источник существа',sources,'grave' in s?'grave':s.target,v=>{
     const {amount,zone}=s
-    replace(v==='free'?{...newCreation(),amount,zone}:{action:'create',amount,zone,target:'chosenUnit'})
+    const base={action:'create' as const,amount,zone,...('stats' in s?{stats:s.stats}:{})}
+    if(v==='grave')replace({...base,target:'free',grave:{side:'ally',order:'latest'}})
+    else replace(v==='free'?{...newCreation(),amount,zone}:{...base,target:'chosenUnit'})
   })
   if(!death)ui.pick('Куда добавить',{board:'На своё поле',hand:'В свою руку'},s.zone,v=>s.zone=v as Creation['zone'])
-  ui.number('Количество',s.amount,n=>s.amount=n,1,7)
+  ui.number('grave' in s?'Количество копий':'Количество',s.amount,n=>s.amount=n,1,7)
   ui.note(s.zone==='board'?'До заполнения ряда. Боевой клич при призыве не срабатывает.':'В руку попадут только те карты, для которых есть место.')
-  if(s.target==='chosenUnit'){
-    filterFields(ui,s)
+  if(!('token' in s)){
+    if('grave' in s)graveFields(ui,s.grave)
+    else filterFields(ui,s)
     ui.pick('Характеристики',{base:'Как у исходной карты',fixed:'Задать вручную'},s.stats?'fixed':'base',v=>{
       if(v==='base')delete s.stats
       else s.stats={attack:1,health:1}

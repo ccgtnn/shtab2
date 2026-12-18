@@ -1,15 +1,21 @@
+import {qualifiesDraw} from './effects/drawSearch.ts'
+import type {DrawStep} from './effects/model.ts'
+import type {School} from './factions.ts'
+import {deckFaction} from './effects/factionFilter.ts'
 import {Hand,type Card} from './cards.ts'
 
 export type Seat=0|1
 export type Draw='card'|'burn'|'fatigue'
 
 export class Player {
+  readonly faction:ReturnType<typeof deckFaction>
   readonly hand:Hand
   private pile:Card[]
   maximum=0
   fatigue=0
   readonly seat:Seat
   constructor(seat:Seat,cards:readonly Card[],random:()=>number,discount:()=>number,hand?:Hand){
+    this.faction=deckFaction(cards)
     this.seat=seat
     this.hand=hand??new Hand(discount)
     if(!hand)this.hand.setMana(0)
@@ -21,20 +27,35 @@ export class Player {
       this.pile[j]=swap
     }
   }
+  // Top first, detached from the draw pile.
+  deckSnapshot(){return this.pile.slice().reverse()}
+  moveTopToBottom(){
+    const top=this.pile.pop()
+    if(top)this.pile.unshift(top)
+  }
+  exchange(id:number,random:()=>number){
+    if(!this.pile.length||!this.hand.cards.some(x=>x.id===id))return false
+    const i=Math.floor(random()*this.pile.length)
+    const card=this.hand.replace(id,this.pile[i])
+    if(!card)return false
+    this.pile[i]=card
+    return true
+  }
   get remaining(){return this.pile.length}
   draw():Draw
-  draw(target:import('./effects/model.ts').DrawStep['target']):Draw|'miss'
-  draw(target:import('./effects/model.ts').DrawStep['target']='deck'):Draw|'miss'{
+  draw(step:DrawStep,used:Set<School>):Draw|'miss'
+  draw(step?:DrawStep,used=new Set<School>()):Draw|'miss'{
     let index=this.pile.length-1
-    if(target!=='deck'){
-      while(index>=0&&(target==='spellDeck'?this.pile[index].kind!=='spell':this.pile[index].cost<5))index--
+    if(step&&step.target!=='deck'){
+      const matches=(c:Card)=>step.target==='search'?qualifiesDraw(c,step,used):
+        step.target==='spellDeck'?c.kind==='spell':c.cost>=5
+      while(index>=0&&!matches(this.pile[index]))index--
       if(index<0)return 'miss'
     }
     const card=this.pile.splice(index,1)[0]
     if(!card){this.fatigue++;return 'fatigue'}
-    const before=this.hand.cards.length
-    this.hand.add(card)
-    return this.hand.cards.length===before?'burn':'card'
+    if(step?.target==='search'&&step.school==='distinct'&&card.school)used.add(card.school)
+    return this.hand.add(card,step?.target==='search'?step.delta:0)?'card':'burn'
   }
   begin(){
     this.maximum=Math.min(10,this.maximum+1)

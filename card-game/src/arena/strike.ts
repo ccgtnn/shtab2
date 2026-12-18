@@ -15,7 +15,7 @@ export function unitArt(arena:Arena,id:number){
 }
 
 const modes=['straight','arc','guide'] as const
-export type Strike={healing?:Healing[],hit:Hit,rows:number[][],route:RouteOptions,snapshot?:Snapshot,chord:Point}
+export type Strike={power:number,healing?:Healing[],hit:Hit,rows:number[][],route:RouteOptions,snapshot?:Snapshot,chord:Point}
 
 export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:Options,snapshot?:Snapshot):Strike|undefined{
   const weight=[presets.light,presets.medium,presets.heavy][o.strikeWeight]
@@ -25,7 +25,7 @@ export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:
   if(!arena.attack(from,to,params,material))return
   const route={mode:modes[o.strikeMode],bend:o.strikeBend,lean:o.strikeLean,trail:o.strikeTrail,color:palettes.scarlet.inner}
   const chord=delta(points[from],points[to])
-  return {hit:arena.tracks[0],rows:[arena.row(0),arena.row(1)],route,snapshot,chord}
+  return {power:arena.power(from),hit:arena.tracks[0],rows:[arena.row(0),arena.row(1)],route,snapshot,chord}
 }
 
 export function combatRim(p:Circle,hero:boolean){
@@ -49,7 +49,7 @@ function remap(snapshot:Snapshot|undefined,old:Point,next:Point):Snapshot|undefi
 // Rebuild the length table only when the strike or viewport changes.
 export function trajectory(strike:Strike,points:Circle[],arena:Arena,b:Board){
   const {hit,route,snapshot}=strike
-  const a=combatRim(points[hit.from],false),target=combatRim(points[hit.to],arena.hero(hit.to))
+  const a=combatRim(points[hit.from],arena.hero(hit.from)),target=combatRim(points[hit.to],arena.hero(hit.to))
   const guide=remap(snapshot,strike.chord,delta(a,target))
   const path=prepare(a,target,route,guide,{width:b.w,height:b.hand.field},hit.params.lift)
   function sample(){

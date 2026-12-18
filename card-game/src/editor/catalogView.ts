@@ -49,7 +49,7 @@ export function catalogView(root:HTMLElement,art:CardArt,el:El,choose:(id:CardId
   }
   function found(){
     const scope=group.value
-    const kind=['creature','spell'].includes(scope)?scope:'all'
+    const kind=['creature','spell','weapon'].includes(scope)?scope:'all'
     return collection(edits,query.value,kind,filters()).filter(id=>inGroup(id,scope,edits))
   }
   function count(){el('applyFilters').textContent='Показать · '+found().length}

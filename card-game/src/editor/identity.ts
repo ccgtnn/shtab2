@@ -30,7 +30,7 @@ export function identityFields(el:(id:string)=>HTMLElement,change:(auto:boolean)
   }
   function paint(card:Card){
     el('classTint').style.background=tint(card)
-    el('category').textContent=[card.token?'Токен':card.kind==='creature'?'Существо':'Заклинание',rarities[card.rarity!]].join(' · ')
+    el('category').textContent=[card.token?'Токен':card.kind==='creature'?'Существо':card.kind==='weapon'?'Оружие':'Заклинание',rarities[card.rarity!]].join(' · ')
     el('category').dataset.rarity=card.rarity
   }
   return {read,show,paint}

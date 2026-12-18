@@ -1,3 +1,8 @@
+import {launchFrost,freezeGroup} from './frostGroup.ts'
+import {offerCards} from './cardChoice.ts'
+import {copyCards} from './cardCopy.ts'
+import {applyGroup} from './groupStats.ts'
+import {resolveDestroy} from './destruction.ts'
 import {createUnits} from './creation.ts'
 import {burnGroup} from './burning.ts'
 import {directedCry} from '../domain/effects/filters.ts'
@@ -14,8 +19,7 @@ import type {Battlecry,Creature,Hand} from '../domain/cards.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 import type {AttackTurn} from './attacks.ts'
 import type {BattleHistory} from './history.ts'
-import {Frost,defaults} from '../animation/frost.ts'
-import {presets} from '../animation/presets.ts'
+import {Frost} from '../animation/frost.ts'
 import {accepts,eligible,candidate} from './targets.ts'
 
 type Context={
@@ -52,12 +56,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
   destroy:{
     intent:'harmful',prompt:'Кого уничтожить?',
     legal:(g,id,cry)=>cry.kind==='destroy'&&!g.states.get(id).barrier&&g.arena.power(id)>=cry.minimum,
-    execute:(cries,g,_source,to)=>{
-      g.history.cry('destroy',label(g,to))
-      cries.death={to,rows:[g.arena.row(0),g.arena.row(1)],age:0}
-      g.arena.destroy(to)
-      cries.onDestroy?.(to)
-    }
+    execute:(cries,g,_source,to)=>cries.destroy(g,[to])
   },
   freeze:{
     intent:'harmful',prompt:'Выбери цель заморозки',
@@ -68,6 +67,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 
 export function cryChoice(card:Creature){
   const hit=directedCry(card.recipe)
+  if(hit&&'action' in hit&&hit.action==='destroy')return {intent:'harmful' as const,target:'creature' as const,hit,prompt:'Кого уничтожить?'}
   if(hit&&'action' in hit&&hit.action==='create')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого скопировать?'}
   if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
     prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
@@ -117,11 +117,7 @@ function label(g:Context,to:number){
 function frostWave({frost,origin}:Battlecries,g:Context,damage:number){
   const {arena}=g
   const rows=[arena.row(0),arena.row(1)]
-  const profile=defaults('wave')
-  if(!frost.start(arena,profile,origin))return
-  rows[1].forEach((to,index)=>arena.pulse(to,{
-    kind:'wave',frost:true,chain:0,index,origin,neighbors:[],damage
-  },{...presets.medium,dash:profile.flightMs}))
+  if(!launchFrost(arena,frost,origin,rows[1],'wave',()=>damage))return
   return {rows,name:'Боевой клич',cost:0,frost:true}
 }
 
@@ -132,7 +128,18 @@ const automatic:Record<Automatic['kind'],(cries:Battlecries,g:Context,id:number,
 
 export class Battlecries {
   gain?:{to:number,kind:'buff'|'heal',amount:number,age:number}
-  death?:{to:number,rows:number[][],age:number}
+  death?:{ids:number[],rows:number[][],age:number}
+  destroy(g:Context,ids:number[],spell=false){
+    this.death={ids,rows:[g.arena.row(0),g.arena.row(1)],age:0}
+    for(const id of ids){
+      if(spell)g.history.step('Заклинание · '+label(g,id)+' · уничтожение')
+      else g.history.cry('destroy',label(g,id))
+    }
+    for(const id of ids){
+      g.arena.destroy(id)
+      this.onDestroy?.(id)
+    }
+  }
   onDestroy?:(id:number)=>void
   landing?:number
   cue?:{id:number,age:number}
@@ -175,6 +182,15 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='schoolPrice'){
+          g.schoolPrices.add(g.arena.ownHero,cmd)
+          g.history.step(card.name+' · '+describe(cmd))
+        }
+        if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true}
+        if(cmd.action==='chooseCard')offerCards(g,cmd,id)
+        if(cmd.action==='copyCards')copyCards(g,cmd,true,id)
+        if(cmd.action==='groupStats')applyGroup(g,cmd,id)
+        if(cmd.action==='destroy')resolveDestroy(g,cmd,id,choice?.to)
         if(cmd.action==='create')anchor=createUnits(g,cmd,true,anchor,choice?.to)
         if('part' in cmd&&choice){
           const {chosen,to}=choice

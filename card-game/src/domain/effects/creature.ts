@@ -5,7 +5,9 @@ import type {Recipe,Step} from './model.ts'
 
 function deathAction(s:Step):SimpleRattle{
   if('action' in s){
-    if(s.action==='create'&&s.target==='free')return {kind:'summon',card:tokenCard(s.token),count:s.amount,step:s}
+    if(s.action==='create'&&s.target==='free')return 'grave' in s?{kind:'resurrect',step:s}:{kind:'summon',card:tokenCard(s.token),count:s.amount,step:s}
+    if(s.action==='control'&&s.target==='randomEnemyUnit')return {kind:'control',step:s}
+    if(s.action==='copyCards')return {kind:'copyCards',step:s}
     if(s.action==='returnSelf')return {kind:'returnSelf'}
     if(s.action==='draw')return {kind:'draw',step:s}
     if(s.action==='damage'&&s.target==='randomEnemy')return {kind:'random',damage:s.amount}

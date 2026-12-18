@@ -22,8 +22,8 @@ export class Frost{
   cast?:Cast
   cue?:(cast:Cast,key:'cast'|'hit')=>void
   reset(){this.cast=undefined}
-  start(arena:Arena,s:Profile,source?:number|Circle){
-    const own=arena.row(0),targets=arena.row(1)
+  start(arena:Arena,s:Profile,source?:number|Circle,targets=arena.row(1)){
+    const own=arena.row(0)
     if(arena.paused||arena.closed||!targets.length)return false
     this.cast={...s,from:source??own[Math.floor(own.length/2)]??arena.ownHero,targets,elapsed:0}
     this.cue?.(this.cast,'cast')

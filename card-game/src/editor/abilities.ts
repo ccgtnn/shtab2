@@ -88,13 +88,13 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
   el('restoreRules').onclick=()=>commit()
   return (card:Card,edits:Edits)=>{
     const blank=card.cardId&&custom(card.cardId)&&edits[card.cardId]?.template==='blank'
-    const recipe=card.recipe??(blank?editableRecipe(toRules(card)):undefined)
+    const recipe=card.recipe??(card.kind==='weapon'?{version:3 as const,effects:[],keywords:[],auras:[]}:blank?editableRecipe(toRules(card)):undefined)
     extra.hidden=!recipe
     el('restoreRules').hidden=!!recipe
     extra.replaceChildren()
     if(recipe){
       el('spellFields').hidden=el('unitFields').hidden=true
-      recipeFields(extra,recipe,(next,unchanged)=>commit(undefined,next,unchanged))
+      recipeFields(extra,recipe,(next,unchanged)=>commit(undefined,next,unchanged),card.kind==='weapon')
       return
     }
     const rules=toRules(card)

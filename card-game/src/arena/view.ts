@@ -1,3 +1,5 @@
+import {weaponHud} from './hud.ts'
+import {choiceDialog} from './choiceDialog.ts'
 import {burnMarkers} from './burning.ts'
 import {duelEffects} from './duelEffects.ts'
 import {frostAudio} from '../frost/audio.ts'
@@ -40,6 +42,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const inspect=inspection(canvas,match,art)
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
+  const syncDecision=choiceDialog(match,art,update)
   match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
   match.spells.magic.onCue=cue=>mixer.cue(cue)
@@ -84,7 +87,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
       lastTime=t
-      if(dt>0){
+      if(dt>0&&!match.decisions.pending){
         field.advance(dt)
         if(play.arrival)summon.sound(play.arrival,dt)
         play.advance(dt)
@@ -98,10 +101,12 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         audio.sync()
         audio.flush(art.style.unit)
       }
+      syncDecision()
       aim.syncChoice()
       c.drawImage(layer,0,0)
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active
+      weaponHud(c,b,match,art)
       motion=fight(c,t)||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion

@@ -92,7 +92,11 @@ function editor(art:CardArt,initial:Edits){
       input.disabled=card.kind==='spell'
       input.parentElement!.hidden=input.disabled
     }
-    if(card.kind==='creature'){attack.value=String(card.attack);health.value=String(card.health)}
+    health.parentElement!.firstChild!.textContent=card.kind==='weapon'?'Прочность':'Здоровье'
+    if(card.kind!=='spell'){
+      attack.value=String(card.attack)
+      health.value=String(card.kind==='weapon'?card.durability:card.health)
+    }
     el('tryCard').removeAttribute('disabled')
     note('Проверка начнёт новый бой с выбранной картой')
     list();preview()
@@ -100,6 +104,7 @@ function editor(art:CardArt,initial:Edits){
   function update(extra:Edit={}){
     const base=baseCard(current,edits)
     const patch:Edit={...edits[current],name:name.value.trim(),cost:cost.valueAsNumber,...meta.read(),...extra}
+    if(base.kind==='weapon')Object.assign(patch,{attack:attack.valueAsNumber,durability:health.valueAsNumber})
     if(base.kind==='creature')Object.assign(patch,{attack:attack.valueAsNumber,health:health.valueAsNumber})
     if(!gold.disabled)patch.gold=gold.checked
     const defaults={...base,...identity(current,base.kind==='creature'&&!!base.legend,{}),gold:!!base.profile?.gold}
@@ -114,7 +119,7 @@ function editor(art:CardArt,initial:Edits){
       if(!Object.keys(patch).length)delete next[current]
       edits=next
     }catch{
-      note('Проверь название, ману (0–10), атаку (0–99) и здоровье (1–99)')
+      note('Проверь название, ману (0–10), атаку (0–99) и здоровье или прочность (1–99)')
       el('tryCard').setAttribute('disabled','')
       return false
     }
