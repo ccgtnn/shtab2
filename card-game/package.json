@@ -10,7 +10,8 @@
     "verify": "npm test && npm run build",
     "ctx": "node scripts/context.mjs",
     "test:compact": "node scripts/test-compact.mjs",
-    "standalone": "node scripts/standalone.mjs"
+    "standalone": "node scripts/standalone.mjs",
+    "coverage": "node scripts/coverage.mjs"
   },
   "dependencies": {
     "pixi.js": "^8.23.0"

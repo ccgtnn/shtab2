@@ -1,0 +1,26 @@
+import type {Recipe} from './model.ts'
+
+type Row=Record<string,unknown>
+const row=(v:unknown):v is Row=>!!v&&typeof v==='object'&&!Array.isArray(v)
+const exact=(v:Row,...keys:string[])=>Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))
+const amount=(v:unknown)=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=99
+function steps(items:unknown,depth=0):boolean{
+  return depth<=3&&Array.isArray(items)&&items.length>0&&items.length<=8&&items.every(s=>{
+    if(!row(s))return false
+    if(s.if==='chosenFrozen')return exact(s,'if','then','else')&&steps(s.then,depth+1)&&steps(s.else,depth+1)
+    if(s.action==='freeze')return exact(s,'action','target')&&s.target==='chosenUnit'
+    if(!exact(s,'action','target','amount'))return false
+    const n=s.amount
+    if(s.action==='damage')return (s.target==='randomEnemy'||s.target==='chosenUnit')&&amount(n)
+    if(s.action==='armor')return s.target==='ownHero'&&amount(n)
+    return s.action==='heal'&&(s.target==='chosenCharacter'||s.target==='ownHero')&&
+      (amount(n)||row(n)&&exact(n,'count','factor','cap')&&n.count==='enemyUnits'&&amount(n.factor)&&amount(n.cap))
+  })
+}
+
+export function validRecipe(v:unknown):v is Recipe{
+  return row(v)&&exact(v,'version','keywords','effects')&&v.version===2&&
+    Array.isArray(v.keywords)&&v.keywords.length<=1&&v.keywords.every(k=>k==='taunt')&&
+    Array.isArray(v.effects)&&v.effects.length<=8&&v.effects.every(e=>row(e)&&exact(e,'when','steps')&&
+      ['enter','death','play','selfDamaged'].some(t=>e.when===t)&&steps(e.steps))
+}
