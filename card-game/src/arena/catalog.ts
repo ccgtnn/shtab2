@@ -92,6 +92,13 @@ export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[
           if(used.size>=s.amount)break
         }
       }
+      if(s.action==='secret'){
+        const bolt=library.find(c=>c.cardId==='VB-B2000041')
+        if(bolt)for(const helper of [{...bolt},{...bolt}]){
+          preferred.add(helper)
+          deck.push(helper)
+        }
+      }
       if(s.action==='schoolPrice'){
         const options=library.filter(c=>c.kind==='spell'&&(c.school??'none')===s.school).sort((a,b)=>a.cost-b.cost)
         const count=Math.min(4,s.count+1)
@@ -107,8 +114,8 @@ export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[
       const helper=others.find(c=>c.kind==='creature'&&c.cost+selected.cost<=10&&belongs(c,filter,home))
       if(helper)preferred.add(helper)
     }
-    if(e.when==='allyFull'||e.steps.some(s=>'action' in s&&s.action==='mend'))wound=true
-    if(e.when==='freezeEnemy'||e.when==='allyFull'){
+    if(e.when==='allyHealed'||e.when==='allyFull'||e.steps.some(s=>'action' in s&&s.action==='mend'))wound=true
+    if(e.when==='freezeEnemy'||e.when==='allyHealed'||e.when==='allyFull'){
       const kind=e.when==='freezeEnemy'?'freeze':'heal'
       const helper=others.find(c=>c.kind==='creature'&&c.battlecry?.kind===kind)
       if(helper)preferred.add(helper)

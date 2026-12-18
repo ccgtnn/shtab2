@@ -6,7 +6,7 @@ export type CreatureState=UnitAbilities & Readonly<{
   attackOverride?:{from:'hp'|'maxHP',negative:boolean}
   drawMarks?:readonly {owner:number,amount:number,name:string}[]
   enemyWardOwners?:readonly number[]
-  deltas?:readonly AppliedDelta[],copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
+  damageGuard?:boolean,deltas?:readonly AppliedDelta[],copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 
@@ -116,7 +116,7 @@ export class CreatureStates {
   protection(id:number,damage:number):Protection|undefined{
     if(damage<=0)return
     const unit=this.get(id)
-    if(unit.barrier)return 'barrier'
+    if(unit.barrier||unit.damageGuard)return 'barrier'
     if(unit.divine)return 'divine'
   }
   damage(id:number,amount:number,hp:number,source?:number):Damage{
@@ -136,7 +136,7 @@ export class CreatureStates {
   endTurn(owners:readonly number[]){
     this.expire(d=>d.duration!=='turn')
     // These effects expire on either side at the end of the current turn.
-    for(const [id,unit] of this.units)if(unit.barrier||unit.turnAttack||unit.attackOverride)this.grant(id,{barrier:false,turnAttack:0,attackOverride:undefined})
+    for(const [id,unit] of this.units)if(unit.barrier||unit.damageGuard||unit.turnAttack||unit.attackOverride)this.grant(id,{barrier:false,damageGuard:false,turnAttack:0,attackOverride:undefined})
     for(const id of owners)if(this.get(id).freeze)this.grant(id,{freeze:false})
   }
   allows(id:number,enemies:readonly number[],attack:boolean){

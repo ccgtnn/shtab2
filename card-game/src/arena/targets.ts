@@ -11,7 +11,7 @@ export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Targe
   if(recipe){
     const s=recipe.effects[0].steps[0]
     if('action' in s&&s.action==='splash')return 'harmful'
-    if('action' in s&&s.action==='armorVolley')return 'free'
+    if('action' in s&&(s.action==='secret'||s.action==='armorVolley'))return 'free'
     if('action' in s&&(s.action==='sequence'||s.action==='create')&&s.target==='free')return 'free'
     if('action' in s&&(s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'))return 'free'
     if('action' in s&&s.action==='destroy'&&s.target!=='chosenUnit')return 'free'

@@ -39,6 +39,7 @@ function make(key:string,when:Trigger,n=1):Step{
     case 'returnSelf':return {action:'returnSelf',target:'self'}
     case 'burn':return {action:'burn',target:'enemies',amount:n}
     case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
+    case 'healGrowth':return {action:'healGrowth',target:'healedUnit',amount:1}
     case 'growth':return {action:'growth',target:'self',amount:n}
     case 'mend':return {action:'mend',target:'mostWounded',amount:n}
     case 'draw':return {action:'draw',target:'deck',amount:1}
@@ -90,6 +91,7 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       ui.pick('Наложить на',burnGroups,s.target,v=>s.target=v as typeof s.target)
       ui.number('Уровни горения',s.amount,x=>s.amount=x)
     }
+    else if(s.action==='healGrowth')ui.number('Множитель лечения',s.amount,x=>s.amount=x)
     else if(s.action==='draw')draw(ui,s,next=>steps[i]=next)
     else if(s.action==='damage'){
       if(when==='enter')ui.pick('Цель',{chosenUnit:'Выбранное существо',chosenCharacter:'Выбранный персонаж',...groups},

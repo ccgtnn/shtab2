@@ -189,6 +189,11 @@ async function start(){
     }
     if(filter?.health==='wounded')match.arena.hurt(id,1)
     if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
+    if(step&&'action' in step&&step.action==='secret'){
+      const hero=match.arena.ownHero
+      match.states.grant(hero,{armor:0})
+      match.arena.hurtHero(hero,Math.max(0,match.arena.shown[hero]-step.threshold-2))
+    }
     if(support?.woundHero)match.arena.hurtHero(match.arena.ownHero,6)
     match.hand.setMana(10)
     match.hand.add(selected)

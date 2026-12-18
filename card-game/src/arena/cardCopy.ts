@@ -9,7 +9,7 @@ type Context=Pick<Match,'hand'|'opposingHand'|'arena'|'library'|'factionFor'|'pl
 export function copyPool(g:Context,s:CopyCards,ally:boolean,exclude?:{hand?:number,unit?:number}){
   const own=ally===(s.side==='ally')
   const owner=own?g.arena.ownHero:g.arena.enemyHero
-  const cards=s.from==='catalog'?g.library:s.from==='history'?g.played.filter(x=>x.owner===owner&&(exclude?.unit===undefined||x.unit!==exclude.unit)).reverse().map(x=>x.card):
+  const cards=s.from==='catalog'?g.library:s.from==='history'?g.played.filter(x=>x.owner===owner&&(!x.hidden||s.side==='ally')&&(exclude?.unit===undefined||x.unit!==exclude.unit)).reverse().map(x=>x.card):
     s.from==='deck'?g.deckFor(own):(own?g.hand:g.opposingHand).cards.filter(x=>!own||x.id!==exclude?.hand).map(x=>x.card)
   const home=s.faction?g.factionFor(ally):'neutral'
   return cards.filter(c=>copyMatches(s,c)&&(!s.faction||belongs(c,s.faction,home)))

@@ -1,3 +1,4 @@
+import {Secrets,secretStep} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
 import {BattleGear} from './equipment.ts'
 import {deckFaction} from '../domain/effects/factionFilter.ts'
@@ -78,6 +79,8 @@ export class Match {
       if(!arena.friendly(id)&&id!==arena.ownHero)reactions.emit(this,'freezeEnemy',arena.ownHero,id)
     }
     arena.onPlaced=(id,hero,card)=>reactions.placed(id,hero,card)
+    arena.onHeroHurt=(id,hp)=>this.secrets.trigger(this,id,hp)
+    arena.onUnitHeal=(id,n)=>reactions.emit(this,'allyHealed',owner(id),id,'none',undefined,n)
     arena.onFullHeal=id=>reactions.emit(this,'allyFull',owner(id),id)
     this.reset()
   }
@@ -98,6 +101,7 @@ export class Match {
   readonly decisions=new Decisions()
   get player(){return this.duel?.active??this.reserve}
   readonly schoolPrices=new SchoolPrices()
+  readonly secrets=new Secrets()
   readonly plays=new PlayHistory()
   readonly played=this.plays.entries
   private reserve?:Player
@@ -136,6 +140,7 @@ export class Match {
     this.gear=new BattleGear()
     this.decisions.clear()
     this.schoolPrices.clear()
+    this.secrets.clear()
     this.plays.reset()
     this.graveyard.length=0
     this.reserve=undefined
@@ -252,9 +257,10 @@ export class Match {
     if(!this.hand.play(id,kind=>resolve?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
     const charges=this.schoolPrices.paid(this.arena.ownHero,card)
-    if(charges.length)this.history.step(card.name+' · цена по школе · осталось применений: '+charges.join(', '))
+    const name=secretStep(card)?'Секрет':card.name
+    if(charges.length)this.history.step(name+' · цена по школе · осталось применений: '+charges.join(', '))
     if(resolve){
-      this.history.summon({name:card.name,cost})
+      this.history.summon({name,cost})
       const continuation=resolve()
       if(continuation)this.castState=continuation
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost,frost:!!this.arena.tracks[0]?.pulse?.frost}

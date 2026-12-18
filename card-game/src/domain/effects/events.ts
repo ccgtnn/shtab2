@@ -7,7 +7,7 @@ import type {Effect,Step,Trigger} from './model.ts'
 export const events={
   turnStart:'Начало вашего хода',turnEnd:'Конец вашего хода',freezeEnemy:'Заморозка противника',
   cardPlayed:'Розыгрыш карты',spellCast:'Розыгрыш заклинания',allyFull:'Полное исцеление союзника',
-  allyDeath:'Гибель союзника',enemyDeath:'Гибель врага'
+  allyHealed:'Исцеление союзника',allyDeath:'Гибель союзника',enemyDeath:'Гибель врага'
 }
 export type EventName=keyof typeof events
 export const isEvent=(when:Trigger):when is EventName=>Object.hasOwn(events,when)
@@ -20,6 +20,7 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
   if(when==='turnEnd')return {...reactionActions,create:'Создать существо'}
+  if(when==='allyHealed')return {healGrowth:'Увеличить здоровье исцелённого существа',armor,heal,attack,growth}
   if(when==='allyFull')return {armor,heal,attack,growth,copyCards:copyLabel,groupStats:groupLabel}
   return reactionActions
 }
@@ -50,6 +51,7 @@ export function eventText(e:Effect){
     freezeEnemy:e.first?'При первой за ход заморозке противника':'Когда вы замораживаете противника',
     cardPlayed:'После розыгрыша вами '+playObject[e.played??'any'],
     spellCast:'При розыгрыше вами заклинания '+school,
+    allyHealed:'После исцеления союзного существа',
     allyFull:'Когда другое союзное существо полностью исцелено',
     allyDeath:'После гибели другого союзного существа',enemyDeath:'После гибели вражеского существа',
     selfDamaged:'После получения урона этим существом'

@@ -127,20 +127,28 @@ export class Arena {
     return Math.min(amount,Math.max(0,this.maxHealth(id)-this.hp[id]))
   }
   healHero(id:number,amount:number){return this.hero(id)?this.heal(id,amount):0}
+  onHeroHurt?:(id:number,hp:number)=>void
+  onUnitHeal?:(id:number,restored:number)=>void
   onFullHeal?:(id:number)=>void
   heal(id:number,amount:number){
     const restored=this.availableHealing(id,amount)
     if(!restored)return 0
     this.hp[id]+=restored
     this.shown[id]=this.hp[id]
-    if(!this.hero(id)&&this.hp[id]===this.maxHealth(id))this.onFullHeal?.(id)
+    if(!this.hero(id)){
+      const full=this.hp[id]===this.maxHealth(id)
+      this.onUnitHeal?.(id,restored)
+      if(full)this.onFullHeal?.(id)
+    }
     return restored
   }
   hurtHero(id:number,damage:number){
     if(this.hero(id))this.hurt(id,damage)
   }
   hurt(id:number,damage:number){
+    if(this.hero(id)&&this.defense?.get(id).damageGuard)return
     this.shown[id]=this.hp[id]=Math.max(0,this.hp[id]-damage)
+    if(damage>0&&this.hero(id))this.onHeroHurt?.(id,this.shown[id])
     if(!this.shown[id])this.refreshAuras()
   }
   withdraw(id:number){
@@ -350,6 +358,8 @@ export class Arena {
         this.defense?.absorb(track.to,track.direct)
         if(track.reply)this.defense?.absorb(track.from,track.reply)
         this.shown[track.to]=this.hp[track.to]
+        if(track.direct?.hp&&this.hero(track.to))this.onHeroHurt?.(track.to,this.shown[track.to])
+        if(track.reply?.hp&&this.hero(track.from))this.onHeroHurt?.(track.from,this.shown[track.from])
         casualties||=!this.shown[track.to]||(!track.pulse&&!this.shown[track.from])
         contacts.push(track)
       }

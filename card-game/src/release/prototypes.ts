@@ -22,7 +22,7 @@ export function prototypeFor(c:typeof cards[number]):Edit|undefined{
   const faction=c.faction==='Нейтральные'?'neutral':key(factionNames,c.faction)
   const archetype=faction==='neutral'?'shared':key(archetypes,c.archetype)
   const meta={releaseId:c.id,name:c.name,cost:c.cost,faction,archetype,rarity:key(rarities,c.rarity)}
-  if(c.type==='Заклинание'){
+  if(c.type==='Заклинание'||c.type==='Секрет'){
     const template=visuals[c.id]??'spark'
     if(!template||!supported(baseCard(template,{}),recipe))return
     return {...meta,template,school:c.id==='VB2-043'?'ice':template==='fireball'||archetype==='flame'?'fire':archetype==='ice'?'ice':undefined,recipe}

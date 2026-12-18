@@ -65,10 +65,11 @@ export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&['splash','armorVolley','markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+  const mode='action' in s&&['secret','splash','armorVolley','markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',splash:'Урон противнику и соседям',armorVolley:'Два залпа с расходом брони',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',secret:'Секрет · защита героя',splash:'Урон противнику и соседям',armorVolley:'Два залпа с расходом брони',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='secret'){steps[0]={action:'secret',target:'free',threshold:8};return}
     if(v==='splash'){steps[0]={action:'splash',target:'chosenCharacter',amount,adjacent:2};return}
     if(v==='armorVolley'){steps[0]={action:'armorVolley',target:'allOthers',amount,armor:4,extra:2};return}
     if(v==='markDraw'){steps[0]={action:'markDraw',target:'chosenUnit',amount:1};return}
@@ -93,6 +94,11 @@ export function spellMode(ui:Controls,steps:Step[]){
       {action:'damage',target:v==='aim'?'chosenUnit':'enemyUnits',amount}
   })
   if(mode==='aim')return false
+  if('action' in s&&s.action==='secret'){
+    ui.number('Порог здоровья героя',s.threshold,n=>s.threshold=n)
+    ui.note('Секрет раскрывается после несмертельного урона при остатке ОЗ не выше порога. До конца хода герой больше не получает урон.')
+    return true
+  }
   if('action' in s&&s.action==='splash'){
     ui.number('Урон основной цели',s.amount,n=>s.amount=n)
     ui.number('Урон каждому соседу',s.adjacent,n=>s.adjacent=n)

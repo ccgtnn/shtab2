@@ -1,6 +1,7 @@
 {
   "VB2-024":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"freezeGroup","target":"free","scope":"units","limit":3}]}]},
   "VB2-025":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"draw","target":"deck","amount":2,"frozenBonus":"VB-B2000022"}]}]},
+  "VB2-026":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"secret","target":"free","threshold":8}]}]},
   "VB2-027":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"freezeGroup","target":"free","scope":"units","frozenDamage":6}]}]},
   "VB2-028":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"schoolPrice","target":"free","school":"ice","count":3,"delta":-2},{"action":"freezeGroup","target":"free","scope":"enemies"}]}],"auras":[]},
   "VB2-037":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenUnit","amount":2,"previous":{"filter":"spell","amount":4}}]}]},
@@ -19,6 +20,7 @@
   "VB2-006":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"create","target":"free","zone":"board","amount":3,"token":{"name":"Пират Гончих","art":"06","cost":1,"attack":1,"health":1,"keywords":["rush"]}}]}]},
   "VB2-008":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":2,"token":{"name":"Пират","art":"06","cost":1,"attack":2,"health":1,"keywords":[]},"grant":{"side":"enemy","op":"max","hp":12,"keyword":"charge"}}]}],"auras":[]},
   "VB2-020":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"destroy","target":"chosenUnit","filter":{"side":"enemy","health":"wounded","limit":{"stat":"attack","op":"max","value":4}}}]}]},
+  "VB2-052":{"version":3,"keywords":[],"effects":[{"when":"allyHealed","steps":[{"action":"healGrowth","target":"healedUnit","amount":1}]}],"auras":[]},
   "VB2-053":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"copyCards","target":"free","side":"enemy","from":"hand","order":"random","amount":1,"copies":1}]}]},
   "VB2-055":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"copyCards","target":"free","side":"enemy","from":"history","order":"latest","amount":1,"copies":1,"delta":-1}]}]},
   "VB2-056":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"copyCards","target":"free","side":"enemy","from":"deck","order":"random","amount":2,"copies":1}]}]},

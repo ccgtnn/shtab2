@@ -18,7 +18,9 @@ export class PlayHistory {
   }
   record(g:Match,card:Card,unit?:number){
     const owner=g.arena.ownHero
-    this.entries.push(unit===undefined?{owner,card}:{owner,card,unit})
+    const entry:PlayedCard=unit===undefined?{owner,card}:{owner,card,unit}
+    this.entries.push(entry)
+    g.secrets.arm(entry)
     g.decisions.after(()=>{
       if(card.kind==='spell')g.reactions.emit(g,'spellCast',owner,undefined,card.school)
       g.reactions.emit(g,'cardPlayed',owner,unit,undefined,card)

@@ -18,7 +18,7 @@ const unit={kind:'creature'}
 const load=recipe=>editedCard(id,imported({template:'blank',recipe}))
 const armor=amount=>({action:'armor',target:'ownHero',amount})
 
-test('92 release prototypes round-trip, creature upgrades preserve text and original data',()=>{
+test('94 release prototypes round-trip, creature upgrades preserve text and original data',()=>{
  let total=0
  for(const c of cards){
   const edit=prototypeFor(c)
@@ -31,7 +31,7 @@ test('92 release prototypes round-trip, creature upgrades preserve text and orig
   assert.deepEqual(edit,before)
   total++
  }
- assert.equal(total,92)
+ assert.equal(total,94)
 })
 
 test('migration preserves independent properties and legacy implicit Beast scope',()=>{

@@ -55,6 +55,7 @@ export function recipeFields(panel:HTMLElement,initial:Recipe,commit:(r:Recipe,u
   if(weapon||draft.version===3&&draft.equipment?.length)ui.select('equipment')
   else if(draft.version===3&&draft.firstPrice)ui.select('firstPrice')
   else if(draft.effects.some(e=>e.when==='death'&&e.steps.some(s=>'action' in s&&s.action==='control')))ui.select('death0')
+  else if(draft.effects.some(e=>e.when==='allyHealed'))ui.select('allyHealed0')
   else if(draft.effects.some(e=>e.when==='cardPlayed'))ui.select('cardPlayed0')
   else if(draft.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'action' in s&&(s.action==='freezeGroup'||s.action==='schoolPrice'))))ui.select('enter0')
   function draw(restore=false){

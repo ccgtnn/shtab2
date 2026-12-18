@@ -134,7 +134,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const heroId=enemy?arena.enemyHero:arena.ownHero
       const state=match.states.get(heroId)
       const seat=enemy?match.duel?.rival.seat:match.duel?.active.seat
-      const portrait=actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,seat,arena.power(heroId))
+      const portrait=actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,seat,arena.power(heroId),match.secrets.count(heroId))
       if(!enemy&&match.canAttack(heroId)){
         c.save()
         c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'
@@ -142,7 +142,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
       }
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
-      if(match.states.get(heroId).barrier){
+      if(state.barrier||state.damageGuard){
         actors.immunity?.(c,x,y-r*.05,r,t)
         active=true
       }

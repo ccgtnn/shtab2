@@ -32,7 +32,7 @@ export class Reactions {
       if(effect.duration==='match')this.lasting.push({source,owner,name:card.name,effect,slot})
     })
   }
-  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none',played?:Card){
+  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none',played?:Card,restored=0){
     const {arena,states}=g
     if(arena.closed)return
     const ally=owner===arena.ownHero
@@ -76,6 +76,13 @@ export class Reactions {
             else states.grant(source,{attackBonus:(states.get(source).attackBonus??0)+step.amount})
             g.cries.gain={to:source,amount:step.amount,kind:'buff',age:0}
             g.history.step(name+' · атака +'+step.amount)
+            break
+          case 'healGrowth':
+            if(subject!==undefined&&restored>0){
+              const amount=step.amount*restored
+              grow(g,subject,amount)
+              g.history.step(name+' · здоровье +'+amount)
+            }
             break
           case 'growth':
             grow(g,source,step.amount)

@@ -9,7 +9,7 @@ export type CopyCards={
   action:'copyCards',target:'free',from:keyof typeof copySources,side:'ally'|'enemy',order:keyof typeof copyOrders,
   amount:number,copies:number,faction?:FactionFilter,bonus?:HistoryBonus,kind?:Card['kind'],minCost?:number,maxCost?:number,delta?:number,fixed?:number
 }
-export type PlayedCard={owner:number,card:Card,unit?:number}
+export type PlayedCard={hidden?:true,owner:number,card:Card,unit?:number}
 export function newCopy():CopyCards{
   return {action:'copyCards',target:'free',from:'hand',side:'enemy',order:'random',amount:1,copies:1}
 }

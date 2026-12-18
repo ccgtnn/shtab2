@@ -20,6 +20,7 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   if(!s||!('action' in s))return
   const hero=g.arena.ownHero
   switch(s.action){
+    case 'secret':return g.secrets.reason(hero,g.hand.cards.find(c=>c.id===id)!.card)
     case 'armorVolley':
       return g.arena.row(0).length||g.arena.row(1).length?undefined:'На поле нет существ'
     case 'markDraw':
@@ -55,6 +56,7 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
   const s=card.recipe?.effects[0]?.steps[0]
   if(!s||!('action' in s))return
   switch(s.action){
+    case 'secret':return ()=>{} // PlayHistory arms the secret on successful payment.
     case 'armorVolley':return ()=>{
       const a=g.arena,hero=a.ownHero,rows=[a.row(0),a.row(1)]
       const ids=rows.flat()
