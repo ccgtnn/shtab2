@@ -25,7 +25,7 @@ export function operationText(s:Operation,previous?:Operation,bonus=0){
   const extinguish=simple&&a.from==='burn'&&recipient==='цели'?'снимите с цели все уровни горения':
     'снимите до '+n+' '+level+' горения '+(s.scope==='enemies'?'со всех вражеских существ':s.scope==='neighbors'?'с соседей цели':'с цели')
   const text=typeof a==='number'?{
-    returnHand:'верните его в руку владельца'+(a?'. В руке оно '+priceText(a):''),
+    returnHand:'верните его в руку игрока, который им управляет'+(a?'. В руке оно '+priceText(a):''),
     burn,extinguish,damage:'нанесите '+recipient+' '+n+' урона',area:'нанесите всем существам '+n+' урона',
     spend:'потратьте до '+n+' брони',armor:'получите '+n+' брони',
     draw:drawText({action:'draw',target:'deck',amount:a}),

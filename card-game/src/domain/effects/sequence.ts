@@ -2,7 +2,7 @@ import {validDelta} from './price.ts'
 import type {Filter} from './model.ts'
 
 export const operations={
-  returnHand:'Вернуть в руку владельца',
+  returnHand:'Вернуть в руку того, кто им управляет',
   burn:'Наложить горение',extinguish:'Снять горение',damage:'Урон',area:'Урон всем существам',heal:'Лечение цели',restore:'Лечение своего героя',
   allies:'Лечение союзных существ',health:'Прибавка к здоровью',armor:'Получить броню',spend:'Потратить броню',draw:'Взять карты'
 }

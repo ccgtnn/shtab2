@@ -1,0 +1,38 @@
+import type {Card} from '../domain/cards.ts'
+import {archetypes,factions,type Faction} from '../domain/factions.ts'
+
+// Fixture lists only. No rules or effects depend on a preset or release number.
+const lists=[
+  ['legions','hounds',1,17,[65,71,72,73,81,84,88]],
+  ['legions','mammoths',9,17,[69,72,75,78,80,90,92]],
+  ['college','ice',21,37,[66,68,74,79,82,86,89]],
+  ['college','flame',29,37,[67,70,71,75,76,81,85]],
+  ['arcanum','genesis',45,61,[68,69,77,80,83,87,92]],
+  ['arcanum','memory',53,61,[66,70,74,82,91,93,94]]
+] as const
+
+export type DuelDeck={id:string,name:string,faction?:Faction,cards:Card[]}
+export function releaseDecks(library:readonly Card[]):DuelDeck[]{
+  const pool=new Map(library.filter(c=>!c.token).map(c=>[c.cardId,c]))
+  return lists.map(([faction,id,start,shared,neutral])=>{
+    const cards:Card[]=[]
+    function add(n:number,copies:number){
+      const c=pool.get('VB-B2000'+String(n).padStart(3,'0'))
+      if(c)for(let i=0;i<copies;i++)cards.push(c)
+    }
+    for(let i=0;i<8;i++)add(start+i,i===7?1:2)
+    for(let i=0;i<8;i++)add(shared+i%(faction==='college'?8:4),1)
+    for(const n of neutral)add(n,1)
+    return {id,faction,name:factions[faction].name+' · '+archetypes[id],cards}
+  })
+}
+
+// Only the two initial shuffles use this source. Effects retain Match.random.
+export function shuffleSource(code:string){
+  if(!code)return
+  let state=Number(code)>>>0
+  return ()=>{
+    state=(Math.imul(state,1664525)+1013904223)>>>0
+    return state/4294967296
+  }
+}

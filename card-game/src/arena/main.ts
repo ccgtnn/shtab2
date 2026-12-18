@@ -1,8 +1,10 @@
+import {deckPicker,type Pair} from './deckPicker.ts'
+import {shuffleSource} from '../release/duelDecks.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
-import {seedEquipment,duelDeck,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
+import {seedEquipment,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -23,6 +25,7 @@ let s:Options
 let scene:ReturnType<typeof board>
 let draw:ReturnType<typeof view>
 let match:Match
+let pair:Pair
 const pass=get<HTMLDialogElement>('pass')
 function handoff(){
   const game=match.duel!
@@ -30,6 +33,8 @@ function handoff(){
   pass.querySelector('p')!.textContent='Передай устройство игроку '+(game.active.seat+1)+'.'
   if(game.draw==='burn')pass.querySelector('p')!.textContent+=' Рука полна, карта сгорела.'
   if(game.draw==='fatigue')pass.querySelector('p')!.textContent+=' Колода пуста. Усталость '+game.active.fatigue+'.'
+  const deck=pair.decks[game.active.seat]
+  pass.querySelector('small')!.textContent=deck.name+(pair.code?' · № '+pair.code:'')
   pass.showModal()
   draw.pause(true)
 }
@@ -44,8 +49,8 @@ function update(){
   s=profiles[profile]
   // Changing devices must never apply a new starting roster to a live battle.
   if(restart==='duel'){
-    const cards=duelDeck(match.deck)
-    match.startDuel(cards,cards)
+    const [first,second]=pair.decks
+    match.startDuel(first.cards,second.cards,shuffleSource(pair.code))
     handoff()
   }
   else if(restart==='demo')match.reset(4,10,s.foe)
@@ -119,7 +124,12 @@ function setup(){
   for(const key of Object.keys(demos) as (keyof typeof demos)[]){
     get(key).onclick=()=>{restart=key;panel.close();schedule()}
   }
-  get('duel').onclick=()=>{restart='duel';panel.close();schedule()}
+  deckPicker(panel,match,selection=>{
+    pair=selection
+    restart='duel'
+    panel.close()
+    schedule()
+  })
   pass.oncancel=e=>e.preventDefault()
   pass.querySelector('button')!.onclick=()=>{pass.close();draw.connect();draw.pause(false)}
   get('restart').onclick=()=>{restart='demo';panel.close();schedule()}
