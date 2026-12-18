@@ -1,3 +1,4 @@
+import {burnGroups} from '../domain/effects/modifiers.ts'
 import {eventFields,eventPicker,hints as eventHints} from './eventFields.ts'
 import {isEvent,reactionOptions} from '../domain/effects/events.ts'
 import {aimedFields} from './spellFields.ts'
@@ -13,6 +14,8 @@ import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects
 const keys=Object.keys(keywords) as CreatureRecipe['keywords']
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'returnSelf':return {action:'returnSelf',target:'self'}
+    case 'burn':return {action:'burn',target:'enemies',amount:n}
     case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
     case 'growth':return {action:'growth',target:'self',amount:n}
     case 'mend':return {action:'mend',target:'mostWounded',amount:n}
@@ -38,11 +41,16 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       return
     }
     if(s.action==='freeze'||s.action==='sequence')return
-    const n=s.amount
+    const n=s.amount??1
     const key=actionKey(s)!
     ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
-    if(s.action==='draw')draw(ui,s)
+    if(s.action==='returnSelf')ui.note('В руку владельца вернётся исходная карта без временных усилений, если есть место.')
+    else if(s.action==='burn'){
+      ui.pick('Наложить на',burnGroups,s.target,v=>s.target=v as typeof s.target)
+      ui.number('Уровни горения',s.amount,x=>s.amount=x)
+    }
+    else if(s.action==='draw')draw(ui,s)
     else if(s.action==='damage'){
       if(when==='enter')ui.pick('Цель',{chosenUnit:'Выбранное существо',chosenCharacter:'Выбранный персонаж',...groups},
         s.target,v=>changeTarget(s,v as typeof s.target))

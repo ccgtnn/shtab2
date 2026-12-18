@@ -1,3 +1,4 @@
+import {burnGroup} from './burning.ts'
 import {directedHit} from '../domain/effects/filters.ts'
 import {automaticHit} from '../domain/effects/runtime.ts'
 import {areaHit,launchHits} from './area.ts'
@@ -169,6 +170,7 @@ export class Battlecries {
     if(card?.recipe&&!g.states.get(id).silenced){
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='burn')g.history.step(card.name+' · горение +'+burnGroup(g,cmd.target,cmd.amount))
         if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
         if(cmd.action==='damage'){
           const cast=automaticHit(cmd)?areaHit(g,id,cmd):choice&&launchHits(g,id,[choice.to],cmd.amount)

@@ -1,3 +1,4 @@
+import {burnGroups,multiplied,sides} from './modifiers.ts'
 import {validEvent} from './events.ts'
 import {validOperations} from './sequence.ts'
 import {limits,triggers} from './registry.ts'
@@ -35,6 +36,8 @@ function steps(items:unknown,depth=0):boolean{
       exact(s,'action','target','steps',...extra)&&validOperations(s.target,s.steps)
     if(s.if==='matches')return depth===0&&direct&&exact(s,'if','target','test','then','else',...extra)&&
       filter(s.test,unit)&&restricted(s.test)&&steps(s.then,1)&&steps(s.else,1)
+    if(s.action==='returnSelf')return !depth&&s.target==='self'&&exact(s,'action','target')
+    if(s.action==='burn')return !depth&&typeof s.target==='string'&&Object.hasOwn(burnGroups,s.target)&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='freeze')return exact(s,'action','target',...extra)&&s.target==='chosenUnit'
     if(s.action==='attack')return s.target==='self'&&amount(s.amount)&&(s.duration==='turn'||s.duration==='board')&&exact(s,'action','target','amount','duration')
     if(s.action==='growth'||s.action==='mend')return s.target===(s.action==='growth'?'self':'mostWounded')&&amount(s.amount)&&exact(s,'action','target','amount')
@@ -50,6 +53,8 @@ function steps(items:unknown,depth=0):boolean{
 }
 
 function validAura(a:unknown){
+  if(row(a)&&a.kind==='multiply')return exact(a,'kind','effect','side','factor')&&
+    typeof a.effect==='string'&&Object.hasOwn(multiplied,a.effect)&&typeof a.side==='string'&&Object.hasOwn(sides,a.side)&&amount(a.factor)&&a.factor!==1
   if(!row(a)||typeof a.kind!=='string'||!Object.hasOwn(auras,a.kind))return false
   switch(a.kind){
     case 'tax':case 'discount':return exact(a,'kind','amount')&&amount(a.amount)
@@ -84,5 +89,7 @@ export function validRecipe(v:unknown):v is Recipe{
     new Set(v.keywords).size===v.keywords.length&&v.keywords.every(k=>typeof k==='string'&&Object.hasOwn(keywords,k))&&
     !(v.keywords.includes('charge')&&v.keywords.includes('rush'))&&
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
-      (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&validEvent(e,v.version))
+      (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
+      (e.steps as Row[]).every(s=>s.action==='returnSelf'?v.version===3&&e.when==='death':s.action!=='burn'||v.version===3&&e.when==='enter')&&
+      ('requires' in e?v.version===3&&e.when==='death'&&exact(e,'when','steps','requires')&&filter(e.requires,true):validEvent(e,v.version)))
 }

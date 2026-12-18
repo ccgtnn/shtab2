@@ -14,6 +14,8 @@
   "VB2-032":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"damage","target":"chosenCharacter","amount":2,"filter":{"side":"either","health":"any","burning":true}}]}]},
   "VB2-033":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"sequence","target":"chosenCharacter","steps":[{"op":"extinguish","amount":{"from":"burn","factor":1}},{"op":"damage","amount":{"from":"previous","factor":2}}],"filter":{"side":"either","health":"any","burning":true}}]}]},
   "VB2-034":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"sequence","target":"free","steps":[{"op":"damage","scope":"enemies","amount":2},{"op":"burn","scope":"enemies","amount":1}]}]}]},
+  "VB2-035":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"death","requires":{"side":"enemy","health":"any","burning":true},"steps":[{"action":"returnSelf","target":"self"}]}]},
+  "VB2-036":{"version":3,"keywords":[],"auras":[{"kind":"multiply","effect":"burnDamage","side":"either","factor":2}],"effects":[{"when":"enter","steps":[{"action":"burn","target":"enemies","amount":2}]}]},
   "VB2-038":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"draw","target":"spellDeck","amount":1}]}]},
   "VB2-041":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenCharacter","amount":3}]}]},
   "VB2-042":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenCharacter","amount":6}]}]},

@@ -54,3 +54,16 @@ export function continuousEffects(row:readonly number[],states:Pick<CreatureStat
 export function adjustHealth(hp:number,base:number,prior:number,bonus:number){
   return hp?Math.min(base+bonus,hp+Math.max(0,bonus-prior)):0
 }
+
+// Side is relative to the aura source, independently of whose turn it is.
+export function effectFactor(rows:readonly number[][],states:Pick<CreatureStates,'get'>,
+  effect:import('./effects/modifiers.ts').Multiplier['effect'],recipient:0|1){
+  let factor=1
+  rows.forEach((row,side)=>{
+    for(const id of row)for(const a of activeAuras(states.get(id))){
+      if(a.kind!=='multiply'||a.effect!==effect)continue
+      if(a.side==='either'||(a.side==='ally')===(side===recipient))factor=Math.min(Number.MAX_SAFE_INTEGER,factor*a.factor)
+    }
+  })
+  return factor
+}

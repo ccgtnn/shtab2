@@ -1,3 +1,4 @@
+import {filters} from './targetFilters.ts'
 import {schools} from '../domain/factions.ts'
 import {events,isEvent,turnEvent,type EventName} from '../domain/effects/events.ts'
 import type {CreatureRecipe,Effect} from '../domain/effects/model.ts'
@@ -27,6 +28,17 @@ export function eventPicker(ui:Controls,r:CreatureRecipe){
 }
 
 export function eventFields(ui:Controls,e:Effect){
+  if(e.when==='death'){
+    ui.pick('Когда выполнить блок',{always:'Всегда',exists:'Если на поле есть подходящий персонаж'},e.requires?'exists':'always',v=>{
+      if(v==='always')delete e.requires
+      else e.requires={side:'enemy',health:'any'}
+    })
+    if(e.requires){
+      ui.note('Проверяются выжившие герои и существа. Тип и порог атаки исключают героев.')
+      filters(ui,e.requires,'chosenUnit',()=>{})
+    }
+    return
+  }
   if(e.when!=='selfDamaged'&&!isEvent(e.when))return
   if(turnEvent(e.when)){
     const heroOnly=e.steps.every(s=>'action' in s&&(s.action==='armor'||s.action==='heal'))

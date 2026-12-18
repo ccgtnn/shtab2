@@ -1,3 +1,5 @@
+import {effectFactor} from '../domain/auras.ts'
+import type {burnGroups} from '../domain/effects/modifiers.ts'
 import type {Match} from './match.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 
@@ -5,18 +7,40 @@ export function changeBurn(states:CreatureStates,id:number,delta:number){
   const state=states.get(id)
   if(delta>0&&state.barrier)return 0
   const before=state.burn??0
-  const burn=Math.max(0,before+delta)
+  const burn=Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,before+delta))
   if(before!==burn)states.grant(id,{burn})
   return Math.abs(burn-before)
+}
+
+type Board=Pick<Match,'arena'|'states'>
+export function applyBurn({arena,states}:Board,ids:number[],amount:number){
+  const rows=[arena.row(0),arena.row(1)]
+  const factors=([0,1] as const).map(side=>effectFactor(rows,states,'burn',side))
+  let added=0
+  for(const id of ids){
+    const side=arena.friendly(id)||id===arena.ownHero?0:1
+    if(arena.shown[id])added+=changeBurn(states,id,amount*factors[side])
+  }
+  return added
+}
+
+export function burnGroup(g:Board,target:keyof typeof burnGroups,amount:number){
+  const {arena}=g
+  const enemies=arena.row(1)
+  if(target==='enemyUnits')return applyBurn(g,enemies,amount)
+  const ids=target==='allies'?[]:[arena.enemyHero,...enemies]
+  if(target!=='enemies')ids.push(arena.ownHero,...arena.row(0))
+  return applyBurn(g,ids,amount)
 }
 
 export function tickBurn(g:Match,side:0|1){
   const {arena,states}=g
   const rows=[arena.row(0),arena.row(1)]
   const hero=side?arena.enemyHero:arena.ownHero
+  const factor=effectFactor(rows,states,'burnDamage',side)
   const hits=[hero,...rows[side]].flatMap(id=>{
     const burn=states.get(id).burn
-    return burn?[{id,burn,loss:states.damage(id,burn,arena.shown[id])}]:[]
+    return burn?[{id,burn,loss:states.damage(id,Math.min(Number.MAX_SAFE_INTEGER,burn*factor),arena.shown[id])}]:[]
   })
   if(!hits.length)return
   for(const {id,loss,burn} of hits){
@@ -24,7 +48,7 @@ export function tickBurn(g:Match,side:0|1){
     states.absorb(id,loss)
     arena.hurt(id,loss.hp)
     const name=arena.card(id)?.name??(arena.hero(id)?'Герой':'Существо')
-    g.history.step(name+' · горение '+burn+' · урон '+loss.hp+(loss.armor?' · броня −'+loss.armor:''))
+    g.history.step(name+' · горение '+burn+(factor>1?' ×'+factor:'')+' · урон '+loss.hp+(loss.armor?' · броня −'+loss.armor:''))
   }
   return rows
 }

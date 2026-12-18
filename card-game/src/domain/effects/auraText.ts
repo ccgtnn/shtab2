@@ -1,7 +1,9 @@
+import {multiplied,sides} from './modifiers.ts'
 import type {Aura} from '../cards.ts'
 import {auraTargets} from '../abilityBuilder.ts'
 
 export function auraText(a:Aura){
+  if(a.kind==='multiply')return 'Пока источник на поле, '+multiplied[a.effect]+' ('+sides[a.side]+') ×'+a.factor+'.'
   const recipients=(a.kind==='beastCharge'||a.kind==='otherBeasts')?
     (a.target==='all'?'существа':auraTargets[a.target??'beast']):''
   const who=(a.kind==='otherBeasts'?a.self:a.kind==='beastCharge'&&a.self!==false)?'Ваши ':'Другие ваши '

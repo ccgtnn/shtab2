@@ -3,12 +3,13 @@ import type {Identity} from './factions.ts'
 export type Tribe='beast'|'spore'|'void'
 export type AuraTarget=Tribe|'all'
 // Existing saves without a target use the original Beast rule.
-export type Aura={kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,target?:AuraTarget,self?:boolean}
+export type Aura=import('./effects/modifiers.ts').Multiplier|{kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,target?:AuraTarget,self?:boolean}
   |{kind:'beastCharge',target?:AuraTarget,self?:boolean}
   |{kind:'void',attack:number,health:number}|{kind:'discount'|'tax',amount:number}
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
 export type Rattle=RattleAction|{kind:'sequence',actions:RattleAction[]}
-export type RattleAction=number|{kind:'hero',step:{action:'heal'|'armor',target:'ownHero',amount:number}}|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
+export type RattleAction=SimpleRattle|{kind:'conditional',test:import('./effects/model.ts').Filter,actions:SimpleRattle[]}
+export type SimpleRattle={kind:'returnSelf'}|number|{kind:'hero',step:{action:'heal'|'armor',target:'ownHero',amount:number}}|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
 export type UnitAbilities=AttackAbilities & {ward?:boolean,taunt?:boolean,divine?:boolean,cloak?:boolean,poison?:boolean,
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura,auras?:readonly Aura[]}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'

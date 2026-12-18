@@ -1,12 +1,13 @@
+import {hasSurvivor} from '../domain/effects/filters.ts'
+import {candidate} from './targets.ts'
+import type {Match} from './match.ts'
 import {grantArmor} from './recipe.ts'
-import type {Arena} from '../animation/arena.ts'
-import type {CreatureStates,Damage} from '../domain/creatureStates.ts'
-import type {RattleAction} from '../domain/cards.ts'
-import type {BattleHistory} from './history.ts'
+import type {Damage} from '../domain/creatureStates.ts'
+import type {SimpleRattle} from '../domain/cards.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
-type Trigger=Fallen & {effect:RattleAction,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context={onFallen?:(ally:boolean)=>void,drawCards:import('./match.ts').Match['drawCards'],arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>,random:()=>number}
+type Trigger=Fallen & {effect:SimpleRattle,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
+type Context=Pick<Match,'hand'|'duel'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -34,7 +35,15 @@ export class Aftermath {
     const side=unit.ally?0:1
     let room=7-arena.row(side).length-this.reserved[side]
     const actions=typeof rattle==='object'&&rattle.kind==='sequence'?rattle.actions:rattle?[rattle]:[]
-    for(const effect of actions){
+    // Evaluate once per block against survivors of this death wave.
+    let survivors:ReturnType<typeof candidate>[]|undefined
+    const pending=actions.flatMap<SimpleRattle>(action=>{
+      if(typeof action==='number'||action.kind!=='conditional')return [action]
+      survivors??=[arena.ownHero,arena.enemyHero,...arena.row(0),...arena.row(1)]
+        .filter(id=>arena.shown[id]>0).map(id=>candidate({arena,states},id))
+      return hasSurvivor(action.test,survivors,unit.ally)?action.actions:[]
+    })
+    for(const effect of pending){
       const start=Math.max(earliest,(this.triggers.at(-1)?.start??-stagger)+stagger)
       const places=typeof effect==='object'&&effect.kind==='summon'?Math.min(room,effect.count):0
       this.reserved[side]+=places
@@ -64,6 +73,15 @@ export class Aftermath {
     const {arena,states,history,justSummoned}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='returnSelf'){
+      const card=arena.card(id)
+      const hand=ally?ctx.hand:ctx.duel?.rival.hand
+      if(!card||!hand)return
+      const before=hand.cards.length
+      hand.add(card)
+      history.step(card.name+(hand.cards.length>before?' · возврат в руку':' · рука заполнена'))
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='hero'){
       const {action,amount}=effect.step
       const name=arena.card(id)?.name??'Предсмертный хрип'

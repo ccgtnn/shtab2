@@ -1,11 +1,13 @@
+import {multiplied,sides} from '../domain/effects/modifiers.ts'
 import {auras,auraTargets,aura} from '../domain/abilityBuilder.ts'
 import type {Aura,AuraTarget} from '../domain/cards.ts'
 import {limits} from '../domain/effects/registry.ts'
 import type {Controls} from './recipeControls.ts'
 
-const names={...auras,otherBeasts:'Бонус атаки'}
-function initial(kind:string){
-  return aura({aura:kind as Aura['kind'],auraValue:1,auraHealth:1})!
+const names={...auras,multiply:'Множитель эффекта',otherBeasts:'Бонус атаки'}
+function initial(kind:string):Aura{
+  if(kind==='multiply')return {kind,effect:'burnDamage',side:'either',factor:2}
+  return aura({aura:kind as keyof typeof auras,auraValue:1,auraHealth:1})!
 }
 export function passiveFields(ui:Controls,list:Aura[]){
   ui.page('passive','Ауры',list.length,'Действуют одновременно, пока источник на поле и без немоты.',()=>{
@@ -23,6 +25,12 @@ export function passiveFields(ui:Controls,list:Aura[]){
         ui.choices('На кого действует',auraTargets,a.target??'beast',v=>a.target=v as AuraTarget)
         const self=a.self??a.kind==='beastCharge'
         ui.checks([{label:'Включая источник, если подходит по типу',active:self,toggle:()=>a.self=!self}])
+      }
+      if(a.kind==='multiply'){
+        ui.pick('Что умножить',multiplied,a.effect,v=>a.effect=v as typeof a.effect)
+        ui.pick('На кого действует',sides,a.side,v=>a.side=v as typeof a.side)
+        ui.number('Множитель',a.factor,n=>a.factor=n,2)
+        ui.note('Множители одного эффекта перемножаются. За ход снимается один уровень горения.')
       }
       if('attack' in a)ui.number('Бонус атаки',a.attack,n=>a.attack=n)
       if('health' in a)ui.number('Бонус здоровья',a.health,n=>a.health=n)

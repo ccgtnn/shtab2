@@ -11,11 +11,12 @@ const actions={
 export function options(when:EventKey,last:boolean):Record<string,string>{
   const {armor,heal,draw,count}=actions
   if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
-  if(when==='death')return {armor,heal,draw,damage:'Урон случайному врагу'}
-  return last?actions:{armor,heal,draw,count}
+  if(when==='death')return {armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
+  return {...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return
+  if(s.action==='returnSelf')return s.action
   return typeof s.amount!=='number'?'count':s.action==='heal'&&s.target==='chosenCharacter'?'targetHeal':s.action
 }
 export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){

@@ -88,3 +88,17 @@ export function targetText(s:{target:string,filter?:Filter}){
   }
   return text
 }
+
+export function presenceText(f:Filter){
+  const {burning,frozen,side,health,tribe,limit}=f
+  const unit=!!tribe||limit?.stat==='attack'
+  const who=unit?{enemy:'вражеское существо',ally:'союзное существо',either:'существо'}:
+    {enemy:'противник',ally:'союзник',either:'персонаж'}
+  const status=burning===undefined?'':(burning?'горящ':'негорящ')+(unit?'ее ':'ий ')
+  const rest={health,tribe,limit,frozen,side:'either' as const}
+  return 'если на поле есть '+status+who[side]+(restricted(rest)?' ('+conditionText(rest)+')':'')
+}
+
+export function hasSurvivor(test:Filter,board:readonly Candidate[],ownerIsAlly=true){
+  return board.some(t=>t.hp>0&&matches(test,{...t,ally:t.ally===ownerIsAlly}))
+}

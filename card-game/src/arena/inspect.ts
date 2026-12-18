@@ -1,3 +1,4 @@
+import {presenceText} from '../domain/effects/filters.ts'
 import {activeAuras} from '../domain/auras.ts'
 import {auraText} from '../domain/effects/auraText.ts'
 import {describe} from '../domain/effects/runtime.ts'
@@ -10,6 +11,10 @@ import type {CreatureState} from '../domain/creatureStates.ts'
 
 function rattleAction(r:RattleAction):string{
   if(typeof r==='number')return 'нанесите '+r+' урона герою противника'
+  if(r.kind==='returnSelf')return 'верните это существо в руку владельца'
+  if(r.kind==='conditional'){
+    return presenceText(r.test)+', '+r.actions.map(rattleAction).join(', затем ')
+  }
   if(r.kind==='draw'||r.kind==='hero')return describe(r.step)
   if(r.kind==='random')return 'нанесите '+r.damage+' урона случайному противнику'
   const {card,count}=r

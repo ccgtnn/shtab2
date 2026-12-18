@@ -1,3 +1,4 @@
+import {burnGroups} from './modifiers.ts'
 import {eventText} from './events.ts'
 import {drawText} from './drawText.ts'
 import {sequenceText} from './sequenceText.ts'
@@ -47,6 +48,8 @@ export function describe(s:Step,bonus=0,spell=false):string{
   }
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
+  if(s.action==='returnSelf')return 'верните это существо в руку владельца'
+  if(s.action==='burn')return 'наложите горение ('+s.amount+') на '+burnGroups[s.target]
   if(s.action==='sequence')return sequenceText(s,bonus)
   if(s.action==='mend')return 'восстановите '+s.amount+' ОЗ самому раненому союзному существу'
   if(s.action==='attack')return 'это существо получает +'+s.amount+' к атаке'+(s.duration==='turn'?' до конца хода':'')

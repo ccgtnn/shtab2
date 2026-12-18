@@ -1,9 +1,10 @@
-import type {Creature,RattleAction} from '../cards.ts'
+import type {Creature,RattleAction,SimpleRattle} from '../cards.ts'
 import {applyRules,type Rules} from '../abilityBuilder.ts'
 import type {Recipe,Step} from './model.ts'
 
-function deathAction(s:Step):RattleAction{
+function deathAction(s:Step):SimpleRattle{
   if('action' in s){
+    if(s.action==='returnSelf')return {kind:'returnSelf'}
     if(s.action==='draw')return {kind:'draw',step:s}
     if(s.action==='damage'&&s.target==='randomEnemy')return {kind:'random',damage:s.amount}
     if(s.target==='ownHero'&&typeof s.amount==='number')
@@ -22,6 +23,9 @@ export function applyCreatureRecipe(card:Creature,recipe:Recipe){
   }
   applyRules(card,rules)
   if(recipe.auras?.length)card.abilities={...card.abilities,auras:recipe.auras}
-  const actions=recipe.effects.filter(e=>e.when==='death').flatMap(e=>e.steps.map(deathAction))
+  const actions=recipe.effects.filter(e=>e.when==='death').flatMap<RattleAction>(e=>{
+    const actions=e.steps.map(deathAction)
+    return e.requires?[{kind:'conditional',test:e.requires,actions}]:actions
+  })
   if(actions?.length)card.abilities={...card.abilities,rattle:actions.length===1?actions[0]:{kind:'sequence',actions}}
 }

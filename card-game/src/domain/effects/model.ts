@@ -12,6 +12,8 @@ export type DrawStep={action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',am
 export type Step=
   | import('./sequence.ts').Sequence
   | DrawStep
+  | {action:'returnSelf',target:'self',amount?:never}
+  | {action:'burn',target:'enemies'|'enemyUnits'|'allies'|'everyone',amount:number}
   | {action:'attack',target:'self',amount:number,duration:'turn'|'board'}
   | {action:'growth',target:'self',amount:number}
   | {action:'mend',target:'mostWounded',amount:number}
@@ -23,7 +25,7 @@ export type Step=
   | {if:'matches',target:'chosenCharacter'|'chosenUnit',test:Filter,filter?:Filter,then:Step[],else:Step[]}
   | {if:'chosenFrozen',then:Step[],else:Step[]}
 export type Trigger='enter'|'death'|'play'|'selfDamaged'|import('./events.ts').EventName
-export type Effect={when:Trigger,steps:Step[],duration?:'match',school?:import('../factions.ts').School,
+export type Effect={when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
   first?:true,limit?:number,perTurn?:number}
 type Properties=Pick<import('../abilityBuilder.ts').Rules,'tribe'|'armor'|'spellPower'>
 type LegacyAura=Pick<import('../abilityBuilder.ts').Rules,'aura'|'auraTarget'|'auraValue'|'auraHealth'>

@@ -1,4 +1,4 @@
-import {changeBurn} from './burning.ts'
+import {applyBurn,changeBurn} from './burning.ts'
 import type {Match} from './match.ts'
 import type {CardSpell} from '../domain/cards.ts'
 import {enabled,evaluate,usesTarget,type Sequence,type Values} from '../domain/effects/sequence.ts'
@@ -45,7 +45,8 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
       }
       switch(op){
         case 'burn':case 'extinguish':
-          for(const id of recipients())previous+=changeBurn(g.states,id,op==='burn'?n:-n)
+          if(op==='burn')previous=applyBurn(g,recipients(),n)
+          else for(const id of recipients())previous+=changeBurn(g.states,id,-n)
           history.step(name+' · горение '+(op==='burn'?'+':'−')+previous)
           break
         case 'spend':
