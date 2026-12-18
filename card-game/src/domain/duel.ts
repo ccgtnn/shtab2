@@ -23,6 +23,18 @@ export class Player {
   }
   // Top first, detached from the draw pile.
   deckSnapshot(){return this.pile.slice().reverse()}
+  moveTopToBottom(){
+    const top=this.pile.pop()
+    if(top)this.pile.unshift(top)
+  }
+  exchange(id:number,random:()=>number){
+    if(!this.pile.length||!this.hand.cards.some(x=>x.id===id))return false
+    const i=Math.floor(random()*this.pile.length)
+    const card=this.hand.replace(id,this.pile[i])
+    if(!card)return false
+    this.pile[i]=card
+    return true
+  }
   get remaining(){return this.pile.length}
   draw():Draw
   draw(target:import('./effects/model.ts').DrawStep['target']):Draw|'miss'

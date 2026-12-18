@@ -1,3 +1,4 @@
+import {canOffer,offerCards} from './cardChoice.ts'
 import {grow} from './recipe.ts'
 import type {Card} from '../domain/cards.ts'
 import type {Step} from '../domain/effects/model.ts'
@@ -17,6 +18,9 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   if(!s||!('action' in s))return
   const hero=g.arena.ownHero
   switch(s.action){
+    case 'chooseCard':
+      if(!canOffer(g,s,id))return 'Нет карт для выбора'
+      break
     case 'copyCards':
       if(!copyPool(g,s,true,{hand:id}).length)return 'Нет подходящих карт для копирования'
       break
@@ -40,6 +44,7 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
   const s=card.recipe?.effects[0]?.steps[0]
   if(!s||!('action' in s))return
   switch(s.action){
+    case 'chooseCard':return ()=>offerCards(g,s)
     case 'copyCards':return ()=>{copyCards(g,s,true)}
     case 'groupStats':return ()=>{applyGroup(g,s,g.arena.ownHero)}
     case 'destroy':return ()=>{resolveDestroy(g,s,g.arena.ownHero,to)}

@@ -2,7 +2,7 @@ import {copyOrders,copySources,type CopyCards} from '../domain/effects/cardCopy.
 import {costRange,priceChange} from './priceFields.ts'
 import type {Controls} from './recipeControls.ts'
 
-export function copyFields(ui:Controls,s:CopyCards){
+export function copyFields(ui:Controls,s:CopyCards,manual=false){
   ui.pick('Источник карт',copySources,s.from,v=>{
     s.from=v as CopyCards['from']
     s.order=s.from==='history'?'latest':'random'
@@ -10,9 +10,10 @@ export function copyFields(ui:Controls,s:CopyCards){
   ui.pick('Чьи карты',{ally:'Свои',enemy:'Противника'},s.side,v=>s.side=v as CopyCards['side'])
   const {random,latest,top}=copyOrders
   if(s.from!=='hand')ui.pick('Как выбрать',s.from==='deck'?{random,top}:{random,latest},s.order,v=>s.order=v as CopyCards['order'])
-  ui.number('Сколько карт выбрать',s.amount,n=>s.amount=n,1,10)
-  ui.number('Копий каждой карты',s.copies,n=>s.copies=n,1,10)
-  ui.note(()=>s.amount*s.copies>10?'В руке помещается до 10 карт. Лишние копии не создаются.':
+  ui.number(manual?'Максимум вариантов':'Сколько карт выбрать',s.amount,n=>s.amount=n,1,10)
+  ui.number(manual?'Копий выбранной карты':'Копий каждой карты',s.copies,n=>s.copies=n,1,10)
+  if(manual)ui.note('Игрок выбирает одну из показанных карт. Оригинал остаётся на месте.')
+  else ui.note(()=>s.amount*s.copies>10?'В руке помещается до 10 карт. Лишние копии не создаются.':
     (s.from==='hand'?'Случайный выбор. ':'')+'Каждая карта выбирается один раз. Оригиналы остаются на месте.')
   const filtered=!!s.kind||s.minCost!==undefined||s.maxCost!==undefined
   ui.group('copyFilter',filtered?'Отбор карт · активен':'Отбор карт',filtered,()=>{

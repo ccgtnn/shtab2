@@ -1,0 +1,65 @@
+import type {Card} from '../domain/cards.ts'
+import {choiceText,type CardChoice} from '../domain/effects/cardChoice.ts'
+import {copyPool,giveCopies} from './cardCopy.ts'
+import type {Match} from './match.ts'
+
+export type Offer=Readonly<{cards:readonly Card[],action:string,skip?:string,description:string}>
+
+// The UI receives a stable snapshot. A stale click must never settle another decision.
+export class Decisions{
+  private current?:{offer:Offer,commit:(index:number)=>void,done?:()=>void}
+  get pending(){return this.current?.offer}
+  clear(){this.current=undefined}
+  open(offer:Offer,commit:(index:number)=>void){
+    if(this.current||!offer.cards.length)return
+    this.current={offer,commit}
+  }
+  after(done:()=>void){
+    if(this.current)this.current.done=done
+    else done()
+  }
+  answer(offer:Offer,index:number|null){
+    const active=this.current
+    if(!active||active.offer!==offer)return false
+    if(index===null?!offer.skip:!Number.isInteger(index)||index<0||index>=offer.cards.length)return false
+    this.clear()
+    if(index!==null)active.commit(index)
+    active.done?.()
+    return true
+  }
+}
+
+export function canOffer(g:Match,s:CardChoice,id:number){
+  if(s.mode==='copy')return copyPool(g,s.copy,true,{hand:id}).length>0
+  return !!g.player?.remaining&&(s.mode==='bottom'||g.hand.cards.some(x=>x.id!==id))
+}
+
+export function offerCards(g:Match,s:CardChoice,unit?:number){
+  const description=choiceText(s)
+  const skip=s.optional?'Пропустить':undefined
+  if(s.mode==='copy'){
+    const pool=copyPool(g,s.copy,true,{unit})
+    if(!pool.length||g.hand.cards.length===10)return
+    const cards=s.copy.order==='random'&&pool.length>s.copy.amount?
+      Array.from({length:s.copy.amount},()=>pool.splice(Math.floor(g.random()*pool.length),1)[0]):pool.slice(0,s.copy.amount)
+    g.decisions.open({description,cards,action:'Получить копию',skip},i=>{
+      const n=giveCopies(g.hand,s.copy,cards[i])
+      g.history.step('Выбор карты · получено копий: '+n)
+    })
+    return
+  }
+  const player=g.player
+  if(!player?.remaining)return
+  if(s.mode==='bottom'){
+    const [top]=player.deckSnapshot()
+    g.decisions.open({description,cards:[top],action:'Отправить вниз',skip:s.optional?'Оставить сверху':undefined},()=>{
+      player.moveTopToBottom()
+      g.history.step('Верхняя карта перемещена вниз колоды')
+    })
+    return
+  }
+  const hand=player.hand.cards.slice()
+  g.decisions.open({description,cards:hand.map(x=>x.card),action:'Обменять',skip},i=>{
+    if(player.exchange(hand[i].id,g.random))g.history.step('Карта обменена с колодой')
+  })
+}

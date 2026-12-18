@@ -103,6 +103,13 @@ export class Hand {
     this.items.push({id:++this.serial,card})
     return true
   }
+  replace(id:number,incoming:Card){
+    const i=this.items.findIndex(x=>x.id===id)
+    if(i<0)return
+    const outgoing=this.items[i].card
+    this.items[i]={id:++this.serial,card:{...incoming}}
+    return {...outgoing}
+  }
   remove(id=this.items.at(-1)?.id){
     this.items=this.items.filter(item=>item.id!==id)
   }

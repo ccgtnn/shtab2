@@ -1,0 +1,17 @@
+#cardChoice[open]{display:flex;flex-direction:column;gap:10px;max-width:95vw;text-align:center;box-sizing:border-box}
+#cardChoice::backdrop{background:#02050dd9}
+#choiceTitle{font-size:20px}
+#cardChoice p,#cardChoice .detail{margin:0;font:14px/1.35 system-ui;color:#dbe9fb;max-height:13dvh;overflow:auto;flex:none}
+#cardChoice .offers{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:5px;overflow:auto;overscroll-behavior:contain}
+#cardChoice .offers button{width:min(calc(100% / var(--columns) - 10px),34dvh);padding:0;border:2px solid transparent;background:none;box-shadow:none}
+#cardChoice .offers button:only-child{width:min(220px,37dvh,75%)}
+#cardChoice .offers button[aria-pressed=true]{border-color:#ffd994;box-shadow:0 0 10px #ffc36370}
+#cardChoice canvas{display:block;position:static;width:100%;height:auto;pointer-events:none}
+#cardChoice .detail{min-height:2.7em;color:#ffdfac}
+#cardChoice .answers{display:flex;justify-content:center;gap:8px}
+#cardChoice .confirm{background:linear-gradient(#295168,#102938);border-color:#ecc680}
+#cardChoice .confirm:disabled{opacity:.55;cursor:default}
+@media(max-width:680px){
+  #cardChoice .offers button{width:44%}
+  #cardChoice .answers button{padding:9px;font-size:14px}
+}

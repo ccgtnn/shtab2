@@ -1,3 +1,4 @@
+import {Decisions} from './cardChoice.ts'
 import type {PlayedCard} from '../domain/effects/cardCopy.ts'
 import {afterPayment,blockedSpell} from './spellActions.ts'
 import type {GraveEntry} from '../domain/effects/graveyard.ts'
@@ -87,6 +88,8 @@ export class Match {
     for(const player of this.duel.players)bindPrices(this,player.hand)
     this.beginTurn(this.duel)
   }
+  readonly decisions=new Decisions()
+  get player(){return this.duel?.active??this.reserve}
   readonly played:PlayedCard[]=[]
   private reserve?:Player
   deckFor(ally:boolean){
@@ -117,6 +120,7 @@ export class Match {
   }
   readonly graveyard:GraveEntry[]=[]
   private clearSession(){
+    this.decisions.clear()
     this.played.length=0
     this.graveyard.length=0
     this.reserve=undefined
@@ -151,7 +155,7 @@ export class Match {
   // Once every live actor is released, a new command may replace cosmetic tails.
   // Death and reflow still own the slots until the formation becomes stable.
   get resolving(){
-    if(this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
+    if(this.decisions.pending||this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
     const rows=this.castState?.rows??this.strike?.rows
     if(!rows)return false
     if(this.arena.closed||rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length))return true
@@ -226,7 +230,7 @@ export class Match {
       if(continuation)this.castState=continuation
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
     this.played.push({owner:this.arena.ownHero,card})
-    this.reactions.emit(this,'spellCast',this.arena.ownHero,undefined,card.school)
+    this.decisions.after(()=>this.reactions.emit(this,'spellCast',this.arena.ownHero,undefined,card.school))
     this.motion.consume(id)
     return true
   }
@@ -261,7 +265,7 @@ export class Match {
     return true
   }
   advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void):boolean{
-    if(this.arena.paused)return false
+    if(this.arena.paused||this.decisions.pending)return false
     for(const [id,age] of this.entrances){
       if(age+dt>=620||!this.arena.shown[id])this.entrances.delete(id)
       else this.entrances.set(id,age+dt)
@@ -344,6 +348,7 @@ export class Match {
     return true
   }
   reason(id:number){
+    if(this.decisions.pending)return 'Завершите выбор карты'
     const card=this.hand.cards.find(c=>c.id===id)?.card
     if(this.aftermath)return 'Срабатывают способности'
     if(this.cries.death)return 'Уничтожение существ'

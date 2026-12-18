@@ -13,6 +13,12 @@ export function copyPool(g:Context,s:CopyCards,ally:boolean,exclude?:{hand?:numb
   return cards.filter(c=>copyMatches(s,c))
 }
 
+export function giveCopies(hand:Match['hand'],s:CopyCards,card:Card){
+  let n=0
+  while(n<s.copies&&hand.add({...card},s.delta,s.fixed))n++
+  return n
+}
+
 export function copyCards(g:Context,s:CopyCards,ally:boolean,unit?:number){
   const hand=ally?g.hand:g.opposingHand
   const pool=copyPool(g,s,ally,{unit})
@@ -20,10 +26,7 @@ export function copyCards(g:Context,s:CopyCards,ally:boolean,unit?:number){
   for(let i=0;i<s.amount&&pool.length&&hand.cards.length<10;i++){
     const at=s.order==='random'&&pool.length>1?Math.floor(g.random()*pool.length):0
     const [card]=pool.splice(at,1)
-    for(let j=0;j<s.copies;j++){
-      if(!hand.add({...card},s.delta,s.fixed))break
-      added++
-    }
+    added+=giveCopies(hand,s,card)
   }
   // Both players see the battle log. Never print a private hand or deck identity.
   const reason=added===s.amount*s.copies?'':hand.cards.length===10?' · рука заполнена':' · недостаточно подходящих карт'
@@ -33,8 +36,10 @@ export function copyCards(g:Context,s:CopyCards,ally:boolean,unit?:number){
 // Provide examples only in editor trials. Normal matches read actual player zones.
 export function seedCopyTrial(g:Match,selected:Card){
   const examples=g.deck.filter(c=>c.cardId!==selected.cardId)
-  for(const effect of selected.recipe?.effects??[])for(const s of effect.steps){
-    if(!('action' in s)||s.action!=='copyCards')continue
+  for(const effect of selected.recipe?.effects??[])for(const step of effect.steps){
+    if(!('action' in step))continue
+    const s=step.action==='chooseCard'&&step.mode==='copy'?step.copy:step
+    if(s.action!=='copyCards')continue
     const pool=examples.filter(c=>copyMatches(s,c))
     if(s.from==='deck'&&s.side==='enemy')g.trialDeck=examples
     if(s.from==='hand'&&s.side==='enemy'&&!g.opposingHand.cards.some(x=>copyMatches(s,x.card))){

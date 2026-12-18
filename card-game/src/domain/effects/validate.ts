@@ -1,3 +1,4 @@
+import {validChoice} from './cardChoice.ts'
 import {validCopy} from './cardCopy.ts'
 import {validGroup} from './groupStats.ts'
 import {destroyTargets} from './destroy.ts'
@@ -42,6 +43,7 @@ function steps(items:unknown,depth=0):boolean{
       (s.target!=='neighbors'||!s.filter||(s.filter as Filter).side!=='enemy')
     if(s.action==='destroy')return !depth&&exact(s,'action','target',...extra)&&
       typeof s.target==='string'&&Object.hasOwn(destroyTargets,s.target)
+    if(s.action==='chooseCard')return !depth&&validChoice(s)
     if(s.action==='copyCards')return !depth&&validCopy(s)
     if(s.action==='create')return !depth&&validCreation(s)
     if(s.action==='sequence')return depth===0&&(s.target==='free'||s.target==='chosenUnit'||s.target==='chosenCharacter')&&
@@ -108,7 +110,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='copyCards')return e.when==='play'||v.version===3
         if(s.action==='groupStats')return e.when==='play'?s.target==='allUnits':
           v.version===3&&e.when!=='death'&&!(e.when==='turnEnd'&&s.duration==='turn')
-        if(s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
+        if(s.action==='chooseCard'||s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
         if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
           s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
         if(s.action==='returnSelf')return v.version===3&&e.when==='death'

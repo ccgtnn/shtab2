@@ -10,6 +10,7 @@ export type Filter={
 export type Amount=number|{count:'enemyUnits',factor:number,cap:number}
 export type DrawStep={action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | import('./cardChoice.ts').CardChoice
   | import('./cardCopy.ts').CopyCards
   | import('./groupStats.ts').GroupStats
   | import('./destroy.ts').Destroy
