@@ -1,3 +1,4 @@
+import {plan} from '../domain/effects/plan.ts'
 import type {CastState} from './spells.ts'
 import {Ice,iceBurstMs,shardPreset} from '../animation/ice.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -54,10 +55,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
   freeze:{
     intent:'harmful',prompt:'Выбери цель заморозки',
     legal:(g,id)=>g.states.canFreeze(id),
-    execute:({ice},_g,source,to)=>{
-      const {variant,intensity,flightMs}=shardPreset
-      ice.launch(source,to,variant,intensity/100,flightMs)
-    }
+    execute:(cries,_g,source,to)=>cries.freezeFrom(source,to)
   }
 }
 
@@ -120,18 +118,24 @@ export class Battlecries {
   onDestroy?:(id:number)=>void
   landing?:number
   cue?:{id:number,age:number}
+  private iceSpell?:{name:string,cost:number}
+  freezeFrom(source:number,to:number,spell?:{name:string,cost:number}){
+    const {variant,intensity,flightMs}=shardPreset
+    this.iceSpell=spell
+    this.ice.launch(source,to,variant,intensity/100,flightMs)
+  }
   readonly ice=new Ice()
   readonly frost=new Frost()
   readonly origin={x:0,y:0,r:0}
   get pending(){return !!this.death||this.landing!==undefined||this.ice.flying}
-  reset(){this.gain=this.death=undefined;this.frost.reset();this.landing=this.cue=this.ice.shot=undefined}
+  reset(){this.iceSpell=undefined;this.gain=this.death=undefined;this.frost.reset();this.landing=this.cue=this.ice.shot=undefined}
   advance(g:Context,dt:number){
     if(g.arena.paused)return
     if(this.gain&&(this.gain.age+=dt)>=950)this.gain=undefined
     if(this.death)this.death.age+=dt
     this.frost.advance(dt,g.arena)
     if(this.ice.shot)this.ice.advance(dt,g.arena,to=>{
-      if(g.states.freeze(to))g.history.freeze(label(g,to))
+      if(g.states.freeze(to))g.history.freeze(label(g,to),this.iceSpell)
       this.ice.onContact?.(to)
     },iceBurstMs)
     // 1.05 seconds at the slowest supported workshop speed (25%).
@@ -149,7 +153,15 @@ export class Battlecries {
     const id=this.landing
     this.landing=undefined
     if(id===undefined)return
-    const cry=g.arena.card(id)?.battlecry
+    const card=g.arena.card(id)
+    if(card?.recipe&&!g.states.get(id).silenced){
+      for(const cmd of plan(card.recipe,'enter',{enemyUnits:g.arena.row(1).length})){
+        if(cmd.action!=='heal')continue
+        this.cue={id,age:0}
+        choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})
+      }
+    }
+    const cry=card?.battlecry
     if(!cry||'target' in cry)return
     const cast=automatic[cry.kind](this,g,id,cry)
     if(cast)this.cue={id,age:0}

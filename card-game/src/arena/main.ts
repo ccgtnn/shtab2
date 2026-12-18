@@ -150,6 +150,8 @@ async function start(){
   const requested=new URLSearchParams(location.search).get('test')
   const source=requested?trialSource(requested,edits):undefined
   const deck=catalog(edits,source,requested)
+  const trial=source&&deck.find(c=>c.cardId===source)
+  if(trial&&trial.kind==='spell'&&trial.recipe)deck.push({...trial})
   const art=await assets(deck)
   match=new Match(deck,art.style.unit.lifeSpeed)
   if(requested){
@@ -157,9 +159,15 @@ async function start(){
     if(!selected)throw Error('Карта не найдена')
     restart=undefined
     match.reset(2,0,4)
+    if(selected.recipe?.effects.some(e=>e.when==='enter'))match.arena.hurtHero(match.arena.ownHero,15)
     match.hand.setMana(10)
     match.hand.add(selected)
-    for(const card of deck.filter(c=>c!==selected).slice(0,4))match.hand.add(card)
+    // Separate objects provide independent card surfaces in the trial hand.
+    if(selected.recipe&&selected.kind==='spell'){
+      const copy=deck.find(c=>c!==selected&&c.recipe&&c.cardId===selected.cardId)
+      if(copy)match.hand.add(copy)
+    }
+    for(const card of deck.filter(c=>c.cardId!==selected.cardId).slice(0,4))match.hand.add(card)
   }
   get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')
   draw=view(canvas,art,match,schedule)

@@ -1,5 +1,6 @@
 import {summonPlan} from '../animation/cardSummon.ts'
 import {fireAudio,unlockImpact,unlock} from '../audio.ts'
+import {spellCommand} from './recipe.ts'
 import {spellDamage} from './spells.ts'
 import {spellTarget} from './targets.ts'
 import type {targeting} from './targeting.ts'
@@ -72,11 +73,14 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
           const slot=motion.views.get(id)!.to
           const origin={x:slot.x,y:board.hand.field+slot.height*.24}
           motion.dragTo(id,origin.x,origin.y)
-          aim.pointSpell(origin,local(e),spellTarget(kind))
+          const card=surfaces.get(id)?.instance.card
+          aim.pointSpell(origin,local(e),spellTarget(kind,card?.recipe),card?.recipe)
           const bonus=match.spellBonus(kind,aim.target)
-          if(match.spellPower){
-            const card=surfaces.get(id)?.instance.card
-            message('Урон '+spellDamage(kind,bonus,card?.kind==='spell'?card.damage:undefined))
+          const cmd=card?.recipe&&aim.target!==undefined?spellCommand(match,card.recipe,aim.target):undefined
+          if(card?.recipe)message('')
+          if(match.spellPower&&(!card?.recipe||cmd?.action==='damage')){
+            const base=cmd?.action==='damage'?cmd.amount:card?.kind==='spell'?card.damage:undefined
+            message('Урон '+spellDamage(kind,bonus,base))
             notice.classList.add('spellValue')
             left=0
           }

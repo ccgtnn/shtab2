@@ -1,3 +1,4 @@
+import {supported,recipeText} from './effects/runtime.ts'
 import {materialNames,type BodyMaterial,validCombatFx} from './combatFx.ts'
 import {validSummon} from './summon.ts'
 import {applyRules,validRules,type Rules} from './abilityBuilder.ts'
@@ -9,7 +10,7 @@ import {createCard,definitions,custom,type Builtin,type CardId} from './catalog.
 import type {Card,CardProfile} from './cards.ts'
 
 export const portraits=['06','12','02','13','01','08','17'] as const
-export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,crop?:Crop,portrait?:Crop,releaseId?:string,template?:Builtin|'blank',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
+export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,template?:Builtin|'blank',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
 export type Edits=Partial<Record<CardId,Edit>>
 export const ids=Object.keys(definitions) as Builtin[]
 export function allIds(edits:Edits):CardId[]{
@@ -26,7 +27,7 @@ export function baseCard(id:CardId,edits:Edits):Card{
 export function duplicate(id:CardId,edits:Edits):Edit{
   const c=editedCard(id,edits)
   const template=custom(id)?edits[id]!.template:id
-  return {template,releaseId:edits[id]?.releaseId,
+  return {template,...(c.recipe?{recipe:JSON.parse(JSON.stringify(c.recipe)) as NonNullable<Card["recipe"]>}:{}),releaseId:edits[id]?.releaseId,
     ...(c.kind==='creature'&&c.material?{material:c.material}:{}),
     ...(c.profile?.deathFx?{deathFx:{...c.profile.deathFx}}:{}),
     ...(c.profile?.summon?{summon:{...c.profile.summon}}:{}),...(edits[id]?.rules?{rules:{...edits[id]!.rules}}:{}),name:c.name.slice(0,39).trimEnd()+' · копия',cost:c.cost,
@@ -50,6 +51,7 @@ function valid(card:Card,key:string,value:unknown){
     case 'material':return card.kind==='creature'&&typeof value==='string'&&Object.hasOwn(materialNames,value)
     case 'strikeFx':case 'deathFx':return card.kind==='creature'&&validCombatFx(key,value)
     case 'summon':return card.kind==='creature'&&!card.token&&validSummon(value)
+    case 'recipe':return supported(card,value)
     case 'rules':return validRules(card,value)
     case 'crop':return validCrop(value)
     case 'portrait':return card.kind==='creature'&&validCrop(value)
@@ -64,6 +66,7 @@ export function readEdits(text:string):Edits{
   for(const [id,patch] of Object.entries(data.cards)){
     if((!custom(id)&&!Object.hasOwn(definitions,id))||!object(patch))throw Error('Неизвестная карта')
     if(custom(id)&&typeof patch.template!=='string')throw Error('Нужен шаблон')
+    if('recipe' in patch&&('rules' in patch||data.version===1))throw Error('Несовместимые форматы способностей')
     if(data.version===1)migrateIdentity(id,patch)
     const base=baseCard(id as CardId,data.cards as Edits)
     for(const [key,value] of Object.entries(patch)){
@@ -91,6 +94,10 @@ export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
   Object.assign(card,fields,meta)
   if(card.kind==='creature')card.legend=meta.rarity==='legendary'
   if(rules)applyRules(card,rules)
+  if(card.recipe){
+    if(card.kind==='creature')applyRules(card,card.recipe.keywords.includes('taunt')?{taunt:true}:{})
+    card.description=recipeText(card.recipe)
+  }
   card.art=portraitFor(id,edits,used)
   if(color!==undefined||gold!==undefined||crop||portrait||summon||deathFx)card.profile={color:'Бирюзовый',...card.profile,
     ...(deathFx?{deathFx:{...deathFx}}:{}),

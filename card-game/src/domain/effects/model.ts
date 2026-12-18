@@ -2,7 +2,7 @@
 export type Amount=number|{count:'enemyUnits',factor:number,cap:number}
 export type Step=
   | {action:'heal',target:'chosenCharacter'|'ownHero',amount:Amount}
-  | {action:'damage',target:'randomEnemy'|'chosenUnit',amount:number}
+  | {action:'damage',target:'randomEnemy'|'chosenUnit'|'chosenCharacter',amount:number}
   | {action:'freeze',target:'chosenUnit'}
   | {action:'armor',target:'ownHero',amount:number}
   | {if:'chosenFrozen',then:Step[],else:Step[]}

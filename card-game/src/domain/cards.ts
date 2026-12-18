@@ -18,6 +18,7 @@ export type CardProfile={
   placement?:{placementStyle?:'A'|'B'|'C'|'D'|'E'|'F',placementSpeed?:number,placementSize?:number,placementPower?:number}
 }
 export type Card = Partial<Identity> & {
+  recipe?:import('./effects/model.ts').Recipe
   readonly cardId?:string
   readonly token?:boolean
   profile?:CardProfile

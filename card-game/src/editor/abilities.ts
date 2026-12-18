@@ -1,3 +1,4 @@
+import {recipeFields} from './recipeFields.ts'
 import type {Card} from '../domain/cards.ts'
 import {auras,cries,keywords,rattles,tokens,toRules,tribes,type Rules} from '../domain/abilityBuilder.ts'
 import {samples,spellDamage} from '../domain/spellCards.ts'
@@ -6,7 +7,8 @@ import {editedCard,type Edits} from '../domain/edits.ts'
 type El=(id:string)=>HTMLElement
 const flags=Object.keys(keywords) as (keyof typeof keywords)[]
 const options=(items:Record<string,string>)=>Object.entries(items).map(([id,title])=>new Option(title,id))
-export function abilityFields(el:El,commit:(rules?:Rules)=>void){
+export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'])=>void){
+  const extra=el('recipeFields')
   const panel=el('abilityFields')
   const field=(id:string)=>el(id) as HTMLInputElement
   const val=(id:string)=>field(id).value
@@ -57,6 +59,13 @@ export function abilityFields(el:El,commit:(rules?:Rules)=>void){
   }
   function change(e:Event){
     const input=e.target as HTMLInputElement
+    if(extra.contains(input)){
+      if(extra.querySelector(':invalid')){
+        el('feedback').textContent='Допустимое значение от 1 до 99'
+        el('tryCard').setAttribute('disabled','')
+      }
+      return
+    }
     if(input.id==='kw-charge'&&input.checked)field('kw-rush').checked=false
     if(input.id==='kw-rush'&&input.checked)field('kw-charge').checked=false
     if(input.id==='spell')field('damage').value=String(spellDamage(val('spell') as keyof typeof samples,0))
@@ -73,6 +82,14 @@ export function abilityFields(el:El,commit:(rules?:Rules)=>void){
   panel.oninput=change
   el('restoreRules').onclick=()=>commit()
   return (card:Card,edits:Edits)=>{
+    extra.hidden=!card.recipe
+    el('restoreRules').hidden=!!card.recipe
+    extra.replaceChildren()
+    if(card.recipe){
+      el('spellFields').hidden=el('unitFields').hidden=true
+      recipeFields(extra,card.recipe,recipe=>commit(undefined,recipe))
+      return
+    }
     const rules=toRules(card)
     spell=card.kind==='spell'
     token=!!card.token

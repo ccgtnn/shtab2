@@ -1,11 +1,13 @@
 import type {AttackTurn} from './attacks.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 import type {Arena} from '../animation/arena.ts'
-import type {CardSpell} from '../domain/cards.ts'
+import {anyCharacter} from '../domain/effects/runtime.ts'
+import type {Card,CardSpell} from '../domain/cards.ts'
 
 export type Intent='attack'|'harmful'|'beneficial'
 export type Target=Intent|'character'|'row'|'creature'
-export function spellTarget(kind:CardSpell):Exclude<Target,'attack'>{
+export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Target,'attack'>{
+  if(recipe)return anyCharacter(recipe)?'character':'creature'
   if(kind==='silence')return 'creature'
   return kind==='tempest'?'row':'harmful'
 }

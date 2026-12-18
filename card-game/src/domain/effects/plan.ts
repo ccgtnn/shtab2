@@ -3,7 +3,7 @@ import type {Recipe,Step,Trigger} from './model.ts'
 type Snapshot={enemyUnits:number,chosenFrozen?:boolean}
 type Command=Exclude<Step,{if:string}|{action:'heal'}>|{action:'heal',target:'chosenCharacter'|'ownHero',amount:number}
 
-// Preview one event against a snapshot. The arena owns damage, targeting and timing.
+// Resolve one event against a snapshot. The arena owns damage, targeting and timing.
 export function plan(recipe:Recipe,event:Trigger,state:Snapshot):Command[]{
   const commands:Command[]=[]
   function visit(steps:Step[]){

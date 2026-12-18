@@ -7,7 +7,7 @@ import { creatures, materialFor, type Material } from './material.ts'
 import type {Circle} from '../scene/aim.ts'
 import type {Storm} from './thunder.ts'
 export type Pulse={
-  frost?:boolean,silence?:boolean,storm?:Storm,
+  friendlySpell?:boolean,frost?:boolean,silence?:boolean,storm?:Storm,
   chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike'|'fire',
   origin:Circle,damage:number,neighbors:number[]
 }
@@ -227,7 +227,9 @@ export class Arena {
     return true
   }
   pulse(to:number,pulse:Pulse,settings:Impact,override?:Material){
-    if(pulse.silence){
+    if(pulse.friendlySpell){
+      if(this.closed||this.paused||this.busy(to)||!this.shown[to]||!(this.friendly(to)||to===this.ownHero))return
+    }else if(pulse.silence){
       if(!this.defense||this.closed||this.paused||this.hero(to)||this.busy(to)||
         !(this.friendly(to)?this.shown[to]>0:this.canTarget(to)))return
     }else if(!this.canTarget(to))return

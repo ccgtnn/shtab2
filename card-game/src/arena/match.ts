@@ -1,3 +1,4 @@
+import {damaged,launchRecipe} from './recipe.ts'
 import {Duel} from '../domain/duel.ts'
 import {Battlecries,cryTargets} from './battlecry.ts'
 import {lifeDelay} from '../animation/lifeTiming.ts'
@@ -45,7 +46,7 @@ export class Match {
   get log(){return this.history.lines()}
   readonly deck:readonly Card[]
   private readonly lifeSpeed:number
-  constructor(deck:readonly Card[],lifeSpeed=100){this.lifeSpeed=lifeSpeed;this.deck=deck;this.reset()}
+  constructor(deck:readonly Card[],lifeSpeed=100){this.lifeSpeed=lifeSpeed;this.deck=deck;this.states.onDamage=id=>damaged(this,id);this.reset()}
   readonly cries=new Battlecries()
   get visibleHand(){
     const p=this.play.preview
@@ -162,12 +163,13 @@ export class Match {
   }
   cast(id:number,to=-1){
     const spell=this.hand.spell(id)
-    if(!spell||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell),to))return false
+    const card=this.hand.cards.find(item=>item.id===id)?.card
+    if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to))return false
     this.finishTail()
-    const card=this.hand.cards.find(item=>item.id===id)!.card
     const cost=this.hand.cost(card)
-    if(card.kind!=='spell'||!this.hand.play(id,kind=>this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
-    this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
+    if(!this.hand.play(id,kind=>card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
+      :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
+    if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
     this.motion.consume(id)
     return true
   }
@@ -311,7 +313,7 @@ export class Match {
     if(!defer){
       const card=this.arena.card(id)!
       this.register(id,card)
-      if(card.battlecry)this.cries.landing=id
+      if(card.battlecry||card.recipe?.effects.some(e=>e.when==='enter'))this.cries.landing=id
     }
     return true
   }

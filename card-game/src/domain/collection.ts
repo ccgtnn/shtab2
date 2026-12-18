@@ -1,7 +1,7 @@
 import {keywords,toRules,type Rules} from './abilityBuilder.ts'
 import {editedCard,owners,searchCards,type Edits} from './edits.ts'
 
-export const abilities={...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний'}
+export const abilities={...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний',selfDamaged:'При получении урона'}
 export type Filters=Partial<Record<'faction'|'archetype'|'school'|'rarity'|'mana'|'tribe'|'ability'|'sort',string>>
 const names=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
 
@@ -14,7 +14,11 @@ export function collection(edits:Edits,query:string,group:string,filters:Filters
     if(filters.school&&(c.kind!=='spell'||filters.school!==(c.school??'none')))return false
     if(filters.mana&&filters.mana!==String(c.cost))return false
     if(filters.tribe&&(c.kind!=='creature'||c.tribe!==filters.tribe))return false
-    if(filters.ability&&(c.kind!=='creature'||!toRules(c)[filters.ability as keyof Rules]))return false
+    if(filters.ability){
+      const trigger=filters.ability==='cry'?'enter':filters.ability==='selfDamaged'?'selfDamaged':undefined
+      const matches=trigger&&c.recipe?.effects.some(e=>e.when===trigger)
+      if(c.kind!=='creature'||(!matches&&!toRules(c)[filters.ability as keyof Rules]))return false
+    }
     return true
   })
   if(filters.sort==='name')rows.sort((a,b)=>names.compare(a.card.name,b.card.name))

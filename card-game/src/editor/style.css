@@ -185,3 +185,6 @@ body{margin:0}
 #editor #materialRow:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
 #editor #materialRow select{min-width:0;width:100%}
 #editor #listenMaterial{height:35px;padding:4px 9px;color:#ffe4ad}
+#editor #recipeFields:not([hidden]){background:#121e31;border:1px solid #3e526d;border-radius:10px;padding:13px;gap:12px}
+#editor #recipeFields h3{margin:0;color:#f5d399;font-weight:600}
+#editor #recipeFields h3+h3{font-weight:400;color:#b0d9fa}

@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small>VOIDBREAKERS II　 /　 0.8.1</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small>VOIDBREAKERS II　 /　 0.8.2</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
@@ -75,7 +75,7 @@ export const template=`
 <button type="button" id="openRelease">Первый выпуск · 94 карты</button>
 <label>Название<input id="newName" maxlength="48"></label>
 <label>Тип<select id="newKind"><option value="creature">Существо</option><option value="spell">Заклинание</option></select></label>
-<label>Эффект заклинания<select id="newEffect"></select></label>
+<label>Способность<select id="newEffect"></select></label>
 <div class="line"><button type="button" id="cancelCreate">Отмена</button><button type="submit" id="confirmCreate">Создать</button></div>
 </form></dialog>
 <dialog id="release" aria-label="Первый выпуск">

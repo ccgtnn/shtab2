@@ -39,9 +39,9 @@ function editor(art:CardArt,initial:Edits){
   const meta=identityFields(el,auto=>update(auto?{color:undefined}:{}))
   const catalog=catalogView(root,art,el,id=>{current=id;show()},()=>fx.stop())
   function list(){catalog.show(current,edits)}
-  const fillRules=abilityFields(el,rules=>{
-    update({rules})
-    if(!rules)fillRules(editedCard(current,edits),edits)
+  const fillRules=abilityFields(el,(rules,recipe)=>{
+    update({rules,recipe})
+    if(!rules&&!recipe)fillRules(editedCard(current,edits),edits)
   })
   const showMaterial=materialField(el,update)
   const fx=effectFields(art,el,update)

@@ -1,25 +1,34 @@
 import cards from '../../content/release1/cards.json' with {type:'json'}
 import blocks from '../../content/release1/blocks.json' with {type:'json'}
 import recipes from '../../content/release1/recipes.json' with {type:'json'}
+import {supported} from '../domain/effects/runtime.ts'
+import {baseCard} from '../domain/edits.ts'
 import {validRecipe} from '../domain/effects/validate.ts'
 import {editorRules} from '../domain/effects/legacy.ts'
 import {archetypes,factionNames,rarities} from '../domain/factions.ts'
 import type {Edit} from '../domain/edits.ts'
 
 export {cards,blocks}
+const visuals:Record<string,'spark'|'bolt'|'fireball'>={'VB2-021':'spark','VB2-041':'bolt','VB2-042':'fireball'}
 function key<T extends string>(labels:Record<T,string>,label:string){
   const id=(Object.keys(labels) as T[]).find(k=>labels[k]===label)
   if(!id)throw Error('Неизвестное значение '+label)
   return id
 }
 export function prototypeFor(c:typeof cards[number]):Edit|undefined{
-  if(c.needs.length||c.type!=='Существо'||!c.stats)return
+  if(c.needs.length)return
   const recipe=recipes[c.id as keyof typeof recipes]
   if(!validRecipe(recipe))return
-  const [attack,health]=c.stats.split('/').map(Number)
   const faction=c.faction==='Нейтральные'?'neutral':key(factionNames,c.faction)
   const archetype=faction==='neutral'?'shared':key(archetypes,c.archetype)
-  const rules=editorRules({kind:'creature',attack,health,name:c.name,cost:c.cost,description:'',art:'placeholder'},recipe)
-  return {releaseId:c.id,name:c.name,template:'blank',attack,health,cost:c.cost,
-    faction,archetype,rarity:key(rarities,c.rarity),rules}
+  const meta={releaseId:c.id,name:c.name,cost:c.cost,faction,archetype,rarity:key(rarities,c.rarity)}
+  if(c.type==='Заклинание'){
+    const template=visuals[c.id]
+    if(!template||!supported(baseCard(template,{}),recipe))return
+    return {...meta,template,school:template==='fireball'?'fire':archetype==='ice'?'ice':undefined,recipe}
+  }
+  if(c.type!=='Существо'||!c.stats)return
+  const [attack,health]=c.stats.split('/').map(Number)
+  const base={kind:'creature' as const,attack,health,name:c.name,cost:c.cost,description:'',art:'placeholder'}
+  return {...meta,template:'blank',attack,health,...(supported(base,recipe)?{recipe}:{rules:editorRules(base,recipe)})}
 }

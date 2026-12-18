@@ -31,7 +31,7 @@ export function releaseView(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>voi
       if(edit){
         const add=document.createElement('button')
         add.textContent='Создать копию'
-        add.onclick=()=>{dialog.close();insert({...edit,rules:{...edit.rules}})}
+        add.onclick=()=>{dialog.close();insert(structuredClone(edit))}
         item.append(add)
       }else{
         const missing=document.createElement('span')

@@ -1,3 +1,5 @@
+import {spellCommand} from './recipe.ts'
+import type {Recipe} from '../domain/effects/model.ts'
 import {acceptsCry,cryChoice} from './battlecry.ts'
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
@@ -11,6 +13,7 @@ import {unlockImpact} from '../audio.ts'
 export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,update:()=>void){
   let b:Board
   let source:number|undefined,target:number|undefined,cursor:Point|undefined
+  let recipe:Recipe|undefined
   let spell:Point|undefined
   let policy:Target='attack'
   let band:ReturnType<typeof rowBand>
@@ -31,7 +34,8 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   }
   function available(id:number){
     if(match.choosing)return acceptsCry(match,match.choosing.card,id)
-    return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,source))
+    if(recipe&&!match.states.canFreeze(id)&&spellCommand(match,recipe,id).action==='freeze')return false
+    return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,spell?undefined:source))
   }
   function targetAt(p:Point){
     if(policy==='row')return overRow(band,field.points[arena.enemyHero],p)?-1:undefined
@@ -44,6 +48,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     })
   }
   function clear(){
+    recipe=undefined
     policy='attack'
     intent='attack'
     path.reset()
@@ -149,7 +154,8 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   function rim(id:number){
     return combatRim(field.points[id],arena.hero(id))
   }
-  function pointSpell(origin:Point,p:Point,kind:Exclude<Target,'attack'>){
+  function pointSpell(origin:Point,p:Point,kind:Exclude<Target,'attack'>,effect?:Recipe){
+    recipe=effect
     policy=kind
     intent=kind==='beneficial'?'beneficial':'harmful'
     spell=origin

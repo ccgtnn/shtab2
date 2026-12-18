@@ -1,6 +1,8 @@
 {
   "VB2-011":{"version":2,"keywords":[],"effects":[{"when":"selfDamaged","steps":[{"action":"armor","target":"ownHero","amount":2}]}]},
   "VB2-021":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"if":"chosenFrozen","then":[{"action":"damage","target":"chosenUnit","amount":4}],"else":[{"action":"freeze","target":"chosenUnit"}]}]}]},
+  "VB2-041":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenCharacter","amount":3}]}]},
+  "VB2-042":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenCharacter","amount":6}]}]},
   "VB2-062":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"chosenCharacter","amount":2}]}]},
   "VB2-065":{"version":2,"keywords":[],"effects":[{"when":"death","steps":[{"action":"damage","target":"randomEnemy","amount":1}]}]},
   "VB2-067":{"version":2,"keywords":[],"effects":[]},
