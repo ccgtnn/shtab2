@@ -1,3 +1,4 @@
+import {bonusSpells} from '../domain/effects/drawText.ts'
 import {controlLabel} from '../domain/effects/control.ts'
 import {controlFields} from './controlFields.ts'
 import {schools} from '../domain/factions.ts'
@@ -64,10 +65,11 @@ export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&['setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+  const mode='action' in s&&['markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='markDraw'){steps[0]={action:'markDraw',target:'chosenUnit',amount:1};return}
     if(v==='setAttack'){steps[0]={action:'setAttack',target:'chosenUnit',from:'hp',duration:'turn'};return}
     if(v==='control'){steps[0]={action:'control',target:'chosenUnit',limit:'any',duration:'board',ready:false};return}
     if(v==='freezeGroup'){steps[0]=newFrost();return}
@@ -113,7 +115,21 @@ export function spellMode(ui:Controls,steps:Step[]){
     if(s.enemyWard)ui.note('Защита действует только при прямом выборе цели. Прибавка к здоровью сохраняется.')
     return true
   }
-  if('action' in s&&s.action==='draw')draw(ui,s,next=>steps[0]=next)
+  if('action' in s&&s.action==='markDraw'){
+    ui.number('Карт после гибели',s.amount,n=>s.amount=n)
+    ui.note('Выберите вражеское существо. Добор получает заклинатель, даже если цель перейдёт на другую сторону. Немота и очищение отрицательных эффектов снимают метку.')
+    return true
+  }
+  if('action' in s&&s.action==='draw'){
+    draw(ui,s,next=>steps[0]=next)
+    if(s.target==='deck'){
+      ui.pick('Если противник заморожен',{none:'Без дополнительной карты',...bonusSpells},s.frozenBonus??'none',v=>{
+        if(v==='none')delete s.frozenBonus
+        else s.frozenBonus=v as keyof typeof bonusSpells
+      })
+      if(s.frozenBonus)ui.note('После добора создаётся одно заклинание, если заморожен вражеский герой или хотя бы одно его существо.')
+    }
+  }
   if('action' in s&&s.action==='damage'){
     ui.pick('Цель',{...groups,allOthers:'Все существа'},s.target,v=>changeTarget(s,v as keyof typeof groups))
     filterFields(ui,s)

@@ -28,6 +28,7 @@ export function candidate({arena,states}:Pick<Battle,'arena'|'states'>,id:number
 
 export function eligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
   const step=selectedStep(recipe)
+  if(step&&'action' in step&&step.action==='markDraw')return g.arena.row(1).includes(id)&&!g.states.get(id).barrier
   if(step&&'action' in step&&step.action==='control'&&step.target==='chosenUnit'){
     const a=g.arena
     if(!a.row(1).includes(id)||g.states.get(id).barrier||!a.room(0))return false

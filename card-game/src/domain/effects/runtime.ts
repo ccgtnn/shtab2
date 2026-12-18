@@ -42,7 +42,7 @@ export function supported(card:Card,value:unknown):value is Recipe{
   if(card.kind==='spell'){
     if(value.version!==2||value.passive||value.keywords.length||value.effects.length!==1||!['spark','bolt','fireball'].includes(card.spell))return false
     const {when,steps}=value.effects[0],s=steps[0]
-    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
+    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='markDraw'||s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
   }
   if(value.version===2&&value.effects.filter(e=>e.when==='death').length>1)return false
   const entries=value.effects.filter(e=>e.when==='enter').flatMap(e=>e.steps)
@@ -63,6 +63,7 @@ export function describe(s:Step,bonus=0,spell=false):string{
   }
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
+  if(s.action==='markDraw')return 'отметьте вражеское существо. После его гибели '+drawText({action:'draw',target:'deck',amount:s.amount})
   if(s.action==='control')return controlText(s)
   if(s.action==='freezeGroup')return frostText(s,spell?bonus:0)
   if(s.action==='schoolPrice')return schoolPriceText(s)

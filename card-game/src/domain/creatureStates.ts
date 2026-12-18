@@ -4,6 +4,7 @@ import type {UnitAbilities} from './cards.ts'
 export type Protection='divine'|'barrier'
 export type CreatureState=UnitAbilities & Readonly<{
   attackOverride?:{from:'hp'|'maxHP',negative:boolean}
+  drawMarks?:readonly {owner:number,amount:number,name:string}[]
   enemyWardOwners?:readonly number[]
   deltas?:readonly AppliedDelta[],copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
@@ -80,6 +81,7 @@ export class CreatureStates {
         if(!innate[key])delete state[key]
     }
     if(part!=='buffs'){
+      delete state.drawMarks
       delete state.burn
       delete state.freeze
       if(state.silenced){

@@ -27,6 +27,35 @@ import type {targeting} from './targeting.ts'
 import type {Circle} from '../scene/aim.ts'
 
 type Pen=CanvasRenderingContext2D
+function drawMark(c:Pen,count:number){
+  c.save()
+  c.translate(-99,-124)
+  c.fillStyle='#711832'
+  c.strokeStyle='#ffcd75'
+  c.lineWidth=6
+  c.shadowColor='#230814'
+  c.shadowBlur=9
+  c.beginPath()
+  c.arc(0,0,43,0,Math.PI*2)
+  c.fill()
+  c.stroke()
+  c.shadowBlur=0
+  c.fillStyle='#fff0c5'
+  if(count===1){
+    c.rotate(-.23)
+    c.fillRect(-23,-23,28,39)
+    c.rotate(.46)
+    c.strokeStyle='#711832'
+    c.strokeRect(-5,-19,28,39)
+    c.fillRect(-5,-19,28,39)
+  }else{
+    c.textAlign='center'
+    c.textBaseline='middle'
+    c.font='bold 54px system-ui'
+    c.fillText(String(count),0,1,64)
+  }
+  c.restore()
+}
 function damage(c:Pen,p:Circle,value:number,age:number,style:'strike'|'storm'|'spell'='spell',loss?:Damage){
   const armor=loss?.armor??0
   value=loss?.hp??value
@@ -183,6 +212,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         if(!deaths.has(id))deaths.set(id,demise(layer,style,art.style.unit.reactionPower))
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
       }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
+      if(arena.shown[id]&&effects.drawMarks?.length)drawMark(c,effects.drawMarks.length)
       c.restore()
     }
     for(const id of ids)if(id!==hit?.from)draw(id)

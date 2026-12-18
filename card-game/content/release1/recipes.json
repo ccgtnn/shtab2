@@ -1,5 +1,6 @@
 {
   "VB2-024":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"freezeGroup","target":"free","scope":"units","limit":3}]}]},
+  "VB2-025":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"draw","target":"deck","amount":2,"frozenBonus":"VB-B2000022"}]}]},
   "VB2-027":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"freezeGroup","target":"free","scope":"units","frozenDamage":6}]}]},
   "VB2-028":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"schoolPrice","target":"free","school":"ice","count":3,"delta":-2},{"action":"freezeGroup","target":"free","scope":"enemies"}]}],"auras":[]},
   "VB2-037":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenUnit","amount":2,"previous":{"filter":"spell","amount":4}}]}]},
@@ -10,6 +11,7 @@
   "VB2-003":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"kill","amount":1}]},
   "VB2-007":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"rally","amount":1}]},
   "VB2-012":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"excess","amount":1}]},
+  "VB2-017":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"markDraw","target":"chosenUnit","amount":1}]}]},
   "VB2-018":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"repair","amount":1}]},
   "VB2-072":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"scrap","amount":1}]},
   "VB2-073":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"sabotage","amount":2}]},

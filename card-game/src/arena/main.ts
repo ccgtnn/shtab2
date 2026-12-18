@@ -181,6 +181,7 @@ async function start(){
     }
     if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='control'&&s.target==='randomEnemyUnit'&&s.preferWounded)))
       match.arena.hurt(id,1)
+    if(step&&'action' in step&&step.action==='draw'&&step.target==='deck'&&step.frozenBonus)match.states.freeze(id)
     if(filter?.frozen)match.states.freeze(id)
     if(filter?.burning)match.states.grant(id,{burn:2})
     if(support?.wound||step&&'action' in step&&step.action==='sequence'&&step.steps.some(s=>s.op==='heal'||s.op==='allies')){

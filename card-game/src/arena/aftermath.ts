@@ -9,7 +9,8 @@ import type {Damage} from '../domain/creatureStates.ts'
 import type {SimpleRattle} from '../domain/cards.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
-type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
+type MarkReward={kind:'markReward',owner:number,name:string,amount:number}
+type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>|MarkReward,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
 type Context=Pick<Match,'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
@@ -42,18 +43,23 @@ export class Aftermath {
   private enqueue(ctx:Context,unit:Fallen,earliest:number){
     const {arena,states,onFallen}=ctx
     onFallen?.(unit.ally)
-    const {rattle,rebirth}=states.get(unit.id)
+    const {rattle,rebirth,drawMarks}=states.get(unit.id)
     const side=unit.ally?0:1
     let room=arena.room(side)-this.reserved[side]
     const actions=typeof rattle==='object'&&rattle.kind==='sequence'?rattle.actions:rattle?[rattle]:[]
     // Evaluate once per block against survivors of this death wave.
     let survivors:ReturnType<typeof candidate>[]|undefined
-    const pending=actions.flatMap<SimpleRattle>(action=>{
+    const pending:(SimpleRattle|MarkReward)[]=actions.flatMap<SimpleRattle>(action=>{
       if(typeof action==='number'||action.kind!=='conditional')return [action]
       survivors??=[arena.ownHero,arena.enemyHero,...arena.row(0),...arena.row(1)]
         .filter(id=>arena.shown[id]>0).map(id=>candidate({arena,states},id))
       return hasSurvivor(action.test,survivors,unit.ally)?action.actions:[]
     })
+    // Marks belong to the caster. Queue once, separately from the dying creature's text.
+    if(drawMarks?.length){
+      states.grant(unit.id,{drawMarks:undefined})
+      for(const mark of drawMarks)pending.push({kind:'markReward',...mark})
+    }
     for(let effect of pending){
       if(typeof effect==='object'&&effect.kind==='resurrect'){
         const card=fallenCopy(ctx,effect.step,unit.ally)
@@ -89,6 +95,10 @@ export class Aftermath {
     const {arena,states,history}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='markReward'){
+      ctx.drawCards({action:'draw',target:'deck',amount:effect.amount},effect.owner===arena.ownHero,effect.name)
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='control'){
       const side=ally?0:1
       const pool=arena.row(ally?1:0).filter(to=>!states.get(to).barrier)

@@ -8,8 +8,12 @@ export type Filter={
 }
 // A small, closed vocabulary. Extend only with a tested consumer.
 export type Amount=number|{count:'enemyUnits',factor:number,cap:number}
-export type DrawStep=import('./drawSearch.ts').SearchDraw|{action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',amount:number}
+export type DrawStep=
+  | import('./drawSearch.ts').SearchDraw
+  | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
+  | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | {action:'markDraw',target:'chosenUnit',amount:number}
   | import('./control.ts').Control
   | import('./frostGroup.ts').FrostGroup
   | import('./schoolPrice.ts').SchoolPrice

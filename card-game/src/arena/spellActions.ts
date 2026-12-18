@@ -20,10 +20,11 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   if(!s||!('action' in s))return
   const hero=g.arena.ownHero
   switch(s.action){
+    case 'markDraw':
     case 'control':{
-      if(!g.arena.room(0))return 'В ряду уже семь отрядов'
+      if(s.action==='control'&&!g.arena.room(0))return 'В ряду уже семь отрядов'
       const recipe=g.hand.cards.find(c=>c.id===id)?.card.recipe
-      return g.arena.row(1).some(to=>accepts(g,'creature',to)&&spellEligible(g,to,recipe))?undefined:'Нет целей для захвата'
+      return g.arena.row(1).some(to=>accepts(g,'creature',to)&&spellEligible(g,to,recipe))?undefined:s.action==='control'?'Нет целей для захвата':'Нет целей для метки'
     }
     case 'freezeGroup':return frostPool(g,s).length?undefined:'Нет целей для заморозки'
     case 'chooseCard':
@@ -52,6 +53,11 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
   const s=card.recipe?.effects[0]?.steps[0]
   if(!s||!('action' in s))return
   switch(s.action){
+    case 'markDraw':return ()=>{
+      const mark={owner:g.arena.ownHero,amount:s.amount,name:card.name}
+      g.states.grant(to,{drawMarks:[...(g.states.get(to).drawMarks??[]),mark]})
+      g.history.step(card.name+' · метка на цели №'+(g.arena.row(1).indexOf(to)+1))
+    }
     case 'control':return ()=>{
       if(s.target!=='chosenUnit'||!g.arena.takeControl(to,0,s.duration==='turn',s.ready))return
       if(s.ready)g.justSummoned.delete(to)
