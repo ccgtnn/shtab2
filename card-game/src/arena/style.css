@@ -96,3 +96,7 @@ body:has(#pass[open]) main{visibility:hidden}
  #panel #decks label:has(select){grid-template-columns:minmax(0,1fr);margin:8px 0}
  #decks select{font-size:14px}
 }
+#info div{text-align:left;max-height:70dvh;overflow:auto;overflow-wrap:anywhere;margin-top:12px}
+#info h2{margin:10px 0 2px;color:#ffdfac;font:15px Georgia,serif}
+#info h2:first-child{margin-top:0}
+#info p{padding:6px 0;margin:0;border-bottom:1px solid #d4dfee24}

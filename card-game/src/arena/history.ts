@@ -62,6 +62,17 @@ export class BattleHistory {
       last.contacts.push({slot,ally,damage:describeLoss(hit.direct,damage)})
     }
   }
+  sections(){
+    const turns:{title:string,lines:string[]}[]=[]
+    for(const event of this.events){
+      if(event.kind==='turn')turns.push({title:describe(event),lines:[]})
+      else{
+        if(!turns.length)turns.push({title:'',lines:[]})
+        turns.at(-1)!.lines.push(describe(event))
+      }
+    }
+    return turns.reverse()
+  }
   lines(){return this.events.map(describe).reverse()}
 }
 
