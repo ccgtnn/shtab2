@@ -185,5 +185,5 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     for(const [id,card] of surfaces)if(!motion.previews.has(id)&&play.floating?.id!==id)card.release()
     return motion.active||left>0
   }
-  return {layout,paint,get dirty(){return dirty}}
+  return {layout,paint,message,get dirty(){return dirty}}
 }

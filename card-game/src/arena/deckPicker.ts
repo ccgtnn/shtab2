@@ -1,3 +1,4 @@
+import {description,powerFor} from './heroPower.ts'
 import {archetypes,factions,type Archetype} from '../domain/factions.ts'
 import type {Card} from '../domain/cards.ts'
 import {eligible,homes,releasePool,size,starter,validDeck,type Lineup} from '../release/decks.ts'
@@ -14,12 +15,16 @@ export function deckPicker(library:readonly Card[],start:(pair:Pair)=>void){
     const [faction,path]=Array.from(root.querySelectorAll('select'))
     const summary=root.querySelector('summary')!
     const list=root.querySelector('div')!
+    const hint=document.createElement('p')
+    root.querySelector('details')!.before(hint)
     let home=homes[seat]
     let selected=new Set<Card>()
     for(const id of homes)faction.add(new Option(factions[id].name,id))
     faction.value=home
     function options(){
       home=homes[faction.selectedIndex]
+      const power=powerFor(home)
+      hint.textContent=power?description(power)+' · раз в ход':''
       path.replaceChildren(...factions[home].paths.map(id=>new Option(archetypes[id],id)))
     }
     function refresh(){

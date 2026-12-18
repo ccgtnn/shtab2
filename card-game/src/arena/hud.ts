@@ -1,3 +1,4 @@
+import type {Power} from './heroPower.ts'
 import type {Match} from './match.ts'
 import type {Player} from '../domain/duel.ts'
 import {line,ring,glow,back,compass} from './table.ts'
@@ -22,7 +23,7 @@ function gem(c:Pen,x:number,y:number,r:number,on:boolean){
   line(c,[0,-11,8,0,0,11,-8,0,0,-11],on?'#b8faff':'#547088',1.1)
   c.restore()
 }
-function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageElement){
+function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageElement,power?:Power){
   c.save();c.translate(x,y);c.scale(r/32,r/32)
   glow(c,0,0,44,weapon?'#86d7ff77':'#ffa74688')
   c.fillStyle='#101932';c.beginPath();c.arc(0,0,32,0,Math.PI*2);c.fill()
@@ -34,22 +35,35 @@ function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageEle
     line(c,[0,8,0,24],gold,5)
     line(c,[-15,6,-11,12,0,9,11,12,15,6],gold,4)
     c.rotate(-.74)
+  }else if(power?.kind==='armor'){
+    line(c,[0,-23,19,-16,16,4,10,12,0,18,-10,12,-16,4,-19,-16,0,-23],'#a3dbff',1,true)
+    line(c,[0,-18,14,-13,11,2,0,13,0,-18],'#3563a0',1,true)
+  }else if(power?.kind==='heal'){
+    glow(c,0,-2,28,'#32efae88')
+    line(c,[-18,-3,18,-3],'#9effdc',11)
+    line(c,[0,-21,0,15],'#9effdc',11)
   }else{
     c.save();c.clip();c.drawImage(fire,-35,-35,70,70);c.restore()
   }
   ring(c,31,'#765439',4);ring(c,32,gold,1.5);ring(c,28,'#ffe7ad88')
-  if(!weapon)label(c,0,26,'2',20,'white')
+  if(power)label(c,0,26,String(power.cost),20,'white')
   c.restore()
 }
-export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number,player?:Player){
+export function powerSlot(b:Board,s:Board['sides'][number]){
+  const o=b.settings,r=Math.min(b.w*.09,b.hero*.47,36)*o.power/100
+  return {x:fit(s.x+1.51*b.hero+b.w*o.powerX/100,r+3,b.w-r-3),
+    y:fit(s.y+b.h*o.powerY/100,r+3,b.h-r-3),r}
+}
+export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number,player?:Player,ability?:Power){
   const {x,y,side}=s,{w,hero,phone,flank}=b
   const dir=flank&&!side?-1:1
   const o=b.settings
-  const scale=Math.min(w*.09,hero*.47,36)
   const shiftX=(p:number,d:number,r:number)=>fit(p+w*d/100,r+3,w-r-3)
   const shiftY=(p:number,d:number,r:number)=>fit(p+b.h*d/100,r+3,b.h-r-3)
-  const power=scale*o.power/100
-  if(!player)token(c,shiftX(x+1.51*hero,o.powerX,power),shiftY(y,o.powerY,power),power,false,art.fire)
+  if(ability){
+    const pos=powerSlot(b,s)
+    token(c,pos.x,pos.y,pos.r,false,art.fire,ability)
+  }
   const baseX=phone?(flank?x+dir*w*.344:w*.121):x-hero*2.95
 
   const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??8

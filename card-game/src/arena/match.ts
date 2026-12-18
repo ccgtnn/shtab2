@@ -1,6 +1,7 @@
 import {Secrets,secretStep} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
 import {BattleGear} from './equipment.ts'
+import {powerBlock,powerFor,powerTarget,powers,resolvePower,type Home} from './heroPower.ts'
 import {deckFaction} from '../domain/effects/factionFilter.ts'
 import {Decisions} from './cardChoice.ts'
 import {PlayHistory} from './playHistory.ts'
@@ -60,6 +61,20 @@ export class Match {
   trialDeck?:readonly Card[]
   get opposingHand(){return this.duel?.rival.hand??this.trialOpponent}
   rowChanged(){this.reflow=true;this.syncSummoned()}
+  practiceHome:Home='college'
+  powerUsed=false
+  get power(){return this.duel?powerFor(this.duel.active.faction):powers[this.practiceHome]}
+  usePower(to=-1){
+    const p=this.power
+    if(!p||powerBlock(this)||!powerTarget(this,to))return false
+    this.finishTail()
+    const result=resolvePower(this,p,to)
+    if(!result)return false
+    if(result!==true)this.castState=result
+    this.hand.setMana(this.hand.mana-p.cost)
+    this.powerUsed=true
+    return true
+  }
   enemyTurn=false
   readonly history=new BattleHistory()
   get log(){return this.history.lines()}
@@ -137,6 +152,7 @@ export class Match {
   }
   readonly graveyard:GraveEntry[]=[]
   private clearSession(){
+    this.powerUsed=false
     this.gear=new BattleGear()
     this.decisions.clear()
     this.schoolPrices.clear()
@@ -371,6 +387,7 @@ export class Match {
       this.history.step((this.arena.card(id)?.name??'Существо')+' возвращается к владельцу')
     }
     this.gear.endTurn(this.gear.seat(this,!this.enemyTurn))
+    this.powerUsed=false
     this.plays.nextTurn()
     this.reactions.newTurn()
     if(this.duel){

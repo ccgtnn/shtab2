@@ -1,3 +1,5 @@
+import {powerControl} from './powerControl.ts'
+import {powerFor} from './heroPower.ts'
 import {weaponHud} from './hud.ts'
 import {choiceDialog} from './choiceDialog.ts'
 import {burnMarkers} from './burning.ts'
@@ -42,6 +44,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const inspect=inspection(canvas,match,art)
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
+  const power=powerControl(match,aim,hand.message,update,()=>wake())
   const syncDecision=choiceDialog(match,art,update)
   match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
@@ -71,11 +74,13 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     p.drawImage(base,0,0,b.w,b.h)
     emblem(p,b);rivalHand(p,b,match.duel?.rival.hand.cards.length??s.back)
     for(const side of b.sides){
-      furniture(p,b,side,art,match.hand.mana,side.side?match.duel?.rival:match.duel?.active)
+      furniture(p,b,side,art,match.hand.mana,side.side?match.duel?.rival:match.duel?.active,
+        side.side?powerFor(match.duel?.rival.faction??'college'):match.power)
     }
     inspect.layout(b)
     hand.layout(b)
     aim.layout(b)
+    power.layout(b)
     const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit))
     const {field,play}=match
     let lastTime=clock.seconds()
@@ -103,6 +108,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       }
       syncDecision()
       aim.syncChoice()
+      power.sync()
       c.drawImage(layer,0,0)
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active

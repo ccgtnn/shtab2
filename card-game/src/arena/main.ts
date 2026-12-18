@@ -1,4 +1,5 @@
 import {deckPicker,type Pair} from './deckPicker.ts'
+import {description,powers,type Home} from './heroPower.ts'
 import {factionNames} from '../domain/factions.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
@@ -65,6 +66,8 @@ function update(){
     const winner=arena.shown[arena.ownHero]?match.duel.active:arena.shown[arena.enemyHero]?match.duel.rival:undefined
     result.textContent=winner?'Победа · '+(winner.seat?'Ирга':'Серафина'):'Ничья'
   }
+  get('practiceLabel').hidden=!!match.duel
+  get<HTMLSelectElement>('practicePower').value=match.practiceHome
   get('turn').textContent=arena.closed?(match.duel?'Ещё партия':outcome):match.enemyTurn?'Ход врага':'Конец хода'
   get('time').textContent=match.duel?'Ход '+match.duel.turn:match.enemyTurn?'00:45':'01:12'
   const {rail,mid,phone}=scene
@@ -212,6 +215,16 @@ async function start(){
     for(const card of support?.hand??[])match.hand.add(card)
     match.prepareReserve()
     seedCopyTrial(match,selected)
+  }
+  const practice=get<HTMLSelectElement>('practicePower')
+  for(const [home,p] of Object.entries(powers)){
+    practice.add(new Option(factionNames[home as Home]+' · '+description(p),home))
+  }
+  if(trial?.faction&&Object.hasOwn(powers,trial.faction))match.practiceHome=trial.faction as Home
+  practice.onchange=()=>{
+    if(match.duel||!Object.hasOwn(powers,practice.value))return
+    match.practiceHome=practice.value as Home
+    schedule()
   }
   get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')
   draw=view(canvas,art,match,schedule)

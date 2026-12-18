@@ -1,3 +1,4 @@
+import {powerTarget} from './heroPower.ts'
 import {spellCommand} from './recipe.ts'
 import type {Recipe} from '../domain/effects/model.ts'
 import {acceptsCry,cryChoice} from './battlecry.ts'
@@ -14,7 +15,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   let b:Board
   let source:number|undefined,target:number|undefined,cursor:Point|undefined
   let recipe:Recipe|undefined
-  let spell:Point|undefined
+  let spell:Point|undefined,power:Point|undefined
   let policy:Target='attack'
   let band:ReturnType<typeof rowBand>
   let intent:Intent='attack'
@@ -33,6 +34,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     })
   }
   function available(id:number){
+    if(power)return powerTarget(match,id)
     if(match.choosing)return acceptsCry(match,match.choosing.card,id)
     if(spell&&policy!=='row'&&policy!=='free'&&!spellEligible(match,id,recipe))return false
     if(recipe&&!match.states.canFreeze(id)&&spellCommand(match,recipe,id).action==='freeze')return false
@@ -50,6 +52,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     })
   }
   function clear(){
+    power=undefined
     recipe=undefined
     policy='attack'
     intent='attack'
@@ -59,12 +62,20 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   }
   const cancel=document.getElementById('cancelCry')!
   function cancelChoice(){
+    if(power){clear();return}
     if(match.cancelCry()){clear();update()}
   }
   cancel.onclick=cancelChoice
-  canvas.addEventListener('contextmenu',e=>{if(match.play.preview)e.preventDefault()})
+  canvas.addEventListener('contextmenu',e=>{if(match.play.preview||power)e.preventDefault()})
   function syncChoice(){
     const p=match.choosing
+    if(power){
+      cancel.hidden=false
+      const ability=match.power!
+      const prompt=(ability.kind==='heal'?'Лечение +':'Урон ')+ability.amount+' · Выбери цель · Отмена ×'
+      if(cancel.textContent!==prompt)cancel.textContent=prompt
+      return
+    }
     if(cancel.hidden!==!p)cancel.hidden=!p
     if(!p||source===p.source)return
     const choice=cryChoice(p.card)
@@ -74,7 +85,30 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     intent=choice.intent
     cancel.textContent=choice.prompt+'　·　Отмена ×'
   }
+  function aimPower(origin:Point,e?:PointerEvent){
+    clear()
+    power=origin
+    source=arena.ownHero
+    policy='character'
+    intent=match.power?.kind==='heal'?'beneficial':'harmful'
+    if(e){
+      press={id:e.pointerId,start:local(e),drag:false}
+      canvas.setPointerCapture(e.pointerId)
+    }
+    syncChoice()
+    wake()
+  }
   canvas.addEventListener('pointerdown',e=>{
+    if(power){
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if(e.button===2){clear();return}
+      if(!e.isPrimary||e.button||press)return
+      const start=local(e)
+      press={id:e.pointerId,start,drag:false,previous:source}
+      canvas.setPointerCapture(e.pointerId)
+      return
+    }
     if(match.play.preview){
       e.preventDefault()
       e.stopImmediatePropagation()
@@ -115,6 +149,13 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   canvas.addEventListener('pointerup',e=>{
     if(press?.id!==e.pointerId||source===undefined)return
     const p=local(e),to=targetAt(p)
+    if(power){
+      if(to!==undefined&&(press.previous!==undefined||press.drag)&&match.usePower(to)){
+        clear();update()
+      }else if(press.drag||press.previous!==undefined)clear()
+      else{press=undefined;cursor=target=undefined;wake()}
+      return
+    }
     if(match.choosing){
       if(to!==undefined&&match.chooseCry(to)){clear();update()}
       else{press=undefined;cursor=target=undefined;wake()}
@@ -138,7 +179,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){cancelChoice();clear()}})
   function draw(c:CanvasRenderingContext2D,time:number,dt:number){
     if(source===undefined)return
-    const origin=spell?{...spell,r:12}:rim(source)
+    const origin=power?{...power,r:12}:spell?{...spell,r:12}:rim(source)
     const area=policy==='row'
     if(policy==='free'){
       c.save()
@@ -177,6 +218,6 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     if(intent==='attack'&&source===id)return 'chosen'
     if(available(id))return marker(intent)
   }
-  return {syncChoice,pointSpell,clear,targetAt,available,state,layout(next:Board){b=next;band=rowBand(b.sides[0].row,b.w);clear()},draw,
+  return {aimPower,get aimingPower(){return !!power},syncChoice,pointSpell,clear,targetAt,available,state,layout(next:Board){b=next;band=rowBand(b.sides[0].row,b.w);clear()},draw,
     get selected(){return source},get target(){return target},get intent(){return intent}}
 }

@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Арена · 0.8.43</title>
+<title>VoidBreakers II · Арена · 0.8.44</title>
 <link rel="stylesheet" href="../src/arena/style.css"></head>
 <body>
 <main>
@@ -9,6 +9,7 @@
 <button id="log" aria-label="История ходов" title="История ходов"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a9 9 0 1 1 1 9M12 6v6l4 2"/></svg></button>
 <button id="variant" title="Следующая компоновка"></button>
 <button id="turn">Конец хода</button><span id="time">01:12</span>
+<button id="heroPower" hidden aria-label="Сила героя"></button>
 <button id="cancelCry" hidden>Выбери цель　·　Отмена ×</button>
 <div id="result" role="status" hidden></div>
 <div id="notice" role="status" hidden></div><output>Загрузка арены…</output>
@@ -24,9 +25,10 @@
 <details><summary></summary><p>Сними отметку с карты, затем выбери другую.</p><button>Вернуть исходный состав</button><div></div></details></fieldset>
 <button id="beginDuel">Начать партию</button>
 </dialog>
-<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.8.43</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
+<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.8.44</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
 <p id="device"></p><div id="modes"></div><p id="help"></p>
 <button id="releaseDuel">Первый выпуск · выбрать колоды</button>
+<label id="practiceLabel">Сила героя в свободном бою<select id="practicePower"></select></label>
 <button id="openEditor">✦　Редактор карт</button>
 <button id="powerDemo">Урон от заклинаний · новый бой</button>
 <button id="lifeDemo">Похищение жизни · новый бой</button>

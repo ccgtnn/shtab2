@@ -105,3 +105,11 @@ body:has(#pass[open]) main{visibility:hidden}
  #decks label{margin:2px 0}
  #decks summary{padding:6px 0}
 }
+#heroPower{padding:0;border:0;border-radius:50%;touch-action:none;background:transparent;box-shadow:none;user-select:none}
+#heroPower[data-status=ready]{box-shadow:0 0 12px #82ffcb99,inset 0 0 3px #8dffde}
+#heroPower[data-status=aim],#heroPower:focus-visible{outline:2px solid #ffe79d;box-shadow:0 0 14px #ffcd64}
+#heroPower[data-status=blocked],#heroPower[data-status=used]{background:#08102288;cursor:default}
+#heroPower[data-status=used]::after{content:'✓';font:bold 22px system-ui;color:#e9e2c9;text-shadow:0 1px 4px #000}
+#panel #practiceLabel{display:block;margin:0 0 12px}
+#panel #practiceLabel[hidden]{display:none}
+#practicePower{width:100%;font-size:12px;margin-top:4px}
