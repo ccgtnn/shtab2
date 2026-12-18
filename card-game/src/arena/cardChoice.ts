@@ -1,3 +1,4 @@
+import {sample} from '../domain/effects/sample.ts'
 import type {Card} from '../domain/cards.ts'
 import {choiceText,type CardChoice} from '../domain/effects/cardChoice.ts'
 import {copyPool,giveCopies,resolvedCopy} from './cardCopy.ts'
@@ -41,8 +42,7 @@ export function offerCards(g:Match,s:CardChoice,unit?:number){
     const copy=resolvedCopy(g,s.copy,true,unit)
     const pool=copyPool(g,copy,true,{unit})
     if(!pool.length||g.hand.cards.length===10)return
-    const cards=s.copy.order==='random'&&pool.length>s.copy.amount?
-      Array.from({length:s.copy.amount},()=>pool.splice(Math.floor(g.random()*pool.length),1)[0]):pool.slice(0,s.copy.amount)
+    const cards=s.copy.order==='random'?sample(pool,s.copy.amount,g.random):pool.slice(0,s.copy.amount)
     g.decisions.open({description:choiceText({...s,copy}),cards,action:copy.copies===1?'Получить копию':'Получить копии',skip},i=>{
       const n=giveCopies(g.hand,copy,cards[i])
       g.history.step('Выбор карты · получено копий: '+n)

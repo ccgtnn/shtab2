@@ -13,7 +13,8 @@ export function printedCreature(a:Match['arena'],id:number):Creature{
 export function bindPrices(g:Match,hand:Hand){
   hand.adjustment=(card:Card)=>{
     const price=card.recipe?.effects[0]?.price
-    const delta=g.hand===hand?g.plays.adjustment(g,card):0
+    const own=g.hand===hand
+    const delta=(own?g.plays.adjustment(g,card):0)+g.schoolPrices.adjustment(own?g.arena.ownHero:g.arena.enemyHero,card)
     if(!price)return delta
     const a=g.arena
     const board=[a.ownHero,a.enemyHero,...a.row(0),...a.row(1)].map(id=>candidate(g,id))

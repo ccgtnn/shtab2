@@ -1,3 +1,4 @@
+import {frostPool} from './frostGroup.ts'
 import {canOffer,offerCards} from './cardChoice.ts'
 import {grow} from './recipe.ts'
 import type {Card} from '../domain/cards.ts'
@@ -18,6 +19,7 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   if(!s||!('action' in s))return
   const hero=g.arena.ownHero
   switch(s.action){
+    case 'freezeGroup':return frostPool(g,s).length?undefined:'Нет целей для заморозки'
     case 'chooseCard':
       if(!canOffer(g,s,id))return 'Нет карт для выбора'
       break

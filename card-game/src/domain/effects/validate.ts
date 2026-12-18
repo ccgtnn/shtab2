@@ -1,3 +1,5 @@
+import {validFrost} from './frostGroup.ts'
+import {validSchoolPrice} from './schoolPrice.ts'
 import {validPlayFilter,validFirstPrice} from './playHistory.ts'
 import {validEquipment} from './equipment.ts'
 import {validChoice} from './cardChoice.ts'
@@ -41,6 +43,8 @@ function steps(items:unknown,depth=0):boolean{
       if(depth!==0||!filter(s.filter,unit))return false
       if(!direct&&s.action!=='groupStats'&&s.action!=='destroy'&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
     }
+    if(s.action==='freezeGroup')return !depth&&validFrost(s)
+    if(s.action==='schoolPrice')return !depth&&validSchoolPrice(s)
     if(s.action==='groupStats')return !depth&&exact(s,'action','target','attack','health','duration',...extra)&&validGroup(s)&&
       (s.target!=='neighbors'||!s.filter||(s.filter as Filter).side!=='enemy')
     if(s.action==='destroy')return !depth&&exact(s,'action','target',...extra)&&
@@ -116,6 +120,8 @@ export function validRecipe(v:unknown):v is Recipe{
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if(s.action==='schoolPrice')return v.version===3&&e.when==='enter'
+        if(s.action==='freezeGroup')return e.when==='play'||v.version===3&&e.when==='enter'
         if('previous' in s&&e.when!=='play')return false
         if(s.action==='copyCards')return e.when==='play'||v.version===3
         if(s.action==='groupStats')return e.when==='play'?s.target==='allUnits':

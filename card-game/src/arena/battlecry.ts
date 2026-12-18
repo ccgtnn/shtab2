@@ -1,3 +1,4 @@
+import {launchFrost,freezeGroup} from './frostGroup.ts'
 import {offerCards} from './cardChoice.ts'
 import {copyCards} from './cardCopy.ts'
 import {applyGroup} from './groupStats.ts'
@@ -18,8 +19,7 @@ import type {Battlecry,Creature,Hand} from '../domain/cards.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 import type {AttackTurn} from './attacks.ts'
 import type {BattleHistory} from './history.ts'
-import {Frost,defaults} from '../animation/frost.ts'
-import {presets} from '../animation/presets.ts'
+import {Frost} from '../animation/frost.ts'
 import {accepts,eligible,candidate} from './targets.ts'
 
 type Context={
@@ -117,11 +117,7 @@ function label(g:Context,to:number){
 function frostWave({frost,origin}:Battlecries,g:Context,damage:number){
   const {arena}=g
   const rows=[arena.row(0),arena.row(1)]
-  const profile=defaults('wave')
-  if(!frost.start(arena,profile,origin))return
-  rows[1].forEach((to,index)=>arena.pulse(to,{
-    kind:'wave',frost:true,chain:0,index,origin,neighbors:[],damage
-  },{...presets.medium,dash:profile.flightMs}))
+  if(!launchFrost(arena,frost,origin,rows[1],'wave',()=>damage))return
   return {rows,name:'Боевой клич',cost:0,frost:true}
 }
 
@@ -186,6 +182,11 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='schoolPrice'){
+          g.schoolPrices.add(g.arena.ownHero,cmd)
+          g.history.step(card.name+' · '+describe(cmd))
+        }
+        if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true}
         if(cmd.action==='chooseCard')offerCards(g,cmd,id)
         if(cmd.action==='copyCards')copyCards(g,cmd,true,id)
         if(cmd.action==='groupStats')applyGroup(g,cmd,id)

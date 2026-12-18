@@ -25,6 +25,7 @@ type Event=
 
 export class BattleHistory {
   private events:Event[]=[]
+  private spellLog?:Extract<Event,{kind:'spell'}>
   step(text:string){this.events.push({kind:'step',text})}
   draw(name:string,ally:boolean,result:Draw|'miss',loss:number){this.events.push({kind:'draw',name,ally,result,loss})}
   turn(number:number,seat:number,draw:Draw,loss:number){
@@ -36,7 +37,7 @@ export class BattleHistory {
   armor(name:string,ally:boolean,amount:number){this.events.push({kind:'armor',name,ally,amount})}
   freeze(target:string,spell?:Played){this.events.push({kind:'freeze',target,spell})}
   heal(ally:boolean,amount:number,name?:string){this.events.push({kind:'heal',ally,amount,...(name?{name}:{})})}
-  clear(){this.events=[]}
+  clear(){this.events=[];this.spellLog=undefined}
   tokens(ally:boolean,slot:number,name:string,count:number,requested:number){
     this.events.push({kind:'tokens',ally,slot,name,count,requested})
   }
@@ -50,9 +51,12 @@ export class BattleHistory {
   }
   spell(cast:Played & {rows:number[][],frost?:boolean},hit:Hit,hero:number){
     const {index,damage,storm}=hit.pulse!
-    if(!index)this.events.push({kind:'spell',card:{name:cast.name,cost:cast.cost,continuation:cast.continuation},frost:!!cast.frost,area:!!cast.frost||storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]})
-    const last=this.events.at(-1)
-    if(last?.kind==='spell'){
+    if(!index){
+      this.spellLog={kind:'spell',card:{name:cast.name,cost:cast.cost,continuation:cast.continuation},frost:!!cast.frost,area:!!cast.frost||storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]}
+      this.events.push(this.spellLog)
+    }
+    const last=this.spellLog
+    if(last){
       const ally=!!hit.pulse?.friendlySpell||cast.rows[0].includes(hit.to)
       const slot=hit.to===hero?0:1+cast.rows[ally?0:1].indexOf(hit.to)
       last.contacts.push({slot,ally,damage:describeLoss(hit.direct,damage)})
@@ -93,11 +97,15 @@ function describe(event:Event){
   if(event.kind==='attack')return 'Удар по '+(event.hero?'герою':'отряду')+result(event.damage)+
     (event.counter?' · ответ'+result(event.counter):'')
   const {name,cost}=event.card
-  const prefix=event.card.continuation?name:event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name==='Боевой клич'&&!cost?name:name+' · −'+cost+(cost===1?' мана':' маны')
+  const prefix=event.card.continuation||name==='Боевой клич'&&!cost?name:name+' · −'+cost+(cost===1?' мана':' маны')
   if(event.kind==='summon')return prefix
   if(event.silence){
     const {slot,ally,damage}=event.contacts[0]
     return prefix+' · '+(ally?'союзник':'враг')+' №'+slot+' · немота'+result(damage)
+  }
+  if(event.frost){
+    const targets=event.contacts.map(({slot,damage})=>(slot?'№'+slot:'герой')+(damage===0?'':result(damage)))
+    return prefix+' · заморозка · '+targets.join(', ')
   }
   if(event.area&&event.contacts.every(c=>typeof c.damage==='number'&&c.damage===event.contacts[0].damage))return prefix+' · отряды соперника ('+event.contacts.length+') · по −'+event.contacts[0].damage
   return prefix+' · '+event.contacts.map(({slot,damage,ally})=>(ally?'свой ':'')+(slot?'отряд №'+slot:'герой')+result(damage)).join(event.area?' · ':' → ')

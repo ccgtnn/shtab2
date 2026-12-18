@@ -1,3 +1,4 @@
+import {freezeGroup} from './frostGroup.ts'
 import {candidate} from './targets.ts'
 import {areaHit} from './area.ts'
 import {automaticHit} from '../domain/effects/runtime.ts'
@@ -21,6 +22,7 @@ export function spellCommand(g:Match,recipe:Recipe,to:number){
 export function launchRecipe(g:Match,recipe:Recipe,to:number,spell:CardSpell,name:string,cost:number){
   const cmd=spellCommand(g,recipe,to)
   const {arena}=g
+  if(cmd.action==='freezeGroup')return freezeGroup(g,cmd,g.spellPower)
   if(cmd.action==='damage'&&automaticHit(cmd))return areaHit(g,arena.ownHero,cmd,g.spellPower)
   if(cmd.action==='freeze'){
     if(!g.states.canFreeze(to))return false

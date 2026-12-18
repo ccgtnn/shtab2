@@ -54,11 +54,12 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   const cancel=handInput(canvas,motion,()=>board.hand.field,{
     select(id){
       const kind=match.hand.spell(id)
-      const cry=match.hand.creature(id)?.battlecry
-      const summon=match.hand.creature(id)?.profile?.summon
+      const card=surfaces.get(id)?.instance.card
+      const creature=match.hand.creature(id)
+      const summon=creature?.profile?.summon
       if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
-      if(cry||match.hand.creature(id)?.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='destroy')))unlockImpact()
-      if(match.hand.creature(id)?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'if' in s||s.action==='damage')))void unlock()
+      if(creature?.battlecry||card?.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&(s.action==='destroy'||s.action==='freezeGroup'))))unlockImpact()
+      if(creature?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'if' in s||s.action==='damage')))void unlock()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()
@@ -139,7 +140,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     })
     for(const item of cards){
       surfaces.set(item.id,art.handSurface(item.card))
-      if(firstPrice||item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
+      if(firstPrice||item.card.kind==='spell'||item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
     }
     root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))
   }

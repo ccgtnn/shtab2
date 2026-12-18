@@ -82,6 +82,15 @@ export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[
   for(const e of selected.recipe?.effects??[]){
     for(const s of e.steps){
       if(!('action' in s))continue
+      if(s.action==='schoolPrice'){
+        const options=library.filter(c=>c.kind==='spell'&&(c.school??'none')===s.school).sort((a,b)=>a.cost-b.cost)
+        const count=Math.min(4,s.count+1)
+        for(let i=0;i<count;i++){
+          const helper=options[i]?{...options[i]}:{...editedCard('spark',{}),school:s.school,name:'Учебная искра · '+schools[s.school]}
+          preferred.add(helper)
+          deck.push(helper)
+        }
+      }
       const rule=s.action==='chooseCard'&&s.mode==='copy'?s.copy:s
       if(rule.action!=='copyCards'||!rule.bonus)continue
       const home=deckFaction(deck),filter=rule.bonus.faction

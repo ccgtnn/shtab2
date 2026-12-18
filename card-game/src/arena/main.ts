@@ -176,6 +176,9 @@ async function start(){
     if(step&&'action' in step&&step.action==='cleanse'){
       match.states.grant(id,{attackBonus:2,growth:2,...(filter?.burning===false?{}:{burn:2})})
     }
+    if(step&&'action' in step&&step.action==='freezeGroup'&&step.frozenDamage){
+      for(const target of match.arena.row(1).slice(0,2))match.states.freeze(target)
+    }
     if(filter?.frozen)match.states.freeze(id)
     if(filter?.burning)match.states.grant(id,{burn:2})
     if(support?.wound||step&&'action' in step&&step.action==='sequence'&&step.steps.some(s=>s.op==='heal'||s.op==='allies')){

@@ -1,3 +1,6 @@
+import {frostFields,schoolPriceFields} from './frostFields.ts'
+import {newSchoolPrice} from '../domain/effects/schoolPrice.ts'
+import {newFrost} from '../domain/effects/frostGroup.ts'
 import {firstPriceFields} from './priceFields.ts'
 import {newChoice} from '../domain/effects/cardChoice.ts'
 import {choiceFields} from './choiceFields.ts'
@@ -22,6 +25,8 @@ import type {Controls} from './recipeControls.ts'
 import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'freezeGroup':return newFrost()
+    case 'schoolPrice':return newSchoolPrice()
     case 'chooseCard':return newChoice()
     case 'copyCards':return newCopy()
     case 'groupStats':return newGroup()
@@ -43,7 +48,7 @@ function make(key:string,when:Trigger,n=1):Step{
   }
 }
 function finalStep(s?:Step){
-  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='chooseCard'||s.action==='destroy'||s.action==='damage'||s.target==='chosenCharacter')
+  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='destroy'||s.action==='damage'||s.target==='chosenCharacter')
 }
 function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void,persistent=false){
   const choices=(last:boolean)=>persistent?reactionOptions(when,true):options(when,last)
@@ -60,7 +65,9 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     const key=actionKey(s)!
     ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
-    if(s.action==='chooseCard')choiceFields(ui,s,next=>steps[i]=next)
+    if(s.action==='freezeGroup')frostFields(ui,s)
+    else if(s.action==='schoolPrice')schoolPriceFields(ui,s)
+    else if(s.action==='chooseCard')choiceFields(ui,s,next=>steps[i]=next)
     else if(s.action==='copyCards')copyFields(ui,s)
     else if(s.action==='groupStats')groupFields(ui,s,when)
     else if(s.action==='destroy')destroyFields(ui,s,false)
