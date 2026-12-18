@@ -1,3 +1,4 @@
+import {controlFields} from './controlFields.ts'
 import {frostFields,schoolPriceFields} from './frostFields.ts'
 import {newSchoolPrice} from '../domain/effects/schoolPrice.ts'
 import {newFrost} from '../domain/effects/frostGroup.ts'
@@ -25,6 +26,7 @@ import type {Controls} from './recipeControls.ts'
 import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'control':return {action:'control',target:'randomEnemyUnit',preferWounded:true}
     case 'freezeGroup':return newFrost()
     case 'schoolPrice':return newSchoolPrice()
     case 'chooseCard':return newChoice()
@@ -65,7 +67,8 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     const key=actionKey(s)!
     ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
-    if(s.action==='freezeGroup')frostFields(ui,s)
+    if(s.action==='control')controlFields(ui,s)
+    else if(s.action==='freezeGroup')frostFields(ui,s)
     else if(s.action==='schoolPrice')schoolPriceFields(ui,s)
     else if(s.action==='chooseCard')choiceFields(ui,s,next=>steps[i]=next)
     else if(s.action==='copyCards')copyFields(ui,s)

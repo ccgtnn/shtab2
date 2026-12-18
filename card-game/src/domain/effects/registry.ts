@@ -1,3 +1,4 @@
+import {controlLabel} from './control.ts'
 import {frostLabel} from './frostGroup.ts'
 import {schoolPriceLabel} from './schoolPrice.ts'
 import {choiceLabel} from './cardChoice.ts'
@@ -18,12 +19,12 @@ export function options(when:EventKey,last:boolean):Record<string,string>{
   const {armor,heal,draw,count}=actions
   if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
   const create='Создать существо'
-  if(when==='death')return {copyCards:copyLabel,create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
+  if(when==='death')return {control:controlLabel,copyCards:copyLabel,create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
   return {schoolPrice:schoolPriceLabel,copyCards:copyLabel,create,groupStats:groupLabel,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return
-  if(s.action==='freezeGroup'||s.action==='schoolPrice'||s.action==='chooseCard'||s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
+  if(s.action==='control'||s.action==='freezeGroup'||s.action==='schoolPrice'||s.action==='chooseCard'||s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
   return typeof s.amount!=='number'?'count':s.action==='heal'&&s.target==='chosenCharacter'?'targetHeal':s.action
 }
 export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){

@@ -28,6 +28,11 @@ export function candidate({arena,states}:Pick<Battle,'arena'|'states'>,id:number
 
 export function eligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
   const step=selectedStep(recipe)
+  if(step&&'action' in step&&step.action==='control'&&step.target==='chosenUnit'){
+    const a=g.arena
+    if(!a.row(1).includes(id)||g.states.get(id).barrier||!a.room(0))return false
+    return step.limit==='any'||(step.limit==='belowHealth'?a.power(id)<a.shown[id]:a.power(id)<=step.limit)
+  }
   if(step&&'action' in step&&step.action==='destroy'&&g.states.get(id).barrier)return false
   const f=selectionFilter(recipe)
   return !f||matches(f,candidate(g,id))

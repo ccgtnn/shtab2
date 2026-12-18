@@ -4,6 +4,7 @@
   "VB2-028":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"schoolPrice","target":"free","school":"ice","count":3,"delta":-2},{"action":"freezeGroup","target":"free","scope":"enemies"}]}],"auras":[]},
   "VB2-037":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenUnit","amount":2,"previous":{"filter":"spell","amount":4}}]}]},
   "VB2-054":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"cardPlayed","played":"foreign","steps":[{"action":"heal","target":"ownHero","amount":2}]}]},
+  "VB2-057":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"control","target":"chosenUnit","limit":3,"duration":"turn","ready":true}]}]},
   "VB2-058":{"version":3,"keywords":[],"auras":[],"effects":[],"firstPrice":{"filter":"foreign","delta":-2}},
   "VB2-001":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"armed","amount":1}]},
   "VB2-003":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"kill","amount":1}]},
@@ -19,6 +20,7 @@
   "VB2-053":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"copyCards","target":"free","side":"enemy","from":"hand","order":"random","amount":1,"copies":1}]}]},
   "VB2-055":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"copyCards","target":"free","side":"enemy","from":"history","order":"latest","amount":1,"copies":1,"delta":-1}]}]},
   "VB2-056":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"copyCards","target":"free","side":"enemy","from":"deck","order":"random","amount":2,"copies":1}]}]},
+  "VB2-059":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"control","target":"chosenUnit","limit":"belowHealth","duration":"board","ready":false}]}]},
   "VB2-060":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"chooseCard","target":"free","mode":"copy","optional":false,"copy":{"action":"copyCards","target":"free","side":"enemy","from":"hand","order":"random","amount":10,"copies":1,"fixed":0}}]}]},
   "VB2-063":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"destroy","target":"chosenUnit","filter":{"side":"either","health":"any","limit":{"stat":"attack","op":"max","value":3}}}]}]},
   "VB2-086":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"destroy","target":"chosenUnit","filter":{"side":"either","health":"any","limit":{"stat":"attack","op":"max","value":2}}}]}]},
@@ -81,5 +83,6 @@
   "VB2-090":{"version":2,"keywords":["taunt","ward"],"effects":[]},
   "VB2-091":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"chooseCard","target":"free","mode":"copy","optional":false,"copy":{"action":"copyCards","target":"free","side":"ally","from":"catalog","order":"random","amount":3,"copies":1,"faction":"foreign","bonus":{"faction":"foreign","minimum":1,"extra":1}}}]}]},
   "VB2-092":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"ownHero","amount":{"count":"enemyUnits","factor":3,"cap":12}}]}]},
+  "VB2-093":{"version":3,"keywords":[],"effects":[{"when":"death","steps":[{"action":"control","target":"randomEnemyUnit","preferWounded":true}]}],"auras":[]},
   "VB2-094":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"ally","order":"highest"},"stats":{"attack":4,"health":4}},{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"enemy","order":"highest"},"stats":{"attack":4,"health":4}}]}]}
 }

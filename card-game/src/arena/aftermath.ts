@@ -36,6 +36,7 @@ export class Aftermath {
     for(const unit of fallen)this.enqueue(ctx,unit,0)
   }
   private record({arena,graveyard}:Context,{ally,id}:Fallen){
+    arena.forgetControl(id)
     graveyard.push({owner:ally?arena.ownHero:arena.enemyHero,card:{...printedCreature(arena,id)}})
   }
   private enqueue(ctx:Context,unit:Fallen,earliest:number){
@@ -43,7 +44,7 @@ export class Aftermath {
     onFallen?.(unit.ally)
     const {rattle,rebirth}=states.get(unit.id)
     const side=unit.ally?0:1
-    let room=7-arena.row(side).length-this.reserved[side]
+    let room=arena.room(side)-this.reserved[side]
     const actions=typeof rattle==='object'&&rattle.kind==='sequence'?rattle.actions:rattle?[rattle]:[]
     // Evaluate once per block against survivors of this death wave.
     let survivors:ReturnType<typeof candidate>[]|undefined
@@ -88,6 +89,23 @@ export class Aftermath {
     const {arena,states,history}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='control'){
+      const side=ally?0:1
+      const pool=arena.row(ally?1:0).filter(to=>!states.get(to).barrier)
+      const wounded=effect.step.preferWounded?pool.filter(to=>arena.shown[to]<arena.maxHealth(to)):[]
+      const choices=wounded.length?wounded:pool
+      if(!choices.length||arena.room(side)<=this.reserved[side]){
+        history.step('Захват · '+(!choices.length?'нет подходящих существ':'нет места в ряду'))
+        return
+      }
+      const to=choices[Math.floor(ctx.random()*choices.length)]
+      if(arena.takeControl(to,side)){
+        if(ally)ctx.justSummoned.add(to)
+        else ctx.justSummoned.delete(to)
+        history.step((arena.card(id)?.name??'Предсмертный хрип')+' · захват '+(arena.card(to)?.name??'существа'))
+      }
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='copyCards'){
       copyCards(ctx,effect.step,ally)
       return

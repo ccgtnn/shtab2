@@ -359,6 +359,11 @@ export class Match {
     this.finishTail()
     this.reactions.emit(this,'turnEnd',this.enemyTurn?this.arena.enemyHero:this.arena.ownHero)
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
+    for(const id of this.arena.returnControl()){
+      this.justSummoned.delete(id)
+      this.reflow=true
+      this.history.step((this.arena.card(id)?.name??'Существо')+' возвращается к владельцу')
+    }
     this.gear.endTurn(this.gear.seat(this,!this.enemyTurn))
     this.plays.nextTurn()
     this.reactions.newTurn()

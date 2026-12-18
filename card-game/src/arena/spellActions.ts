@@ -1,3 +1,4 @@
+import {accepts,spellEligible} from './targets.ts'
 import {frostPool} from './frostGroup.ts'
 import {canOffer,offerCards} from './cardChoice.ts'
 import {grow} from './recipe.ts'
@@ -19,6 +20,11 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   if(!s||!('action' in s))return
   const hero=g.arena.ownHero
   switch(s.action){
+    case 'control':{
+      if(!g.arena.room(0))return 'В ряду уже семь отрядов'
+      const recipe=g.hand.cards.find(c=>c.id===id)?.card.recipe
+      return g.arena.row(1).some(to=>accepts(g,'creature',to)&&spellEligible(g,to,recipe))?undefined:'Нет целей для захвата'
+    }
     case 'freezeGroup':return frostPool(g,s).length?undefined:'Нет целей для заморозки'
     case 'chooseCard':
       if(!canOffer(g,s,id))return 'Нет карт для выбора'
@@ -46,6 +52,13 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
   const s=card.recipe?.effects[0]?.steps[0]
   if(!s||!('action' in s))return
   switch(s.action){
+    case 'control':return ()=>{
+      if(s.target!=='chosenUnit'||!g.arena.takeControl(to,0,s.duration==='turn',s.ready))return
+      if(s.ready)g.justSummoned.delete(to)
+      else g.justSummoned.add(to)
+      g.rowChanged()
+      g.history.step(card.name+' · '+(g.arena.card(to)?.name??'Существо')+' переходит под ваш контроль'+(s.duration==='turn'?' до конца хода':''))
+    }
     case 'chooseCard':return ()=>offerCards(g,s)
     case 'copyCards':return ()=>{copyCards(g,s,true)}
     case 'groupStats':return ()=>{applyGroup(g,s,g.arena.ownHero)}

@@ -1,3 +1,5 @@
+import {controlLabel} from '../domain/effects/control.ts'
+import {controlFields} from './controlFields.ts'
 import {schools} from '../domain/factions.ts'
 import {costOps,drawKinds,type SearchDraw} from '../domain/effects/drawSearch.ts'
 import {frostFields} from './frostFields.ts'
@@ -62,10 +64,11 @@ export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&['freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+  const mode='action' in s&&['control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='control'){steps[0]={action:'control',target:'chosenUnit',limit:'any',duration:'board',ready:false};return}
     if(v==='freezeGroup'){steps[0]=newFrost();return}
     if(v==='chooseCard'){steps[0]=newChoice();return}
     if(v==='copyCards'){steps[0]=newCopy();return}
@@ -85,6 +88,7 @@ export function spellMode(ui:Controls,steps:Step[]){
       {action:'damage',target:v==='aim'?'chosenUnit':'enemyUnits',amount}
   })
   if(mode==='aim')return false
+  if('action' in s&&s.action==='control'){controlFields(ui,s);return true}
   if('action' in s&&s.action==='freezeGroup'){frostFields(ui,s);return true}
   if('action' in s&&s.action==='chooseCard'){choiceFields(ui,s,next=>steps[0]=next);return true}
   if('action' in s&&s.action==='copyCards'){copyFields(ui,s);return true}

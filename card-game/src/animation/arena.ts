@@ -44,6 +44,7 @@ export class Arena {
     this.spent.clear()
     this.count=count
     this.summoned.clear()
+    this.borrowed.clear()
     this.rows=[0,1].map(side=>Array.from({length:count},(_,i)=>side*count+i))
     this.hp=Array.from({length:count*2},(_,i)=>i<count?4:i===count?2:5)
     this.heroMax=[30,30]
@@ -151,6 +152,7 @@ export class Arena {
     this.spent.delete(id)
     this.healthBonus.delete(id)
     this.healthCopies.delete(id)
+    this.borrowed.delete(id)
     this.summoned.delete(id)
     this.refreshAuras()
     return true
@@ -190,6 +192,41 @@ export class Arena {
     return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
       total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }
+  // Temporary control reserves the original slot until the turn ends or the unit leaves play.
+  private borrowed=new Map<number,number>()
+  room(side:0|1){
+    let free=7-this.row(side).length
+    if(side===1)for(const id of this.borrowed.keys())if(this.shown[id])free--
+    return free
+  }
+  forgetControl(id:number){this.borrowed.delete(id)}
+  takeControl(id:number,side:0|1,temporary=false,ready=false){
+    const from=this.rows[side?0:1],index=from.indexOf(id)
+    if(index<0||!this.shown[id]||this.closed||temporary&&side!==0||
+      this.room(side)+(this.borrowed.has(id)?1:0)<=0)return false
+    if(temporary)this.borrowed.set(id,index)
+    else this.borrowed.delete(id)
+    from.splice(index,1)
+    this.rows[side].push(id)
+    if(side===1||ready)this.spent.delete(id)
+    else this.spent.add(id)
+    this.refreshAuras()
+    return true
+  }
+  returnControl(){
+    const returned:number[]=[]
+    for(const [id,index] of [...this.borrowed].reverse()){
+      const at=this.rows[0].indexOf(id)
+      if(at<0||!this.shown[id])continue
+      this.rows[0].splice(at,1)
+      this.rows[1].splice(index,0,id)
+      this.spent.delete(id)
+      returned.push(id)
+    }
+    this.borrowed.clear()
+    if(returned.length)this.refreshAuras()
+    return returned
+  }
   canInsert(slot:number){
     const n=this.row(0).length
     return !this.paused&&!this.closed&&n<7&&Number.isInteger(slot)&&slot>=0&&slot<=n
@@ -203,7 +240,7 @@ export class Arena {
   // Dead units stay in the internal row as anchors until every trigger has resolved.
   spawnAfter(source:number,card:Creature){
     const side=this.friendly(source)?0:1,row=this.rows[side],index=row.indexOf(source)
-    if(index<0||this.paused||this.closed||this.row(side).length>=7)return
+    if(index<0||this.paused||this.closed||this.room(side)<=0)return
     return this.place(card,row,index+1,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
   }
   onPlaced?:(id:number,owner:number,card:Creature)=>void
