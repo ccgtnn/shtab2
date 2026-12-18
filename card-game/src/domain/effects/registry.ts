@@ -34,6 +34,12 @@ export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){
       (leaf.action==='damage'||spell&&leaf.action==='freeze')
   })
 }
+// One supported continuation after the final wave of an enter block.
+export function frostThenPrice(steps:readonly Step[]){
+  const wave=steps.at(-2),price=steps.at(-1)
+  return !!(wave&&'action' in wave&&wave.action==='freezeGroup'&&
+    price&&'action' in price&&price.action==='schoolPrice')
+}
 export function acceptsStep(when:Trigger,s:Step,last:boolean){
   if('if' in s)return s.if==='matches'&&when==='enter'&&last&&validBranches(s,false)
   if(when==='play'||s.action==='freeze'||s.action==='sequence')return false

@@ -92,8 +92,14 @@ test('027 · only previously frozen units take damage with spell power, armor, s
 test('028 · hero and units freeze, next three ice spells only, no charge on cancellation, survives source loss',()=>{
  const g=setup(28,2),a=g.arena
  const ice=card(24),fire={...ice,school:'fire'}
+ const prices=[]
+ const onFreeze=g.states.onFreeze
+ g.states.onFreeze=id=>{prices.push(g.hand.cost(ice));onFreeze(id)}
  playUnit(g)
+ assert.equal(g.hand.cost(ice),3)
+ assert.ok(!g.turn())
  g.advance(5000)
+ assert.deepEqual(prices,[3,3,3])
  assert.ok(g.states.get(a.enemyHero).freeze)
  assert.ok(a.row(1).every(id=>g.states.get(id).freeze))
  assert.equal(g.hand.cost(ice),1)
@@ -130,10 +136,17 @@ test('frost rules survive duplication, reject malformed selectors, misplaced and
   const patch=structuredClone(originals[id]),steps=patch.recipe.effects[0].steps
   for(const change of n===28?[{count:0},{school:'oops'},{delta:0}]:[{limit:0},{limit:8},{frozenDamage:-1},{extra:true}]){
    const c=structuredClone(patch)
-   Object.assign(c.recipe.effects[0].steps[0],change)
+   Object.assign(c.recipe.effects[0].steps.at(-1),change)
    assert.throws(()=>load(c))
   }
-  if(n===28){steps.reverse();assert.throws(()=>load(patch))}
+  if(n===28){
+   assert.deepEqual(steps.map(s=>s.action),['freezeGroup','schoolPrice'])
+   steps.reverse()
+   assert.doesNotThrow(()=>load(patch))
+   steps.reverse()
+   steps.push({action:'armor',target:'ownHero',amount:1})
+   assert.throws(()=>load(patch))
+  }
  }
 })
 test('simultaneous freeze triggers the first-only listener once and keeps all targets in the log',()=>{
@@ -186,4 +199,32 @@ test('school price consumed once per paid card, regardless of a matching fixed p
  assert.equal(g.hand.cost(g.hand.cards[0].card),2)
  assert.ok(g.cast(g.hand.cards[0].id))
  assert.ok(g.log.some(line=>line.includes('осталось применений: 2')))
+})
+test('custom frost then price · no targets still grants a different school modifier',()=>{
+ const g=setup(28,0),unit=g.hand.cards[0].card
+ const [wave,price]=unit.recipe.effects[0].steps
+ unit.recipe=structuredClone(unit.recipe)
+ unit.recipe.effects[0].steps=[{...wave,scope:'units'},{...price,school:'fire',count:1,delta:2}]
+ playUnit(g)
+ assert.equal(g.hand.cost(card(42)),6)
+ assert.equal(g.hand.cost(card(24)),3)
+ assert.ok(!g.casting)
+})
+test('legacy price before frost remains immediate and a reset discards pending effects',()=>{
+ const old=setup(28,1),unit=old.hand.cards[0].card
+ unit.recipe=structuredClone(unit.recipe)
+ unit.recipe.effects[0].steps.reverse()
+ playUnit(old)
+ assert.equal(old.hand.cost(card(24)),1)
+ const g=setup(28,1)
+ playUnit(g)
+ g.reset()
+ g.advance(5000)
+ assert.equal(g.hand.cost(card(24)),3)
+})
+
+test('release text explains the triggering hit, frozen targets and order',()=>{
+ for(const n of [3,12])assert.match(cardText(card(n)),/удар[а]? этим оружием/)
+ assert.match(cardText(card(25)),/вражеский герой или хотя бы одно его существо/)
+ assert.match(cardText(card(28)),/заморозьте.*затем.*следующие 3/)
 })

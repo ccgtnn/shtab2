@@ -17,7 +17,7 @@ import {sequenceText} from './sequenceText.ts'
 import {targetText,conditionText} from './filters.ts'
 import type {Card} from '../cards.ts'
 import type {Recipe,Step} from './model.ts'
-import {acceptsStep,validBranches} from './registry.ts'
+import {acceptsStep,validBranches,frostThenPrice} from './registry.ts'
 import {validRecipe} from './validate.ts'
 
 // Only admit combinations the arena can execute fully. Legacy rules stay separate.
@@ -45,9 +45,11 @@ export function supported(card:Card,value:unknown):value is Recipe{
     return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='secret'||s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
   }
   if(value.version===2&&value.effects.filter(e=>e.when==='death').length>1)return false
-  const entries=value.effects.filter(e=>e.when==='enter').flatMap(e=>e.steps)
-  return value.effects.every(({when,steps})=>steps.every(s=>
-    (value.version===3||!('if' in s))&&acceptsStep(when,s,entries.at(-1)===s)))
+  const last=value.effects.filter(e=>e.when==='enter').at(-1)
+  return value.effects.every(({when,steps})=>steps.every((s,i)=>{
+    const terminal=steps===last?.steps&&(i===steps.length-1||i===steps.length-2&&frostThenPrice(steps))
+    return (value.version===3||!('if' in s))&&acceptsStep(when,s,terminal)
+  }))
 }
 export function anyCharacter(recipe:Recipe){
   const s=recipe.effects[0].steps[0]

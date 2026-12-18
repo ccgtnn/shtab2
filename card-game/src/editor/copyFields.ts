@@ -11,6 +11,7 @@ export function copyFields(ui:Controls,s:CopyCards,manual=false){
   })
   if(s.from==='catalog')ui.note('Готовые карты выпуска и сохранённые авторские карты. Колоды игроков не меняются.')
   else ui.pick('Чьи карты',{ally:'Свои',enemy:'Противника'},s.side,v=>s.side=v as CopyCards['side'])
+  if(s.from==='history'&&s.side==='enemy')ui.note('Скрытые секреты пропускаются. После раскрытия карта доступна на исходном месте в истории розыгрышей.')
   const {random,latest,top}=copyOrders
   if(s.from==='deck'||s.from==='history')ui.pick('Как выбрать',s.from==='deck'?{random,top}:{random,latest},s.order,v=>s.order=v as CopyCards['order'])
   ui.number(manual?'Максимум вариантов':'Сколько карт выбрать',s.amount,n=>s.amount=n,1,10)

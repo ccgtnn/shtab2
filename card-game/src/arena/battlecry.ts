@@ -180,13 +180,19 @@ export class Battlecries {
     const card=g.arena.card(id)
     if(card?.recipe&&!g.states.get(id).silenced){
       let anchor:number|undefined=id
-      for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
+      const commands=plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})
+      const price=(rule:import('../domain/effects/schoolPrice.ts').SchoolPrice)=>{
+        g.schoolPrices.add(g.arena.ownHero,rule)
+        g.history.step(card.name+' · '+describe(rule))
+      }
+      for(const [index,cmd] of commands.entries()){
         this.cue={id,age:0}
-        if(cmd.action==='schoolPrice'){
-          g.schoolPrices.add(g.arena.ownHero,cmd)
-          g.history.step(card.name+' · '+describe(cmd))
+        if(cmd.action==='schoolPrice')price(cmd)
+        if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd)){
+          const next=commands[index+1]
+          const resume=next?.action==='schoolPrice'?()=>{price(next);return false}:undefined
+          return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true,resume}
         }
-        if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true}
         if(cmd.action==='chooseCard')offerCards(g,cmd,id)
         if(cmd.action==='copyCards')copyCards(g,cmd,true,id)
         if(cmd.action==='groupStats')applyGroup(g,cmd,id)

@@ -189,3 +189,24 @@ test('reaction copies the newly played spell once per turn and respects fixed co
  g.reactions.emit(g,'spellCast',g.arena.ownHero)
  assert.equal(g.hand.cards.length,2)
 })
+
+test('055 · copy last visible enemy play until a more recent secret is revealed',()=>{
+ const g=new Match([]),a=g.arena
+ g.random=()=>.9999
+ const deck=(...ids)=>[...ids,67,67,67,67,67].reverse().map(n=>card(n))
+ g.startDuel(deck(9,26),deck(55,55))
+ g.hand.setMana(10)
+ const hero=a.ownHero
+ assert.ok(g.cast(1))
+ assert.ok(g.cast(2))
+ assert.ok(g.turn())
+ g.hand.setMana(10)
+ assert.ok(g.cast(1))
+ assert.equal(g.hand.cards.at(-1).card.releaseId,'VB2-009')
+ assert.doesNotMatch(g.log.join(' '),/Криокапсула/)
+ a.hurtHero(hero,23)
+ assert.ok(g.cast(2))
+ assert.equal(g.hand.cards.at(-1).card.releaseId,'VB2-026')
+ assert.equal(g.hand.cost(g.hand.cards.at(-1).card),3)
+ assert.match(cardText(card(55)),/последней открытой/)
+})

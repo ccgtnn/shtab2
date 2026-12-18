@@ -24,7 +24,7 @@ export function choiceText(s:CardChoice){
   const c=s.copy
   const source=c.from==='catalog'?'каталога':c.from==='hand'?c.side==='enemy'?'руки противника':'своей руки':
     c.from==='deck'?c.side==='enemy'?'колоды противника':'своей колоды':
-      c.side==='enemy'?'истории розыгрышей противника':'своей истории розыгрышей'
+      c.side==='enemy'?'открытых карт в истории противника':'своей истории розыгрышей'
   const sample=c.amount===1?(c.order==='random'?'случайную':c.order==='top'?'верхнюю':'последнюю')+' карту':c.from==='hand'&&c.amount===10?'карты': 'до '+c.amount+' '+(c.order==='random'?'случайных':c.order==='top'?'верхних':'последних')+' карт'
   const filters=[c.faction?factionFilters[c.faction]:'',c.kind==='spell'?'заклинания':c.kind==='creature'?'существа':'',
     c.minCost!==undefined?'от '+c.minCost+' маны':'',c.maxCost!==undefined?'до '+c.maxCost+' маны':''].filter(Boolean)

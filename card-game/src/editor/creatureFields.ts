@@ -1,7 +1,7 @@
 import {controlFields} from './controlFields.ts'
 import {frostFields,schoolPriceFields} from './frostFields.ts'
-import {newSchoolPrice} from '../domain/effects/schoolPrice.ts'
-import {newFrost} from '../domain/effects/frostGroup.ts'
+import {newSchoolPrice,schoolPriceLabel} from '../domain/effects/schoolPrice.ts'
+import {newFrost,frostLabel} from '../domain/effects/frostGroup.ts'
 import {firstPriceFields} from './priceFields.ts'
 import {newChoice} from '../domain/effects/cardChoice.ts'
 import {choiceFields} from './choiceFields.ts'
@@ -23,7 +23,7 @@ import {changeTarget,filterFields} from './targetFilters.ts'
 import {destroyFields,draw,groups} from './recipeActions.ts'
 import type {Controls} from './recipeControls.ts'
 
-import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
+import {frostThenPrice,triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
     case 'control':return {action:'control',target:'randomEnemyUnit',preferWounded:true}
@@ -53,9 +53,13 @@ function make(key:string,when:Trigger,n=1):Step{
 function finalStep(s?:Step){
   return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='destroy'||s.action==='damage'||s.target==='chosenCharacter')
 }
+function terminalCount(steps:Step[]){
+  return frostThenPrice(steps)?2:finalStep(steps.at(-1))?1:0
+}
 function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void,persistent=false){
   const choices=(last:boolean)=>persistent?reactionOptions(when,true):options(when,last)
-  const locked=when==='enter'&&finalStep(steps.at(-1))
+  const locked=when==='enter'?terminalCount(steps):0
+  const insertAt=steps.length-locked
   steps.forEach((s,i)=>{
     if('if' in s){
       ui.title('Урон по условию')
@@ -66,7 +70,10 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     if(s.action==='freeze'||s.action==='sequence')return
     const n=s.amount??1
     const key=actionKey(s)!
-    ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
+    const actions=locked===2&&i>=insertAt?
+      i===insertAt?{...choices(false),freezeGroup:frostLabel}:{schoolPrice:schoolPriceLabel}:
+      choices(lastBlock&&i===steps.length-1)
+    ui.pick(i?'Затем · '+(i+1):'Действие',actions,key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
     if(s.action==='control')controlFields(ui,s)
     else if(s.action==='freezeGroup')frostFields(ui,s)
@@ -112,19 +119,24 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       ui.number('За каждого врага',n.factor,x=>n.factor=x)
       ui.number('Предел лечения',n.cap,x=>n.cap=x)
     }
-    ui.tools(i>0&&!(locked&&i===steps.length-1)?()=>{
+    if(s.action==='freezeGroup'&&locked===1&&steps.length<limits.steps){
+      ui.pick('После заморозки',{'':'Завершить клич',schoolPrice:schoolPriceLabel},'',v=>{
+        if(v==='schoolPrice')steps.push(newSchoolPrice())
+      })
+    }
+    ui.tools(i>0&&i<insertAt?()=>{
       const prev=steps[i-1]
       steps[i-1]=s
       steps[i]=prev
     }:undefined,()=>{
       steps.splice(i,1)
       if(!steps.length)remove()
-    },steps.length<limits.steps&&!(locked&&i===steps.length-1)?()=>steps.splice(i+1,0,structuredClone(s)):undefined,
-      false,i+1<steps.length-(locked?1:0)?()=>{[steps[i],steps[i+1]]=[steps[i+1],s]}:undefined)
+    },steps.length<limits.steps&&i<insertAt?()=>steps.splice(i+1,0,structuredClone(s)):undefined,
+      false,i+1<insertAt?()=>{[steps[i],steps[i+1]]=[steps[i+1],s]}:undefined)
   })
-  if(steps.length<limits.steps)ui.pick(locked?'Добавить перед последним действием':'Добавить действие',
+  if(steps.length<limits.steps)ui.pick(locked?'Добавить перед завершающим действием':'Добавить действие',
     {'':'＋ Выбрать действие',...choices(lastBlock&&!locked)},'',key=>{
-      if(key)steps.splice(steps.length-(locked?1:0),0,make(key,when))
+      if(key)steps.splice(insertAt,0,make(key,when))
     })
 }
 
@@ -154,7 +166,7 @@ export function creature(ui:Controls,r:CreatureRecipe){
     }
     if(!blocks.length&&isEvent(when))continue
     if(!blocks.length)ui.page(when,triggers[when],0,hints[when],()=>add(0))
-    const terminal=when==='enter'&&finalStep(blocks.at(-1)?.steps.at(-1))
+    const terminal=when==='enter'&&terminalCount(blocks.at(-1)?.steps??[])>0
     blocks.forEach((block,i)=>{
       const name=triggers[when]+(blocks.length>1?' · '+(i+1):'')
       const last=i===blocks.length-1
