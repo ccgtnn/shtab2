@@ -1,3 +1,5 @@
+import {schools} from '../domain/factions.ts'
+import {costOps,drawKinds,type SearchDraw} from '../domain/effects/drawSearch.ts'
 import {frostFields} from './frostFields.ts'
 import {newFrost,frostLabel} from '../domain/effects/frostGroup.ts'
 import {choiceLabel,newChoice} from '../domain/effects/cardChoice.ts'
@@ -20,10 +22,35 @@ const isHit=(s:Step)=>'action' in s&&s.action==='damage'
 export const groups={randomEnemy:'Случайный противник',randomEnemyUnit:'Случайное существо врага',
   enemyUnits:'Все существа врага',allOthers:'Все остальные существа'}
 
-export function draw(ui:Controls,s:DrawStep){
-  ui.pick('Из колоды',{deck:'Верхняя карта',spellDeck:'Заклинание',expensiveDeck:'Стоимость от 5 маны'},
-    s.target,v=>s.target=v as DrawStep['target'])
+export function draw(ui:Controls,s:DrawStep,replace:(next:DrawStep)=>void){
+  ui.pick('Из колоды',{deck:'Верхняя карта',spellDeck:'Заклинание',expensiveDeck:'Стоимость от 5 маны',search:'По свойствам'},
+    s.target,v=>{
+      const amount=s.amount
+      if(v==='search')replace({action:'draw',target:v,amount,kind:'spell'})
+      else if(v==='deck'||v==='spellDeck'||v==='expensiveDeck')replace({action:'draw',target:v,amount})
+    })
   ui.number('Количество карт',s.amount,n=>s.amount=n)
+  if(s.target!=='search')return
+  ui.pick('Тип карты',drawKinds,s.kind,v=>{
+    s.kind=v as SearchDraw['kind']
+    if(v!=='spell')delete s.school
+  })
+  if(s.kind==='spell')ui.pick('Школа',{any:'Любые заклинания',distinct:'Разные школы',...schools},s.school??'any',v=>{
+    if(v==='any')delete s.school
+    else s.school=v as SearchDraw['school']
+  })
+  ui.pick('Базовая стоимость',{any:'Любая',...costOps},s.cost?.op??'any',v=>{
+    if(v==='any')delete s.cost
+    else s.cost={op:v as keyof typeof costOps,value:s.cost?.value??5}
+  })
+  const cost=s.cost
+  if(cost)ui.number('Мана',cost.value,n=>cost.value=n,0)
+  ui.number('Изменение цены в руке',s.delta??0,n=>{
+    if(n)s.delta=n
+    else delete s.delta
+  },-99)
+  ui.note('Поиск сверху вниз. Для скидки укажите отрицательное число. Если совпадений нет, усталость не растёт.')
+  if(s.school==='distinct')ui.note('По одному заклинанию каждой школы. Заклинания без школы пропускаются.')
 }
 
 export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
@@ -70,7 +97,7 @@ export function spellMode(ui:Controls,steps:Step[]){
     ui.number('Текущее и максимальное здоровье',s.amount,n=>s.amount=n)
     return true
   }
-  if('action' in s&&s.action==='draw')draw(ui,s)
+  if('action' in s&&s.action==='draw')draw(ui,s,next=>steps[0]=next)
   if('action' in s&&s.action==='damage'){
     ui.pick('Цель',{...groups,allOthers:'Все существа'},s.target,v=>changeTarget(s,v as keyof typeof groups))
     filterFields(ui,s)

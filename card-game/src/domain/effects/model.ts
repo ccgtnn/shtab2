@@ -8,7 +8,7 @@ export type Filter={
 }
 // A small, closed vocabulary. Extend only with a tested consumer.
 export type Amount=number|{count:'enemyUnits',factor:number,cap:number}
-export type DrawStep={action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',amount:number}
+export type DrawStep=import('./drawSearch.ts').SearchDraw|{action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
   | import('./frostGroup.ts').FrostGroup
   | import('./schoolPrice.ts').SchoolPrice

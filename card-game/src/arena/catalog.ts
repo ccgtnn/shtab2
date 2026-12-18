@@ -1,3 +1,4 @@
+import {qualifiesDraw} from '../domain/effects/drawSearch.ts'
 import {matchesPlay,type PlayFilter} from '../domain/effects/playHistory.ts'
 import {gearRules} from '../domain/effects/equipment.ts'
 import {belongs,deckFaction} from '../domain/effects/factionFilter.ts'
@@ -82,6 +83,15 @@ export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[
   for(const e of selected.recipe?.effects??[]){
     for(const s of e.steps){
       if(!('action' in s))continue
+      if(s.action==='draw'&&s.target==='search'&&s.school==='distinct'){
+        const used=new Set<keyof typeof schools>()
+        for(const c of library){
+          if(!c.school||used.has(c.school)||!qualifiesDraw(c,s,used))continue
+          deck.push({...c})
+          used.add(c.school)
+          if(used.size>=s.amount)break
+        }
+      }
       if(s.action==='schoolPrice'){
         const options=library.filter(c=>c.kind==='spell'&&(c.school??'none')===s.school).sort((a,b)=>a.cost-b.cost)
         const count=Math.min(4,s.count+1)

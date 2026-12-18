@@ -1,3 +1,6 @@
+import {qualifiesDraw} from './effects/drawSearch.ts'
+import type {DrawStep} from './effects/model.ts'
+import type {School} from './factions.ts'
 import {deckFaction} from './effects/factionFilter.ts'
 import {Hand,type Card} from './cards.ts'
 
@@ -40,18 +43,19 @@ export class Player {
   }
   get remaining(){return this.pile.length}
   draw():Draw
-  draw(target:import('./effects/model.ts').DrawStep['target']):Draw|'miss'
-  draw(target:import('./effects/model.ts').DrawStep['target']='deck'):Draw|'miss'{
+  draw(step:DrawStep,used:Set<School>):Draw|'miss'
+  draw(step?:DrawStep,used=new Set<School>()):Draw|'miss'{
     let index=this.pile.length-1
-    if(target!=='deck'){
-      while(index>=0&&(target==='spellDeck'?this.pile[index].kind!=='spell':this.pile[index].cost<5))index--
+    if(step&&step.target!=='deck'){
+      const matches=(c:Card)=>step.target==='search'?qualifiesDraw(c,step,used):
+        step.target==='spellDeck'?c.kind==='spell':c.cost>=5
+      while(index>=0&&!matches(this.pile[index]))index--
       if(index<0)return 'miss'
     }
     const card=this.pile.splice(index,1)[0]
     if(!card){this.fatigue++;return 'fatigue'}
-    const before=this.hand.cards.length
-    this.hand.add(card)
-    return this.hand.cards.length===before?'burn':'card'
+    if(step?.target==='search'&&step.school==='distinct'&&card.school)used.add(card.school)
+    return this.hand.add(card,step?.target==='search'?step.delta:0)?'card':'burn'
   }
   begin(){
     this.maximum=Math.min(10,this.maximum+1)

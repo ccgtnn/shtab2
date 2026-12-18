@@ -87,7 +87,7 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       ui.pick('Наложить на',burnGroups,s.target,v=>s.target=v as typeof s.target)
       ui.number('Уровни горения',s.amount,x=>s.amount=x)
     }
-    else if(s.action==='draw')draw(ui,s)
+    else if(s.action==='draw')draw(ui,s,next=>steps[i]=next)
     else if(s.action==='damage'){
       if(when==='enter')ui.pick('Цель',{chosenUnit:'Выбранное существо',chosenCharacter:'Выбранный персонаж',...groups},
         s.target,v=>changeTarget(s,v as typeof s.target))

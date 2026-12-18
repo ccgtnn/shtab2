@@ -18,10 +18,10 @@ function setup(){
  return g
 }
 test('discovery includes only playable prototypes and saved creations once',()=>{
- assert.equal(pool.length,82)
+ assert.equal(pool.length,83)
  assert.ok(pool.every(x=>!x.token))
  const edited=discoveryCatalog({'VB-00000001':{template:'blank',name:'Образец'},'VB-B2000091':{template:'blank',name:'Правка',releaseId:'VB2-091'}})
- assert.equal(edited.length,83)
+ assert.equal(edited.length,84)
  assert.ok(edited.some(c=>c.name==='Правка')&&!edited.some(c=>c.name===orion.name))
 })
 test('deck identity ignores neutrals, resolves ties by order, stays fixed after draws',()=>{

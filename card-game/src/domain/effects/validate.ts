@@ -1,3 +1,4 @@
+import {validSearch} from './drawSearch.ts'
 import {validFrost} from './frostGroup.ts'
 import {validSchoolPrice} from './schoolPrice.ts'
 import {validPlayFilter,validFirstPrice} from './playHistory.ts'
@@ -63,6 +64,7 @@ function steps(items:unknown,depth=0):boolean{
     if(s.action==='freeze')return exact(s,'action','target',...extra)&&s.target==='chosenUnit'
     if(s.action==='attack')return s.target==='self'&&amount(s.amount)&&(s.duration==='turn'||s.duration==='board')&&exact(s,'action','target','amount','duration')
     if(s.action==='growth'||s.action==='mend')return s.target===(s.action==='growth'?'self':'mostWounded')&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='draw'&&s.target==='search')return !depth&&amount(s.amount)&&validSearch(s)
     if('previous' in s){
       const p=s.previous
       if(depth||!direct||s.action!=='damage'||!row(p)||!exact(p,'filter','amount')||!validPlayFilter(p.filter)||!amount(p.amount))return false
