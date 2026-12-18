@@ -44,7 +44,7 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-export function drawHero(c:Context,image:HTMLImageElement,s:Settings,foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
+export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Settings,foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){

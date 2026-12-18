@@ -30,7 +30,7 @@ let pair:Pair
 const pass=get<HTMLDialogElement>('pass')
 function handoff(){
   const game=match.duel!
-  pass.querySelector('h1')!.textContent='Ход '+game.turn+' · '+(game.active.seat?'Ирга':'Серафина')
+  pass.querySelector('h1')!.textContent='Ход '+game.turn
   pass.querySelector('p')!.textContent='Передай устройство игроку '+(game.active.seat+1)+'.'
   if(game.draw==='burn')pass.querySelector('p')!.textContent+=' Рука полна, карта сгорела.'
   if(game.draw==='fatigue')pass.querySelector('p')!.textContent+=' Колода пуста. Усталость '+game.active.fatigue+'.'
@@ -66,7 +66,7 @@ function update(){
   get('handLayer').hidden=!result.hidden
   if(match.duel&&!result.hidden){
     const winner=arena.shown[arena.ownHero]?match.duel.active:arena.shown[arena.enemyHero]?match.duel.rival:undefined
-    result.textContent=winner?'Победа · '+(winner.seat?'Ирга':'Серафина'):'Ничья'
+    result.textContent=winner?'Победа · Игрок '+(winner.seat+1):'Ничья'
   }
   get('turn').textContent=arena.closed?(match.duel?'Ещё партия':outcome):match.enemyTurn?'Ход врага':'Конец хода'
   get('time').textContent=match.duel?'Ход '+match.duel.turn:match.enemyTurn?'00:45':'01:12'

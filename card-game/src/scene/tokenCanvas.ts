@@ -1,6 +1,6 @@
 // Shared by arena textures and static workshop previews.
 type Context=CanvasRenderingContext2D
-export function paintFace(c:Context,image:HTMLImageElement){
+export function paintFace(c:Context,image:HTMLImageElement|HTMLCanvasElement){
   c.save()
   c.beginPath()
   c.arc(160,152,136,0,Math.PI*2)
@@ -10,7 +10,7 @@ export function paintFace(c:Context,image:HTMLImageElement){
   c.restore()
 }
 
-export function arenaPortrait(c:Context,image:HTMLImageElement,ally:boolean){
+export function arenaPortrait(c:Context,image:HTMLImageElement|HTMLCanvasElement,ally:boolean){
   paintFace(c,image)
   c.lineWidth=9
   c.strokeStyle=ally?'#71e6d9':'#f3bd72'
