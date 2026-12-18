@@ -1,3 +1,5 @@
+import {deckPicker,type Pair} from './deckPicker.ts'
+import {factionNames} from '../domain/factions.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
@@ -24,10 +26,12 @@ let scene:ReturnType<typeof board>
 let draw:ReturnType<typeof view>
 let match:Match
 const pass=get<HTMLDialogElement>('pass')
+let lineups:Pair|undefined
 function handoff(){
   const game=match.duel!
   pass.querySelector('h1')!.textContent='Ход '+game.turn+' · '+(game.active.seat?'Ирга':'Серафина')
   pass.querySelector('p')!.textContent='Передай устройство игроку '+(game.active.seat+1)+'.'
+  if(lineups)pass.querySelector('p')!.textContent+=' '+factionNames[game.active.faction]+'.'
   if(game.draw==='burn')pass.querySelector('p')!.textContent+=' Рука полна, карта сгорела.'
   if(game.draw==='fatigue')pass.querySelector('p')!.textContent+=' Колода пуста. Усталость '+game.active.fatigue+'.'
   pass.showModal()
@@ -44,8 +48,13 @@ function update(){
   s=profiles[profile]
   // Changing devices must never apply a new starting roster to a live battle.
   if(restart==='duel'){
-    const cards=duelDeck(match.deck)
-    match.startDuel(cards,cards)
+    if(lineups){
+      const [a,b]=lineups
+      match.startDuel(a.cards,b.cards,[a.home,b.home])
+    }else{
+      const cards=duelDeck(match.deck)
+      match.startDuel(cards,cards)
+    }
     handoff()
   }
   else if(restart==='demo')match.reset(4,10,s.foe)
@@ -119,7 +128,14 @@ function setup(){
   for(const key of Object.keys(demos) as (keyof typeof demos)[]){
     get(key).onclick=()=>{restart=key;panel.close();schedule()}
   }
-  get('duel').onclick=()=>{restart='duel';panel.close();schedule()}
+  function begin(pair?:Pair){
+    lineups=pair
+    restart='duel'
+    panel.close()
+    schedule()
+  }
+  get('releaseDuel').onclick=deckPicker(match.library,begin)
+  get('duel').onclick=()=>begin()
   pass.oncancel=e=>e.preventDefault()
   pass.querySelector('button')!.onclick=()=>{pass.close();draw.connect();draw.pause(false)}
   get('restart').onclick=()=>{restart='demo';panel.close();schedule()}

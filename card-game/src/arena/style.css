@@ -83,3 +83,25 @@ button[id$="Demo"]{width:100%;margin-bottom:10px;color:#c3e7ff;border-color:#547
 body:has(#pass[open]) main{visibility:hidden}
 
 #result{position:absolute;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;color:#ffe2ab;font-size:clamp(19px,3.2vw,40px);padding:10px 24px;background:linear-gradient(90deg,transparent,#090e20ed 14% 86%,transparent);text-shadow:0 2px 6px #050916}
+
+#releaseDuel,#beginDuel{width:100%;padding:13px;margin-bottom:10px;background:linear-gradient(#77552e,#392637);border-color:#ecc680}
+#decks{width:min(460px,96vw)}
+#decks fieldset{min-width:0;border:1px solid #505769;border-radius:10px;margin:12px 0;padding:8px 12px}
+#decks legend{padding:0 6px}
+#decks label{grid-template-columns:26% minmax(0,1fr);margin:4px 0}
+#decks select{min-width:0;padding:9px 6px;color:#ffdfac;background:#101929;border:1px solid #505769;border-radius:6px;font:14px system-ui}
+#decks summary{cursor:pointer;color:#82e5ee;padding:9px 0;font:14px system-ui}
+#decks details button{width:100%;margin-bottom:6px;font:13px system-ui}
+#decks details>div{max-height:36dvh;overflow:auto;overscroll-behavior:contain}
+#decks details label{grid-template-columns:20px 22px 1fr;gap:7px;padding:7px 0;border-top:1px solid #ffffff1c;cursor:pointer;font-size:12px;overflow-wrap:anywhere}
+#decks strong{display:block;color:#ffdfac;font-size:14px}
+#decks b{color:#82e5ee;text-align:center;font-size:16px}
+#decks input{height:19px;margin:0}
+#decks label:has(input:disabled),#beginDuel:disabled{opacity:.6}
+#beginDuel{margin:0}
+@media(max-height:620px){
+ #decks fieldset{padding:4px 9px;margin:8px 0}
+ #decks p{margin:6px 0}
+ #decks label{margin:2px 0}
+ #decks summary{padding:6px 0}
+}

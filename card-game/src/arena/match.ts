@@ -12,7 +12,7 @@ import {reserveFor,fatigue,drawEffect} from './draw.ts'
 import type {DrawStep} from '../domain/effects/model.ts'
 import {Reactions} from './reactions.ts'
 import {launchRecipe} from './recipe.ts'
-import {Duel,Player} from '../domain/duel.ts'
+import {Duel,Player,type DuelFactions} from '../domain/duel.ts'
 import {Battlecries,cryTargets} from './battlecry.ts'
 import {lifeDelay} from '../animation/lifeTiming.ts'
 import {drain,type Healing} from './lifesteal.ts'
@@ -91,10 +91,10 @@ export class Match {
   }
   get choosing(){return this.play.arrival?undefined:this.play.preview}
   duel?:Duel
-  startDuel(first:readonly Card[],second:readonly Card[]){
+  startDuel(first:readonly Card[],second:readonly Card[],homes?:DuelFactions){
     this.clearSession()
     this.arena.setupRows(0,0,stats,30)
-    this.duel=new Duel([first,second],this.random,seat=>this.arena.discountFor(seat))
+    this.duel=new Duel([first,second],this.random,seat=>this.arena.discountFor(seat),homes)
     for(const player of this.duel.players)bindPrices(this,player.hand)
     this.beginTurn(this.duel)
   }
