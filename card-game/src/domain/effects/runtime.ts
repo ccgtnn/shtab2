@@ -1,3 +1,4 @@
+import {ruleText} from './price.ts'
 import {parts,removable} from './unitChanges.ts'
 import {burnGroups} from './modifiers.ts'
 import {eventText} from './events.ts'
@@ -72,6 +73,6 @@ export function recipeText(recipe:Recipe,bonus=0){
     const {when,steps}=e
     const prefix=when==='enter'?'Боевой клич: ':when==='play'?'':eventText(e)
     const line=prefix+steps.map(s=>describe(s,bonus,when==='play')).join(', затем ')
-    return line.charAt(0).toUpperCase()+line.slice(1)+'.'
+    return line.charAt(0).toUpperCase()+line.slice(1)+'.'+(e.price?' '+ruleText(e.price):'')
   }).join(' ')
 }

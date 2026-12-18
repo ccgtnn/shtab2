@@ -46,7 +46,14 @@ export type CardInstance={readonly id:number,readonly card:Card}
 export class Hand {
   private readonly discount:()=>number
   constructor(discount=()=>0){this.discount=discount}
+  private readonly adjustments=new WeakMap<Card,number>()
+  adjustment?:(card:Card)=>number
   cost(card:Card){
+    const delta=(this.adjustments.get(card)??0)+(this.adjustment?.(card)??0)
+    const base=this.baseCost(card)
+    return Math.max(0,base+delta)
+  }
+  private baseCost(card:Card){
     return card.kind==='spell'?Math.max(card.cost>0?1:0,card.cost-this.discount()):card.cost
   }
   private current=10
@@ -69,22 +76,28 @@ export class Hand {
   }
   creature(id:number){
     const card=this.items.find(item=>item.id===id)?.card
-    return card?.kind==='creature'&&card.cost<=this.current?card:undefined
+    return card?.kind==='creature'&&this.cost(card)<=this.current?card:undefined
   }
   summon(id:number,place:(card:Creature)=>number|undefined){
     const card=this.creature(id)
     if(!card)return
+    const cost=this.cost(card)
     const unit=place(card)
     if(unit===undefined)return
-    this.current-=card.cost
+    this.current-=cost
     this.remove(id)
     return unit
   }
   private serial=0
   private items:CardInstance[]=[]
   get cards():readonly CardInstance[]{return this.items}
-  add(card:Card){
-    if(this.items.length<10)this.items.push({id:++this.serial,card})
+  add(card:Card,delta=0){
+    if(this.items.length>=10)return false
+    // Hand-only prices never travel through another zone into a later hand.
+    if(delta||this.adjustments.has(card))card={...card}
+    if(delta)this.adjustments.set(card,delta)
+    this.items.push({id:++this.serial,card})
+    return true
   }
   remove(id=this.items.at(-1)?.id){
     this.items=this.items.filter(item=>item.id!==id)

@@ -96,8 +96,9 @@ export function presenceText(f:Filter){
   const who=unit?{enemy:'вражеское существо',ally:'союзное существо',either:'существо'}:
     {enemy:'противник',ally:'союзник',either:'персонаж'}
   const status=burning===undefined?'':(burning?'горящ':'негорящ')+(unit?'ее ':'ий ')
-  const rest={health,tribe,limit,frozen,side:'either' as const}
-  return 'если на поле есть '+status+who[side]+(restricted(rest)?' ('+conditionText(rest)+')':'')
+  const ice=frozen===undefined?'':(frozen?'замороженн':'незамороженн')+(unit?'ое ':'ый ')
+  const rest={health,tribe,limit,side:'either' as const}
+  return 'если на поле есть '+status+ice+who[side]+(restricted(rest)?' ('+conditionText(rest)+')':'')
 }
 
 export function hasSurvivor(test:Filter,board:readonly Candidate[],ownerIsAlly=true){

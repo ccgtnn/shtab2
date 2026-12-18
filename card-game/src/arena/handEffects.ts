@@ -1,0 +1,39 @@
+import {hasSurvivor} from '../domain/effects/filters.ts'
+import type {Card,Creature,Hand} from '../domain/cards.ts'
+import type {Match} from './match.ts'
+import {unitArt} from './strike.ts'
+import {candidate} from './targets.ts'
+
+export function bindPrices(g:Match,hand:Hand){
+  hand.adjustment=(card:Card)=>{
+    const price=card.recipe?.effects[0]?.price
+    if(!price)return 0
+    const a=g.arena
+    const board=[a.ownHero,a.enemyHero,...a.row(0),...a.row(1)].map(id=>candidate(g,id))
+    return hasSurvivor(price.test,board,g.hand===hand)?price.delta:0
+  }
+}
+
+type Owner=Pick<Match,'hand'|'opposingHand'|'history'>
+export function returnCard(g:Owner,ally:boolean,card:Creature,delta=0){
+  const hand=ally?g.hand:g.opposingHand
+  const added=hand.add(card,delta)
+  g.history.step(card.name+(added?' · возврат в руку · мана '+hand.cost(hand.cards.at(-1)!.card):' · рука заполнена'))
+  return Number(added)
+}
+
+// Sandbox rows also contain units without a collectible definition.
+export function withdraw(g:Match,id:number,delta:number,rows:number[][]){
+  const a=g.arena,ally=a.friendly(id)
+  const row=rows[ally?0:1],index=row.indexOf(id)
+  if(index<0||!a.shown[id])return 0
+  const card=a.card(id)??{kind:'creature',name:'Учебное существо',description:'',art:unitArt(a,id),
+    attack:a.basePower(id),health:a.baseHP[id],cost:1}
+  if(!a.withdraw(id))return 0
+  // The cast snapshot feeds Aftermath. A returned unit must never count as fallen.
+  row.splice(index,1)
+  g.states.remove(id)
+  g.justSummoned.delete(id)
+  g.rowChanged()
+  return returnCard(g,ally,delta?card:{...card},delta)
+}

@@ -26,7 +26,7 @@ export type Step=
   | {if:'matches',target:'chosenCharacter'|'chosenUnit',test:Filter,filter?:Filter,then:Step[],else:Step[]}
   | {if:'chosenFrozen',then:Step[],else:Step[]}
 export type Trigger='enter'|'death'|'play'|'selfDamaged'|import('./events.ts').EventName
-export type Effect={when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
+export type Effect={price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
   first?:true,limit?:number,perTurn?:number}
 type Properties=Pick<import('../abilityBuilder.ts').Rules,'tribe'|'armor'|'spellPower'>
 type LegacyAura=Pick<import('../abilityBuilder.ts').Rules,'aura'|'auraTarget'|'auraValue'|'auraHealth'>

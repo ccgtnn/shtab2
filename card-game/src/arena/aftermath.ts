@@ -1,3 +1,4 @@
+import {returnCard} from './handEffects.ts'
 import {hasSurvivor} from '../domain/effects/filters.ts'
 import {candidate} from './targets.ts'
 import type {Match} from './match.ts'
@@ -7,7 +8,7 @@ import type {SimpleRattle} from '../domain/cards.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
 type Trigger=Fallen & {effect:SimpleRattle,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context=Pick<Match,'hand'|'duel'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
+type Context=Pick<Match,'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -75,11 +76,7 @@ export class Aftermath {
     trigger.done=true
     if(typeof effect==='object'&&effect.kind==='returnSelf'){
       const card=arena.card(id)
-      const hand=ally?ctx.hand:ctx.duel?.rival.hand
-      if(!card||!hand)return
-      const before=hand.cards.length
-      hand.add(card)
-      history.step(card.name+(hand.cards.length>before?' · возврат в руку':' · рука заполнена'))
+      if(card)returnCard(ctx,ally,card)
       return
     }
     if(typeof effect==='object'&&effect.kind==='hero'){

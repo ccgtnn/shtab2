@@ -1,3 +1,4 @@
+import {priceFields} from './priceFields.ts'
 import {creatureDraft} from '../domain/effects/upgrade.ts'
 import {spell} from './spellFields.ts'
 import {creature} from './creatureFields.ts'
@@ -14,7 +15,7 @@ export function recipeFields(panel:HTMLElement,initial:Recipe,commit:(r:Recipe)=
     ui.remember()
     panel.replaceChildren()
     const first=draft.effects[0]
-    if(draft.version===2)spell(ui,first.steps)
+    if(draft.version===2){spell(ui,first.steps);priceFields(ui,first)}
     else creature(ui,draft)
     const page=panel.querySelector<HTMLElement>('article:not([hidden])')
     if(page&&page.dataset.page===previous?.dataset.page)page.scrollTop=top

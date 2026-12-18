@@ -69,6 +69,7 @@ export class CreatureStates {
     if(rattle)this.grant(id,{rattle})
   }
   clear(){this.units.clear();this.protectedHeroes.clear();this.onAuraChange?.()}
+  remove(id:number){this.units.delete(id)}
   removeDead(hp:readonly number[]){
     for(const id of this.units.keys())if(!hp[id])this.units.delete(id)
   }

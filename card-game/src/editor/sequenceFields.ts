@@ -1,3 +1,4 @@
+import {priceChange} from './priceFields.ts'
 import {scoped,scopes,available,validOperations,type Sequence,type Operation,type Source} from '../domain/effects/sequence.ts'
 import {operationText} from '../domain/effects/sequenceText.ts'
 import {changeTarget,filterFields} from './targetFilters.ts'
@@ -5,6 +6,11 @@ import type {Controls} from './recipeControls.ts'
 
 function amountFields(ui:Controls,s:Operation,values:Partial<Record<Source,string>>){
   const amount=s.amount
+  if(s.op==='returnHand'){
+    priceChange(ui,typeof amount==='number'?amount:0,n=>s.amount=n)
+    ui.note('Цена меняется только у возвращённой карты до розыгрыша. Если рука заполнена, карта теряется. Гибель не срабатывает.')
+    return
+  }
   if(s.op!=='draw')ui.pick('Величина',{constant:'Число',...values},typeof amount==='number'?'constant':amount.from,v=>{
     if(v==='constant')s.amount=1
     else s.amount={...(typeof amount==='number'?{factor:1}:amount),from:v as Source}
@@ -34,6 +40,8 @@ export function sequenceFields(ui:Controls,seq:Sequence){
     const {ops,values,checks}=available(target,i)
     ui.group('step'+i,()=>String(i+1)+'　'+operationText(s,steps[i-1]),steps.length===1,()=>{
       ui.pick('Действие',ops,s.op,v=>{
+        if(s.op==='returnHand')s.amount=1
+        if(v==='returnHand')s.amount=0
         s.op=v as Operation['op']
         if(!scoped(s.op))delete s.scope
         else if(target==='free')s.scope='enemies'
@@ -46,6 +54,9 @@ export function sequenceFields(ui:Controls,seq:Sequence){
         else s.when=v as Operation['when']
       })
       amountFields(ui,s,values)
+      if(steps.slice(0,i).some(x=>x.op==='returnHand'&&!x.when)&&
+        (s.op==='returnHand'||s.op==='heal'||s.op==='health'||scoped(s.op)&&s.scope!=='enemies'))
+        ui.note('После возврата выбранной цели на поле уже нет. Этот шаг будет пропущен.')
       const shifted=steps.slice()
       if(i)[shifted[i-1],shifted[i]]=[s,steps[i-1]]
       const canMove=i>0&&validOperations(target,shifted)
@@ -58,7 +69,7 @@ export function sequenceFields(ui:Controls,seq:Sequence){
   })
   if(steps.length<8)ui.pick('Добавить шаг',{'':'＋ Выбрать действие',...available(target,steps.length).ops},'',v=>{
     const op=v as Operation['op']
-    steps.push({op,amount:1,...(scoped(op)&&target==='free'?{scope:'enemies' as const}:{})})
+    steps.push({op,amount:op==='returnHand'?0:1,...(scoped(op)&&target==='free'?{scope:'enemies' as const}:{})})
     ui.expand('step'+(steps.length-1))
   })
   else ui.note('В последовательности уже 8 действий.')

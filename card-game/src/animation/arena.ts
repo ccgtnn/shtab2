@@ -137,6 +137,19 @@ export class Arena {
     this.shown[id]=this.hp[id]=Math.max(0,this.hp[id]-damage)
     if(!this.shown[id])this.refreshAuras()
   }
+  withdraw(id:number){
+    const row=this.rows[this.friendly(id)?0:1]
+    const index=row.indexOf(id)
+    if(index<0||!this.shown[id])return false
+    row.splice(index,1)
+    this.hp[id]=this.shown[id]=0
+    this.spent.delete(id)
+    this.healthBonus.delete(id)
+    this.healthCopies.delete(id)
+    this.summoned.delete(id)
+    this.refreshAuras()
+    return true
+  }
   destroy(id:number){
     if(!this.hero(id)&&this.shown[id])this.hurt(id,this.hp[id])
   }

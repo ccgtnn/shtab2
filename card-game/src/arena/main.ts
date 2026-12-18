@@ -163,7 +163,7 @@ async function start(){
     match.reset(2,0,4)
     const step=selectedStep(selected.recipe)
     const filter=selectionFilter(selected.recipe)??(step&&'if' in step&&step.if==='matches'?step.test:undefined)??
-      selected.recipe?.effects.find(e=>e.requires)?.requires
+      selected.recipe?.effects.find(e=>e.requires)?.requires??selected.recipe?.effects[0]?.price?.test
     if(step&&'action' in step&&step.action==='cleanse'){
       const id=match.arena.row(filter?.side==='ally'?0:1)[1]
       match.states.grant(id,{attackBonus:2,growth:2,...(filter?.burning===false?{}:{burn:2})})

@@ -33,8 +33,17 @@ export async function assets(deck:Card[]){
   }
   await Promise.all([...required].map(id=>thumbnail(id).decode()))
   const cards=deck.map(surfaceFor)
-  const artwork=new Map(cards.map(c=>[c.instance.card,c]))
-  const facesByCard=new Map(cards.map(c=>[c.instance.card,c.source]))
+  const artwork=new WeakMap(cards.map(c=>[c.instance.card,c]))
+  const facesByCard=new WeakMap(cards.map(c=>[c.instance.card,c.source]))
+  function handSurface(card:Card){
+    let surface=artwork.get(card)
+    if(!surface){
+      surface=surfaceFor(card)
+      artwork.set(card,surface)
+      facesByCard.set(card,surface.source)
+    }
+    return surface
+  }
   function unitCard(arena:Arena,id:number,effects:CreatureState,description:string){
     const original=arena.card(id)
     const sample=original?artwork.get(original):undefined
@@ -109,6 +118,6 @@ export async function assets(deck:Card[]){
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
     return {hero,unit,venom,immunity}
   }
-  return {cards,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {cards,handSurface,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

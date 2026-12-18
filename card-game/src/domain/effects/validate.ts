@@ -1,3 +1,4 @@
+import {validDelta} from './price.ts'
 import {validPart} from './unitChanges.ts'
 import {burnGroups,multiplied,sides} from './modifiers.ts'
 import {validEvent} from './events.ts'
@@ -98,5 +99,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='burn'||'part' in s)return v.version===3&&e.when==='enter'
         return true
       })&&
-      ('requires' in e?v.version===3&&e.when==='death'&&exact(e,'when','steps','requires')&&filter(e.requires,true):validEvent(e,v.version)))
+      ('price' in e?e.when==='play'&&exact(e,'when','steps','price')&&row(e.price)&&exact(e.price,'delta','test')&&
+        validDelta(e.price.delta)&&e.price.delta!==0&&filter(e.price.test,true):
+       'requires' in e?v.version===3&&e.when==='death'&&exact(e,'when','steps','requires')&&filter(e.requires,true):validEvent(e,v.version)))
 }

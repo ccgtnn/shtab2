@@ -1,3 +1,4 @@
+import {withdraw} from './handEffects.ts'
 import {applyBurn,changeBurn} from './burning.ts'
 import type {Match} from './match.ts'
 import type {CardSpell} from '../domain/cards.ts'
@@ -20,7 +21,7 @@ function restore(g:Match,to:number,n:number){
 }
 
 // Only the current cast owns this cursor. Resume on the battle clock after a volley.
-export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,name:string){
+export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,name:string,rows:number[][]){
   let index=0,previous=0
   let pending:{id:number,hp:number}[]=[]
   return function resume(){
@@ -35,6 +36,10 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
       previous=0
       if(!enabled(when,v)||usesTarget(op)&&scope!=='enemies'&&!v.hp)continue
       const n=evaluate(amount,v)
+      if(op==='returnHand'){
+        previous=withdraw(g,to,n,rows)
+        continue
+      }
       if(!n)continue
       const recipients=()=>{
         if(scope==='enemies')return arena.row(1)

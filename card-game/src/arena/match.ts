@@ -1,3 +1,4 @@
+import {bindPrices} from './handEffects.ts'
 import {tickBurn} from './burning.ts'
 import {sequenceRun} from './sequence.ts'
 import {reserveFor,fatigue,drawEffect} from './draw.ts'
@@ -48,6 +49,9 @@ export class Match {
   readonly attacks=new AttackTurn()
   readonly justSummoned=this.attacks.summoned
   hand=new Hand()
+  private trialOpponent=new Hand()
+  get opposingHand(){return this.duel?.rival.hand??this.trialOpponent}
+  rowChanged(){this.reflow=true;this.syncSummoned()}
   enemyTurn=false
   readonly history=new BattleHistory()
   get log(){return this.history.lines()}
@@ -78,6 +82,7 @@ export class Match {
     this.clearSession()
     this.arena.setupRows(0,0,stats,30)
     this.duel=new Duel([first,second],this.random,seat=>this.arena.discountFor(seat))
+    for(const player of this.duel.players)bindPrices(this,player.hand)
     this.beginTurn(this.duel)
   }
   private reserve?:Player
@@ -124,6 +129,8 @@ export class Match {
     this.arena.setupRows(count,foe,stats,24)
     this.states.grant(this.arena.ownHero,{armor:4})
     this.hand=new Hand(()=>this.arena.spellDiscount)
+    bindPrices(this,this.hand)
+    this.trialOpponent=new Hand()
     this.hand.setMana(6)
     this.deck.slice(0,hand).forEach(c=>this.hand.add(c))
     this.prepareReserve()
@@ -203,8 +210,8 @@ export class Match {
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
     if(sequence){
       this.history.summon({name:card.name,cost})
-      const resume=sequenceRun(this,sequence,to,spell,card.name)
       const rows=[this.arena.row(0),this.arena.row(1)]
+      const resume=sequenceRun(this,sequence,to,spell,card.name,rows)
       if(resume())this.castState={rows,name:card.name,cost,continuation:true,resume}
     }else if(action&&'action' in action&&(action.action==='draw'||action.action==='health')){
       this.history.summon({name:card.name,cost})
@@ -233,7 +240,7 @@ export class Match {
     }
     const done=!this.aftermath||this.aftermath.advance(this,dt,impact)
     if(!done&&(!this.aftermath?.revealing||revealed))return false
-    if(!revealed)this.reflow=rows.some((ids,i)=>{
+    if(!revealed)this.reflow ||= rows.some((ids,i)=>{
       const live=this.arena.row(i?1:0)
       return ids.length!==live.length||ids.some((id,j)=>id!==live[j])
     })
@@ -378,7 +385,7 @@ export class Match {
     const abilities=card.abilities
     if(abilities)this.states.grant(id,abilities)
     this.syncSummoned()
-    this.history.summon(card)
+    this.history.summon({name:card.name,cost:this.hand.cost(card)})
   }
   chooseCry(to:number){
     const result=this.cries.choose(this,to,(id,card)=>this.register(id,card))
