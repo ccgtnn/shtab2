@@ -1,3 +1,4 @@
+import {applyGroup,recipients} from './groupStats.ts'
 import {destroyPool,resolveDestroy} from './destruction.ts'
 import {qualifies,type GraveEntry} from '../domain/effects/graveyard.ts'
 import {createUnits} from './creation.ts'
@@ -107,6 +108,7 @@ export class Match {
   }
   private startEffects(side:0|1){
     if(this.arena.closed)return
+    this.states.beginTurn(side?this.arena.enemyHero:this.arena.ownHero)
     const rows=tickBurn(this,side)
     if(rows)this.settle(rows,0)
     this.reactions.emit(this,'turnStart',side?this.arena.enemyHero:this.arena.ownHero)
@@ -213,11 +215,12 @@ export class Match {
     const cost=this.hand.cost(card)
     const action=card.recipe?.effects[0]?.steps[0]
     const deferred=action&&'action' in action&&
-      (action.action==='sequence'||action.action==='create'||action.action==='destroy')?action:undefined
+      (action.action==='groupStats'||action.action==='sequence'||action.action==='create'||action.action==='destroy')?action:undefined
     if(!this.hand.play(id,kind=>deferred?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
     if(deferred)this.history.summon({name:card.name,cost})
-    if(deferred?.action==='destroy')resolveDestroy(this,deferred,this.arena.ownHero,to)
+    if(deferred?.action==='groupStats')applyGroup(this,deferred,this.arena.ownHero)
+    else if(deferred?.action==='destroy')resolveDestroy(this,deferred,this.arena.ownHero,to)
     else if(deferred?.action==='create')createUnits(this,deferred,true,undefined,to)
     else if(deferred?.action==='sequence'){
       const rows=[this.arena.row(0),this.arena.row(1)]
@@ -361,6 +364,8 @@ export class Match {
       if(step.zone==='board'&&this.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
       if('grave' in step&&!this.graveyard.some(x=>qualifies(x,this.arena.ownHero,step.grave)))return 'На кладбище нет подходящих существ'
     }
+    if(card.kind==='spell'&&step&&'action' in step&&step.action==='groupStats'&&
+      !recipients(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&step&&'action' in step&&step.action==='destroy'&&
       !destroyPool(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&step&&'action' in step&&step.action==='damage'&&automaticHit(step)&&

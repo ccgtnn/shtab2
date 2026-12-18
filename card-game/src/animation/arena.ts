@@ -1,3 +1,4 @@
+import {total} from '../domain/effects/groupStats.ts'
 import {bonuses,none,continuousEffects,adjustHealth} from '../domain/auras.ts'
 import {battlePoison} from './poison.ts'
 import type {CreatureStates,Damage} from '../domain/creatureStates.ts'
@@ -83,7 +84,8 @@ export class Arena {
   discountFor(seat:0|1){return this.discounts[Number(this.reversed)^seat]}
   maxHealth(id:number){
     if(this.hero(id))return this.heroMax[id===this.ownHero?0:1]
-    return (this.healthCopies.get(id)??this.baseHP[id])+(this.healthBonus.get(id)??0)
+    return Math.max(1,(this.healthCopies.get(id)??this.baseHP[id])+(this.healthBonus.get(id)??0)+
+      total(this.defense?.get(id).deltas,'health',-1))
   }
   private refreshAuras(){
     const states=this.defense
@@ -98,21 +100,24 @@ export class Arena {
       if(effects.immune)states.protectedHeroes.add(side?this.enemyHero:this.ownHero)
       for(const id of row){
         const aura=this.card(id)?.tribe==='void'?effects.spawnHealth(id):0
-        const bonus=aura+(states.get(id).growth??0)
+        const state=states.get(id)
+        const bonus=aura+(state.growth??0)+total(state.deltas,'health',1)
+        // Penalties cap HP without dealing damage. Removing a cap never triggers healing.
+        const penalty=total(state.deltas,'health',-1)
         const prior=this.healthBonus.get(id)??0
-        const copied=states.get(id).copiedHealth
+        const copied=state.copiedHealth
         if(this.healthCopies.get(id)!==copied){
           if(copied===undefined)this.healthCopies.delete(id)
           else{
             this.healthCopies.set(id,copied)
-            this.hp[id]=this.shown[id]=copied+bonus
+            this.hp[id]=this.shown[id]=Math.max(1,copied+bonus+penalty)
             this.healthBonus.set(id,bonus)
             continue
           }
-        }else if(prior===bonus)continue
+        }else if(prior===bonus&&!penalty)continue
         this.healthBonus.set(id,bonus)
-        this.hp[id]=adjustHealth(this.hp[id],copied??this.baseHP[id],prior,bonus)
-        this.shown[id]=adjustHealth(this.shown[id],copied??this.baseHP[id],prior,bonus)
+        this.hp[id]=adjustHealth(this.hp[id],(copied??this.baseHP[id])+penalty,prior,bonus)
+        this.shown[id]=adjustHealth(this.shown[id],(copied??this.baseHP[id])+penalty,prior,bonus)
       }
     }
   }
@@ -180,7 +185,8 @@ export class Arena {
   }
   power(id:number){
     const unit=this.defense?.get(id)
-    return (unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+this.bonus(id).attack
+    return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
+      total(unit?.deltas,'attack')+this.bonus(id).attack)
   }
   canInsert(slot:number){
     const n=this.row(0).length

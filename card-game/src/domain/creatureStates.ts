@@ -1,7 +1,8 @@
+import {stack,type AppliedDelta,type GroupStats} from './effects/groupStats.ts'
 import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
-export type CreatureState=UnitAbilities & Readonly<{copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
+export type CreatureState=UnitAbilities & Readonly<{deltas?:readonly AppliedDelta[],copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 
@@ -21,6 +22,27 @@ export class CreatureStates {
     this.units.set(id,{...before,...state})
     if('copiedHealth' in state||'growth' in state||'auras' in state&&state.auras!==before?.auras||'aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
   }
+  modify(ids:readonly number[],step:GroupStats,owner:number){
+    for(const id of ids){
+      const unit=this.units.get(id)
+      this.units.set(id,{...unit,deltas:stack(unit?.deltas,step,owner)})
+    }
+    if(ids.length&&step.health)this.onAuraChange?.()
+  }
+  private expire(keep:(d:AppliedDelta)=>boolean){
+    let changed=false
+    for(const [id,unit] of this.units){
+      if(!unit.deltas?.length)continue
+      const deltas=unit.deltas.filter(keep)
+      if(deltas.length===unit.deltas.length)continue
+      this.units.set(id,{...unit,deltas})
+      changed=true
+    }
+    if(changed)this.onAuraChange?.()
+  }
+  beginTurn(hero:number){
+    this.expire(d=>d.duration!=='nextStart'||d.owner!==hero)
+  }
   boost(id:number,amount:number){
     this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
   }
@@ -34,6 +56,7 @@ export class CreatureStates {
   }
   cleanse(id:number,part:keyof typeof import('./effects/unitChanges.ts').removable,innate:UnitAbilities={}){
     const state={...this.units.get(id)}
+    if(state.deltas)state.deltas=state.deltas.filter(d=>part==='buffs'?(d.attack||d.health)<0:part==='debuffs'&&(d.attack||d.health)>0)
     if(part!=='debuffs'){
       delete state.growth
       delete state.attackBonus
@@ -59,9 +82,9 @@ export class CreatureStates {
     this.onAuraChange?.()
   }
   silence(id:number){
-    const {armor,taunt,suppressed,aura,auras,growth,copiedHealth}=this.get(id)
+    const {armor,taunt,suppressed,aura,auras,growth,copiedHealth,deltas}=this.get(id)
     this.units.set(id,{silenced:true,armor,suppressed:!!(taunt||suppressed)})
-    if(aura||auras?.length||growth||copiedHealth)this.onAuraChange?.()
+    if(aura||auras?.length||growth||copiedHealth||deltas?.length)this.onAuraChange?.()
   }
   revive(id:number){
     const {rattle}=this.get(id)
@@ -97,6 +120,7 @@ export class CreatureStates {
     if(damage&&damage.hp>0)this.onDamage?.(id)
   }
   endTurn(owners:readonly number[]){
+    this.expire(d=>d.duration!=='turn')
     // Both effects expire on either side at the end of the current turn.
     for(const [id,unit] of this.units)if(unit.barrier||unit.turnAttack)this.grant(id,{barrier:false,turnAttack:0})
     for(const id of owners)if(this.get(id).freeze)this.grant(id,{freeze:false})

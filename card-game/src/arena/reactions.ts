@@ -1,3 +1,4 @@
+import {applyGroup} from './groupStats.ts'
 import {createUnits} from './creation.ts'
 import type {Match} from './match.ts'
 import type {Effect} from '../domain/effects/model.ts'
@@ -55,6 +56,7 @@ export class Reactions {
       for(const step of effect.steps){
         if(!('action' in step))continue
         switch(step.action){
+          case 'groupStats':applyGroup(g,step,source);break
           case 'create':{
             const anchor=createUnits(g,step,ally,anchors.get(source)??source)
             if(anchor!==undefined)anchors.set(source,anchor)

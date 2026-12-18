@@ -1,3 +1,4 @@
+import {groupLabel} from './groupStats.ts'
 import {schools} from '../factions.ts'
 import type {Effect,Step,Trigger} from './model.ts'
 
@@ -9,7 +10,7 @@ export const events={
 export type EventName=keyof typeof events
 export const isEvent=(when:Trigger):when is EventName=>Object.hasOwn(events,when)
 export const turnEvent=(when:Trigger)=>when==='turnStart'||when==='turnEnd'
-export const reactionActions={armor:'Дать броню герою',heal:'Лечить своего героя',mend:'Лечить самого раненого союзника',
+export const reactionActions={groupStats:groupLabel,armor:'Дать броню герою',heal:'Лечить своего героя',mend:'Лечить самого раненого союзника',
   attack:'Усилить атаку источника',growth:'Увеличить здоровье источника'}
 
 export function reactionOptions(when:Trigger,persistent=false):Record<string,string>{
@@ -17,7 +18,7 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
   if(when==='turnEnd')return {...reactionActions,create:'Создать существо'}
-  if(when==='allyFull')return {armor,heal,attack,growth}
+  if(when==='allyFull')return {armor,heal,attack,growth,groupStats:groupLabel}
   return reactionActions
 }
 

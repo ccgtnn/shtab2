@@ -1,3 +1,4 @@
+import {groupLabel} from './groupStats.ts'
 import {changes} from './unitChanges.ts'
 import {events,isEvent,reactionOptions} from './events.ts'
 import type {Step,Trigger} from './model.ts'
@@ -14,11 +15,11 @@ export function options(when:EventKey,last:boolean):Record<string,string>{
   if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
   const create='Создать существо'
   if(when==='death')return {create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
-  return {create,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
+  return {create,groupStats:groupLabel,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return
-  if(s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
+  if(s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
   return typeof s.amount!=='number'?'count':s.action==='heal'&&s.target==='chosenCharacter'?'targetHeal':s.action
 }
 export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){
