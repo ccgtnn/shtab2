@@ -1,3 +1,4 @@
+import {recipeText} from '../domain/effects/runtime.ts'
 import {tint} from '../domain/factions.ts'
 import {silenceArt} from '../arena/silenceArt.ts'
 import {stormCards} from '../arena/storm.ts'
@@ -57,7 +58,7 @@ export async function cardArt(){
         id==='bolt'||id==='judgment'||id==='tempest'?illustrations[id]!:image
       const ctx=cardSurface(mini)
       const printed=sample?{...face,cost,discounted:cost<face.cost,
-        description:bonus?spellText(sample.spell,bonus,sample.damage):face.description}:face
+        description:sample.recipe?recipeText(sample.recipe,bonus):bonus?spellText(sample.spell,bonus,sample.damage):face.description}:face
       drawCard(ctx,printed,illustration,textures,pattern,mini)
       return ctx.canvas
     }

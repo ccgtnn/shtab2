@@ -1,3 +1,4 @@
+import type {Draw} from '../domain/duel.ts'
 import type {Protection,Damage as Loss} from '../domain/creatureStates.ts'
 import type {Hit} from '../animation/arena.ts'
 
@@ -8,7 +9,10 @@ function describeLoss(loss:Loss|undefined,amount:number):Damage{
   return loss.block??(loss.armor||loss.poison?loss:loss.hp)
 }
 type Event=
-  | {kind:'freeze',target:string}
+  | {kind:'draw',name:string,ally:boolean,result:Draw|'miss',loss:number}
+  | {kind:'turn',number:number,seat:number,draw:Draw,loss:number}
+  | {kind:'armor',name:string,ally:boolean,amount:number}
+  | {kind:'freeze',target:string,spell?:Played}
   | {kind:'cry',effect:'heal'|'boost'|'destroy',target:string,amount:number}
   | {kind:'heal',ally:boolean,amount:number}
   | {kind:'rattle',ally:boolean,slot:number,damage:Damage,targetSlot?:number}
@@ -20,10 +24,15 @@ type Event=
 
 export class BattleHistory {
   private events:Event[]=[]
+  draw(name:string,ally:boolean,result:Draw|'miss',loss:number){this.events.push({kind:'draw',name,ally,result,loss})}
+  turn(number:number,seat:number,draw:Draw,loss:number){
+    this.events.push({kind:'turn',number,seat,draw,loss})
+  }
   cry(effect:'heal'|'boost'|'destroy',target:string,amount=0){
     this.events.push({kind:'cry',effect,target,amount})
   }
-  freeze(target:string){this.events.push({kind:'freeze',target})}
+  armor(name:string,ally:boolean,amount:number){this.events.push({kind:'armor',name,ally,amount})}
+  freeze(target:string,spell?:Played){this.events.push({kind:'freeze',target,spell})}
   heal(ally:boolean,amount:number){this.events.push({kind:'heal',ally,amount})}
   clear(){this.events=[]}
   tokens(ally:boolean,slot:number,name:string,count:number,requested:number){
@@ -42,7 +51,7 @@ export class BattleHistory {
     if(!index)this.events.push({kind:'spell',card:{name:cast.name,cost:cast.cost},frost:!!cast.frost,area:!!cast.frost||storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]})
     const last=this.events.at(-1)
     if(last?.kind==='spell'){
-      const ally=cast.rows[0].includes(hit.to)
+      const ally=!!hit.pulse?.friendlySpell||cast.rows[0].includes(hit.to)
       const slot=hit.to===hero?0:1+cast.rows[ally?0:1].indexOf(hit.to)
       last.contacts.push({slot,ally,damage:describeLoss(hit.direct,damage)})
     }
@@ -58,12 +67,17 @@ function result(damage:Damage){
   return typeof damage==='number'?' −'+damage:damage==='divine'?' — щит снят':' — неуязвимость'
 }
 function describe(event:Event){
+  if(event.kind==='draw')return event.name+' · '+(event.ally?'':'соперник · ')+
+    (event.result==='card'?'добор +1':event.result==='burn'?'карта сгорела':event.result==='miss'?'нет подходящей карты':'усталость −'+event.loss)
+  if(event.kind==='turn')return 'Ход '+event.number+' · '+(event.seat?'Ирга':'Серафина')+
+    (event.draw==='burn'?' · рука полна, карта сгорела':event.draw==='fatigue'?' · усталость −'+event.loss:'')
   if(event.kind==='cry'){
     const result=event.effect==='destroy'?'уничтожение':event.effect==='boost'?'+'+event.amount+' к атаке до конца хода':
       event.amount?'+'+event.amount+' ОЗ':'здоровье полное'
     return 'Боевой клич · '+event.target+' · '+result
   }
-  if(event.kind==='freeze')return 'Боевой клич · заморозка · '+event.target
+  if(event.kind==='armor')return event.name+' · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' брони'
+  if(event.kind==='freeze')return (event.spell?event.spell.name+' · −'+event.spell.cost+' маны':'Боевой клич')+' · заморозка · '+event.target
   if(event.kind==='heal')return 'Похищение жизни · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
   if(event.kind==='rebirth'||event.kind==='rattle'||event.kind==='tokens'){
     const unit=(event.ally?'союзник':'враг')+' №'+event.slot
@@ -76,12 +90,12 @@ function describe(event:Event){
   if(event.kind==='attack')return 'Удар по '+(event.hero?'герою':'отряду')+result(event.damage)+
     (event.counter?' · ответ'+result(event.counter):'')
   const {name,cost}=event.card
-  const prefix=event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name+' · −'+cost+(cost===1?' мана':' маны')
+  const prefix=event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name==='Боевой клич'&&!cost?name:name+' · −'+cost+(cost===1?' мана':' маны')
   if(event.kind==='summon')return prefix
   if(event.silence){
     const {slot,ally,damage}=event.contacts[0]
     return prefix+' · '+(ally?'союзник':'враг')+' №'+slot+' · немота'+result(damage)
   }
   if(event.area&&event.contacts.every(c=>typeof c.damage==='number'&&c.damage===event.contacts[0].damage))return prefix+' · отряды соперника ('+event.contacts.length+') · по −'+event.contacts[0].damage
-  return prefix+' · '+event.contacts.map(({slot,damage})=>(slot?'отряд №'+slot:'герой')+result(damage)).join(event.area?' · ':' → ')
+  return prefix+' · '+event.contacts.map(({slot,damage,ally})=>(ally?'свой ':'')+(slot?'отряд №'+slot:'герой')+result(damage)).join(event.area?' · ':' → ')
 }

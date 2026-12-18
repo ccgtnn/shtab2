@@ -1,11 +1,12 @@
 import {readEdits,type Edits} from '../domain/edits.ts'
 import type {CardId} from '../domain/catalog.ts'
 
-export const key='voidbreakers.card-editor.v1'
-export const encode=(cards:Edits)=>JSON.stringify({version:1,cards})
+const oldKey='voidbreakers.card-editor.v1'
+export const key='voidbreakers.card-editor.v2'
+export const encode=(cards:Edits,pretty=false)=>JSON.stringify({version:2,cards},null,pretty?2:0)
 export function loadEdits():Edits{
   let raw
-  try{raw=localStorage.getItem(key)}catch{return {}}
+  try{raw=localStorage.getItem(key)??localStorage.getItem(oldKey)}catch{return {}}
   if(!raw)return {}
   try{return readEdits(raw)}catch(error){
     // Preserve the original before recovering older, conflicting local assignments.

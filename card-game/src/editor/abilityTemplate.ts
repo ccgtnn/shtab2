@@ -2,6 +2,7 @@ const number=(id:string,title:string,min=1,max=99)=>
   `<label class="amount"><span>${title}</span><input id="${id}" type="number" required min="${min}" max="${max}"></label>`
 export const abilityTemplate=`
 <div id="abilityFields" hidden>
+  <div id="recipeFields" hidden></div>
   <div id="spellFields">
     <label>Эффект<select id="spell"></select></label>
     ${number('damage','Базовый урон')}

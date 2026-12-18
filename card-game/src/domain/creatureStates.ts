@@ -8,6 +8,7 @@ const normal:CreatureState={}
 // Identity belongs to a creature, never to the position it occupies in a row.
 export class CreatureStates {
   private units=new Map<number,CreatureState>()
+  onDamage?:(id:number)=>void
   onAuraChange?:()=>void
   readonly protectedHeroes=new Set<number>()
   get(id:number):CreatureState{
@@ -63,6 +64,7 @@ export class CreatureStates {
   absorb(id:number,damage?:Damage){
     if(damage?.block==='divine')this.grant(id,{divine:false})
     if(damage?.armor)this.grant(id,{armor:damage.left})
+    if(damage&&damage.hp>0)this.onDamage?.(id)
   }
   endTurn(owners:readonly number[]){
     // Both effects expire on either side at the end of the current turn.

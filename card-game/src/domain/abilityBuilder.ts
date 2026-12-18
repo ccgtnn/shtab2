@@ -72,7 +72,7 @@ export function toRules(card:Card):Rules{
  }
  if(typeof rattle==='number'){r.rattle='hero';r.rattleValue=rattle}
  else if(rattle?.kind==='random'){r.rattle='random';r.rattleValue=rattle.damage}
- else if(rattle){r.rattle='summon';r.token=rattle.card.cardId as Builtin;r.count=rattle.count}
+ else if(rattle?.kind==='summon'){r.rattle='summon';r.token=rattle.card.cardId as Builtin;r.count=rattle.count}
  if(aura){
    r.aura=aura.kind
    if(aura.kind!=='beastCharge')r.auraValue=aura.kind==='discount'?aura.amount:aura.attack

@@ -6,8 +6,8 @@ const find=(filters,edits={},group='all',query='')=>collection(edits,query,group
 test('both views share the original catalog order and group search',()=>{
  for(const group of ['all','creature','spell','token','custom','changed'])
   assert.deepEqual(find({}, {}, group),searchCards({},'',group))
- assert.deepEqual(find({job:'mage',faction:'choir',mana:'7',rarity:'legendary',ability:'cry'}, {},'creature','эйра'),['eyra'])
- assert.deepEqual(find({job:'warrior',faction:'choir'}),[])
+ assert.deepEqual(find({archetype:'ice',faction:'college',mana:'7',rarity:'legendary',ability:'cry'}, {},'creature','эйра'),['eyra'])
+ assert.deepEqual(find({archetype:'hounds',faction:'college'}),[])
 })
 test('zero mana, edited rules, tribes and tokens are filtered on live values',()=>{
  const edits={wanderer:{cost:0,rarity:'epic',rules:{taunt:true,tribe:'beast'}}}

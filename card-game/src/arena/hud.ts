@@ -1,3 +1,4 @@
+import type {Player} from '../domain/duel.ts'
 import {line,ring,glow,back,compass} from './table.ts'
 import {fit,type Board} from './layout.ts'
 import type {Art} from './assets.ts'
@@ -39,7 +40,7 @@ function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageEle
   label(c,0,26,'2',20,'white')
   c.restore()
 }
-export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number){
+export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number,player?:Player){
   const {x,y,side}=s,{w,hero,phone,flank}=b
   const dir=flank&&!side?-1:1
   const o=b.settings
@@ -47,27 +48,27 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   const shiftX=(p:number,d:number,r:number)=>fit(p+w*d/100,r+3,w-r-3)
   const shiftY=(p:number,d:number,r:number)=>fit(p+b.h*d/100,r+3,b.h-r-3)
   const power=scale*o.power/100,weapon=scale*o.weapon/100
-  token(c,shiftX(x+1.51*hero,o.powerX,power),shiftY(y,o.powerY,power),power,false,art.fire)
-  if(!side)token(c,shiftX(x-1.51*hero,o.weaponX,weapon),shiftY(y,o.weaponY,weapon),weapon,true,art.fire)
+  if(!player)token(c,shiftX(x+1.51*hero,o.powerX,power),shiftY(y,o.powerY,power),power,false,art.fire)
+  if(!side&&!player)token(c,shiftX(x-1.51*hero,o.weaponX,weapon),shiftY(y,o.weaponY,weapon),weapon,true,art.fire)
   const baseX=phone?(flank?x+dir*w*.344:w*.121):x-hero*2.95
 
-  const mana=side?3:remaining
+  const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??8
   const n=Math.min(10,w*.017,hero*.19)*o.mana/100
   const manaX=shiftX(baseX,o.manaX,n*4),manaY=shiftY(y,o.manaY,n*2)
   glow(c,manaX,manaY,5*n,'#007ad655')
   gem(c,manaX-2.35*n,manaY-.65*n,n*1.35,true)
-  label(c,manaX+.86*n,manaY-.55*n,mana+'/8',Math.max(9,n*2.1),'#d3f6ff')
-  for(let i=0;i<8;i++)gem(c,manaX+(i-3.5)*n*.93,manaY+1.5*n,n*.46,i<mana)
+  label(c,manaX+.86*n,manaY-.55*n,mana+'/'+max,Math.max(9,n*2.1),'#d3f6ff')
+  for(let i=0;i<max;i++)gem(c,manaX+(i-(max-1)/2)*n*Math.min(.93,7.5/max),manaY+1.5*n,n*.46,i<mana)
   const d=Math.min(phone?w*.089:b.rail*.48,hero*.96)*o.deck/100
   const dx=phone?(dir===1?w*.918:w*.082):w-b.rail*.5
   c.save();c.translate(shiftX(dx,o.deckX,d*.6),shiftY(y,o.deckY,d*.75+6))
   for(let i=3;i>=0;i--){
     c.save();c.translate(-i*.7,i*1.7);back(c,d,d*1.38);c.restore()
   }
-  label(c,0,0,side?'21':'19',Math.max(12,d*.41),'white')
+  label(c,0,0,player?String(player.remaining):side?'21':'19',Math.max(12,d*.41),'white')
   c.restore()
   if(!phone){
-    label(c,x+2.95*hero,y,side?'Ирга':'Серафина',Math.min(18,hero*.34),side?'#ffb5ad':'#98f2f3')
+    label(c,x+2.95*hero,y,(player?.seat??side)?'Ирга':'Серафина',Math.min(18,hero*.34),side?'#ffb5ad':'#98f2f3')
   }
 }
 export function rivalHand(c:Pen,b:Board,n:number){

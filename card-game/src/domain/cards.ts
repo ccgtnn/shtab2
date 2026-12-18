@@ -3,7 +3,7 @@ import type {Identity} from './factions.ts'
 export type Aura={kind:'neighbors'|'otherBeasts',attack:number}|{kind:'beastCharge'}
   |{kind:'void',attack:number,health:number}|{kind:'discount',amount:number}
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
-export type Rattle=number|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
+export type Rattle=number|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
 export type UnitAbilities=AttackAbilities & {taunt?:boolean,divine?:boolean,cloak?:boolean,poison?:boolean,
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
@@ -18,6 +18,7 @@ export type CardProfile={
   placement?:{placementStyle?:'A'|'B'|'C'|'D'|'E'|'F',placementSpeed?:number,placementSize?:number,placementPower?:number}
 }
 export type Card = Partial<Identity> & {
+  recipe?:import('./effects/model.ts').Recipe
   readonly cardId?:string
   readonly token?:boolean
   profile?:CardProfile

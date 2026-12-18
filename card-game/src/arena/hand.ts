@@ -1,5 +1,6 @@
 import {summonPlan} from '../animation/cardSummon.ts'
 import {fireAudio,unlockImpact,unlock} from '../audio.ts'
+import {spellCommand} from './recipe.ts'
 import {spellDamage} from './spells.ts'
 import {spellTarget} from './targets.ts'
 import type {targeting} from './targeting.ts'
@@ -56,6 +57,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const summon=match.hand.creature(id)?.profile?.summon
       if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
       if(cry)unlockImpact()
+      if(match.hand.creature(id)?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'action' in s&&s.action==='damage')))void unlock()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()
@@ -72,11 +74,14 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
           const slot=motion.views.get(id)!.to
           const origin={x:slot.x,y:board.hand.field+slot.height*.24}
           motion.dragTo(id,origin.x,origin.y)
-          aim.pointSpell(origin,local(e),spellTarget(kind))
+          const card=surfaces.get(id)?.instance.card
+          aim.pointSpell(origin,local(e),spellTarget(kind,card?.recipe),card?.recipe)
           const bonus=match.spellBonus(kind,aim.target)
-          if(match.spellPower){
-            const card=surfaces.get(id)?.instance.card
-            message('Урон '+spellDamage(kind,bonus,card?.kind==='spell'?card.damage:undefined))
+          const cmd=card?.recipe&&aim.target!==undefined?spellCommand(match,card.recipe,aim.target):undefined
+          if(card?.recipe)message(spellTarget(kind,card.recipe)==='free'?'Разыграй на поле без выбора цели':'')
+          if(match.spellPower&&(!card?.recipe||cmd?.action==='damage')){
+            const base=cmd?.action==='damage'?cmd.amount:card?.kind==='spell'?card.damage:undefined
+            message('Урон '+spellDamage(kind,bonus,base))
             notice.classList.add('spellValue')
             left=0
           }
@@ -106,12 +111,16 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
     canvas.addEventListener(event,()=>{if(motion.holding||motion.previews.size||motion.active)refresh() },true)
   }
+  let previous:Match['hand']|undefined
   function layout(b:Board){
     reset()
     board=b
     message('')
     const cards=match.visibleHand
-    motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length)
+    const deal=match.duel&&previous!==match.hand
+      ?match.duel.turn<=2?0:cards.length-Number(match.duel.draw==='card'):cards.length
+    previous=match.hand
+    motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length,deal)
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     for(const item of cards)surfaces.set(item.id,artwork.get(item.card)!)

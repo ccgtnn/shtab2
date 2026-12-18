@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Арена · 0.7.16</title>
+<title>VoidBreakers II · Арена · 0.8.5</title>
 <link rel="stylesheet" href="../src/arena/style.css"></head>
 <body>
 <main>
@@ -10,10 +10,12 @@
 <button id="variant" title="Следующая компоновка"></button>
 <button id="turn">Конец хода</button><span id="time">01:12</span>
 <button id="cancelCry" hidden>Выбери цель　·　Отмена ×</button>
+<div id="result" role="status" hidden></div>
 <div id="notice" role="status" hidden></div><output>Загрузка арены…</output>
 </main>
-<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.7.16</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
+<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.8.5</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
 <p id="device"></p><div id="modes"></div><p id="help"></p>
+<button id="duel">Двое за одним устройством · новая партия</button>
 <button id="openEditor">✦　Редактор карт</button>
 <button id="voidDemo">Ауры · Омбракс и Дирижёр</button>
 <button id="auraDemo">Ауры · соседи и Звери</button>
@@ -34,5 +36,6 @@
 <button id="restart">Заново · 4 союзника · 6 маны</button><footer><button id="full">Полное поле</button><button id="reset">Сбросить всё</button><button id="copy">Копировать JSON</button></footer>
 <textarea hidden readonly></textarea>
 </dialog>
+<dialog id="pass"><small>VOIDBREAKERS II　 /　 ЛОКАЛЬНАЯ ПАРТИЯ</small><h1></h1><p></p><button>Показать руку</button></dialog>
 <dialog id="info"><button class="close" aria-label="Закрыть">×</button><h1></h1><div></div></dialog>
 <script type="module" src="../src/arena/main.ts"></script></body></html>

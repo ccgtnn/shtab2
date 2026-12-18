@@ -1,7 +1,7 @@
 import type {CardId} from '../domain/catalog.ts'
 import {allIds,type Edits} from '../domain/edits.ts'
 import {abilities,collection,type Filters} from '../domain/collection.ts'
-import {classes,factions,rarities} from '../domain/factions.ts'
+import {archetypes,factionNames,paths,schools,rarities,type Faction} from '../domain/factions.ts'
 import {tribes} from '../domain/abilityBuilder.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
 import {cardList} from './list.ts'
@@ -28,14 +28,15 @@ export function catalogView(root:HTMLElement,art:CardArt,el:El,choose:(id:CardId
     controls.set(key,select)
     return select
   }
-  const faction=field('faction','Все фракции',{neutral:'Нейтральная',...Object.fromEntries(Object.entries(factions).map(([id,f])=>[id,f.name]))})
-  function jobs(){
-    const selected=controls.get('job')?.value
-    const keys=faction.value==='neutral'?[]:faction.value?factions[faction.value as keyof typeof factions].classes:Object.keys(classes)
-    const job=field('job','Все классы',{shared:'Без класса',...Object.fromEntries(keys.map(k=>[k,classes[k as keyof typeof classes][0]]))})
-    if(selected&&Array.from(job.options).some(o=>o.value===selected))job.value=selected
+  const faction=field('faction','Все фракции',factionNames)
+  function refreshPaths(){
+    const selected=controls.get('archetype')?.value
+    const values=faction.value?paths(faction.value as Faction):archetypes
+    const path=field('archetype','Все архетипы',values)
+    if(selected&&Object.hasOwn(values,selected))path.value=selected
   }
-  jobs()
+  refreshPaths()
+  field('school','Все школы',schools)
   field('rarity','Любая',rarities)
   field('mana','Любая',Object.fromEntries(Array.from({length:11},(_,i)=>[i,String(i)])))
   field('ability','Все способности',abilities)
@@ -78,7 +79,7 @@ export function catalogView(root:HTMLElement,art:CardArt,el:El,choose:(id:CardId
     query.value=''
     group.value='all'
     for(const field of controls.values())field.value=''
-    jobs()
+    refreshPaths()
     scroll=0
   }
   query.oninput=group.onchange=changed
@@ -92,14 +93,14 @@ export function catalogView(root:HTMLElement,art:CardArt,el:El,choose:(id:CardId
     count()
     dialog.showModal()
   }
-  dialog.onchange=e=>{if(e.target===faction)jobs();count()}
+  dialog.onchange=e=>{if(e.target===faction)refreshPaths();count()}
   el('resetFilters').onclick=()=>{reset();dialog.close('apply')}
   el('applyFilters').onclick=()=>dialog.close('apply')
   el('cancelFilters').onclick=()=>dialog.close()
   dialog.onclose=()=>{
     if(dialog.returnValue==='apply'){changed();return}
     faction.value=previous.faction??''
-    jobs()
+    refreshPaths()
     for(const [key,field] of controls)field.value=previous[key]??''
   }
   root.addEventListener('keydown',e=>{

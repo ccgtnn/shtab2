@@ -7,7 +7,7 @@ import { creatures, materialFor, type Material } from './material.ts'
 import type {Circle} from '../scene/aim.ts'
 import type {Storm} from './thunder.ts'
 export type Pulse={
-  frost?:boolean,silence?:boolean,storm?:Storm,
+  friendlySpell?:boolean,frost?:boolean,silence?:boolean,storm?:Storm,
   chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike'|'fire',
   origin:Circle,damage:number,neighbors:number[]
 }
@@ -32,8 +32,9 @@ export class Arena {
     this.reset(count)
   }
   reset(count=this.count,wounded:number[]=[]){
+    this.reversed=false
     this.healthBonus.clear()
-    this.discount=0
+    this.discounts=[0,0]
     this.defense?.protectedHeroes.clear()
     this.powers=[]
     this.paused=false
@@ -75,8 +76,9 @@ export class Arena {
     })
   }
   private readonly healthBonus=new Map<number,number>()
-  private discount=0
-  get spellDiscount(){return this.discount}
+  private discounts=[0,0]
+  get spellDiscount(){return this.discounts[0]}
+  discountFor(seat:0|1){return this.discounts[Number(this.reversed)^seat]}
   maxHealth(id:number){
     if(this.hero(id))return this.heroMax[id===this.ownHero?0:1]
     return this.baseHP[id]+(this.healthBonus.get(id)??0)
@@ -84,12 +86,12 @@ export class Arena {
   private refreshAuras(){
     const states=this.defense
     if(!states)return
-    this.discount=0
+    this.discounts=[0,0]
     states.protectedHeroes.clear()
     for(const side of [0,1] as const){
       const row=this.row(side)
       const effects=continuousEffects(row,states)
-      if(!side)this.discount=effects.discount
+      this.discounts[side]=effects.discount
       if(effects.immune)states.protectedHeroes.add(side?this.enemyHero:this.ownHero)
       for(const id of row){
         if(this.card(id)?.tribe!=='void')continue
@@ -184,8 +186,16 @@ export class Arena {
   ready(id:number){
     return this.hp[id]>0 && !this.spent.has(id) && !this.busy(id)
   }
-  get enemyHero(){return 2*this.count}
-  get ownHero(){return this.enemyHero+1}
+  private reversed=false
+  // Local play always faces the active player. Object IDs and damage stay fixed.
+  passBoard(){
+    this.rows.reverse()
+    this.discounts.reverse()
+    this.reversed=!this.reversed
+    this.spent.clear()
+  }
+  get enemyHero(){return 2*this.count+Number(this.reversed)}
+  get ownHero(){return 2*this.count+Number(!this.reversed)}
   get finished(){return this.shown[this.enemyHero]===0 || this.shown[this.ownHero]===0}
   get roundOver(){
     return !this.finished && !this.tracks.length && this.row(0).every(id=>this.spent.has(id))
@@ -217,7 +227,9 @@ export class Arena {
     return true
   }
   pulse(to:number,pulse:Pulse,settings:Impact,override?:Material){
-    if(pulse.silence){
+    if(pulse.friendlySpell){
+      if(this.closed||this.paused||this.busy(to)||!this.shown[to]||!(this.friendly(to)||to===this.ownHero))return
+    }else if(pulse.silence){
       if(!this.defense||this.closed||this.paused||this.hero(to)||this.busy(to)||
         !(this.friendly(to)?this.shown[to]>0:this.canTarget(to)))return
     }else if(!this.canTarget(to))return

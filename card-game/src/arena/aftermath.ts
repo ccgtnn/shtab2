@@ -5,7 +5,7 @@ import type {BattleHistory} from './history.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
 type Trigger=Fallen & {effect:Rattle,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context={arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>,random:()=>number}
+type Context={drawCards:import('./match.ts').Match['drawCards'],arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>,random:()=>number}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -61,6 +61,10 @@ export class Aftermath {
     const {arena,states,history,justSummoned}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='draw'){
+      ctx.drawCards(effect.step,ally,arena.card(id)?.name??'Предсмертный хрип')
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='summon'){
       const {card}=effect,count=trigger.places
       let anchor=id,placed=0

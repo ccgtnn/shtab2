@@ -1,8 +1,10 @@
+import {spellCommand} from './recipe.ts'
+import type {Recipe} from '../domain/effects/model.ts'
 import {acceptsCry,cryChoice} from './battlecry.ts'
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
 import {combatRim} from './strike.ts'
-import {accepts,type Target} from './targets.ts'
+import {accepts,eligible,type Target} from './targets.ts'
 import {AimPath,marker,settings,rowBand,overRow,type Intent} from './aiming.ts'
 import {drawGuide} from './guide.ts'
 import type {Point} from '../scene/aim.ts'
@@ -11,6 +13,7 @@ import {unlockImpact} from '../audio.ts'
 export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,update:()=>void){
   let b:Board
   let source:number|undefined,target:number|undefined,cursor:Point|undefined
+  let recipe:Recipe|undefined
   let spell:Point|undefined
   let policy:Target='attack'
   let band:ReturnType<typeof rowBand>
@@ -31,9 +34,12 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   }
   function available(id:number){
     if(match.choosing)return acceptsCry(match,match.choosing.card,id)
-    return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,source))
+    if(recipe&&!eligible(arena,id,recipe))return false
+    if(recipe&&!match.states.canFreeze(id)&&spellCommand(match,recipe,id).action==='freeze')return false
+    return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,spell?undefined:source))
   }
   function targetAt(p:Point){
+    if(policy==='free')return p.y>0&&p.y<b.hand.field&&p.x>=0&&p.x<b.w?-1:undefined
     if(policy==='row')return overRow(band,field.points[arena.enemyHero],p)?-1:undefined
     const ids=policy==='character'?[...arena.row(0),...arena.row(1),arena.ownHero,arena.enemyHero]:
       policy==='creature'?[...arena.row(0),...arena.row(1)]:
@@ -44,6 +50,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     })
   }
   function clear(){
+    recipe=undefined
     policy='attack'
     intent='attack'
     path.reset()
@@ -133,6 +140,12 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     if(source===undefined)return
     const origin=spell?{...spell,r:12}:rim(source)
     const area=policy==='row'
+    if(policy==='free'){
+      c.save()
+      c.fillStyle=target===-1?'#ffcf771c':'#ffcf770a'
+      c.fillRect(0,0,b.w,b.hand.field)
+      c.restore()
+    }
     if(area&&band){
       const {left,right,top,bottom}=band
       c.save()
@@ -144,12 +157,13 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
       if(target!==-1)c.setLineDash([7,5])
       c.stroke();c.restore()
     }
-    drawGuide(c,b,path,intent,origin,cursor,target===undefined||area?undefined:rim(target),target,time,dt)
+    drawGuide(c,b,path,intent,origin,cursor,target===undefined||target===-1||area?undefined:rim(target),target,time,dt)
   }
   function rim(id:number){
     return combatRim(field.points[id],arena.hero(id))
   }
-  function pointSpell(origin:Point,p:Point,kind:Exclude<Target,'attack'>){
+  function pointSpell(origin:Point,p:Point,kind:Exclude<Target,'attack'>,effect?:Recipe){
+    recipe=effect
     policy=kind
     intent=kind==='beneficial'?'beneficial':'harmful'
     spell=origin

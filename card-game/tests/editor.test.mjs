@@ -19,7 +19,7 @@ test('reject partial, unknown and unsafe editor data before applying',()=>{
  for(const value of [{eyra:{cost:11}},{eyra:{health:0}},{wanderer:{cost:1.5}},{bolt:{attack:1}},
  {constructor:{}},{unknown:{}},{bolt:{name:'  '}},{eyra:{art:'bad'}},{silence:{spell:'meteor'}},{eyra:{gold:1}}])
  assert.throws(()=>read(value))
- assert.throws(()=>readEdits('{"version":2,"cards":{}}'))
+ assert.throws(()=>readEdits('{"version":3,"cards":{}}'))
 })
 test('filters use current names and include tokens only in the appropriate group',()=>{
  const e=read({eyra:{name:'Новая Эйра'}})

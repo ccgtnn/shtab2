@@ -1,12 +1,14 @@
 import type {CardArt} from '../workshop/cardArt.ts'
 import {illustrations,suggestions} from '../domain/gallery.ts'
-import {classes} from '../domain/factions.ts'
+import {legacyHomes} from '../domain/legacyIdentity.ts'
+import {factionNames} from '../domain/factions.ts'
 import type {CardId} from '../domain/catalog.ts'
 import {editedCard,owners,type Edits} from '../domain/edits.ts'
 
 type Item=typeof illustrations[number]
 const typeName={spell:'Заклинание',minion:'Существо',weapon:'Оружие'}
-const groupName=(key:Item[1])=>key==='neutral'?'Нейтральные':classes[key][0]
+const home=(key:Item[1])=>key==='neutral'?'neutral':legacyHomes[key]
+const groupName=(key:Item[1])=>factionNames[home(key)]
 const pageSize=12
 
 export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:string)=>void){
@@ -14,7 +16,7 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
   const input=(id:string)=>el(id) as HTMLInputElement
   const search=input('artSearch'),group=input('artGroup'),type=input('artKind'),status=input('artStatus')
   const grid=el('galleryGrid')
-  for(const key of new Set(illustrations.map(i=>i[1])))group.append(new Option(groupName(key),key))
+  for(const key of new Set(illustrations.map(i=>home(i[1]))))group.append(new Option(factionNames[key],key))
   let page=0,edits:Edits={},current:CardId='eyra',selected:Item|undefined
   let used=owners(edits)
   const title=(id:string)=>illustrations.find(i=>i[0]===id)?.[3]??id
@@ -39,7 +41,7 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
   function draw(){
     const query=search.value.toLowerCase().trim()
     const matches=illustrations.filter(([id,job,kind,name])=>
-      (!group.value||job===group.value)&&(!type.value||kind===type.value)&&
+      (!group.value||home(job)===group.value)&&(!type.value||kind===type.value)&&
       (status.value==='all'||used.has(id)===(status.value==='used'))&&
       (!query||[id,name,groupName(job),ownerName(id)].some(v=>v.toLowerCase().includes(query))))
     const suggested=matches.findIndex(([id])=>id===suggestions[current])

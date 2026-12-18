@@ -1,3 +1,4 @@
+import type {duelEffects} from './duelEffects.ts'
 import {auraUnderlay} from './auraPaint.ts'
 import {scenario,type Frame} from '../animation/reaction.ts'
 import {reactionLight,reactionBadges} from '../scene/reaction.ts'
@@ -66,7 +67,7 @@ function gainFrame(match:Match):Frame|undefined{
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
-export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,onDeath:(id:number)=>void){
+export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,onDeath:(id:number)=>void){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
   let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
@@ -95,12 +96,17 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       underlay(c,id,t,p,pose,!!arena.card(id)?.legend,!!state.taunt)
       active=true
     }
+    const scene=effects.frame(t)
+    if(scene?.running)active=true
     for(const side of b.sides){
       const enemy=side.side===1
       const pivot=enemy&&hit?.to===arena.enemyHero?m?.target:side
       const r=b.hero,x=pivot?.x??side.x,y=pivot?.y??side.y
       const heroId=enemy?arena.enemyHero:arena.ownHero
-      c.drawImage(actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],match.states.get(heroId).armor??0,match.states.get(heroId).freeze),x-r*1.26,y-r*1.26,2.52*r,2.52*r)
+      const state=match.states.get(heroId)
+      const seat=enemy?match.duel?.rival.seat:match.duel?.active.seat
+      const portrait=actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,seat)
+      effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
       if(match.states.get(heroId).barrier){
         actors.immunity?.(c,x,y-r*.05,r,t)
         active=true

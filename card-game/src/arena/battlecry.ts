@@ -1,3 +1,9 @@
+import {directedHit} from '../domain/effects/filters.ts'
+import {automaticHit} from '../domain/effects/runtime.ts'
+import {areaHit,launchHits} from './area.ts'
+import type {Match} from './match.ts'
+import {grantArmor} from './recipe.ts'
+import {plan} from '../domain/effects/plan.ts'
 import type {CastState} from './spells.ts'
 import {Ice,iceBurstMs,shardPreset} from '../animation/ice.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -8,7 +14,7 @@ import type {AttackTurn} from './attacks.ts'
 import type {BattleHistory} from './history.ts'
 import {Frost,defaults} from '../animation/frost.ts'
 import {presets} from '../animation/presets.ts'
-import {accepts} from './targets.ts'
+import {accepts,eligible} from './targets.ts'
 
 type Context={
   arena:Arena,states:CreatureStates,attacks:AttackTurn,history:BattleHistory,play:ArenaSummon,hand:Hand,
@@ -54,21 +60,24 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
   freeze:{
     intent:'harmful',prompt:'Выбери цель заморозки',
     legal:(g,id)=>g.states.canFreeze(id),
-    execute:({ice},_g,source,to)=>{
-      const {variant,intensity,flightMs}=shardPreset
-      ice.launch(source,to,variant,intensity/100,flightMs)
-    }
+    execute:(cries,_g,source,to)=>cries.freezeFrom(source,to)
   }
 }
 
 export function cryChoice(card:Creature){
+  const hit=directedHit(card.recipe)
+  if(hit)return {intent:'harmful' as const,prompt:'Выбери цель урона',
+    target:hit.target==='chosenUnit'?'creature' as const:'character' as const,hit}
   const cry=card.battlecry
   if(cry&&'target' in cry)return {...choices[cry.kind],target:cry.target}
 }
 
 export function acceptsCry(g:Context,card:Creature,id:number){
+  const choice=cryChoice(card)
+  if(!choice||!accepts(g,choice.target,id))return false
+  if('hit' in choice)return eligible(g.arena,id,card.recipe)
   const cry=card.battlecry
-  return !!cry&&'target' in cry&&accepts(g,cry.target,id)&&choices[cry.kind].legal(g,id,cry)
+  return !!cry&&'target' in cry&&choice.legal(g,id,cry)
 }
 
 export function cryTargets(g:Context,card:Creature){
@@ -82,7 +91,7 @@ function commitCry(g:Context,to:number){
   const pending=g.play.preview
   if(!pending||g.play.arrival||!acceptsCry(g,pending.card,to))return
   const {card,slot,id}=pending
-  const cry=card.battlecry
+  const cry=directedHit(card.recipe)??card.battlecry
   if(!cry||!('target' in cry))return
   const source=g.hand.summon(id,unit=>unit===card?g.arena.insert(unit,slot):undefined)
   if(source===undefined)return
@@ -120,36 +129,57 @@ export class Battlecries {
   onDestroy?:(id:number)=>void
   landing?:number
   cue?:{id:number,age:number}
+  private iceSpell?:{name:string,cost:number}
+  freezeFrom(source:number,to:number,spell?:{name:string,cost:number}){
+    const {variant,intensity,flightMs}=shardPreset
+    this.iceSpell=spell
+    this.ice.launch(source,to,variant,intensity/100,flightMs)
+  }
   readonly ice=new Ice()
   readonly frost=new Frost()
   readonly origin={x:0,y:0,r:0}
   get pending(){return !!this.death||this.landing!==undefined||this.ice.flying}
-  reset(){this.gain=this.death=undefined;this.frost.reset();this.landing=this.cue=this.ice.shot=undefined}
+  reset(){this.iceSpell=undefined;this.gain=this.death=undefined;this.frost.reset();this.landing=this.cue=this.ice.shot=undefined}
   advance(g:Context,dt:number){
     if(g.arena.paused)return
     if(this.gain&&(this.gain.age+=dt)>=950)this.gain=undefined
     if(this.death)this.death.age+=dt
     this.frost.advance(dt,g.arena)
     if(this.ice.shot)this.ice.advance(dt,g.arena,to=>{
-      if(g.states.freeze(to))g.history.freeze(label(g,to))
+      if(g.states.freeze(to))g.history.freeze(label(g,to),this.iceSpell)
       this.ice.onContact?.(to)
     },iceBurstMs)
     // 1.05 seconds at the slowest supported workshop speed (25%).
     if(this.cue&&(this.cue.age+=dt)>=4200)this.cue=undefined
   }
-  choose(g:Context,to:number,register:(id:number,card:Creature)=>void){
+  choose(g:Context&Pick<Match,'field'>,to:number,register:(id:number,card:Creature)=>void){
     const play=commitCry(g,to)
     if(!play)return false
     register(play.source,play.card)
     this.cue={id:play.source,age:0}
+    if('action' in play.cry){
+      launchHits(g,play.source,[to],play.cry.amount)
+      return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
+    }
     choices[play.cry.kind].execute(this,g,play.source,to,play.cry)
     return true
   }
-  land(g:Context){
+  land(g:Context&Pick<Match,'field'|'random'|'drawCards'>){
     const id=this.landing
     this.landing=undefined
     if(id===undefined)return
-    const cry=g.arena.card(id)?.battlecry
+    const card=g.arena.card(id)
+    if(card?.recipe&&!g.states.get(id).silenced){
+      for(const cmd of plan(card.recipe,'enter',{enemyUnits:g.arena.row(1).length})){
+        this.cue={id,age:0}
+        if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
+        if(cmd.action==='damage'&&automaticHit(cmd)&&areaHit(g,id,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
+        if(cmd.action==='armor')grantArmor(g,card.name,true,cmd.amount)
+        if(cmd.action!=='heal')continue
+        choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})
+      }
+    }
+    const cry=card?.battlecry
     if(!cry||'target' in cry)return
     const cast=automatic[cry.kind](this,g,id,cry)
     if(cast)this.cue={id,age:0}
