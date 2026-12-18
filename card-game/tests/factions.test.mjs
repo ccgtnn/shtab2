@@ -33,7 +33,7 @@ test('spell school is independent of path and passes through filters, copies and
 })
 test('release templates retain source code and enter the arena under independent IDs',()=>{
  const templates=cards.filter(prototypeFor)
- assert.equal(templates.length,14)
+ assert.equal(templates.length,18)
  for(const c of templates){
   const e=read({[id]:prototypeFor(c)})
   const trial=catalog(e,id).at(-1)

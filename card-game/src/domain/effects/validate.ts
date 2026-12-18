@@ -11,7 +11,8 @@ function steps(items:unknown,depth=0):boolean{
     if(s.action==='freeze')return exact(s,'action','target')&&s.target==='chosenUnit'
     if(!exact(s,'action','target','amount'))return false
     const n=s.amount
-    if(s.action==='damage')return (s.target==='randomEnemy'||s.target==='chosenCharacter'||s.target==='chosenUnit')&&amount(n)
+    if(s.action==='draw')return (s.target==='deck'||s.target==='spellDeck'||s.target==='expensiveDeck')&&amount(n)
+    if(s.action==='damage')return ['randomEnemy','randomEnemyUnit','enemyUnits','allOthers','chosenCharacter','chosenUnit'].some(t=>t===s.target)&&amount(n)
     if(s.action==='armor')return s.target==='ownHero'&&amount(n)
     return s.action==='heal'&&(s.target==='chosenCharacter'||s.target==='ownHero')&&
       (amount(n)||row(n)&&exact(n,'count','factor','cap')&&n.count==='enemyUnits'&&amount(n.factor)&&amount(n.cap))

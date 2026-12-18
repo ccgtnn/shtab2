@@ -168,6 +168,7 @@ async function start(){
       if(copy)match.hand.add(copy)
     }
     for(const card of deck.filter(c=>c.cardId!==selected.cardId).slice(0,4))match.hand.add(card)
+    match.prepareReserve()
   }
   get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')
   draw=view(canvas,art,match,schedule)

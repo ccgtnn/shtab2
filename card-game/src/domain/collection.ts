@@ -15,7 +15,7 @@ export function collection(edits:Edits,query:string,group:string,filters:Filters
     if(filters.mana&&filters.mana!==String(c.cost))return false
     if(filters.tribe&&(c.kind!=='creature'||c.tribe!==filters.tribe))return false
     if(filters.ability){
-      const trigger=filters.ability==='cry'?'enter':filters.ability==='selfDamaged'?'selfDamaged':undefined
+      const trigger=filters.ability==='cry'?'enter':filters.ability==='rattle'?'death':filters.ability==='selfDamaged'?'selfDamaged':undefined
       const matches=trigger&&c.recipe?.effects.some(e=>e.when===trigger)
       if(c.kind!=='creature'||(!matches&&!toRules(c)[filters.ability as keyof Rules]))return false
     }

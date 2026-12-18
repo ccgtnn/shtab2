@@ -1,3 +1,4 @@
+import {drawText} from '../domain/effects/runtime.ts'
 import {besideCursor} from '../animation/handLayout.ts'
 import type {Board} from './layout.ts'
 import type {Match} from './match.ts'
@@ -8,6 +9,7 @@ import type {CreatureState} from '../domain/creatureStates.ts'
 function rattleText(r:CreatureState['rattle']){
   if(!r)return ''
   if(typeof r==='number')return 'Предсмертный хрип наносит '+r+' урона герою противника.'
+  if(r.kind==='draw')return 'Предсмертный хрип · '+drawText(r.step)+'.'
   if(r.kind==='random')return 'Предсмертный хрип: '+r.damage+' урона случайному противнику.'
   const {card,count}=r
   return 'Предсмертный хрип: призовите '+(count>1?count+' × ':'')+'«'+card.name+'» '+

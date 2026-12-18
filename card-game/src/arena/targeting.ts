@@ -38,6 +38,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,spell?undefined:source))
   }
   function targetAt(p:Point){
+    if(policy==='free')return p.y>0&&p.y<b.hand.field&&p.x>=0&&p.x<b.w?-1:undefined
     if(policy==='row')return overRow(band,field.points[arena.enemyHero],p)?-1:undefined
     const ids=policy==='character'?[...arena.row(0),...arena.row(1),arena.ownHero,arena.enemyHero]:
       policy==='creature'?[...arena.row(0),...arena.row(1)]:
@@ -138,6 +139,12 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     if(source===undefined)return
     const origin=spell?{...spell,r:12}:rim(source)
     const area=policy==='row'
+    if(policy==='free'){
+      c.save()
+      c.fillStyle=target===-1?'#ffcf771c':'#ffcf770a'
+      c.fillRect(0,0,b.w,b.hand.field)
+      c.restore()
+    }
     if(area&&band){
       const {left,right,top,bottom}=band
       c.save()
@@ -149,7 +156,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
       if(target!==-1)c.setLineDash([7,5])
       c.stroke();c.restore()
     }
-    drawGuide(c,b,path,intent,origin,cursor,target===undefined||area?undefined:rim(target),target,time,dt)
+    drawGuide(c,b,path,intent,origin,cursor,target===undefined||target===-1||area?undefined:rim(target),target,time,dt)
   }
   function rim(id:number){
     return combatRim(field.points[id],arena.hero(id))

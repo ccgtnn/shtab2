@@ -1,3 +1,4 @@
+import {spellMode,creatureBlock} from './recipeActions.ts'
 import type {Recipe,Step} from '../domain/effects/model.ts'
 import {controls,type Controls} from './recipeControls.ts'
 
@@ -6,6 +7,7 @@ function spell(ui:Controls,steps:Step[]){
   const any='target' in root&&root.target==='chosenCharacter'
   const simple='action' in root&&root.action==='damage'
   ui.title('Розыгрыш заклинания')
+  if(spellMode(ui,steps))return
   ui.pick('Цель',simple?{unit:'Существо',any:'Любой персонаж'}:{unit:'Существо'},
     any?'any':'unit',v=>{if(simple)root.target=v==='any'?'chosenCharacter':'chosenUnit'})
   function branch(list:Step[],depth:number){
@@ -36,32 +38,7 @@ function spell(ui:Controls,steps:Step[]){
 function creature(ui:Controls,r:Recipe){
   ui.pick('Ключевое слово',{none:'Без ключевого слова',taunt:'Провокация'},r.keywords[0]??'none',
     v=>r.keywords=v==='taunt'?['taunt']:[])
-  r.effects.forEach((effect,i)=>{
-    const steps=effect.steps
-    ui.title('Блок '+(i+1)+' · свой герой')
-    const armorOnly=steps.every(s=>'action' in s&&s.action==='armor')
-    ui.pick('Событие',armorOnly?{enter:'Боевой клич',selfDamaged:'При получении урона'}:{enter:'Боевой клич'},
-      effect.when,v=>effect.when=v==='enter'?'enter':'selfDamaged')
-    steps.forEach((s,j)=>{
-      if('if' in s||s.action==='freeze')return
-      const amount=s.amount
-      const value=typeof amount==='number'?amount:amount.factor
-      ui.pick(j?'Затем':'Действие',effect.when==='enter'?
-        {armor:'Дать броню',heal:'Вылечить',count:'Лечить по числу врагов'}:{armor:'Дать броню'},
-        typeof amount==='number'?s.action:'count',v=>{
-          steps[j]=v==='armor'?{action:'armor',target:'ownHero',amount:value}:
-            {action:'heal',target:'ownHero',amount:v==='heal'?value:{count:'enemyUnits',factor:value,cap:12}}
-        })
-      if(typeof amount==='number')ui.number(s.action==='armor'?'Броня':'Лечение',amount,n=>s.amount=n)
-      else{
-        ui.number('За каждое вражеское существо',amount.factor,n=>amount.factor=n)
-        ui.number('Предел лечения',amount.cap,n=>amount.cap=n)
-      }
-      if(steps.length>1)ui.button('Убрать действие',()=>steps.splice(j,1))
-    })
-    if(steps.length<8&&effect.when==='enter')ui.button('+ Затем',()=>steps.push({action:'heal',target:'ownHero',amount:2}))
-    if(r.effects.length>1)ui.button('Удалить блок '+(i+1),()=>r.effects.splice(i,1))
-  })
+  r.effects.forEach((effect,i)=>creatureBlock(ui,r,effect,i))
   if(r.effects.length<8)ui.button('+ Добавить событие',()=>r.effects.push({when:'selfDamaged',steps:[{action:'armor',target:'ownHero',amount:2}]}))
 }
 

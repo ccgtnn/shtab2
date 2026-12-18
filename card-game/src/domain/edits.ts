@@ -96,6 +96,9 @@ export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
   if(rules)applyRules(card,rules)
   if(card.recipe){
     if(card.kind==='creature')applyRules(card,card.recipe.keywords.includes('taunt')?{taunt:true}:{})
+    const death=card.recipe.effects.find(e=>e.when==='death')?.steps[0]
+    if(card.kind==='creature'&&death&&'action' in death&&death.action==='draw')
+      card.abilities={...card.abilities,rattle:{kind:'draw',step:death}}
     card.description=recipeText(card.recipe)
   }
   card.art=portraitFor(id,edits,used)

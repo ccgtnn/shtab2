@@ -9,10 +9,10 @@ export class Player {
   maximum=0
   fatigue=0
   readonly seat:Seat
-  constructor(seat:Seat,cards:readonly Card[],random:()=>number,discount:()=>number){
+  constructor(seat:Seat,cards:readonly Card[],random:()=>number,discount:()=>number,hand?:Hand){
     this.seat=seat
-    this.hand=new Hand(discount)
-    this.hand.setMana(0)
+    this.hand=hand??new Hand(discount)
+    if(!hand)this.hand.setMana(0)
     this.pile=cards.slice()
     for(let i=this.pile.length-1;i>0;i--){
       const j=Math.floor(random()*(i+1))
@@ -22,8 +22,15 @@ export class Player {
     }
   }
   get remaining(){return this.pile.length}
-  draw():Draw{
-    const card=this.pile.pop()
+  draw():Draw
+  draw(target:import('./effects/model.ts').DrawStep['target']):Draw|'miss'
+  draw(target:import('./effects/model.ts').DrawStep['target']='deck'):Draw|'miss'{
+    let index=this.pile.length-1
+    if(target!=='deck'){
+      while(index>=0&&(target==='spellDeck'?this.pile[index].kind!=='spell':this.pile[index].cost<5))index--
+      if(index<0)return 'miss'
+    }
+    const card=this.pile.splice(index,1)[0]
     if(!card){this.fatigue++;return 'fatigue'}
     const before=this.hand.cards.length
     this.hand.add(card)

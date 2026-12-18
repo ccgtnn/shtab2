@@ -9,6 +9,7 @@ function describeLoss(loss:Loss|undefined,amount:number):Damage{
   return loss.block??(loss.armor||loss.poison?loss:loss.hp)
 }
 type Event=
+  | {kind:'draw',name:string,ally:boolean,result:Draw|'miss',loss:number}
   | {kind:'turn',number:number,seat:number,draw:Draw,loss:number}
   | {kind:'armor',name:string,ally:boolean,amount:number}
   | {kind:'freeze',target:string,spell?:Played}
@@ -23,6 +24,7 @@ type Event=
 
 export class BattleHistory {
   private events:Event[]=[]
+  draw(name:string,ally:boolean,result:Draw|'miss',loss:number){this.events.push({kind:'draw',name,ally,result,loss})}
   turn(number:number,seat:number,draw:Draw,loss:number){
     this.events.push({kind:'turn',number,seat,draw,loss})
   }
@@ -65,6 +67,8 @@ function result(damage:Damage){
   return typeof damage==='number'?' −'+damage:damage==='divine'?' — щит снят':' — неуязвимость'
 }
 function describe(event:Event){
+  if(event.kind==='draw')return event.name+' · '+(event.ally?'':'соперник · ')+
+    (event.result==='card'?'добор +1':event.result==='burn'?'карта сгорела':event.result==='miss'?'нет подходящей карты':'усталость −'+event.loss)
   if(event.kind==='turn')return 'Ход '+event.number+' · '+(event.seat?'Ирга':'Серафина')+
     (event.draw==='burn'?' · рука полна, карта сгорела':event.draw==='fatigue'?' · усталость −'+event.loss:'')
   if(event.kind==='cry'){
@@ -86,7 +90,7 @@ function describe(event:Event){
   if(event.kind==='attack')return 'Удар по '+(event.hero?'герою':'отряду')+result(event.damage)+
     (event.counter?' · ответ'+result(event.counter):'')
   const {name,cost}=event.card
-  const prefix=event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name+' · −'+cost+(cost===1?' мана':' маны')
+  const prefix=event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name==='Боевой клич'&&!cost?name:name+' · −'+cost+(cost===1?' мана':' маны')
   if(event.kind==='summon')return prefix
   if(event.silence){
     const {slot,ally,damage}=event.contacts[0]

@@ -77,7 +77,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
           aim.pointSpell(origin,local(e),spellTarget(kind,card?.recipe),card?.recipe)
           const bonus=match.spellBonus(kind,aim.target)
           const cmd=card?.recipe&&aim.target!==undefined?spellCommand(match,card.recipe,aim.target):undefined
-          if(card?.recipe)message('')
+          if(card?.recipe)message(spellTarget(kind,card.recipe)==='free'?'Разыграй на поле без выбора цели':'')
           if(match.spellPower&&(!card?.recipe||cmd?.action==='damage')){
             const base=cmd?.action==='damage'?cmd.amount:card?.kind==='spell'?card.damage:undefined
             message('Урон '+spellDamage(kind,bonus,base))

@@ -1,3 +1,4 @@
+import {supported} from '../src/domain/effects/runtime.ts'
 import {validRecipe} from '../src/domain/effects/validate.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -20,14 +21,14 @@ test('release 1 · 94 unique IDs, known dependencies and reproducible forecast',
     for(const k of c.needs)assert.ok(Object.hasOwn(blocks,k),k)
   }
   for(const id in recipes)assert.ok(ids.has(id))
-  const report=execFileSync(process.execPath,['scripts/coverage.mjs','draw','--all'],{encoding:'utf8'})
-  assert.match(report,/→ 15 \(\+1\)/)
+  const report=execFileSync(process.execPath,['scripts/coverage.mjs','hit','--all'],{encoding:'utf8'})
+  assert.match(report,/→ 19 \(\+1\)/)
   assert.equal(report.match(/^VB2-/gm).length,94)
 })
 
 test('release 1 · nine mechanical prototypes round-trip via the real v1 importer',()=>{
   const batch={}
-  for(const c of cards.filter(c=>!c.needs.length&&c.type==='Существо'&&!recipes[c.id].effects.some(e=>e.when==='selfDamaged'||e.steps.some(s=>s.target==='ownHero')))){
+  for(const c of cards.filter(c=>!c.needs.length&&c.type==='Существо'&&!supported({kind:'creature'},recipes[c.id]))){
     const id='VB-00000'+c.id.slice(-3)
     const [attack,health]=c.stats.split('/').map(Number)
     batch[id]={template:'blank',name:c.name,attack,health,cost:c.cost}

@@ -90,9 +90,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         const hit=match.strike?.hit
         const contact=hit?t+(hit.times.contact-hit.elapsed-dt)/1000:t
         const revealing=match.aftermath?.revealing
+        const handSize=match.hand.cards.length
         const changed=match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))
         if(!revealing&&match.aftermath?.revealing)tokenArrival()
-        if(changed&&match.needsLayout)update()
+        if(changed&&match.needsLayout||handSize!==match.hand.cards.length)update()
         audio.sync()
         audio.flush(art.style.unit)
       }

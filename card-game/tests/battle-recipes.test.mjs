@@ -163,3 +163,111 @@ test('combined creature · entry armor, healing, taunt and later armor stack ind
  r.effects[1].steps[0]={action:'heal',target:'ownHero',amount:3}
  assert.throws(()=>imported(edit))
 })
+function autoCard(action,target,amount,base=41){
+ const edit=patch(base)
+ edit.recipe.effects[0].steps=[{action,target,amount}]
+ return catalog(imported(edit),id).at(-1)
+}
+test('automatic spells · no manual target, random pool, no payment on empty row',()=>{
+ const c=autoCard('damage','randomEnemyUnit',2),g=new Match([c]),a=g.arena
+ g.reset(1,1,0)
+ layout(g)
+ assert.equal(spellTarget(c.spell,c.recipe),'free')
+ assert.ok(!g.cast(1))
+ assert.equal(g.hand.mana,6)
+ g.reset(1,1,2)
+ layout(g)
+ g.states.grant(0,{spellPower:1})
+ g.random=()=>.99
+ assert.ok(!g.cast(1,a.row(1)[0]))
+ assert.ok(g.cast(1))
+ g.advance(2500)
+ assert.deepEqual(a.row(1).map(i=>a.shown[i]),[4,3])
+ const h=new Match([autoCard('damage','randomEnemy',2)])
+ h.reset(0,1,0)
+ layout(h)
+ const hero=h.arena.enemyHero,before=h.arena.shown[hero]
+ assert.ok(h.cast(1))
+ h.advance(2500)
+ assert.equal(h.arena.shown[hero],before-2)
+})
+test('area damage · both rows, enemy row only, spell power and shields',()=>{
+ for(const target of ['enemyUnits','allOthers']){
+  const g=new Match([autoCard('damage',target,1)]),a=g.arena
+  g.reset(2,1,2)
+  layout(g)
+  const [first,second]=a.row(1),ally=a.row(0)[0],hp=a.shown[ally]
+  g.states.grant(first,{divine:true})
+  g.states.grant(ally,{spellPower:1})
+  assert.ok(g.cast(1))
+  g.advance(219)
+  assert.equal(a.shown[second],6)
+  g.advance(1)
+  assert.equal(a.shown[first],4)
+  assert.equal(a.shown[second],4)
+  assert.equal(a.shown[ally],hp-(target==='allOthers'?2:0))
+ }
+})
+test('VB2-081 · excludes source, includes both sides, ignores spell power',()=>{
+ const g=new Match([card(81)]),a=g.arena
+ g.reset(1,1,2)
+ const ally=a.row(0)[0],hp=a.shown[ally]
+ g.states.grant(ally,{spellPower:3})
+ play(g)
+ const gun=a.row(0).find(i=>i!==ally)
+ g.advance(3000)
+ assert.equal(a.shown[gun],4)
+ assert.equal(a.shown[ally],hp-1)
+ assert.deepEqual(a.row(1).map(i=>a.shown[i]),[3,5])
+})
+test('VB2-038 and VB2-082 · matching draw, misses keep the deck intact',()=>{
+ for(const [n,expected] of [[38,41],[82,92]]){
+  const g=new Match([card(n),card(41),card(92),card(11)])
+  g.reset(0,1,0)
+  play(g)
+  assert.equal(g.hand.cards[0].card.name,card(expected).name)
+  const p=new Match([])
+  p.startDuel(Array(6).fill(card(n)),Array(7).fill(card(11)))
+  p.hand.setMana(10)
+  play(p)
+  assert.equal(p.duel.active.remaining,2)
+  assert.equal(p.duel.active.fatigue,0)
+  assert.match(p.log[0],/нет подходящей/)
+ }
+})
+test('VB2-075 · rival death draws into owner hand unless silenced',()=>{
+ for(const muted of [false,true]){
+  const g=new Match([]),a=g.arena
+  g.startDuel(Array(7).fill(card(75)),Array(8).fill(card(42)))
+  const owner=g.duel.active
+  g.hand.setMana(10)
+  play(g)
+  assert.ok(g.turn())
+  layout(g)
+  const to=a.row(1)[0]
+  if(muted)g.states.silence(to)
+  g.hand.setMana(10)
+  assert.ok(g.cast(1,to))
+  for(let i=0;i<10;i++)g.advance(500)
+  assert.equal(owner.remaining,muted?3:2)
+  assert.equal(owner.hand.cards.length,muted?3:4)
+  assert.equal(g.duel.active.remaining,3)
+ }
+})
+test('draw spell · frees its slot before burn and fatigue resolves through armor',()=>{
+ const c=autoCard('draw','deck',3),g=new Match([])
+ g.startDuel(Array(6).fill(c),Array(6).fill(c))
+ layout(g)
+ while(g.hand.cards.length<10)g.hand.add(c)
+ g.hand.setMana(10)
+ const hero=g.arena.ownHero
+ g.states.grant(hero,{armor:1})
+ assert.ok(g.cast(1))
+ assert.equal(g.hand.cards.length,10)
+ assert.equal(g.duel.active.remaining,0)
+ assert.equal(g.duel.active.fatigue,1)
+ assert.equal(g.arena.shown[hero],30)
+ assert.ok(g.log.some(line=>line.includes('сгорела')))
+ assert.ok(g.cast(2))
+ assert.equal(g.arena.shown[hero],21)
+})

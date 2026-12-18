@@ -1,3 +1,5 @@
+import {areaHit} from './area.ts'
+import type {Match} from './match.ts'
 import {grantArmor} from './recipe.ts'
 import {plan} from '../domain/effects/plan.ts'
 import type {CastState} from './spells.ts'
@@ -150,7 +152,7 @@ export class Battlecries {
     choices[play.cry.kind].execute(this,g,play.source,to,play.cry)
     return true
   }
-  land(g:Context){
+  land(g:Context&Pick<Match,'field'|'random'|'drawCards'>){
     const id=this.landing
     this.landing=undefined
     if(id===undefined)return
@@ -158,6 +160,8 @@ export class Battlecries {
     if(card?.recipe&&!g.states.get(id).silenced){
       for(const cmd of plan(card.recipe,'enter',{enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
+        if(cmd.action==='damage'&&areaHit(g,id,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
         if(cmd.action==='armor')grantArmor(g,card.name,true,cmd.amount)
         if(cmd.action!=='heal')continue
         choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})
