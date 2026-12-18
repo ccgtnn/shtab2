@@ -25,8 +25,8 @@ export function choiceDialog(g:Match,art:Art,update:()=>void){
     const detail=dialog.querySelector('.detail')!
     const confirm=dialog.querySelector<HTMLButtonElement>('.confirm')!
     const skip=dialog.querySelector<HTMLButtonElement>('.skip')!
-    dialog.querySelector('strong')!.textContent=q.cards.length===1?'Подтвердите действие':'Выберите карту'
-    dialog.querySelector('p')!.textContent=q.description[0].toUpperCase()+q.description.slice(1)+'.'
+    dialog.querySelector('strong')!.textContent=q.confirmation?.title??(q.cards.length===1?'Подтвердите действие':'Выберите карту')
+    dialog.querySelector('p')!.textContent=q.description[0].toUpperCase()+q.description.slice(1)+(/[.!?]$/.test(q.description)?'':'.')
     dialog.style.width=Math.min(970,Math.max(420,196*q.cards.length))+'px'
     dialog.style.setProperty('--columns',String(Math.min(5,q.cards.length)))
     function answer(index:number|null){
@@ -39,6 +39,14 @@ export function choiceDialog(g:Match,art:Art,update:()=>void){
     skip.hidden=!q.skip
     skip.textContent=q.skip??''
     skip.onclick=()=>answer(null)
+    if(q.confirmation){
+      list.remove()
+      detail.textContent=q.confirmation.detail
+      selected=0
+      confirm.disabled=false
+      dialog.showModal()
+      return
+    }
     q.cards.forEach((card,i)=>{
       const button=document.createElement('button')
       button.setAttribute('aria-label',card.name)

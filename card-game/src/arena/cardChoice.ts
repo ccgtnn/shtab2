@@ -4,7 +4,7 @@ import {choiceText,type CardChoice} from '../domain/effects/cardChoice.ts'
 import {copyPool,giveCopies,resolvedCopy} from './cardCopy.ts'
 import type {Match} from './match.ts'
 
-export type Offer=Readonly<{cards:readonly Card[],action:string,skip?:string,description:string}>
+export type Offer=Readonly<{cards:readonly Card[],confirmation?:{title:string,detail:string},action:string,skip?:string,description:string}>
 
 // The UI receives a stable snapshot. A stale click must never settle another decision.
 export class Decisions{

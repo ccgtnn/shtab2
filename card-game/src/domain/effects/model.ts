@@ -13,6 +13,8 @@ export type DrawStep=
   | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
   | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | {action:'splash',target:'chosenCharacter',amount:number,adjacent:number}
+  | {action:'armorVolley',target:'allOthers',amount:number,armor:number,extra:number}
   | {action:'markDraw',target:'chosenUnit',amount:number}
   | import('./control.ts').Control
   | import('./frostGroup.ts').FrostGroup

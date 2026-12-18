@@ -7,7 +7,7 @@
 #cardChoice .offers button:only-child{width:min(220px,37dvh,75%)}
 #cardChoice .offers button[aria-pressed=true]{border-color:#ffd994;box-shadow:0 0 10px #ffc36370}
 #cardChoice canvas{display:block;position:static;width:100%;height:auto;pointer-events:none}
-#cardChoice .detail{min-height:2.7em;color:#ffdfac}
+#cardChoice .detail{white-space:pre-line;min-height:2.7em;color:#ffdfac}
 #cardChoice .answers{display:flex;justify-content:center;gap:8px}
 #cardChoice .confirm{background:linear-gradient(#295168,#102938);border-color:#ecc680}
 #cardChoice .confirm:disabled{opacity:.55;cursor:default}

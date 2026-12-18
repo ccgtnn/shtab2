@@ -22,12 +22,12 @@ export function areaHit(g:Board,source:number,step:HitStep,bonus=0){
   return launchHits(g,source,ids,step.amount+bonus)
 }
 
-export function launchHits(g:Pick<Board,'arena'|'field'>,source:number,ids:number[],damage:number){
+export function launchHits(g:Pick<Board,'arena'|'field'>,source:number,ids:number[],damage:number|((id:number)=>number)){
   const {arena}=g
   const origin=g.field.points[source]??g.field.points[arena.ownHero]
   if(ids.some(id=>arena.busy(id)||id!==arena.ownHero&&!arena.friendly(id)&&!arena.canTarget(id)))return false
   ids.forEach((to,index)=>arena.pulse(to,{kind:'bolt',friendlySpell:arena.friendly(to)||to===arena.ownHero,chain:0,index,
-    neighbors:[],origin,damage,storm:{source,power:1,spell:'spark',count:ids.length}},
+    neighbors:[],origin,damage:typeof damage==='number'?damage:damage(to),storm:{source,power:1,spell:'spark',count:ids.length}},
     {...presets.medium,dash:220}))
   return true
 }

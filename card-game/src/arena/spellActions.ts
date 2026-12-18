@@ -8,7 +8,7 @@ import {qualifies} from '../domain/effects/graveyard.ts'
 import {automaticHit} from '../domain/effects/runtime.ts'
 import type {Match} from './match.ts'
 import type {CastState} from './spells.ts'
-import {targetsFor} from './area.ts'
+import {targetsFor,launchHits} from './area.ts'
 import {copyCards,copyPool} from './cardCopy.ts'
 import {createUnits} from './creation.ts'
 import {destroyPool,resolveDestroy} from './destruction.ts'
@@ -20,6 +20,8 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   if(!s||!('action' in s))return
   const hero=g.arena.ownHero
   switch(s.action){
+    case 'armorVolley':
+      return g.arena.row(0).length||g.arena.row(1).length?undefined:'На поле нет существ'
     case 'markDraw':
     case 'control':{
       if(s.action==='control'&&!g.arena.room(0))return 'В ряду уже семь отрядов'
@@ -53,6 +55,33 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
   const s=card.recipe?.effects[0]?.steps[0]
   if(!s||!('action' in s))return
   switch(s.action){
+    case 'armorVolley':return ()=>{
+      const a=g.arena,hero=a.ownHero,rows=[a.row(0),a.row(1)]
+      const ids=rows.flat()
+      launchHits(g,hero,ids,s.amount+g.spellPower)
+      let offered=false
+      const resume=()=>{
+        if(offered||a.closed)return false
+        const survivors=ids.filter(id=>a.shown[id]>0)
+        const armor=g.states.get(hero).armor??0
+        if(!survivors.length||armor<s.armor)return false
+        offered=true
+        const damage=s.extra+g.spellPower
+        g.decisions.open({
+          cards:[card],confirmation:{title:'Второй залп',detail:
+            'Ваши существа — '+a.row(0).length+' · Вражеские — '+a.row(1).length+'\nБроня героя при оплате   '+armor+' → '+(armor-s.armor)},
+          action:'Потратить '+s.armor+' брони',skip:'Сохранить броню',
+          description:'Нанести ещё '+damage+' урона всем выжившим существам обеих сторон?'
+        },()=>{
+          const current=g.states.get(hero).armor??0
+          if(current<s.armor||!launchHits(g,hero,survivors,damage))return
+          g.states.grant(hero,{armor:current-s.armor})
+          g.history.step(card.name+' · потрачено брони '+s.armor)
+        })
+        return true
+      }
+      return {rows,name:card.name,cost,continuation:true,resume}
+    }
     case 'markDraw':return ()=>{
       const mark={owner:g.arena.ownHero,amount:s.amount,name:card.name}
       g.states.grant(to,{drawMarks:[...(g.states.get(to).drawMarks??[]),mark]})

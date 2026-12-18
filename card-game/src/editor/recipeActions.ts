@@ -65,10 +65,12 @@ export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&['markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+  const mode='action' in s&&['splash','armorVolley','markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',splash:'Урон противнику и соседям',armorVolley:'Два залпа с расходом брони',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='splash'){steps[0]={action:'splash',target:'chosenCharacter',amount,adjacent:2};return}
+    if(v==='armorVolley'){steps[0]={action:'armorVolley',target:'allOthers',amount,armor:4,extra:2};return}
     if(v==='markDraw'){steps[0]={action:'markDraw',target:'chosenUnit',amount:1};return}
     if(v==='setAttack'){steps[0]={action:'setAttack',target:'chosenUnit',from:'hp',duration:'turn'};return}
     if(v==='control'){steps[0]={action:'control',target:'chosenUnit',limit:'any',duration:'board',ready:false};return}
@@ -91,6 +93,19 @@ export function spellMode(ui:Controls,steps:Step[]){
       {action:'damage',target:v==='aim'?'chosenUnit':'enemyUnits',amount}
   })
   if(mode==='aim')return false
+  if('action' in s&&s.action==='splash'){
+    ui.number('Урон основной цели',s.amount,n=>s.amount=n)
+    ui.number('Урон каждому соседу',s.adjacent,n=>s.adjacent=n)
+    ui.note('Выберите вражеское существо или героя. Соседи определяются по ряду до удара. У героя соседей нет.')
+    return true
+  }
+  if('action' in s&&s.action==='armorVolley'){
+    ui.number('Урон всем существам',s.amount,n=>s.amount=n)
+    ui.number('Броня за второй залп',s.armor,n=>s.armor=n)
+    ui.number('Урон второго залпа',s.extra,n=>s.extra=n)
+    ui.note('После первого залпа можно потратить броню и ударить по выжившим существам обеих сторон. Если брони не хватает, расхода нет.')
+    return true
+  }
   if('action' in s&&s.action==='control'){controlFields(ui,s);return true}
   if('action' in s&&s.action==='freezeGroup'){frostFields(ui,s);return true}
   if('action' in s&&s.action==='chooseCard'){choiceFields(ui,s,next=>steps[0]=next);return true}
