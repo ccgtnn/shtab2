@@ -1,3 +1,4 @@
+import {touchButton} from './touchButton.ts'
 import {deckPicker,type Pair} from './deckPicker.ts'
 import {shuffleSource} from '../release/duelDecks.ts'
 import {discoveryCatalog} from './discovery.ts'
@@ -112,6 +113,7 @@ function save(field?:string){
   schedule()
 }
 function setup(){
+  document.querySelectorAll<HTMLButtonElement>('main > button').forEach(touchButton)
   for(const k of kinds){
     const el=document.createElement('button')
     el.id=k;el.textContent=k+' · '+presets[k]
@@ -146,8 +148,23 @@ function setup(){
   }
   get('log').onclick=()=>{
     info.querySelector('h1')!.textContent='История ходов'
-    info.querySelector('div')!.textContent=match.log.join(' • ')||'Пока нет сыгранных карт.'
+    const list=info.querySelector('div')!
+    list.replaceChildren()
+    for(const {title,lines} of match.history.sections()){
+      if(title){
+        const heading=document.createElement('h2')
+        heading.textContent=title
+        list.append(heading)
+      }
+      for(const line of lines){
+        const row=document.createElement('p')
+        row.textContent=line
+        list.append(row)
+      }
+    }
+    if(!list.childElementCount)list.textContent='Пока нет сыгранных карт.'
     info.showModal()
+    list.scrollTop=0
   }
   get('turn').onclick=()=>{
     if(match.resolving)return

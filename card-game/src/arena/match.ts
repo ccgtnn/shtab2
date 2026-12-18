@@ -1,3 +1,4 @@
+import {ArmorGains} from '../animation/armorGains.ts'
 import {Secrets,secretStep} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
 import {BattleGear} from './equipment.ts'
@@ -67,6 +68,7 @@ export class Match {
   readonly deck:readonly Card[]
   private readonly lifeSpeed:number
   readonly reactions=new Reactions()
+  readonly guards=new ArmorGains()
   constructor(deck:readonly Card[],lifeSpeed=100,library:readonly Card[]=[]){
     this.lifeSpeed=lifeSpeed
     this.deck=deck
@@ -150,6 +152,7 @@ export class Match {
     this.history.clear()
     this.entrances.clear()
     this.reactions.reset()
+    this.guards.clear()
     this.aftermath=undefined
     this.cries.reset()
     this.states.clear()
@@ -300,6 +303,7 @@ export class Match {
   }
   advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void):boolean{
     if(this.arena.paused||this.decisions.pending)return false
+    this.guards.advance(dt)
     for(const [id,age] of this.entrances){
       if(age+dt>=620||!this.arena.shown[id])this.entrances.delete(id)
       else this.entrances.set(id,age+dt)

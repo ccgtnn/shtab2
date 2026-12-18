@@ -100,6 +100,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(changed&&match.needsLayout||handSize!==match.hand.cards.length)update()
         audio.sync()
         audio.flush(art.style.unit)
+        if(match.guards.takeCue())audio.gain(art.style.hero)
       }
       syncDecision()
       aim.syncChoice()

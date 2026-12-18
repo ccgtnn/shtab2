@@ -16,6 +16,12 @@ function strength(loss?:Damage){
 // A reciprocal strike or a whole row of simultaneous impacts shares one armor cue.
 export function impactAudio(arena:Arena){
   const armor=new ArmorAudio(bank)
+  const guard=new ArmorAudio(bank)
+  function gain(settings:Pick<Settings,'armorVolume'|'guardVoice'|'breakVoice'>){
+    if(!settings.armorVolume)return
+    const output=unlockImpact()
+    if(output)void guard.play(output,'guard',settings).catch(()=>{})
+  }
   let cue=0
   function sound(hit:Hit,contact:boolean){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
@@ -52,5 +58,5 @@ export function impactAudio(arena:Arena){
   function sync(){
     for(const id of played)if(arena.shown[id])played.delete(id)
   }
-  return {sound,rattle,flush,death,sync,stop(){armor.stop();played.clear()}}
+  return {sound,rattle,flush,gain,death,sync,stop(){cue=0;guard.stop();armor.stop();played.clear()}}
 }

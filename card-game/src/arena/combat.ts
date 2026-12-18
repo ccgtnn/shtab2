@@ -86,13 +86,14 @@ function damage(c:Pen,p:Circle,value:number,age:number,style:'strike'|'storm'|'s
   c.restore()
 }
 
-function gainFrame(match:Match):Frame|undefined{
-  const e=match.cries.gain
+function gainFrame(match:Match,hero?:number):Frame|undefined{
+  const guard=hero===undefined?undefined:match.guards.get(hero)
+  const e=hero===undefined?match.cries.gain:guard&&{...guard,to:hero,kind:'guard' as const}
   if(!e||!match.arena.shown[e.to])return
   const {arena,states}=match
   const plan=scenario({reaction:e.kind,amount:e.amount,hitStyle:'A',reactionSpeed:100,
     hp:arena.shown[e.to]-(e.kind==='heal'?e.amount:0),maxHP:arena.maxHealth(e.to),
-    attack:arena.power(e.to)-(e.kind==='buff'?e.amount:0),armor:states.get(e.to).armor??0})
+    attack:arena.power(e.to)-(e.kind==='buff'?e.amount:0),armor:Math.max(0,(states.get(e.to).armor??0)-(guard?.amount??0))})
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
@@ -146,11 +147,13 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         actors.immunity?.(c,x,y-r*.05,r,t)
         active=true
       }
-      if(gain&&recipient===heroId){
+      const badge=gainFrame(match,heroId)??(recipient===heroId?gain:undefined)
+      if(badge){
+        active=true
         const s=art.style.hero
         c.save();c.translate(x,y);c.scale(r/160,r/160)
-        reactionLight(c,gain,0,0,145,s.reactionPower)
-        reactionBadges(c,gain,s,s.reactionPower)
+        reactionLight(c,badge,0,0,145,s.reactionPower)
+        reactionBadges(c,badge,s,s.reactionPower)
         c.restore()
       }
       if(aim.available(heroId)&&aim.target!==heroId){
