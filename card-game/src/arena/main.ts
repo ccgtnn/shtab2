@@ -159,7 +159,7 @@ async function start(){
     if(!selected)throw Error('Карта не найдена')
     restart=undefined
     match.reset(2,0,4)
-    if(selected.recipe?.effects.some(e=>e.when==='enter'))match.arena.hurtHero(match.arena.ownHero,15)
+    if(selected.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
     match.hand.setMana(10)
     match.hand.add(selected)
     // Separate objects provide independent card surfaces in the trial hand.

@@ -15,7 +15,7 @@ export function supported(card:Card,value:unknown):value is Recipe{
     return when==='play'&&steps.length===1&&(aimed(s)||('action' in s&&s.action==='damage'&&s.target==='chosenCharacter'))
   }
   return value.effects.every(({when,steps})=>steps.every(s=>'action' in s&&s.target==='ownHero'&&
-    (when==='enter'&&s.action==='heal'||when==='selfDamaged'&&s.action==='armor')))
+    (when==='enter'&&(s.action==='heal'||s.action==='armor')||when==='selfDamaged'&&s.action==='armor')))
 }
 export function anyCharacter(recipe:Recipe){
   const s=recipe.effects[0].steps[0]
@@ -30,7 +30,7 @@ function describe(s:Step,bonus:number):string{
   return 'восстановите своему герою '+(typeof n==='number'?n+' здоровья':n.factor+' здоровья за каждое вражеское существо, максимум '+n.cap)
 }
 export function recipeText(recipe:Recipe,bonus=0){
-  return (recipe.keywords.includes('taunt')?'Провокация. ':'')+recipe.effects.map(({when,steps})=>{
+  return recipe.effects.map(({when,steps})=>{
     const prefix=when==='enter'?'При выходе ':when==='selfDamaged'?'После получения урона этим существом ':''
     const line=prefix+steps.map(s=>describe(s,bonus)).join(', затем ')
     return line.charAt(0).toUpperCase()+line.slice(1)+'.'

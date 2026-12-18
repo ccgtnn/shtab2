@@ -1,3 +1,4 @@
+import {cardText} from '../src/arena/inspect.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../src/arena/match.ts'
@@ -139,4 +140,26 @@ test('armor trigger on a random enemy deathrattle uses the same damage event',()
  for(let i=0;i<20;i++)g.advance(500)
  assert.equal(a.shown[a.row(0)[0]],2)
  assert.equal(g.states.get(a.ownHero).armor,4)
+})
+test('combined creature · entry armor, healing, taunt and later armor stack independently',()=>{
+ const edit=patch(11),r=edit.recipe
+ r.keywords=['taunt']
+ r.effects.unshift({when:'enter',steps:[{action:'armor',target:'ownHero',amount:3},
+   {action:'heal',target:'ownHero',amount:4}]})
+ const unit=catalog(imported(edit),id).at(-1)
+ assert.equal(cardText(unit,true).split('Провокация').length,2)
+ const g=new Match([unit,card(41)]),a=g.arena
+ g.reset(0,2,0)
+ a.hurtHero(a.ownHero,10)
+ const previous=g.states.get(a.ownHero).armor??0
+ play(g)
+ assert.equal(a.shown[a.ownHero],24)
+ assert.equal(g.states.get(a.ownHero).armor,previous+3)
+ assert.ok(g.states.get(a.row(0)[0]).taunt)
+ g.hand.setMana(10)
+ assert.ok(g.cast(2,a.row(0)[0]))
+ g.advance(2500)
+ assert.equal(g.states.get(a.ownHero).armor,previous+5)
+ r.effects[1].steps[0]={action:'heal',target:'ownHero',amount:3}
+ assert.throws(()=>imported(edit))
 })

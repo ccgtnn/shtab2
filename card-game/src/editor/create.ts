@@ -30,6 +30,7 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
     if(kind.value==='spell'){
       for(const [id,c] of Object.entries(definitions))if(c.kind==='spell')effect.add(new Option(c.name,id))
     }else effect.add(new Option('Стандартный конструктор','blank'))
+    effect.add(new Option('Собрать из блоков','blocks'))
     for(const [key,preset] of presets)if((preset.template==='blank')===(kind.value==='creature'))
       effect.add(new Option(labels[key],key))
     name.placeholder=kind.value==='spell'?'Новое заклинание':'Новое существо'
@@ -42,7 +43,13 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
     const title=name.value.trim()||name.placeholder
     const preset=presets.get(effect.value)
     dialog.close()
-    if(preset)insert({name:title,template:preset.template,recipe:structuredClone(preset.recipe),school:preset.school})
+    if(effect.value==='blocks'){
+      const spell=kind.value==='spell'
+      insert({name:title,template:spell?'spark':'blank',recipe:{version:2,keywords:[],effects:[spell?
+        {when:'play',steps:[{action:'damage',target:'chosenUnit',amount:3}]}:
+        {when:'enter',steps:[{action:'armor',target:'ownHero',amount:2}]}]}})
+      el('abilityTab').click()
+    }else if(preset)insert({name:title,template:preset.template,recipe:structuredClone(preset.recipe),school:preset.school})
     else insert({template:effect.value as Builtin|'blank',name:title})
   }
 }

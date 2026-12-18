@@ -1,3 +1,4 @@
+import {grantArmor} from './recipe.ts'
 import {plan} from '../domain/effects/plan.ts'
 import type {CastState} from './spells.ts'
 import {Ice,iceBurstMs,shardPreset} from '../animation/ice.ts'
@@ -156,8 +157,9 @@ export class Battlecries {
     const card=g.arena.card(id)
     if(card?.recipe&&!g.states.get(id).silenced){
       for(const cmd of plan(card.recipe,'enter',{enemyUnits:g.arena.row(1).length})){
-        if(cmd.action!=='heal')continue
         this.cue={id,age:0}
+        if(cmd.action==='armor')grantArmor(g,card.name,true,cmd.amount)
+        if(cmd.action!=='heal')continue
         choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})
       }
     }

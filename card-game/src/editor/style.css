@@ -188,3 +188,8 @@ body{margin:0}
 #editor #recipeFields:not([hidden]){background:#121e31;border:1px solid #3e526d;border-radius:10px;padding:13px;gap:12px}
 #editor #recipeFields h3{margin:0;color:#f5d399;font-weight:600}
 #editor #recipeFields h3+h3{font-weight:400;color:#b0d9fa}
+#editor #recipeFields select{min-width:0;height:35px;padding:5px 7px;font-size:13px}
+#editor #recipeFields select:disabled{opacity:1;color:#aac0da;border-color:#293c56;background:#17263c}
+#editor #recipeFields h3:not(:first-child){padding-top:11px;border-top:1px solid #41516c}
+#editor #recipeFields button{font-size:13px;color:#ffda9a}
+#editor #recipeFields button:last-child{background:#382c21;border-color:#996f3f}

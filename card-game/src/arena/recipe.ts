@@ -4,16 +4,20 @@ import type {Recipe} from '../domain/effects/model.ts'
 import type {Match} from './match.ts'
 import {presets} from '../animation/presets.ts'
 
+export function grantArmor(g:Pick<Match,'arena'|'states'|'history'>,name:string,ally:boolean,amount:number){
+  const hero=ally?g.arena.ownHero:g.arena.enemyHero
+  g.states.grant(hero,{armor:(g.states.get(hero).armor??0)+amount})
+  g.history.armor(name,ally,amount)
+}
+
 export function damaged(g:Match,id:number){
   const {arena,states}=g
   const card=arena.card(id)
   if(!card?.recipe||states.get(id).silenced)return
   const ally=arena.friendly(id)
-  const hero=ally?arena.ownHero:arena.enemyHero
   for(const cmd of plan(card.recipe,'selfDamaged',{enemyUnits:arena.row(ally?1:0).length})){
     if(cmd.action!=='armor')continue
-    states.grant(hero,{armor:(states.get(hero).armor??0)+cmd.amount})
-    g.history.armor(card.name,ally,cmd.amount)
+    grantArmor(g,card.name,ally,cmd.amount)
   }
 }
 
