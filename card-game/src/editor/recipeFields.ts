@@ -1,61 +1,74 @@
-import {changeTarget,filterFields} from './targetFilters.ts'
-import {spellMode,creatureBlock} from './recipeActions.ts'
-import type {Recipe,Step} from '../domain/effects/model.ts'
-import {controls,type Controls} from './recipeControls.ts'
+import {draftHistory} from './draftHistory.ts'
+import {pagePicker,stepNavigation} from './recipeNavigation.ts'
+import './recipeNavigation.css'
+import {priceFields} from './priceFields.ts'
+import {creatureDraft} from '../domain/effects/upgrade.ts'
+import {spell} from './spellFields.ts'
+import {creature} from './creatureFields.ts'
+import type {Recipe} from '../domain/effects/model.ts'
+import {controls} from './recipeControls.ts'
 
-function spell(ui:Controls,steps:Step[]){
-  const root=steps[0]
-  const any='target' in root&&root.target==='chosenCharacter'
-  const simple='action' in root&&root.action==='damage'
-  ui.title('Розыгрыш заклинания')
-  if(spellMode(ui,steps))return
-  ui.pick('Цель',simple?{unit:'Существо',any:'Любой персонаж'}:{unit:'Существо'},
-    any?'any':'unit',v=>{
-      if(!simple)return
-      changeTarget(root,v==='any'?'chosenCharacter':'chosenUnit')
-    })
-  function branch(list:Step[],depth:number){
-    const step=list[0]
-    if('if' in step){
-      if(depth===0)ui.pick('Условие',{frozen:'Цель заморожена',yes:'Оставить только «Да»',no:'Оставить только «Нет»'},
-        'frozen',v=>list[0]=v==='yes'?step.then[0]:step.else[0])
-      ui.title('Да · цель заморожена')
-      branch(step.then,depth+1)
-      ui.title('Нет · без заморозки')
-      branch(step.else,depth+1)
-      ui.button('Поменять ветки местами',()=>{[step.then,step.else]=[step.else,step.then]})
-      return
-    }
-    if(depth===0&&!any&&!(simple&&root.filter))ui.pick('Условие',{none:'Без условия',frozen:'Цель заморожена'},'none',()=>{
-      const freeze:Step={action:'freeze',target:'chosenUnit'}
-      const damage:Step={action:'damage',target:'chosenUnit',amount:3}
-      list[0]={if:'chosenFrozen',then:[step.action==='damage'?step:damage],else:[freeze]}
-    })
-    ui.pick('Действие',any?{damage:'Нанести урон'}:{damage:'Нанести урон',freeze:'Заморозить'},step.action,v=>{
-      list[0]=v==='damage'?{action:'damage',target:'chosenUnit',amount:3}:{action:'freeze',target:'chosenUnit'}
-    })
-    if(step.action==='damage')ui.number('Урон',step.amount,n=>step.amount=n)
+export function recipeFields(panel:HTMLElement,initial:Recipe,commit:(r:Recipe,unchanged:boolean)=>void){
+  let draft=structuredClone(initial.effects[0]?.when==='play'?initial:creatureDraft(initial))
+  const dialog=panel.closest('dialog')!
+  panel.tabIndex=-1
+  function keepFocus(){
+    if(dialog.open&&!dialog.contains(document.activeElement))panel.focus({preventScroll:true})
   }
-  branch(steps,0)
-  if(simple)filterFields(ui,root)
-}
-
-function creature(ui:Controls,r:Recipe){
-  ui.pick('Ключевое слово',{none:'Без ключевого слова',taunt:'Провокация'},r.keywords[0]??'none',
-    v=>r.keywords=v==='taunt'?['taunt']:[])
-  r.effects.forEach((effect,i)=>creatureBlock(ui,r,effect,i))
-  if(r.effects.length<8)ui.button('+ Добавить событие',()=>r.effects.push({when:'selfDamaged',steps:[{action:'armor',target:'ownHero',amount:2}]}))
-}
-
-export function recipeFields(panel:HTMLElement,initial:Recipe,commit:(r:Recipe)=>void){
-  const draft=structuredClone(initial)
-  const save=()=>commit(structuredClone(draft))
+  const undo=dialog.querySelector<HTMLButtonElement>('#undoEdit')!
+  const redo=dialog.querySelector<HTMLButtonElement>('#redoEdit')!
+  const history=draftHistory(draft)
+  const baseline=JSON.stringify(draft)
+  function publishDraft(){
+    commit(structuredClone(draft),JSON.stringify(draft)===baseline)
+  }
+  function sync(){
+    undo.disabled=!history.canUndo
+    redo.disabled=!history.canRedo
+    keepFocus()
+  }
+  function save(key?:object){
+    history.push(draft,key)
+    sync()
+    publishDraft()
+  }
+  function restore(value?:Recipe){
+    if(!value)return
+    draft=value
+    draw(true)
+    sync()
+    publishDraft()
+  }
+  sync()
+  undo.onclick=()=>restore(history.undo())
+  redo.onclick=()=>restore(history.redo())
+  dialog.onkeydown=e=>{
+    if(panel.hidden||!(e.ctrlKey||e.metaKey)||e.altKey||e.target instanceof HTMLInputElement&&['number','text'].includes(e.target.type))return
+    const key=e.key.toLowerCase()
+    if(key!=='z'&&key!=='y')return
+    e.preventDefault()
+    if(key==='y'||e.shiftKey)redo.click()
+    else undo.click()
+  }
   const ui=controls(panel,()=>{draw();save()},save)
-  function draw(){
+  function draw(restore=false){
+    const previous=panel.querySelector<HTMLElement>('article:not([hidden])')
+    const top=previous?.scrollTop??0
+    ui.remember(restore)
     panel.replaceChildren()
     const first=draft.effects[0]
-    if(first.when==='play')spell(ui,first.steps)
+    if(draft.version===2){spell(ui,first.steps);priceFields(ui,first)}
     else creature(ui,draft)
+    pagePicker(panel)
+    stepNavigation(panel)
+    const page=panel.querySelector<HTMLElement>('article:not([hidden])')
+    if(page&&page.dataset.page===previous?.dataset.page)page.scrollTop=top
+    const tab=panel.querySelector<HTMLElement>('nav [aria-pressed=true]')
+    ui.finish()
+    if(tab&&tab.parentElement){
+      const nav=tab.parentElement
+      nav.scrollTop=Math.max(0,tab.getBoundingClientRect().top-nav.getBoundingClientRect().top-nav.clientHeight/2)
+    }
   }
   draw()
 }

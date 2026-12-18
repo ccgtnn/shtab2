@@ -1,39 +1,48 @@
-import {drawText} from '../domain/effects/runtime.ts'
+import {presenceText} from '../domain/effects/filters.ts'
+import {activeAuras} from '../domain/auras.ts'
+import {auraText} from '../domain/effects/auraText.ts'
+import {describe} from '../domain/effects/runtime.ts'
 import {besideCursor} from '../animation/handLayout.ts'
 import type {Board} from './layout.ts'
 import type {Match} from './match.ts'
 import type {Art} from './assets.ts'
-import type {Card} from '../domain/cards.ts'
+import type {Card,RattleAction} from '../domain/cards.ts'
 import type {CreatureState} from '../domain/creatureStates.ts'
 
+function rattleAction(r:RattleAction):string{
+  if(typeof r==='number')return 'нанесите '+r+' урона герою противника'
+  if(r.kind==='returnSelf')return 'верните это существо в руку владельца'
+  if(r.kind==='conditional'){
+    return presenceText(r.test)+', '+r.actions.map(rattleAction).join(', затем ')
+  }
+  if(r.kind==='draw'||r.kind==='hero')return describe(r.step)
+  if(r.kind==='random')return 'нанесите '+r.damage+' урона случайному противнику'
+  if(r.step)return describe(r.step)
+  const {card,count}=r
+  return 'призовите '+(count>1?count+' × ':'')+'«'+card.name+'» '+
+    card.attack+'/'+card.health+(card.abilities?.taunt?' с Провокацией':'')
+}
 function rattleText(r:CreatureState['rattle']){
   if(!r)return ''
   if(typeof r==='number')return 'Предсмертный хрип наносит '+r+' урона герою противника.'
-  if(r.kind==='draw')return 'Предсмертный хрип · '+drawText(r.step)+'.'
-  if(r.kind==='random')return 'Предсмертный хрип: '+r.damage+' урона случайному противнику.'
-  const {card,count}=r
-  return 'Предсмертный хрип: призовите '+(count>1?count+' × ':'')+'«'+card.name+'» '+
-    card.attack+'/'+card.health+(card.abilities?.taunt?' с Провокацией.':'.')
+  const actions=r.kind==='sequence'?r.actions:[r]
+  return 'Предсмертный хрип: '+actions.map(rattleAction).join(', затем ')+'.'
 }
 export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void',printed=false){
-  const a=s.aura
-  const aura=!a?'':a.kind==='void'?'Другие ваши Порождения получают +'+a.attack+'/+'+a.health+'. Ваш герой неуязвим.':
-    a.kind==='discount'?'Ваши заклинания стоят на '+a.amount+' маны меньше, но не меньше 1.':
-    a.kind==='neighbors'?'Соседние существа получают +'+a.attack+' к атаке.':
-    a.kind==='otherBeasts'?'Другие ваши Звери получают +'+a.attack+' к атаке.':'Ваши Звери обладают Рывком.'
-  return [tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
+  const aura=activeAuras(s).map(auraText).join(' ')
+  return [tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.attackBonus&&'+'+s.attackBonus+' к атаке',s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
     s.rush&&'Натиск',s.windfury&&'Неистовство ветра',
-    s.silenced&&'Немота',s.taunt&&'Провокация',s.divine&&'Божественный щит',s.barrier&&'Неуязвимость',
+    s.silenced&&'Немота',s.taunt&&'Провокация',s.ward&&'Не может быть целью заклинаний',s.divine&&'Божественный щит',s.barrier&&'Неуязвимость',
     !printed&&s.lifesteal&&'Похищение жизни',s.cloak&&'Маскировка',s.freeze&&'Заморозка',!printed&&s.poison&&'Яд',!printed&&s.rebirth&&'Перерождение',
-    !printed&&s.armor?'Броня '+s.armor:'',rattleText(s.rattle)]
-    .filter(Boolean).join(' · ')
+    s.burn?'Горение '+s.burn:'',!printed&&s.armor?'Броня '+s.armor:'',rattleText(s.rattle)]
+    .filter(Boolean).join(' · ').replaceAll('. · ','. ')
 }
 
 export function cardText(card:Card,printed=false){
   if(card.kind==='spell')return card.description
-  const text=abilities(card.abilities??{},card.tribe,printed)
+  const text=abilities(card.abilities??{},undefined,printed)
     .replace('Неуязвимость','Неуязвимость до конца хода')
-  return [card.description,text].filter(Boolean).join(' · ')
+  return [card.description,text].filter(Boolean).join(card.recipe&&card.description?.endsWith('.')?' ':' · ')
 }
 
 export function unitBox(b:Board,p:{x:number,y:number,r:number}){
@@ -82,9 +91,9 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
     const {x,y,width,height}=unitBox(board,match.field.points[id])
     const bonus=match.arena.bonus(id)
     const state=match.states.get(id)
-    const text=abilities(state,match.arena.card(id)?.tribe,true)
-    const extra=match.arena.maxHealth(id)-match.arena.baseHP[id]
-    preview=art.unitCard(match.arena,id,state,[text,bonus.attack&&'Аура: +'+bonus.attack+(extra?'/+'+extra:' к атаке'),bonus.charge&&'Рывок от ауры'].filter(Boolean).join(' · '))
+    const text=abilities(state,undefined,true)
+    const extra=match.arena.maxHealth(id)-(state.copiedHealth??match.arena.baseHP[id])-(state.growth??0)
+    preview=art.unitCard(match.arena,id,state,[text,state.growth&&'+'+state.growth+' к здоровью',bonus.attack&&'Аура: +'+bonus.attack+(extra?'/+'+extra:' к атаке'),bonus.charge&&'Рывок от ауры'].filter(Boolean).join(' · '))
     preview.className='unitPreview'
     Object.assign(preview.style,{width:width+'px',height:height+'px',
       transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%)'})

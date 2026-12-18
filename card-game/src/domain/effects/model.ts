@@ -1,21 +1,39 @@
 export type Filter={
   side:'either'|'enemy'|'ally'
   health:'any'|'full'|'wounded'
+  frozen?:boolean
+  burning?:boolean
+  tribe?:import('../cards.ts').Tribe
   limit?:{stat:'attack'|'health',op:'min'|'max',value:number}
 }
 // A small, closed vocabulary. Extend only with a tested consumer.
 export type Amount=number|{count:'enemyUnits',factor:number,cap:number}
 export type DrawStep={action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | import('./sequence.ts').Sequence
   | DrawStep
-  | {action:'heal',target:'chosenCharacter'|'ownHero',amount:Amount}
+  | import('./creation.ts').Creation
+  | import('./unitChanges.ts').UnitChange
+  | {action:'returnSelf',target:'self',amount?:never}
+  | {action:'burn',target:'enemies'|'enemyUnits'|'allies'|'everyone',amount:number}
+  | {action:'attack',target:'self',amount:number,duration:'turn'|'board'}
+  | {action:'growth',target:'self',amount:number}
+  | {action:'mend',target:'mostWounded',amount:number}
+  | {action:'health',target:'chosenUnit',amount:number,filter?:Filter}
+  | {action:'heal',target:'chosenCharacter'|'ownHero',amount:Amount,filter?:Filter}
   | {action:'damage',target:'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
-  | {action:'freeze',target:'chosenUnit'}
+  | {action:'freeze',target:'chosenUnit',filter?:Filter}
   | {action:'armor',target:'ownHero',amount:number}
+  | {if:'matches',target:'chosenCharacter'|'chosenUnit',test:Filter,filter?:Filter,then:Step[],else:Step[]}
   | {if:'chosenFrozen',then:Step[],else:Step[]}
-export type Trigger='enter'|'death'|'play'|'selfDamaged'
-export type Recipe={
-  version:2
-  keywords:'taunt'[]
-  effects:{when:Trigger,steps:Step[]}[]
+export type Trigger='enter'|'death'|'play'|'selfDamaged'|import('./events.ts').EventName
+export type Effect={price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
+  first?:true,limit?:number,perTurn?:number}
+type Properties=Pick<import('../abilityBuilder.ts').Rules,'tribe'|'armor'|'spellPower'>
+type LegacyAura=Pick<import('../abilityBuilder.ts').Rules,'aura'|'auraTarget'|'auraValue'|'auraHealth'>
+type Blocks={
+  keywords:(keyof typeof import('../abilityBuilder.ts').keywords)[]
+  effects:Effect[]
 }
+export type CreatureRecipe=Blocks & {version:3,auras:import('../cards.ts').Aura[],passive?:Properties}
+export type Recipe=CreatureRecipe | (Blocks & {version:2,auras?:never,passive?:Properties & LegacyAura})

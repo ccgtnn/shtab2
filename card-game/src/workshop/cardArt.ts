@@ -46,7 +46,7 @@ export async function cardArt(){
     const sample=card.kind==='spell'?card:undefined
     const id=card.art
     const image=thumbnail(id)
-    const face:Face={crop:card.profile?.crop,rarity:card.rarity,title:card.name,description:cardText(card,true),
+    const face:Face={crop:card.profile?.crop,rarity:card.rarity,title:card.name,tribe:card.kind==='creature'?card.tribe:undefined,description:cardText(card,true),
       badges:card.kind==='creature'&&card.abilities?{style:style.unit,effects:card.abilities}:undefined,
       legend:!!(card.rarity==='legendary'||card.kind==='creature'&&card.legend||card.profile?.gold),kind:card.kind,
       color:cardColor(card),
@@ -57,8 +57,9 @@ export async function cardArt(){
       const illustration=id==='silence'?(seal??=silenceArt(style.unit,orb,ring)):
         id==='bolt'||id==='judgment'||id==='tempest'?illustrations[id]!:image
       const ctx=cardSurface(mini)
-      const printed=sample?{...face,cost,discounted:cost<face.cost,
-        description:sample.recipe?recipeText(sample.recipe,bonus):bonus?spellText(sample.spell,bonus,sample.damage):face.description}:face
+      const description=sample?.recipe?recipeText(sample.recipe,bonus):
+        sample&&bonus?spellText(sample.spell,bonus,sample.damage):face.description
+      const printed={...face,cost,description,discounted:cost<face.cost,increased:cost>face.cost}
       drawCard(ctx,printed,illustration,textures,pattern,mini)
       return ctx.canvas
     }
@@ -77,12 +78,12 @@ export async function cardArt(){
     let full:HTMLCanvasElement|undefined
     let printedBonus=0
     function preview(bonus=0,cost=face.cost){
-      if(sample&&(printedBonus!==bonus||cost!==fullCost)){release();printedBonus=bonus;fullCost=cost}
+      if(sample&&printedBonus!==bonus||cost!==fullCost){release();printedBonus=bonus;fullCost=cost}
       return full??=render(false,bonus,cost)
     }
     function release(){full?.remove();full=undefined}
     return {instance,pricedMini:mini,get mini(){return mini()},preview,release,legend:face.legend,
-      source:{get mini(){return mini()},get full(){return preview()},get gold(){return preview()},color:face.color,image}}
+      source:{get mini(){return mini(miniCost)},get full(){return preview(0,miniCost)},get gold(){return preview(0,miniCost)},color:face.color,image}}
   }
   return {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}
 }

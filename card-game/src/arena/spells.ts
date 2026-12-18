@@ -1,4 +1,4 @@
-export type CastState={rows:number[][],name:string,cost:number,frost?:boolean}
+export type CastState={rows:number[][],name:string,cost:number,frost?:boolean,continuation?:boolean,resume?:()=>boolean}
 import {frostTail} from '../animation/frost.ts'
 import type {Arena,Hit} from '../animation/arena.ts'
 import {Chains} from '../animation/chains.ts'

@@ -1,0 +1,68 @@
+#editor #abilityDialog .editHistory{display:flex;gap:6px;margin-left:auto;flex:none;padding:0;overflow:visible}
+#editor #abilityDialog .editHistory button{font:22px/1 system-ui;width:40px;height:38px;padding:0;color:#ebd2a9}
+#abilityDialog:has(#recipeFields[hidden]) .editHistory{display:none!important}
+#editor #abilityDialog .pagePicker{display:none}
+#editor #abilityDialog nav button:has(b):not([data-page^=aura]) b{color:#f6d99e}
+#editor #abilityDialog .stepNav{
+ display:flex;flex:none;overflow:visible;gap:8px;align-items:center;position:sticky;top:-22px;z-index:2;
+ background:#101827;padding:8px 0;border-bottom:1px solid #344764
+}
+#editor #abilityDialog #recipeFields .stepNav select{
+ flex:1;min-width:0;background:#192b42;color:#cbe6ff;border-color:#476584;font-weight:600
+}
+#editor #abilityDialog .stepNav button{min-height:40px;white-space:nowrap;color:#e7d2af}
+#editor #abilityDialog #recipeFields .chainStep{scroll-margin-top:60px}
+#editor #abilityDialog #recipeFields .chainStep summary{display:flex;align-items:center;gap:10px;list-style:none;color:#dae7fa}
+#editor #abilityDialog .chainStep summary::-webkit-details-marker{display:none}
+#editor #abilityDialog .chainStep summary:after{content:'';height:7px;width:7px;border:solid #95b6d4;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 3px 0 auto;flex:none}
+#editor #abilityDialog .chainStep[open] summary:after{transform:rotate(225deg);margin-top:5px}
+#editor #abilityDialog #recipeFields .chainStep[open] summary{color:#ffdda3}
+#editor #abilityDialog #recipeFields .chainStep.linkedStep{border-left-color:#81c8b9}
+#editor #abilityDialog #recipeFields .linkedStep>div>p:first-child{color:#a3dfce;padding:8px 10px;background:#132e36;border-radius:6px}
+#editor #abilityDialog #recipeFields .chainStep footer{justify-content:flex-start}
+#editor #abilityDialog #recipeFields .chainStep footer .removeAction{margin-left:auto}
+#editor #abilityDialog #recipeFields .chainStep footer button{min-height:38px}
+#editor #abilityDialog #recipeFields :is(button,summary,select):focus-visible{outline:2px solid #f3c883;outline-offset:2px}
+@media(min-width:861px){
+ #editor #abilityDialog #recipeFields .chainStep>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+ #editor #abilityDialog #recipeFields .chainStep>div>:is(p,footer,footer+label){grid-column:1/-1}
+ #editor #abilityDialog #recipeFields .chainStep>div .amount{display:flex;flex-direction:column}
+ #editor #abilityDialog #recipeFields .chainStep>div .amount input{height:40px;width:100%}
+}
+@media(max-width:860px){
+ #editor #abilityDialog #recipeFields nav{display:none}
+ #editor #abilityDialog #recipeFields .pagePicker{display:flex;align-items:center;gap:10px;background:#101827;padding:9px 14px;border-bottom:1px solid #354965;font:13px system-ui;color:#b8cbe5}
+ #editor #abilityDialog #recipeFields .pagePicker select{flex:1;background:#302a2b;border-color:#94764d;color:#ffdd9d}
+ #editor #abilityDialog .stepNav{top:-14px}
+ #editor #abilityDialog .stepNav button{padding:7px}
+ #editor #abilityDialog article>h3:first-child{display:none}
+ #editor #abilityDialog article>h3+p{margin-top:0}
+ #editor #abilityDialog #recipeFields footer button{min-height:40px}
+ #editor #abilityDialog #recipeFields .chainStep footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #editor #abilityDialog #recipeFields .chainStep footer button{width:100%}
+ #editor #abilityDialog #recipeFields .chainStep footer:empty{display:none}
+ #editor #abilityDialog #recipeFields .chainStep footer button:only-child{grid-column:1/-1}
+}
+#editor #abilityDialog .chainStep summary b{
+ display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;font:600 13px system-ui;
+ background:#253f59;color:#c8e5ff;border:1px solid #446884
+}
+#editor #abilityDialog .linkedStep summary b{background:#1b3e42;border-color:#427573;color:#b3ece2}
+#editor #abilityDialog .chainStep[open] summary b{background:#443425;border-color:#967445;color:#ffe0a1}
+#editor #abilityDialog .chainStep summary span{min-width:0;overflow-wrap:anywhere}
+#editor #abilityDialog #recipeFields .chainStep>div .amount input{min-width:0}
+#editor #abilityDialog #recipeFields .chainStep:has(input:invalid){border-color:#e27c76}
+@media(min-width:861px){
+ #editor #abilityDialog #recipeFields:has(.stepNav){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ #editor #abilityDialog #recipeFields:has(.stepNav)>:not(label),#editor #abilityDialog #recipeFields:has(.stepNav)>label:last-of-type{grid-column:1/-1}
+}
+#editor #abilityDialog #recipeFields details[data-section=token]>div{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
+}
+#editor #abilityDialog #recipeFields details[data-section=token] label{min-width:0}
+#editor #abilityDialog #recipeFields details[data-section=token] .amount{display:flex;flex-direction:column;align-items:stretch}
+#editor #abilityDialog #recipeFields details[data-section=token] input{width:100%;min-width:0;height:40px}
+#editor #abilityDialog #recipeFields details[data-section=token] label:last-child{grid-column:1/-1}
+@media(max-width:540px){
+ #editor #abilityDialog #recipeFields details[data-section=token] label:not(.amount){grid-column:1/-1}
+}

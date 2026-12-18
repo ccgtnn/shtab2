@@ -1,3 +1,4 @@
+import {inGroup} from './library.ts'
 import type {CardId} from '../domain/catalog.ts'
 import {allIds,type Edits} from '../domain/edits.ts'
 import {abilities,collection,type Filters} from '../domain/collection.ts'
@@ -46,7 +47,11 @@ export function catalogView(root:HTMLElement,art:CardArt,el:El,choose:(id:CardId
   function filters():Filters{
     return Object.fromEntries([...controls].map(([key,field])=>[key,field.value]))
   }
-  function found(){return collection(edits,query.value,group.value,filters())}
+  function found(){
+    const scope=group.value
+    const kind=['creature','spell'].includes(scope)?scope:'all'
+    return collection(edits,query.value,kind,filters()).filter(id=>inGroup(id,scope,edits))
+  }
   function count(){el('applyFilters').textContent='Показать · '+found().length}
   function render(){
     const ids=found()
@@ -54,7 +59,7 @@ export function catalogView(root:HTMLElement,art:CardArt,el:El,choose:(id:CardId
     el('openFilters').textContent='Фильтры'+(n?' · '+n:'')
     el('openFilters').classList.toggle('active',n>0)
     el('clearCatalog').toggleAttribute('disabled',!n&&!query.value&&group.value==='all')
-    el('catalogCount').textContent=ids.length+' / '+allIds(edits).length
+    el('catalogCount').textContent=ids.length+' / '+allIds(edits).filter(id=>inGroup(id,group.value,edits)).length
     if(cards){
       grid.show(ids,current,edits)
       tiles.scrollTop=scroll

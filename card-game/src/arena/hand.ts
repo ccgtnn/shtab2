@@ -6,6 +6,7 @@ import {spellTarget} from './targets.ts'
 import type {targeting} from './targeting.ts'
 import type {Match} from './match.ts'
 import {handInput} from '../handInput.ts'
+import type {Card} from '../domain/cards.ts'
 import type {Art} from './assets.ts'
 import {fit,type Board} from './layout.ts'
 
@@ -26,7 +27,6 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     const r=canvas.getBoundingClientRect()
     return {x:e.clientX-r.left,y:e.clientY-r.top}
   }
-  const artwork=art.artwork
   const surfaces=new Map<number,Art['cards'][number]>()
   let board:Board
   let spell:number|undefined
@@ -57,7 +57,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const summon=match.hand.creature(id)?.profile?.summon
       if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
       if(cry)unlockImpact()
-      if(match.hand.creature(id)?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'action' in s&&s.action==='damage')))void unlock()
+      if(match.hand.creature(id)?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'if' in s||s.action==='damage')))void unlock()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()
@@ -111,6 +111,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
     canvas.addEventListener(event,()=>{if(motion.holding||motion.previews.size||motion.active)refresh() },true)
   }
+  const conditional=new Map<Card,number>()
   let previous:Match['hand']|undefined
   function layout(b:Board){
     reset()
@@ -123,7 +124,11 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length,deal)
     for(const card of surfaces.values())card.release()
     surfaces.clear()
-    for(const item of cards)surfaces.set(item.id,artwork.get(item.card)!)
+    conditional.clear()
+    for(const item of cards){
+      surfaces.set(item.id,art.handSurface(item.card))
+      if(item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
+    }
     root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))
   }
   function paint(dt:number){
@@ -131,6 +136,10 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     const bonus=motion.previews.size?match.spellPower:0
     if(lastDiscount!==match.arena.spellDiscount){dirty=true;lastDiscount=match.arena.spellDiscount}
     if(bonus!==lastBonus){dirty=true;lastBonus=bonus}
+    for(const [card,prior] of conditional){
+      const cost=match.hand.cost(card)
+      if(cost!==prior){dirty=true;conditional.set(card,cost)}
+    }
     const blocked=match.locked||play.active||match.enemyTurn
     if(blocked!==wasBlocked){dirty=true;wasBlocked=blocked}
     if(!dirty&&!motion.active&&!play.active&&!canvas.classList.contains('carrying'))return left>0

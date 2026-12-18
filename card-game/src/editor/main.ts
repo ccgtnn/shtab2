@@ -1,6 +1,8 @@
+import {originals,library,firstPrototype,localEdits,changed} from './library.ts'
+import {creatureProperties} from './creatureProperties.ts'
 import {materialField} from './material.ts'
 import {effectFields} from './effects.ts'
-import {abilityFields} from './abilities.ts'
+import {abilityDialog} from './abilityDialog.ts'
 import {cropping} from './cropping.ts'
 import {catalogView} from './catalogView.ts'
 import {template} from './template.ts'
@@ -17,6 +19,7 @@ import {custom,type CardId} from '../domain/catalog.ts'
 import {readEdits,editedCard,baseCard,duplicate,type Edits,type Edit} from '../domain/edits.ts'
 import './style.css'
 import './catalog.css'
+import './builder.css'
 
 function editor(art:CardArt,initial:Edits){
   const root=document.createElement('dialog')
@@ -26,26 +29,28 @@ function editor(art:CardArt,initial:Edits){
   document.body.append(root)
   const el=(id:string)=>root.querySelector<HTMLElement>('#'+id)!
   const field=(id:string)=>el(id) as HTMLInputElement
-  let edits=initial
-  let current:CardId='eyra'
+  let edits=library(initial)
+  let current:CardId=firstPrototype
   const name=field('cardName'),cost=field('costCard'),attack=field('attackCard'),health=field('healthCard')
   const gold=field('goldCard')
   const note=(message:string)=>el('feedback').textContent=message
-  const encode=()=>serialize(edits,true)
+  const encode=()=>serialize(localEdits(edits),true)
   function save(){
-    try{localStorage.setItem(key,encode());note('Сохранено в браузере · '+Object.keys(edits).length+' изм.')}
-    catch{note('Только в памяти · экспортируй JSON')}
+    try{localStorage.setItem(key,encode());root.classList.remove('memoryOnly');note('Сохранено в браузере · '+Object.keys(localEdits(edits)).length+' изм.')}
+    catch{root.classList.add('memoryOnly');note('Только в памяти · экспортируй JSON')}
   }
   const meta=identityFields(el,auto=>update(auto?{color:undefined}:{}))
   const catalog=catalogView(root,art,el,id=>{current=id;show()},()=>fx.stop())
   function list(){catalog.show(current,edits)}
-  const fillRules=abilityFields(el,(rules,recipe)=>{
-    update({rules,recipe})
-    if(!rules&&!recipe)fillRules(editedCard(current,edits),edits)
-  })
+  const showProperties=creatureProperties(el,()=>editedCard(current,edits),update)
   const showMaterial=materialField(el,update)
   const fx=effectFields(art,el,update)
-  const tabs=['base','ability','fx']
+  const editAbilities=abilityDialog(art,el,update)
+  el('abilityTab').onclick=()=>{
+    tab('base')
+    editAbilities(current,edits)
+  }
+  const tabs=['base','fx']
   function tab(active:string){
     for(const name of tabs){
       el(name+'Fields').hidden=name!==active
@@ -62,17 +67,18 @@ function editor(art:CardArt,initial:Edits){
     const card=editedCard(current,edits)
     meta.paint(card)
     showMaterial(card)
+    showProperties(card)
     const legend=card.rarity==='legendary'
     gold.checked=legend||!!card.profile?.gold
     gold.disabled=legend
-    el('deleteCard').hidden=!custom(current)
+    el('deleteCard').hidden=!custom(current)||!!originals[current]
     el('autoTint').setAttribute('aria-pressed',String(!edits[current]?.color))
     el('identity').textContent=current
     el('identity').title=edits[current]?.releaseId?'Источник · '+edits[current]!.releaseId:'Скопировать ID карты'
     if(!el('fxFields').hidden)fx.show(card)
     renderPreview(card)
     el('rules').textContent=cardText(card)
-    el('restoreCard').toggleAttribute('disabled',!edits[current]||custom(current)&&Object.keys(edits[current]!).length===1)
+    el('restoreCard').toggleAttribute('disabled',!changed(current,edits)||!originals[current]&&custom(current)&&Object.keys(edits[current]!).length===1)
     el('tryCard').textContent=card.token?'Проверить через хрип':'Проверить в бою'
     renderArt(edits,current)
     for(const b of root.querySelectorAll<HTMLButtonElement>('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===edits[current]?.color))
@@ -82,7 +88,6 @@ function editor(art:CardArt,initial:Edits){
     name.value=card.name
     cost.value=String(card.cost)
     meta.show(card)
-    fillRules(card,edits)
     for(const input of [attack,health]){
       input.disabled=card.kind==='spell'
       input.parentElement!.hidden=input.disabled
@@ -105,16 +110,17 @@ function editor(art:CardArt,initial:Edits){
     }
     try{
       const next:Edits={...edits,[current]:patch}
-      readEdits(serialize(next))
+      readEdits(serialize(localEdits(next)))
       if(!Object.keys(patch).length)delete next[current]
       edits=next
     }catch{
       note('Проверь название, ману (0–10), атаку (0–99) и здоровье (1–99)')
       el('tryCard').setAttribute('disabled','')
-      return
+      return false
     }
     el('tryCard').removeAttribute('disabled')
     save();list();preview()
+    return true
   }
   for(const input of [name,cost,attack,health,gold])input.oninput=()=>update()
   const renderArt=artPicker(art,el,id=>update({art:id,crop:undefined,portrait:undefined}))
@@ -139,17 +145,22 @@ function editor(art:CardArt,initial:Edits){
     const id=freshId(edits)
     edits[id]=patch
     select(id)
+    const created=editedCard(id,edits)
+    note('Создана «'+created.name+'» · '+el('feedback').textContent)
+    el('abilityTab').focus({preventScroll:true})
+    el('editTabs').scrollIntoView({block:matchMedia('(max-width:720px)').matches?'start':'nearest'})
   }
   creation(el,insert)
   releaseView(el,insert)
   el('duplicate').onclick=()=>insert(duplicate(current,edits))
   el('deleteCard').onclick=()=>{
-    if(!custom(current)||!confirm('Удалить «'+editedCard(current,edits).name+'» и освободить арт?'))return
+    if(!custom(current)||originals[current]||!confirm('Удалить «'+editedCard(current,edits).name+'» и освободить арт?'))return
     delete edits[current]
-    select('eyra')
+    select(firstPrototype)
   }
   el('restoreCard').onclick=()=>{
-    if(custom(current))edits[current]={template:edits[current]!.template}
+    if(originals[current])edits[current]=originals[current]
+    else if(custom(current))edits[current]={template:edits[current]!.template}
     else delete edits[current]
     show();save()
   }
@@ -166,7 +177,7 @@ function editor(art:CardArt,initial:Edits){
     }
   }
   el('tryCard').onclick=()=>{
-    window.open(trialUrl(current,edits),'_blank','noopener')
+    window.open(trialUrl(current,localEdits(edits,current)),'_blank','noopener')
     note(location.protocol==='file:'?'Для проверки оба HTML должны лежать рядом':'Бой открывается в новой вкладке')
   }
   el('exportEdits').onclick=()=>{
@@ -185,9 +196,9 @@ function editor(art:CardArt,initial:Edits){
     try{
       if(input.size>100000)throw Error()
       const next=readEdits(await input.text())
-      if(Object.keys(edits).length&&!confirm('Заменить все локальные правки данными из файла?'))return
-      edits=next
-      select(custom(current)&&!edits[current]?'eyra':current)
+      if(Object.keys(localEdits(edits)).length&&!confirm('Заменить все локальные правки данными из файла?'))return
+      edits=library(next)
+      select(custom(current)&&edits[current]?current:firstPrototype)
     }catch(error){note(error instanceof Error&&error.message.startsWith('Арт ')?error.message:'Ошибка JSON · правки не заменены')}
   }
   root.oncancel=e=>e.preventDefault()

@@ -1,3 +1,4 @@
+import {changed} from './library.ts'
 import type {CardId} from '../domain/catalog.ts'
 import {editedCard,owners,type Edits} from '../domain/edits.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
@@ -20,7 +21,7 @@ export function collectionGrid(art:CardArt,grid:HTMLElement,choose:(id:CardId)=>
       const card=editedCard(id,edits,used)
       button.setAttribute('aria-label',card.name+' · '+card.cost+' маны')
       button.setAttribute('aria-pressed',String(id===current))
-      button.classList.toggle('modified',!!edits[id])
+      button.classList.toggle('modified',changed(id,edits))
       button.onclick=()=>choose(id)
       return button
     })

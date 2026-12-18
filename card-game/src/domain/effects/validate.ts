@@ -1,36 +1,109 @@
-import type {Recipe} from './model.ts'
+import {validCreation} from './creation.ts'
+import {validDelta} from './price.ts'
+import {validPart} from './unitChanges.ts'
+import {burnGroups,multiplied,sides} from './modifiers.ts'
+import {validEvent} from './events.ts'
+import {validOperations} from './sequence.ts'
+import {limits,triggers} from './registry.ts'
+import {restricted,unitOnly,fixedEnemy} from './filters.ts'
+import {auraTargets,tribes,auras,keywords,passiveKey,validRules} from '../abilityBuilder.ts'
+import type {Recipe,Filter} from './model.ts'
 
 type Row=Record<string,unknown>
 const row=(v:unknown):v is Row=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const exact=(v:Row,...keys:string[])=>Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))
 const amount=(v:unknown)=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=99
-function filter(f:unknown,unit:boolean){
+function filter(f:unknown,unit:boolean):f is Filter{
   if(!row(f)||!['either','enemy','ally'].some(k=>k===f.side)||!['any','full','wounded'].some(k=>k===f.health))return false
-  if(!('limit' in f))return exact(f,'side','health')
+  if('tribe' in f&&(!unit||typeof f.tribe!=='string'||!Object.hasOwn(tribes,f.tribe)))return false
+  if('frozen' in f&&typeof f.frozen!=='boolean')return false
+  if('burning' in f&&typeof f.burning!=='boolean')return false
+  if(!Object.keys(f).every(k=>['side','health','limit','frozen','burning','tribe'].includes(k)))return false
+  if(!('limit' in f))return true
   const l=f.limit
-  return exact(f,'side','health','limit')&&row(l)&&exact(l,'stat','op','value')&&
+  return row(l)&&exact(l,'stat','op','value')&&
     (l.stat==='health'||unit&&l.stat==='attack')&&(l.op==='min'||l.op==='max')&&amount(l.value)
 }
 function steps(items:unknown,depth=0):boolean{
-  return depth<=3&&Array.isArray(items)&&items.length>0&&items.length<=8&&items.every(s=>{
+  return depth<=3&&Array.isArray(items)&&items.length>0&&items.length<=limits.steps&&items.every(s=>{
     if(!row(s))return false
     if(s.if==='chosenFrozen')return exact(s,'if','then','else')&&steps(s.then,depth+1)&&steps(s.else,depth+1)
-    if(s.action==='freeze')return exact(s,'action','target')&&s.target==='chosenUnit'
-    if('filter' in s)return depth===0&&s.action==='damage'&&(s.target==='chosenCharacter'||s.target==='chosenUnit')&&
-      exact(s,'action','target','amount','filter')&&amount(s.amount)&&filter(s.filter,s.target==='chosenUnit')
-    if(!exact(s,'action','target','amount'))return false
+    const direct=s.target==='chosenCharacter'||s.target==='chosenUnit'
+    const unit=unitOnly(s.target)
+    const extra='filter' in s?['filter']:[]
+    if('filter' in s){
+      if(depth!==0||!filter(s.filter,unit))return false
+      if(!direct&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
+    }
+    if(s.action==='create')return !depth&&validCreation(s)
+    if(s.action==='sequence')return depth===0&&(s.target==='free'||s.target==='chosenUnit'||s.target==='chosenCharacter')&&
+      exact(s,'action','target','steps',...extra)&&validOperations(s.target,s.steps)
+    if(s.if==='matches')return depth===0&&direct&&exact(s,'if','target','test','then','else',...extra)&&
+      filter(s.test,unit)&&restricted(s.test)&&steps(s.then,1)&&steps(s.else,1)
+    if(s.action==='copyStats'||s.action==='cleanse')return !depth&&s.target==='chosenUnit'&&
+      exact(s,'action','target','part',...extra)&&validPart(s.action,s.part)
+    if(s.action==='returnSelf')return !depth&&s.target==='self'&&exact(s,'action','target')
+    if(s.action==='burn')return !depth&&typeof s.target==='string'&&Object.hasOwn(burnGroups,s.target)&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='freeze')return exact(s,'action','target',...extra)&&s.target==='chosenUnit'
+    if(s.action==='attack')return s.target==='self'&&amount(s.amount)&&(s.duration==='turn'||s.duration==='board')&&exact(s,'action','target','amount','duration')
+    if(s.action==='growth'||s.action==='mend')return s.target===(s.action==='growth'?'self':'mostWounded')&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(!exact(s,'action','target','amount',...extra))return false
     const n=s.amount
     if(s.action==='draw')return (s.target==='deck'||s.target==='spellDeck'||s.target==='expensiveDeck')&&amount(n)
     if(s.action==='damage')return ['randomEnemy','randomEnemyUnit','enemyUnits','allOthers','chosenCharacter','chosenUnit'].some(t=>t===s.target)&&amount(n)
+    if(s.action==='health')return depth===0&&s.target==='chosenUnit'&&amount(n)
     if(s.action==='armor')return s.target==='ownHero'&&amount(n)
     return s.action==='heal'&&(s.target==='chosenCharacter'||s.target==='ownHero')&&
       (amount(n)||row(n)&&exact(n,'count','factor','cap')&&n.count==='enemyUnits'&&amount(n.factor)&&amount(n.cap))
   })
 }
 
+function validAura(a:unknown){
+  if(row(a)&&a.kind==='multiply')return exact(a,'kind','effect','side','factor')&&
+    typeof a.effect==='string'&&Object.hasOwn(multiplied,a.effect)&&typeof a.side==='string'&&Object.hasOwn(sides,a.side)&&amount(a.factor)&&a.factor!==1
+  if(!row(a)||typeof a.kind!=='string'||!Object.hasOwn(auras,a.kind))return false
+  switch(a.kind){
+    case 'tax':case 'discount':return exact(a,'kind','amount')&&amount(a.amount)
+    case 'neighbors':return exact(a,'kind','attack')&&amount(a.attack)
+    case 'void':return exact(a,'kind','attack','health')&&amount(a.attack)&&amount(a.health)
+    case 'beastCharge':case 'otherBeasts':{
+      const keys=['kind']
+      if(a.kind==='otherBeasts'){if(!amount(a.attack))return false;keys.push('attack')}
+      if('self' in a){if(typeof a.self!=='boolean')return false;keys.push('self')}
+      if('target' in a){
+        if(typeof a.target!=='string'||!Object.hasOwn(auraTargets,a.target))return false
+        keys.push('target')
+      }
+      return exact(a,...keys)
+    }
+    default:return false
+  }
+}
+
 export function validRecipe(v:unknown):v is Recipe{
-  return row(v)&&exact(v,'version','keywords','effects')&&v.version===2&&
-    Array.isArray(v.keywords)&&v.keywords.length<=1&&v.keywords.every(k=>k==='taunt')&&
-    Array.isArray(v.effects)&&v.effects.length<=8&&v.effects.every(e=>row(e)&&exact(e,'when','steps')&&
-      ['enter','death','play','selfDamaged'].some(t=>e.when===t)&&steps(e.steps))
+  if(!row(v))return false
+  if(v.version===3){
+    if(!Array.isArray(v.auras)||v.auras.length>limits.auras||!v.auras.every(validAura))return false
+  }else if(v.version!==2)return false
+  if('passive' in v){
+    const p=v.passive
+    if(!row(p)||!Object.keys(p).length||!Object.keys(p).every(k=>passiveKey(k)&&(v.version===2||!k.startsWith('aura')))||
+       !validRules({kind:'creature'},p))return false
+  }
+  return exact(v,'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
+    Array.isArray(v.keywords)&&v.keywords.length<=Object.keys(keywords).length&&
+    new Set(v.keywords).size===v.keywords.length&&v.keywords.every(k=>typeof k==='string'&&Object.hasOwn(keywords,k))&&
+    !(v.keywords.includes('charge')&&v.keywords.includes('rush'))&&
+    Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
+      (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
+      (e.steps as Row[]).every(s=>{
+        if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
+          s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
+        if(s.action==='returnSelf')return v.version===3&&e.when==='death'
+        if(s.action==='burn'||'part' in s)return v.version===3&&e.when==='enter'
+        return true
+      })&&
+      ('price' in e?e.when==='play'&&exact(e,'when','steps','price')&&row(e.price)&&exact(e.price,'delta','test')&&
+        validDelta(e.price.delta)&&e.price.delta!==0&&filter(e.price.test,true):
+       'requires' in e?v.version===3&&e.when==='death'&&exact(e,'when','steps','requires')&&filter(e.requires,true):validEvent(e,v.version)))
 }

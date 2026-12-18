@@ -34,6 +34,7 @@ export class Arena {
   reset(count=this.count,wounded:number[]=[]){
     this.reversed=false
     this.healthBonus.clear()
+    this.healthCopies.clear()
     this.discounts=[0,0]
     this.defense?.protectedHeroes.clear()
     this.powers=[]
@@ -75,13 +76,14 @@ export class Arena {
       if(mode==='sequence')this.tracks[k].elapsed=-180*k
     })
   }
+  private readonly healthCopies=new Map<number,number>()
   private readonly healthBonus=new Map<number,number>()
   private discounts=[0,0]
   get spellDiscount(){return this.discounts[0]}
   discountFor(seat:0|1){return this.discounts[Number(this.reversed)^seat]}
   maxHealth(id:number){
     if(this.hero(id))return this.heroMax[id===this.ownHero?0:1]
-    return this.baseHP[id]+(this.healthBonus.get(id)??0)
+    return (this.healthCopies.get(id)??this.baseHP[id])+(this.healthBonus.get(id)??0)
   }
   private refreshAuras(){
     const states=this.defense
@@ -91,16 +93,26 @@ export class Arena {
     for(const side of [0,1] as const){
       const row=this.row(side)
       const effects=continuousEffects(row,states)
-      this.discounts[side]=effects.discount
+      this.discounts[side]+=effects.discount
+      this.discounts[1-side]-=effects.tax
       if(effects.immune)states.protectedHeroes.add(side?this.enemyHero:this.ownHero)
       for(const id of row){
-        if(this.card(id)?.tribe!=='void')continue
-        const bonus=effects.spawnHealth(id)
+        const aura=this.card(id)?.tribe==='void'?effects.spawnHealth(id):0
+        const bonus=aura+(states.get(id).growth??0)
         const prior=this.healthBonus.get(id)??0
-        if(prior===bonus)continue
+        const copied=states.get(id).copiedHealth
+        if(this.healthCopies.get(id)!==copied){
+          if(copied===undefined)this.healthCopies.delete(id)
+          else{
+            this.healthCopies.set(id,copied)
+            this.hp[id]=this.shown[id]=copied+bonus
+            this.healthBonus.set(id,bonus)
+            continue
+          }
+        }else if(prior===bonus)continue
         this.healthBonus.set(id,bonus)
-        this.hp[id]=adjustHealth(this.hp[id],this.baseHP[id],prior,bonus)
-        this.shown[id]=adjustHealth(this.shown[id],this.baseHP[id],prior,bonus)
+        this.hp[id]=adjustHealth(this.hp[id],copied??this.baseHP[id],prior,bonus)
+        this.shown[id]=adjustHealth(this.shown[id],copied??this.baseHP[id],prior,bonus)
       }
     }
   }
@@ -109,11 +121,13 @@ export class Arena {
     return Math.min(amount,Math.max(0,this.maxHealth(id)-this.hp[id]))
   }
   healHero(id:number,amount:number){return this.hero(id)?this.heal(id,amount):0}
+  onFullHeal?:(id:number)=>void
   heal(id:number,amount:number){
     const restored=this.availableHealing(id,amount)
     if(!restored)return 0
     this.hp[id]+=restored
     this.shown[id]=this.hp[id]
+    if(!this.hero(id)&&this.hp[id]===this.maxHealth(id))this.onFullHeal?.(id)
     return restored
   }
   hurtHero(id:number,damage:number){
@@ -123,6 +137,19 @@ export class Arena {
     this.shown[id]=this.hp[id]=Math.max(0,this.hp[id]-damage)
     if(!this.shown[id])this.refreshAuras()
   }
+  withdraw(id:number){
+    const row=this.rows[this.friendly(id)?0:1]
+    const index=row.indexOf(id)
+    if(index<0||!this.shown[id])return false
+    row.splice(index,1)
+    this.hp[id]=this.shown[id]=0
+    this.spent.delete(id)
+    this.healthBonus.delete(id)
+    this.healthCopies.delete(id)
+    this.summoned.delete(id)
+    this.refreshAuras()
+    return true
+  }
   destroy(id:number){
     if(!this.hero(id)&&this.shown[id])this.hurt(id,this.hp[id])
   }
@@ -130,6 +157,7 @@ export class Arena {
     if(this.hero(id)||this.shown[id]!==0)return
     this.shown[id]=this.hp[id]=1
     this.healthBonus.delete(id)
+    this.healthCopies.delete(id)
     this.refreshAuras()
     if(this.friendly(id))this.spent.add(id)
   }
@@ -151,7 +179,8 @@ export class Arena {
     return this.card(id)?.attack??this.powers[id]??(this.friendly(id)?2:1)
   }
   power(id:number){
-    return this.basePower(id)+(this.defense?.get(id).turnAttack??0)+this.bonus(id).attack
+    const unit=this.defense?.get(id)
+    return (unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+this.bonus(id).attack
   }
   canInsert(slot:number){
     const n=this.row(0).length
@@ -169,6 +198,7 @@ export class Arena {
     if(index<0||this.paused||this.closed||this.row(side).length>=7)return
     return this.place(card,row,index+1,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
   }
+  onPlaced?:(id:number,owner:number,card:Creature)=>void
   private place(card:Creature,row:number[],at:number,readyOnArrival:boolean){
     const id=this.hp.length
     row.splice(at,0,id)
@@ -176,6 +206,7 @@ export class Arena {
     this.baseHP.push(card.health)
     this.shown.push(card.health)
     this.summoned.set(id,card)
+    this.onPlaced?.(id,this.friendly(id)?this.ownHero:this.enemyHero,card)
     if(card.tribe==='void')this.refreshAuras()
     if(!readyOnArrival)this.spent.add(id)
     return id

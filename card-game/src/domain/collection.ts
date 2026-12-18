@@ -1,7 +1,8 @@
+import {events} from './effects/events.ts'
 import {keywords,toRules,type Rules} from './abilityBuilder.ts'
 import {editedCard,owners,searchCards,type Edits} from './edits.ts'
 
-export const abilities={...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний',selfDamaged:'При получении урона'}
+export const abilities={...events,...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний',selfDamaged:'При получении урона'}
 export type Filters=Partial<Record<'faction'|'archetype'|'school'|'rarity'|'mana'|'tribe'|'ability'|'sort',string>>
 const names=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
 
@@ -15,8 +16,8 @@ export function collection(edits:Edits,query:string,group:string,filters:Filters
     if(filters.mana&&filters.mana!==String(c.cost))return false
     if(filters.tribe&&(c.kind!=='creature'||c.tribe!==filters.tribe))return false
     if(filters.ability){
-      const trigger=filters.ability==='cry'?'enter':filters.ability==='rattle'?'death':filters.ability==='selfDamaged'?'selfDamaged':undefined
-      const matches=trigger&&c.recipe?.effects.some(e=>e.when===trigger)
+      const trigger=filters.ability==='cry'?'enter':filters.ability==='rattle'?'death':filters.ability
+      const matches=filters.ability==='aura'&&c.recipe?.auras?.length||trigger&&c.recipe?.effects.some(e=>e.when===trigger)
       if(c.kind!=='creature'||(!matches&&!toRules(c)[filters.ability as keyof Rules]))return false
     }
     return true

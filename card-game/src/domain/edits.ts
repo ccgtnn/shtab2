@@ -1,3 +1,4 @@
+import {applyCreatureRecipe} from './effects/creature.ts'
 import {supported,recipeText} from './effects/runtime.ts'
 import {materialNames,type BodyMaterial,validCombatFx} from './combatFx.ts'
 import {validSummon} from './summon.ts'
@@ -95,10 +96,7 @@ export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
   if(card.kind==='creature')card.legend=meta.rarity==='legendary'
   if(rules)applyRules(card,rules)
   if(card.recipe){
-    if(card.kind==='creature')applyRules(card,card.recipe.keywords.includes('taunt')?{taunt:true}:{})
-    const death=card.recipe.effects.find(e=>e.when==='death')?.steps[0]
-    if(card.kind==='creature'&&death&&'action' in death&&death.action==='draw')
-      card.abilities={...card.abilities,rattle:{kind:'draw',step:death}}
+    if(card.kind==='creature')applyCreatureRecipe(card,card.recipe)
     card.description=recipeText(card.recipe)
   }
   card.art=portraitFor(id,edits,used)

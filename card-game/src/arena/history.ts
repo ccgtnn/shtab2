@@ -2,19 +2,20 @@ import type {Draw} from '../domain/duel.ts'
 import type {Protection,Damage as Loss} from '../domain/creatureStates.ts'
 import type {Hit} from '../animation/arena.ts'
 
-type Played={name:string,cost:number}
+type Played={name:string,cost:number,continuation?:boolean}
 type Damage=number|Protection|Loss
 function describeLoss(loss:Loss|undefined,amount:number):Damage{
   if(!loss)return amount
   return loss.block??(loss.armor||loss.poison?loss:loss.hp)
 }
 type Event=
+  | {kind:'step',text:string}
   | {kind:'draw',name:string,ally:boolean,result:Draw|'miss',loss:number}
   | {kind:'turn',number:number,seat:number,draw:Draw,loss:number}
   | {kind:'armor',name:string,ally:boolean,amount:number}
   | {kind:'freeze',target:string,spell?:Played}
   | {kind:'cry',effect:'heal'|'boost'|'destroy',target:string,amount:number}
-  | {kind:'heal',ally:boolean,amount:number}
+  | {kind:'heal',name?:string,ally:boolean,amount:number}
   | {kind:'rattle',ally:boolean,slot:number,damage:Damage,targetSlot?:number}
   | {kind:'tokens',ally:boolean,slot:number,name:string,count:number,requested:number}
   | {kind:'rebirth',ally:boolean,slot:number}
@@ -24,6 +25,7 @@ type Event=
 
 export class BattleHistory {
   private events:Event[]=[]
+  step(text:string){this.events.push({kind:'step',text})}
   draw(name:string,ally:boolean,result:Draw|'miss',loss:number){this.events.push({kind:'draw',name,ally,result,loss})}
   turn(number:number,seat:number,draw:Draw,loss:number){
     this.events.push({kind:'turn',number,seat,draw,loss})
@@ -33,7 +35,7 @@ export class BattleHistory {
   }
   armor(name:string,ally:boolean,amount:number){this.events.push({kind:'armor',name,ally,amount})}
   freeze(target:string,spell?:Played){this.events.push({kind:'freeze',target,spell})}
-  heal(ally:boolean,amount:number){this.events.push({kind:'heal',ally,amount})}
+  heal(ally:boolean,amount:number,name?:string){this.events.push({kind:'heal',ally,amount,...(name?{name}:{})})}
   clear(){this.events=[]}
   tokens(ally:boolean,slot:number,name:string,count:number,requested:number){
     this.events.push({kind:'tokens',ally,slot,name,count,requested})
@@ -48,7 +50,7 @@ export class BattleHistory {
   }
   spell(cast:Played & {rows:number[][],frost?:boolean},hit:Hit,hero:number){
     const {index,damage,storm}=hit.pulse!
-    if(!index)this.events.push({kind:'spell',card:{name:cast.name,cost:cast.cost},frost:!!cast.frost,area:!!cast.frost||storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]})
+    if(!index)this.events.push({kind:'spell',card:{name:cast.name,cost:cast.cost,continuation:cast.continuation},frost:!!cast.frost,area:!!cast.frost||storm?.spell==='tempest',silence:!!hit.pulse?.silence,contacts:[]})
     const last=this.events.at(-1)
     if(last?.kind==='spell'){
       const ally=!!hit.pulse?.friendlySpell||cast.rows[0].includes(hit.to)
@@ -67,6 +69,7 @@ function result(damage:Damage){
   return typeof damage==='number'?' −'+damage:damage==='divine'?' — щит снят':' — неуязвимость'
 }
 function describe(event:Event){
+  if(event.kind==='step')return event.text
   if(event.kind==='draw')return event.name+' · '+(event.ally?'':'соперник · ')+
     (event.result==='card'?'добор +1':event.result==='burn'?'карта сгорела':event.result==='miss'?'нет подходящей карты':'усталость −'+event.loss)
   if(event.kind==='turn')return 'Ход '+event.number+' · '+(event.seat?'Ирга':'Серафина')+
@@ -78,7 +81,7 @@ function describe(event:Event){
   }
   if(event.kind==='armor')return event.name+' · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' брони'
   if(event.kind==='freeze')return (event.spell?event.spell.name+' · −'+event.spell.cost+' маны':'Боевой клич')+' · заморозка · '+event.target
-  if(event.kind==='heal')return 'Похищение жизни · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
+  if(event.kind==='heal')return (event.name??'Похищение жизни')+' · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
   if(event.kind==='rebirth'||event.kind==='rattle'||event.kind==='tokens'){
     const unit=(event.ally?'союзник':'враг')+' №'+event.slot
     if(event.kind==='rebirth')return 'Перерождение · '+unit+' · 1 ОЗ'
@@ -90,7 +93,7 @@ function describe(event:Event){
   if(event.kind==='attack')return 'Удар по '+(event.hero?'герою':'отряду')+result(event.damage)+
     (event.counter?' · ответ'+result(event.counter):'')
   const {name,cost}=event.card
-  const prefix=event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name==='Боевой клич'&&!cost?name:name+' · −'+cost+(cost===1?' мана':' маны')
+  const prefix=event.card.continuation?name:event.kind==='spell'&&event.frost?'Боевой клич · заморозка отрядов':name==='Боевой клич'&&!cost?name:name+' · −'+cost+(cost===1?' мана':' маны')
   if(event.kind==='summon')return prefix
   if(event.silence){
     const {slot,ally,damage}=event.contacts[0]

@@ -28,20 +28,32 @@ export async function assets(deck:Card[]){
   const required=new Set<string>()
   for(const card of deck){
     required.add(card.art)
+    for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
+      if('action' in step&&step.action==='create'&&step.target==='free')required.add(step.token.art)
+    }
     const r=card.kind==='creature'&&card.abilities?.rattle
     if(r&&typeof r==='object'&&r.kind==='summon')required.add(r.card.art)
   }
   await Promise.all([...required].map(id=>thumbnail(id).decode()))
   const cards=deck.map(surfaceFor)
-  const artwork=new Map(cards.map(c=>[c.instance.card,c]))
-  const facesByCard=new Map(cards.map(c=>[c.instance.card,c.source]))
+  const artwork=new WeakMap(cards.map(c=>[c.instance.card,c]))
+  const facesByCard=new WeakMap(cards.map(c=>[c.instance.card,c.source]))
+  function handSurface(card:Card){
+    let surface=artwork.get(card)
+    if(!surface){
+      surface=surfaceFor(card)
+      artwork.set(card,surface)
+      facesByCard.set(card,surface.source)
+    }
+    return surface
+  }
   function unitCard(arena:Arena,id:number,effects:CreatureState,description:string){
     const original=arena.card(id)
     const sample=original?artwork.get(original):undefined
     const art=unitArt(arena,id)
     const position=arena.friendly(id)?id:id-arena.count
     const ctx=cardSurface(false)
-    drawCard(ctx,{kind:'creature',badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
+    drawCard(ctx,{kind:'creature',tribe:original?.tribe,badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
       color:sample?.source.color??(original?cardColor(original):Object.values(colors)[position%3]),
       legend:sample?.legend??original?.profile?.gold??position===1,
       description:[original?.description,description].filter(Boolean).join(' '),
@@ -109,6 +121,6 @@ export async function assets(deck:Card[]){
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
     return {hero,unit,venom,immunity}
   }
-  return {cards,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {cards,handSurface,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

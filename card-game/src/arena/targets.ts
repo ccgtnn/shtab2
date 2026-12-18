@@ -1,4 +1,4 @@
-import {matches,directedHit} from '../domain/effects/filters.ts'
+import {matches,selectionFilter} from '../domain/effects/filters.ts'
 import type {AttackTurn} from './attacks.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -10,6 +10,7 @@ export type Target=Intent|'character'|'free'|'row'|'creature'
 export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Target,'attack'>{
   if(recipe){
     const s=recipe.effects[0].steps[0]
+    if('action' in s&&(s.action==='sequence'||s.action==='create')&&s.target==='free')return 'free'
     if(automaticHit(s)||'action' in s&&s.action==='draw')return 'free'
     return anyCharacter(recipe)?'character':'creature'
   }
@@ -17,12 +18,20 @@ export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Targe
   return kind==='tempest'?'row':'harmful'
 }
 
-export function eligible(arena:Arena,id:number,recipe?:Card['recipe']){
-  const f=directedHit(recipe)?.filter
-  if(!f)return true
+export function candidate({arena,states}:Pick<Battle,'arena'|'states'>,id:number){
   const hero=arena.hero(id)
-  return matches(f,{ally:arena.friendly(id)||id===arena.ownHero,hero,hp:arena.shown[id],
-    max:arena.maxHealth(id),power:hero?0:arena.power(id)})
+  return {ally:arena.friendly(id)||id===arena.ownHero,hero,hp:arena.shown[id],max:arena.maxHealth(id),
+    power:hero?0:arena.power(id),tribe:hero?undefined:arena.card(id)?.tribe,burning:!!states.get(id).burn,frozen:!!states.get(id).freeze}
+}
+
+export function eligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
+  const f=selectionFilter(recipe)
+  return !f||matches(f,candidate(g,id))
+}
+
+// Only a spell's explicit target is protected. Row effects, bounces and cries use their own rules.
+export function spellEligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
+  return id<0||(!g.states.get(id).ward&&eligible(g,id,recipe))
 }
 
 type Battle={arena:Arena,states:CreatureStates,attacks:AttackTurn}

@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small>VOIDBREAKERS II　 /　 0.8.5</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small>VOIDBREAKERS II　 /　 0.8.22</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
@@ -8,7 +8,7 @@ export const template=`
 <div class="modes"><button id="listView" aria-pressed="true">Список</button><button id="gridView" aria-pressed="false">Карты</button></div></div>
 <div class="actions"><button id="newCard">＋ Создать</button><button id="duplicate">Дублировать</button></div>
 <div class="catalogBar"><input type="search" id="searchCard" aria-label="Поиск по названию, ID, фракции, архетипу, школе и редкости" placeholder="Название, ID, фракция…">
-<select id="groupCard" aria-label="Фильтр карт"><option value="all">Все карты</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="token">Токены</option><option value="custom">Мои карты</option><option value="changed">Изменённые</option></select>
+<select id="groupCard" aria-label="Фильтр карт"><option value="all">Выпуск и мои</option><option value="release">Первый выпуск</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="archive">Архив</option><option value="custom">Мои карты</option><option value="changed">Изменённые</option></select>
 <button id="openFilters">Фильтры</button><button id="clearCatalog" title="Сбросить поиск и фильтры">Сбросить</button></div>
 <div id="entries"></div><div id="cardGrid" aria-label="Карты каталога"></div></section>
 <section class="stage"><div id="stageHead"><div id="category"></div>
@@ -18,12 +18,16 @@ export const template=`
 <label>Сдвиг X<input id="panX" type="range" min="-100" max="100"><span id="panXValue"></span></label>
 <label>Сдвиг Y<input id="panY" type="range" min="-100" max="100"><span id="panYValue"></span></label>
 </div></section>
-<section class="properties"><div id="editTabs"><button id="baseTab">Карта</button><button id="abilityTab">Способности</button><button id="fxTab">Эффекты</button></div>
+<section class="properties"><div id="editTabs"><button id="baseTab">Карта</button><button id="abilityTab" aria-haspopup="dialog">Способности</button><button id="fxTab">Эффекты</button></div>
 <div id="baseFields"><div class="line"><h2>Свойства</h2><button id="restoreCard">Сбросить</button></div>
 <label>Название<input id="cardName" maxlength="48" required></label>
 <div class="stats"><label>Мана<input id="costCard" type="number" min="0" max="10" required></label>
 <label>Атака<input id="attackCard" type="number" min="0" max="99" required></label>
 <label>Здоровье<input id="healthCard" type="number" min="1" max="99" required></label></div>
+<div id="creatureProperties">
+<label>Тип этого существа<select id="tribe"></select></label>
+<div class="stats"><label>Начальная броня<input id="armor" type="number" min="0" max="99" required></label>
+<label>Урон от заклинаний<input id="spellPower" type="number" min="0" max="99" required></label></div></div>
 <div id="materialRow"><label>Материал<select id="bodyMaterial"></select></label>
 <button id="listenMaterial" title="Звук попадания без брони и щита">▶ Слушать</button></div>
 <div class="identityFields"><label>Фракция<select id="faction"></select></label><label>Архетип<select id="archetype"></select></label><label>Школа магии<select id="school"></select></label></div>
@@ -32,7 +36,7 @@ export const template=`
 <div id="artCount"></div>
 <div class="line"><span id="currentArt"></span><button id="freeArt">Освободить</button></div></div>
 <h3>Оформление</h3><div class="line"><div id="tints"><button id="autoTint" title="По фракции"><i id="classTint"></i>Авто</button></div><label class="check"><input id="goldCard" type="checkbox">Золото</label></div>
-</div>${abilityTemplate}
+</div>
 <div id="fxFields" hidden><h2>Анимации и звуки</h2>
 <p id="summonNotice">Эффекты доступны для существ и токенов.</p>
 <div id="summonControls">
@@ -45,6 +49,7 @@ export const template=`
 <div id="rules"></div><button id="deleteCard" hidden>Удалить карту</button>
 </section></div>
 <div class="bottom"><span id="feedback" role="status"></span><button id="tryCard">Проверить в бою</button></div>
+${abilityTemplate}
 <dialog id="catalogFilters" aria-label="Фильтры каталога">
 <div class="line"><h2>Фильтры каталога</h2><button id="cancelFilters" aria-label="Отменить изменения фильтров">×</button></div>
 <div class="facets">
@@ -70,14 +75,14 @@ export const template=`
 <button id="assignArt">Назначить</button></div></div>
 <div class="line"><button id="prevArt">← Назад</button><span id="artPages"></span><button id="nextArt">Далее →</button></div>
 </dialog>
-<dialog id="creation" aria-label="Новая карта"><form id="newForm">
+<dialog id="creation" aria-label="Новая карта"><div id="newForm">
 <h2>Новая карта</h2>
-<button type="button" id="openRelease">Первый выпуск · 94 карты</button>
 <label>Название<input id="newName" maxlength="48"></label>
 <label>Тип<select id="newKind"><option value="creature">Существо</option><option value="spell">Заклинание</option></select></label>
-<label>Способность<select id="newEffect"></select></label>
-<div class="line"><button type="button" id="cancelCreate">Отмена</button><button type="submit" id="confirmCreate">Создать</button></div>
-</form></dialog>
+<label>С чего начать<select id="newEffect"></select></label>
+<div class="line"><button type="button" id="cancelCreate">Отмена</button><button type="button" id="confirmCreate">Создать</button></div>
+<button type="button" id="openRelease">Выбрать из первого выпуска · 94</button>
+</div></dialog>
 <dialog id="release" aria-label="Первый выпуск">
 <div class="line"><h2>Первый выпуск</h2><span id="releaseCount"></span><button id="closeRelease" aria-label="Закрыть">×</button></div>
 <div class="releaseTools"><input id="releaseSearch" type="search" aria-label="Поиск по выпуску" placeholder="Название, код, эффект…">

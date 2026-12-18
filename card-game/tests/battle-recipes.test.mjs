@@ -354,3 +354,163 @@ test('direct spell · health ceiling and side filter, malformed filters rejected
  s.target='randomEnemy'
  assert.throws(()=>imported(edit))
 })
+
+test('VB2-013/068 · death benefits the owner after turn reversal, respects silence and healing cap',()=>{
+ for(const n of [13,68])for(const muted of [false,true]){
+  const g=new Match([]),a=g.arena
+  g.startDuel(Array(7).fill(card(n)),Array(8).fill(card(42)))
+  g.hand.setMana(10)
+  play(g)
+  assert.ok(g.turn())
+  layout(g)
+  const to=a.row(1)[0],hero=a.enemyHero
+  assert.equal(!!g.states.get(to).taunt,n===13)
+  a.hurtHero(hero,2)
+  const hp=a.shown[hero]
+  g.states.grant(hero,{armor:1})
+  if(muted)g.states.silence(to)
+  g.hand.setMana(10)
+  assert.ok(g.cast(1,to))
+  for(let i=0;i<10;i++)g.advance(500)
+  assert.equal(a.shown[to],0)
+  assert.equal(g.states.get(hero).armor,!muted&&n===13?4:1)
+  assert.equal(a.shown[hero],hp+(!muted&&n===68?2:0))
+  assert.equal(g.states.get(a.ownHero).armor??0,0)
+ }
+})
+
+test('VB2-046 · stacks on wounded creatures, excludes heroes and clears on silence',()=>{
+ const growth=card(46),g=new Match([growth,growth]),a=g.arena
+ layout(g)
+ g.hand.setMana(10)
+ assert.equal(g.cast(1,a.ownHero),false)
+ assert.equal(g.cast(1,a.enemyHero),false)
+ const to=a.row(1).find(id=>a.shown[id]>1),max=a.maxHealth(to)
+ a.hurt(to,1)
+ const hp=a.shown[to]
+ for(const i of [1,2]){
+  assert.ok(g.cast(i,to))
+  assert.equal(a.maxHealth(to),max+3*i)
+  assert.equal(a.shown[to],hp+3*i)
+  assert.equal(a.availableHealing(to,99),max-hp)
+  g.advance(2000)
+ }
+ g.states.silence(to)
+ assert.equal(a.maxHealth(to),max)
+ assert.equal(a.shown[to],max)
+})
+
+test('multiple keywords and both chains survive import, summon and turn reversal',()=>{
+ const patch13=patch(13),r=patch13.recipe
+ r.keywords.push('rush','lifesteal','windfury')
+ r.effects.unshift({when:'enter',steps:[{action:'armor',target:'ownHero',amount:2},{action:'heal',target:'ownHero',amount:1}]})
+ r.effects[1].steps.push({action:'heal',target:'ownHero',amount:2},{action:'draw',target:'deck',amount:1},{action:'damage',target:'randomEnemy',amount:1})
+ const c=catalog(imported(patch13),id).at(-1)
+ assert.equal(cardText(c).match(/Предсмертный хрип/g).length,1)
+ for(const muted of [false,true]){
+  const g=new Match([]),a=g.arena
+  g.startDuel(Array(10).fill(c),Array(10).fill(card(42)))
+  const h=a.ownHero,owner=g.duel.active
+  a.hurtHero(h,5)
+  const hp=a.shown[h]
+  g.hand.setMana(10)
+  play(g)
+  const to=a.row(0)[0]
+  for(const k of r.keywords)assert.equal(g.states.get(to)[k],true,k)
+  assert.equal(g.states.get(h).armor,2)
+  assert.equal(a.shown[h],hp+1)
+  assert.ok(g.turn())
+  layout(g)
+  const deck=owner.remaining,enemy=a.shown[a.ownHero]
+  if(muted)g.states.silence(to)
+  g.hand.setMana(10)
+  assert.ok(g.cast(1,to))
+  for(let i=0;i<12;i++)g.advance(500)
+  assert.equal(g.states.get(h).armor,muted?2:5)
+  assert.equal(a.shown[h],hp+(muted?1:3))
+  assert.equal(owner.remaining,deck-(muted?0:1))
+  assert.equal(a.shown[a.ownHero],enemy-(muted?0:1))
+ }
+})
+test('battlecry · preceding actions wait for target confirmation and resolve once',()=>{
+ for(const n of [62,71]){
+  const edit=patch(n)
+  edit.recipe.effects[0].steps.unshift({action:'armor',target:'ownHero',amount:2})
+  const g=new Match([catalog(imported(edit),id).at(-1)]),a=g.arena
+  const to=a.row(0)[1]
+  a.hurt(to,2)
+  const hp=a.shown[to],armor=g.states.get(a.ownHero).armor??0
+  play(g)
+  assert.ok(g.choosing)
+  assert.equal(g.states.get(a.ownHero).armor??0,armor)
+  assert.ok(g.chooseCry(to))
+  g.advance(3000)
+  assert.equal(g.states.get(a.ownHero).armor,armor+2)
+  assert.equal(a.shown[to],hp+(n===62?2:-1))
+ }
+})
+
+test('VB2-079 · surcharge follows the opponent, rechecks mana and ends with the source',()=>{
+ const tax=card(79),spell=card(41),g=new Match([]),a=g.arena
+ g.startDuel(Array(9).fill(tax),Array(9).fill(spell))
+ const owner=g.hand
+ g.hand.setMana(10)
+ play(g)
+ assert.equal(owner.cost(spell),spell.cost)
+ assert.ok(g.turn())
+ layout(g)
+ const source=a.row(1)[0]
+ assert.equal(g.hand.cost(tax),tax.cost)
+ assert.equal(g.hand.cost(spell),spell.cost+1)
+ assert.equal(g.hand.cost({...spell,cost:0}),1)
+ g.hand.setMana(spell.cost)
+ assert.equal(g.cast(1,source),false)
+ g.hand.setMana(10)
+ assert.ok(g.cast(1,source))
+ assert.equal(g.hand.mana,9-spell.cost)
+ g.advance(2500)
+ g.states.silence(source)
+ assert.equal(g.hand.cost(spell),spell.cost)
+})
+
+test('spell price auras add on opposite sides and recalculate after death',()=>{
+ const g=new Match([card(41)]),a=g.arena,spell=card(41)
+ const [one,two]=a.row(1),ally=a.row(0)[0]
+ for(const unit of [one,two])g.states.grant(unit,card(79).abilities)
+ assert.equal(g.hand.cost(spell),spell.cost+2)
+ g.states.grant(ally,{aura:{kind:'discount',amount:2}})
+ assert.equal(g.hand.cost(spell),spell.cost)
+ a.destroy(one)
+ assert.equal(g.hand.cost(spell),spell.cost-1)
+ a.destroy(two)
+ assert.equal(g.hand.cost(spell),Math.max(1,spell.cost-2))
+})
+
+test('VB2-090 · direct spells on either side fail without spending, battlecries and area hits still land',()=>{
+ const leviathan=card(90)
+ assert.ok(leviathan.abilities.ward&&leviathan.abilities.taunt)
+ const g=new Match([card(71),card(46),card(41),autoCard('damage','enemyUnits',1)]),a=g.arena
+ g.reset(4,4,4)
+ const enemy=a.row(1)[0],ally=a.row(0)[0]
+ for(const to of [ally,enemy])g.states.grant(to,leviathan.abilities)
+ layout(g)
+ g.hand.setMana(10)
+ for(const to of [ally,enemy]){
+  assert.equal(g.cast(2,to),false)
+  assert.equal(g.cast(3,to),false)
+ }
+ assert.equal(g.hand.mana,10)
+ const hp=a.shown[enemy]
+ play(g)
+ assert.ok(g.chooseCry(enemy))
+ g.advance(2500)
+ assert.equal(a.shown[enemy],hp-1)
+ layout(g)
+ assert.ok(g.cast(4))
+ g.advance(2500)
+ assert.equal(a.shown[enemy],hp-2)
+ g.states.silence(ally)
+ layout(g)
+ g.hand.setMana(10)
+ assert.ok(g.cast(2,ally),g.reason(2))
+})

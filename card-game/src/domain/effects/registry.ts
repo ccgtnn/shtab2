@@ -1,0 +1,38 @@
+import {changes} from './unitChanges.ts'
+import {events,isEvent,reactionOptions} from './events.ts'
+import type {Step,Trigger} from './model.ts'
+
+export const limits={blocks:8,steps:8,auras:8}
+export const triggers={enter:'Боевой клич',death:'Предсмертный хрип',selfDamaged:'При получении урона',...events}
+export type EventKey=keyof typeof triggers
+const actions={...changes,
+  armor:'Дать броню герою',heal:'Лечить своего героя',draw:'Взять карты',
+  count:'Лечить за каждого врага',targetHeal:'Лечить персонажа',damage:'Нанести урон'
+}
+export function options(when:EventKey,last:boolean):Record<string,string>{
+  const {armor,heal,draw,count}=actions
+  if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
+  const create='Создать существо'
+  if(when==='death')return {create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
+  return {create,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
+}
+export function actionKey(s:Step){
+  if('if' in s||s.action==='freeze'||s.action==='sequence')return
+  if(s.action==='returnSelf'||'part' in s)return s.action
+  return typeof s.amount!=='number'?'count':s.action==='heal'&&s.target==='chosenCharacter'?'targetHeal':s.action
+}
+export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){
+  return [s.then,s.else].every(branch=>{
+    const leaf=branch[0]
+    return branch.length===1&&'action' in leaf&&leaf.target===s.target&&
+      (leaf.action==='damage'||spell&&leaf.action==='freeze')
+  })
+}
+export function acceptsStep(when:Trigger,s:Step,last:boolean){
+  if('if' in s)return s.if==='matches'&&when==='enter'&&last&&validBranches(s,false)
+  if(when==='play'||s.action==='freeze'||s.action==='sequence')return false
+  if(s.action==='create'&&s.target==='chosenUnit')return when==='enter'&&last
+  if(s.action==='damage'&&when==='death'&&(s.target!=='randomEnemy'||s.filter))return false
+  if(s.action==='heal'&&s.target==='chosenCharacter'&&typeof s.amount!=='number')return false
+  return Object.hasOwn(options(when,last),actionKey(s)!)
+}

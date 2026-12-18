@@ -1,5 +1,7 @@
-import {directedHit} from '../domain/effects/filters.ts'
-import {automaticHit} from '../domain/effects/runtime.ts'
+import {createUnits} from './creation.ts'
+import {burnGroup} from './burning.ts'
+import {directedCry} from '../domain/effects/filters.ts'
+import {automaticHit,describe} from '../domain/effects/runtime.ts'
 import {areaHit,launchHits} from './area.ts'
 import type {Match} from './match.ts'
 import {grantArmor} from './recipe.ts'
@@ -14,7 +16,7 @@ import type {AttackTurn} from './attacks.ts'
 import type {BattleHistory} from './history.ts'
 import {Frost,defaults} from '../animation/frost.ts'
 import {presets} from '../animation/presets.ts'
-import {accepts,eligible} from './targets.ts'
+import {accepts,eligible,candidate} from './targets.ts'
 
 type Context={
   arena:Arena,states:CreatureStates,attacks:AttackTurn,history:BattleHistory,play:ArenaSummon,hand:Hand,
@@ -65,7 +67,10 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 }
 
 export function cryChoice(card:Creature){
-  const hit=directedHit(card.recipe)
+  const hit=directedCry(card.recipe)
+  if(hit&&'action' in hit&&hit.action==='create')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого скопировать?'}
+  if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
+    prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
   if(hit)return {intent:'harmful' as const,prompt:'Выбери цель урона',
     target:hit.target==='chosenUnit'?'creature' as const:'character' as const,hit}
   const cry=card.battlecry
@@ -75,7 +80,8 @@ export function cryChoice(card:Creature){
 export function acceptsCry(g:Context,card:Creature,id:number){
   const choice=cryChoice(card)
   if(!choice||!accepts(g,choice.target,id))return false
-  if('hit' in choice)return eligible(g.arena,id,card.recipe)
+  if(!eligible(g,id,card.recipe))return false
+  if('hit' in choice)return true
   const cry=card.battlecry
   return !!cry&&'target' in cry&&choice.legal(g,id,cry)
 }
@@ -91,12 +97,13 @@ function commitCry(g:Context,to:number){
   const pending=g.play.preview
   if(!pending||g.play.arrival||!acceptsCry(g,pending.card,to))return
   const {card,slot,id}=pending
-  const cry=directedHit(card.recipe)??card.battlecry
+  const cry=directedCry(card.recipe)??card.battlecry
   if(!cry||!('target' in cry))return
+  const chosen=candidate(g,to)
   const source=g.hand.summon(id,unit=>unit===card?g.arena.insert(unit,slot):undefined)
   if(source===undefined)return
   g.play.preview=undefined
-  return {source,card,cry}
+  return {source,card,cry,chosen,to}
 }
 
 function label(g:Context,to:number){
@@ -152,33 +159,52 @@ export class Battlecries {
     // 1.05 seconds at the slowest supported workshop speed (25%).
     if(this.cue&&(this.cue.age+=dt)>=4200)this.cue=undefined
   }
-  choose(g:Context&Pick<Match,'field'>,to:number,register:(id:number,card:Creature)=>void){
+  choose(g:Match,to:number,register:(id:number,card:Creature)=>void){
     const play=commitCry(g,to)
     if(!play)return false
     register(play.source,play.card)
     this.cue={id:play.source,age:0}
-    if('action' in play.cry){
-      launchHits(g,play.source,[to],play.cry.amount)
-      return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
-    }
+    const cast=this.entry(g,play.source,play)
+    if('action' in play.cry||'if' in play.cry)return cast??true
     choices[play.cry.kind].execute(this,g,play.source,to,play.cry)
     return true
   }
-  land(g:Context&Pick<Match,'field'|'random'|'drawCards'>){
-    const id=this.landing
-    this.landing=undefined
-    if(id===undefined)return
+  private entry(g:Match,id:number,choice?:{to:number,chosen:ReturnType<typeof candidate>}){
     const card=g.arena.card(id)
     if(card?.recipe&&!g.states.get(id).silenced){
-      for(const cmd of plan(card.recipe,'enter',{enemyUnits:g.arena.row(1).length})){
+      let anchor:number|undefined=id
+      for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='create')anchor=createUnits(g,cmd,true,anchor,choice?.to)
+        if('part' in cmd&&choice){
+          const {chosen,to}=choice
+          if(cmd.action==='copyStats'){
+            g.states.grant(id,{
+              ...(cmd.part!=='health'?{copiedAttack:chosen.power}:{}),
+              ...(cmd.part!=='attack'?{copiedHealth:chosen.hp}:{})
+            })
+          }else g.states.cleanse(to,cmd.part,g.arena.card(to)?.abilities)
+          g.history.step(card.name+' · '+describe(cmd)+' · '+label(g,to))
+        }
+        if(cmd.action==='burn')g.history.step(card.name+' · горение +'+burnGroup(g,cmd.target,cmd.amount))
         if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
-        if(cmd.action==='damage'&&automaticHit(cmd)&&areaHit(g,id,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
+        if(cmd.action==='damage'){
+          const cast=automaticHit(cmd)?areaHit(g,id,cmd):choice&&launchHits(g,id,[choice.to],cmd.amount)
+          if(cast)return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
+        }
         if(cmd.action==='armor')grantArmor(g,card.name,true,cmd.amount)
-        if(cmd.action!=='heal')continue
+        if(cmd.action!=='heal'||cmd.target!=='ownHero')continue
         choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})
       }
     }
+  }
+  land(g:Match){
+    const id=this.landing
+    this.landing=undefined
+    if(id===undefined)return
+    const entry=this.entry(g,id)
+    if(entry)return entry
+    const card=g.arena.card(id)
     const cry=card?.battlecry
     if(!cry||'target' in cry)return
     const cast=automatic[cry.kind](this,g,id,cry)

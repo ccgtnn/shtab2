@@ -91,7 +91,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     let active=!!gain||!!death||!!match.aftermath||match.casting||!!hit||aim.selected!==undefined
     for(const id of ids){
       const state=match.states.get(id)
-      if(!arena.shown[id]||!state.aura||id===match.play.arriving)continue
+      if(!arena.shown[id]||(!state.aura&&!state.auras?.length)||id===match.play.arriving)continue
       const p=field.points[id],pose=id===hit?.from?m?.attacker:id===hit?.to?m?.target:undefined
       underlay(c,id,t,p,pose,!!arena.card(id)?.legend,!!state.taunt)
       active=true
@@ -132,7 +132,9 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const pose=attacking?m?.attacker:hit?.to===id?m?.target:undefined
       const scale=p.r/173*(attacking&&m?m.attacker.scale:1)
       c.save();c.translate(pose?.x??p.x,pose?.y??p.y);c.rotate(pose?.angle??0);c.scale(scale,scale)
-      const spawn=match.aftermath?.spawn(id)
+      const ageCreated=match.entrances.get(id)
+      const spawn=ageCreated===undefined?match.aftermath?.spawn(id):ageCreated/620
+      if(spawn!==undefined&&spawn<1)active=true
       if(spawn!==undefined&&spawn<1){
         const u=Math.min(1,spawn*1.5)
         c.globalAlpha*=Math.min(1,u*2)

@@ -1,3 +1,4 @@
+import {burnMarkers} from './burning.ts'
 import {duelEffects} from './duelEffects.ts'
 import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
@@ -102,6 +103,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active
       motion=fight(c,t)||motion
+      burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
       const a=play.arrival
       if(a&&a.unit.card.profile?.summon?.visual!=='off')summon.draw(c,a,art.faces.get(a.unit.card)!)

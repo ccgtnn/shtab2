@@ -1,0 +1,28 @@
+#editor #abilitySummary{
+  display:block;padding:12px 14px;border-radius:0 8px 8px 0;
+  border-left:3px solid #d8a55c;background:#282533;color:#ffe3af;
+  font:14px/1.5 system-ui;overflow-wrap:anywhere
+}
+#editor #abilityFields details{min-width:0;border:1px solid #394f6a;border-radius:9px;background:#101a2b}
+#editor #abilityFields summary{padding:12px;color:#efd3a0;font:600 13px/1.35 system-ui;cursor:pointer}
+#editor #abilityFields summary::marker{color:#9bb9d7}
+#editor #abilityFields summary:hover{color:#fff}
+#editor #abilityFields details>div{padding:0 12px 12px}
+#editor #abilityFields #recipeFields{border:0;padding:0;background:none}
+#editor #abilityFields details details{background:#172438;border:0}
+#editor #abilityFields details details summary{color:#b7d4ee;font-weight:400}
+#editor #abilityFields #recipeFields details button{background:#1c3047;border-color:#426480;color:#cfe4fc}
+#editor #confirmCreate{background:#ebc180;color:#201a12;font-weight:700;flex:1}
+#editor #openRelease{color:#b7d4ee}
+#editor #feedback{overflow-wrap:anywhere;min-width:0}
+#editor #tryCard{flex-shrink:0}
+#editor #recipeFields .traits{margin:0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;border:0}
+#editor #recipeFields .traits label{display:flex;flex-direction:row;align-items:center;gap:6px;padding:8px 5px;cursor:pointer;color:#bed0e8;font:12px/1.3 system-ui;background:#18253b;border:1px solid #314664;border-radius:7px;overflow-wrap:anywhere}
+#editor #recipeFields .traits input{margin:0;width:15px;height:15px;flex:none;accent-color:#e6b971}
+#editor #recipeFields .traits label:has(:checked){border-color:#a8814b;background:#382d23;color:#ffdc9e}
+#editor #recipeFields footer{display:flex;justify-content:flex-end;gap:6px;padding-bottom:10px;border-bottom:1px solid #30425b}
+#editor #abilityFields #recipeFields footer button{font-size:12px;padding:5px 10px;min-height:30px}
+#editor #abilityFields #recipeFields footer button.removeAction{color:#f1afaa;background:#2b202b;border-color:#5e414b}
+#editor #recipeFields select:has(option:checked[value=""]){color:#ffe0a3;border-color:#977042;background:#33291f}
+#editor.memoryOnly #exportEdits{color:#ffd9a0;background:#422e21;border-color:#d39e56}
+#editor.memoryOnly #feedback{color:#ffcf89}
