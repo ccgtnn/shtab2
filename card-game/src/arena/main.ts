@@ -1,3 +1,4 @@
+import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
@@ -155,8 +156,9 @@ async function start(){
   const trial=source&&deck.find(c=>c.cardId===source)
   if(trial&&trial.kind==='spell'&&trial.recipe)deck.push({...trial})
   const support=trial?trialSupport(deck,trial):undefined
-  const art=await assets(deck)
-  match=new Match(deck,art.style.unit.lifeSpeed)
+  const library=discoveryCatalog(edits)
+  const art=await assets(deck,library)
+  match=new Match(deck,art.style.unit.lifeSpeed,library)
   if(requested){
     const selected=deck.find(c=>c.cardId===source)
     if(!selected)throw Error('Карта не найдена')

@@ -1,3 +1,4 @@
+import {deckFaction} from '../domain/effects/factionFilter.ts'
 import {Decisions} from './cardChoice.ts'
 import type {PlayedCard} from '../domain/effects/cardCopy.ts'
 import {afterPayment,blockedSpell} from './spellActions.ts'
@@ -58,12 +59,14 @@ export class Match {
   enemyTurn=false
   readonly history=new BattleHistory()
   get log(){return this.history.lines()}
+  readonly library:readonly Card[]
   readonly deck:readonly Card[]
   private readonly lifeSpeed:number
   readonly reactions=new Reactions()
-  constructor(deck:readonly Card[],lifeSpeed=100){
+  constructor(deck:readonly Card[],lifeSpeed=100,library:readonly Card[]=[]){
     this.lifeSpeed=lifeSpeed
     this.deck=deck
+    this.library=library
     const {arena,reactions}=this
     const owner=(id:number)=>arena.friendly(id)?arena.ownHero:arena.enemyHero
     this.states.onDamage=id=>reactions.emit(this,'selfDamaged',owner(id),id)
@@ -92,6 +95,10 @@ export class Match {
   get player(){return this.duel?.active??this.reserve}
   readonly played:PlayedCard[]=[]
   private reserve?:Player
+  factionFor(ally:boolean){
+    if(this.duel)return (ally?this.duel.active:this.duel.rival).faction
+    return deckFaction(ally?this.deck:this.trialDeck??[])
+  }
   deckFor(ally:boolean){
     if(this.duel)return (ally?this.duel.active:this.duel.rival).deckSnapshot()
     return ally?this.reserve?.deckSnapshot()??[]:this.trialDeck??[]

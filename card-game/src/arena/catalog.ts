@@ -1,3 +1,4 @@
+import {belongs,deckFaction} from '../domain/effects/factionFilter.ts'
 import type {Match} from './match.ts'
 import {candidate} from './targets.ts'
 import type {Filter} from '../domain/effects/model.ts'
@@ -45,6 +46,14 @@ export function trialSupport(deck:Card[],selected:Card){
   const preferred=new Set<Card>()
   let wound=false
   for(const e of selected.recipe?.effects??[]){
+    for(const s of e.steps){
+      if(!('action' in s))continue
+      const rule=s.action==='chooseCard'&&s.mode==='copy'?s.copy:s
+      if(rule.action!=='copyCards'||!rule.bonus)continue
+      const home=deckFaction(deck),filter=rule.bonus.faction
+      const helper=others.find(c=>c.kind==='creature'&&c.cost+selected.cost<=10&&belongs(c,filter,home))
+      if(helper)preferred.add(helper)
+    }
     if(e.when==='allyFull'||e.steps.some(s=>'action' in s&&s.action==='mend'))wound=true
     if(e.when==='freezeEnemy'||e.when==='allyFull'){
       const kind=e.when==='freezeEnemy'?'freeze':'heal'

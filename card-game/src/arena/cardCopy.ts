@@ -1,16 +1,26 @@
+import {belongs} from '../domain/effects/factionFilter.ts'
 import type {Card} from '../domain/cards.ts'
 import {copyMatches,type CopyCards} from '../domain/effects/cardCopy.ts'
 import type {Match} from './match.ts'
 
-type Context=Pick<Match,'hand'|'opposingHand'|'arena'|'played'|'deckFor'|'random'|'history'>
+type Context=Pick<Match,'hand'|'opposingHand'|'arena'|'library'|'factionFor'|'played'|'deckFor'|'random'|'history'>
 
 // Source positions, not card IDs, determine uniqueness. Never shuffle the actual deck.
 export function copyPool(g:Context,s:CopyCards,ally:boolean,exclude?:{hand?:number,unit?:number}){
   const own=ally===(s.side==='ally')
   const owner=own?g.arena.ownHero:g.arena.enemyHero
-  const cards=s.from==='history'?g.played.filter(x=>x.owner===owner&&(exclude?.unit===undefined||x.unit!==exclude.unit)).reverse().map(x=>x.card):
+  const cards=s.from==='catalog'?g.library:s.from==='history'?g.played.filter(x=>x.owner===owner&&(exclude?.unit===undefined||x.unit!==exclude.unit)).reverse().map(x=>x.card):
     s.from==='deck'?g.deckFor(own):(own?g.hand:g.opposingHand).cards.filter(x=>!own||x.id!==exclude?.hand).map(x=>x.card)
-  return cards.filter(c=>copyMatches(s,c))
+  const home=s.faction?g.factionFor(ally):'neutral'
+  return cards.filter(c=>copyMatches(s,c)&&(!s.faction||belongs(c,s.faction,home)))
+}
+
+export function resolvedCopy(g:Context,s:CopyCards,ally:boolean,unit?:number){
+  const b=s.bonus
+  if(!b)return s
+  const owner=ally?g.arena.ownHero:g.arena.enemyHero,home=g.factionFor(ally)
+  const n=g.played.filter(x=>x.owner===owner&&(unit===undefined||unit!==x.unit)&&belongs(x.card,b.faction,home)).length
+  return {...s,copies:s.copies+(n>=b.minimum?b.extra:0),bonus:undefined}
 }
 
 export function giveCopies(hand:Match['hand'],s:CopyCards,card:Card){
@@ -20,6 +30,7 @@ export function giveCopies(hand:Match['hand'],s:CopyCards,card:Card){
 }
 
 export function copyCards(g:Context,s:CopyCards,ally:boolean,unit?:number){
+  s=resolvedCopy(g,s,ally,unit)
   const hand=ally?g.hand:g.opposingHand
   const pool=copyPool(g,s,ally,{unit})
   let added=0

@@ -65,6 +65,7 @@
   "VB2-079":{"version":2,"keywords":[],"effects":[],"passive":{"aura":"tax","auraValue":1}},
   "VB2-089":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"destroy","target":"randomUnit","filter":{"side":"either","health":"any","limit":{"stat":"health","op":"max","value":3}}}]}]},
   "VB2-090":{"version":2,"keywords":["taunt","ward"],"effects":[]},
+  "VB2-091":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"chooseCard","target":"free","mode":"copy","optional":false,"copy":{"action":"copyCards","target":"free","side":"ally","from":"catalog","order":"random","amount":3,"copies":1,"faction":"foreign","bonus":{"faction":"foreign","minimum":1,"extra":1}}}]}]},
   "VB2-092":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"ownHero","amount":{"count":"enemyUnits","factor":3,"cap":12}}]}]},
   "VB2-094":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"ally","order":"highest"},"stats":{"attack":4,"health":4}},{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"enemy","order":"highest"},"stats":{"attack":4,"health":4}}]}]}
 }

@@ -1,15 +1,18 @@
+import {deckFaction} from './effects/factionFilter.ts'
 import {Hand,type Card} from './cards.ts'
 
 export type Seat=0|1
 export type Draw='card'|'burn'|'fatigue'
 
 export class Player {
+  readonly faction:ReturnType<typeof deckFaction>
   readonly hand:Hand
   private pile:Card[]
   maximum=0
   fatigue=0
   readonly seat:Seat
   constructor(seat:Seat,cards:readonly Card[],random:()=>number,discount:()=>number,hand?:Hand){
+    this.faction=deckFaction(cards)
     this.seat=seat
     this.hand=hand??new Hand(discount)
     if(!hand)this.hand.setMana(0)
