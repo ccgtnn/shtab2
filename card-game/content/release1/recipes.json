@@ -1,4 +1,5 @@
 {
+  "VB2-005":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"damage","target":"chosenCharacter","amount":2,"filter":{"side":"enemy","health":"wounded"}}]}]},
   "VB2-011":{"version":2,"keywords":[],"effects":[{"when":"selfDamaged","steps":[{"action":"armor","target":"ownHero","amount":2}]}]},
   "VB2-021":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"if":"chosenFrozen","then":[{"action":"damage","target":"chosenUnit","amount":4}],"else":[{"action":"freeze","target":"chosenUnit"}]}]}]},
   "VB2-038":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"draw","target":"spellDeck","amount":1}]}]},
@@ -8,9 +9,11 @@
   "VB2-065":{"version":2,"keywords":[],"effects":[{"when":"death","steps":[{"action":"damage","target":"randomEnemy","amount":1}]}]},
   "VB2-067":{"version":2,"keywords":[],"effects":[]},
   "VB2-069":{"version":2,"keywords":["taunt"],"effects":[]},
+  "VB2-071":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"damage","target":"chosenUnit","amount":1}]}]},
   "VB2-075":{"version":2,"keywords":[],"effects":[{"when":"death","steps":[{"action":"draw","target":"deck","amount":1}]}]},
   "VB2-076":{"version":2,"keywords":[],"effects":[]},
   "VB2-077":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"chosenCharacter","amount":3}]}]},
+  "VB2-078":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"damage","target":"chosenUnit","amount":3,"filter":{"side":"either","health":"any","limit":{"stat":"attack","op":"min","value":5}}}]}]},
   "VB2-080":{"version":2,"keywords":["taunt"],"effects":[]},
   "VB2-081":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"damage","target":"allOthers","amount":1}]}]},
   "VB2-082":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"draw","target":"expensiveDeck","amount":1}]}]},

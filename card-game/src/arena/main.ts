@@ -6,6 +6,7 @@ import {Match} from './match.ts'
 import {controls} from './controls.ts'
 import {assets} from './assets.ts'
 import {view} from './view.ts'
+import {directedHit} from '../domain/effects/filters.ts'
 import {board,device,presets,read,type Options,type Device} from './layout.ts'
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.querySelector<T>('#'+id)!
 const canvas=document.querySelector('canvas')!
@@ -159,6 +160,8 @@ async function start(){
     if(!selected)throw Error('Карта не найдена')
     restart=undefined
     match.reset(2,0,4)
+    const filter=directedHit(selected.recipe)?.filter
+    if(filter?.health==='wounded')match.arena.hurt(match.arena.row(filter.side==='ally'?0:1)[1],1)
     if(selected.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
     match.hand.setMana(10)
     match.hand.add(selected)

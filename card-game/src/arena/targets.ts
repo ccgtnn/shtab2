@@ -1,3 +1,4 @@
+import {matches,directedHit} from '../domain/effects/filters.ts'
 import type {AttackTurn} from './attacks.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -14,6 +15,14 @@ export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Targe
   }
   if(kind==='silence')return 'creature'
   return kind==='tempest'?'row':'harmful'
+}
+
+export function eligible(arena:Arena,id:number,recipe?:Card['recipe']){
+  const f=directedHit(recipe)?.filter
+  if(!f)return true
+  const hero=arena.hero(id)
+  return matches(f,{ally:arena.friendly(id)||id===arena.ownHero,hero,hp:arena.shown[id],
+    max:arena.maxHealth(id),power:hero?0:arena.power(id)})
 }
 
 type Battle={arena:Arena,states:CreatureStates,attacks:AttackTurn}

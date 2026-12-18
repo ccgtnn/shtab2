@@ -1,6 +1,9 @@
 import type {DrawStep,Recipe,Step} from '../domain/effects/model.ts'
-import {automaticHit} from '../domain/effects/runtime.ts'
+import {directed} from '../domain/effects/filters.ts'
+import {changeTarget,filterFields} from './targetFilters.ts'
 import type {Controls} from './recipeControls.ts'
+
+const isHit=(s:Step)=>'action' in s&&s.action==='damage'
 
 const groups={randomEnemy:'Случайный противник',randomEnemyUnit:'Случайное существо врага',
   enemyUnits:'Все существа врага',allOthers:'Все остальные существа'}
@@ -13,7 +16,7 @@ function draw(ui:Controls,s:DrawStep){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode=automaticHit(s)?'auto':'action' in s&&s.action==='draw'?'draw':'aim'
+  const mode=isHit(s)&&!directed(s)?'auto':'action' in s&&s.action==='draw'?'draw':'aim'
   ui.pick('Способ розыгрыша',{aim:'Выбор цели',auto:'Урон без выбора цели',draw:'Добор карт'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
     steps[0]=v==='draw'?{action:'draw',target:'deck',amount:1}:
@@ -32,7 +35,7 @@ export function spellMode(ui:Controls,steps:Step[]){
 export function creatureBlock(ui:Controls,r:Recipe,e:Recipe['effects'][number],i:number){
   const {steps,when}=e
   const otherEntry=r.effects.some(x=>x!==e&&x.when==='enter')
-  const anotherHit=r.effects.some(x=>x!==e&&x.steps.some(automaticHit))
+  const anotherHit=r.effects.some(x=>x!==e&&x.steps.some(isHit))
   const events:Record<string,string>={}
   if(!anotherHit)events.enter='Боевой клич'
   if(steps.every(s=>'action' in s&&s.action==='armor'))events.selfDamaged='При получении урона'
@@ -59,7 +62,9 @@ export function creatureBlock(ui:Controls,r:Recipe,e:Recipe['effects'][number],i
     })
     if(s.action==='draw')draw(ui,s)
     else if(s.action==='damage'){
-      ui.pick('Цель',groups,s.target,v=>s.target=v as keyof typeof groups)
+      const choices:Record<string,string>={chosenUnit:'Выбранное существо',chosenCharacter:'Выбранный персонаж',...groups}
+      ui.pick('Цель',choices,s.target,v=>changeTarget(s,v as typeof s.target))
+      if(directed(s))filterFields(ui,s)
       ui.number('Урон',s.amount,n=>s.amount=n)
     }else if(typeof amount==='number')ui.number(s.action==='armor'?'Броня':'Лечение',amount,n=>s.amount=n)
     else{
@@ -68,6 +73,6 @@ export function creatureBlock(ui:Controls,r:Recipe,e:Recipe['effects'][number],i
     }
     if(steps.length>1)ui.button('Убрать действие',()=>steps.splice(j,1))
   })
-  if(steps.length<8&&when==='enter'&&!steps.some(automaticHit))ui.button('+ Затем',()=>steps.push({action:'heal',target:'ownHero',amount:2}))
+  if(steps.length<8&&when==='enter'&&!steps.some(isHit))ui.button('+ Затем',()=>steps.push({action:'heal',target:'ownHero',amount:2}))
   if(r.effects.length>1)ui.button('Удалить блок '+(i+1),()=>r.effects.splice(i,1))
 }

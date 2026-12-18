@@ -1,3 +1,4 @@
+import {changeTarget,filterFields} from './targetFilters.ts'
 import {spellMode,creatureBlock} from './recipeActions.ts'
 import type {Recipe,Step} from '../domain/effects/model.ts'
 import {controls,type Controls} from './recipeControls.ts'
@@ -9,7 +10,10 @@ function spell(ui:Controls,steps:Step[]){
   ui.title('Розыгрыш заклинания')
   if(spellMode(ui,steps))return
   ui.pick('Цель',simple?{unit:'Существо',any:'Любой персонаж'}:{unit:'Существо'},
-    any?'any':'unit',v=>{if(simple)root.target=v==='any'?'chosenCharacter':'chosenUnit'})
+    any?'any':'unit',v=>{
+      if(!simple)return
+      changeTarget(root,v==='any'?'chosenCharacter':'chosenUnit')
+    })
   function branch(list:Step[],depth:number){
     const step=list[0]
     if('if' in step){
@@ -22,7 +26,7 @@ function spell(ui:Controls,steps:Step[]){
       ui.button('Поменять ветки местами',()=>{[step.then,step.else]=[step.else,step.then]})
       return
     }
-    if(depth===0&&!any)ui.pick('Условие',{none:'Без условия',frozen:'Цель заморожена'},'none',()=>{
+    if(depth===0&&!any&&!(simple&&root.filter))ui.pick('Условие',{none:'Без условия',frozen:'Цель заморожена'},'none',()=>{
       const freeze:Step={action:'freeze',target:'chosenUnit'}
       const damage:Step={action:'damage',target:'chosenUnit',amount:3}
       list[0]={if:'chosenFrozen',then:[step.action==='damage'?step:damage],else:[freeze]}
@@ -33,6 +37,7 @@ function spell(ui:Controls,steps:Step[]){
     if(step.action==='damage')ui.number('Урон',step.amount,n=>step.amount=n)
   }
   branch(steps,0)
+  if(simple)filterFields(ui,root)
 }
 
 function creature(ui:Controls,r:Recipe){

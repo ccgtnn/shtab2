@@ -271,3 +271,86 @@ test('draw spell · frees its slot before burn and fatigue resolves through armo
  assert.ok(g.cast(2))
  assert.equal(g.arena.shown[hero],21)
 })
+test('VB2-005 · only wounded opponents, current HP rechecked before paying',()=>{
+ for(const hero of [false,true]){
+  const g=new Match([card(5)]),a=g.arena
+  const ally=a.row(0)[0],other=a.row(1)[1],to=hero?a.enemyHero:a.row(1)[0]
+  for(const id of [ally,to,a.ownHero])a.hurt(id,1)
+  play(g)
+  assert.ok(g.choosing)
+  for(const id of [ally,a.ownHero,other])assert.ok(!g.chooseCry(id))
+  a.heal(to,1)
+  assert.ok(!g.chooseCry(to))
+  assert.equal(g.hand.mana,6)
+  a.hurt(to,1)
+  const hp=a.shown[to]
+  assert.ok(g.chooseCry(to))
+  assert.equal(g.hand.mana,3)
+  assert.ok(!g.chooseCry(to))
+  assert.ok(!g.turn())
+  g.advance(219)
+  assert.equal(a.shown[to],hp)
+  g.advance(1)
+  assert.equal(a.shown[to],hp-2)
+ }
+})
+test('VB2-005 · no eligible target plays normally without hitting a fallback',()=>{
+ const g=new Match([card(5)]),a=g.arena
+ play(g)
+ assert.ok(!g.choosing&&!g.casting)
+ assert.equal(a.row(0).length,5)
+ assert.equal(g.hand.mana,3)
+ assert.equal(a.tracks.length,0)
+})
+test('VB2-071 · any creature, no heroes, cancel, cloak, shields and no spell bonus',()=>{
+ const g=new Match([card(71)]),a=g.arena
+ play(g)
+ assert.ok(g.cancelCry())
+ assert.equal(g.hand.mana,6)
+ assert.equal(g.hand.cards.length,1)
+ for(const shield of [true,false]){
+  const h=new Match([card(71)]),b=h.arena,ally=b.row(0)[0],enemy=b.row(1)[0]
+  h.states.grant(ally,{spellPower:4,divine:shield})
+  h.states.grant(enemy,{cloak:true})
+  play(h)
+  for(const id of [b.ownHero,b.enemyHero,enemy])assert.ok(!h.chooseCry(id))
+  assert.ok(h.chooseCry(ally))
+  h.advance(220)
+  assert.equal(b.shown[ally],shield?4:3)
+  assert.ok(!h.states.get(ally).divine)
+ }
+})
+test('VB2-078 · inclusive power, temporary boosts, lethal contact and reflow',()=>{
+ const g=new Match([card(78)]),a=g.arena
+ const [weak,strong,small]=a.row(1)
+ play(g)
+ assert.equal(a.power(strong),5)
+ assert.ok(!g.chooseCry(weak))
+ g.states.boost(small,1)
+ assert.ok(!g.chooseCry(small))
+ g.states.boost(small,2)
+ assert.equal(a.power(small),5)
+ assert.ok(g.chooseCry(small))
+ g.advance(3000)
+ assert.ok(!a.row(1).includes(small))
+ assert.ok(g.needsLayout)
+})
+test('direct spell · health ceiling and side filter, malformed filters rejected',()=>{
+ const edit=patch(41),s=edit.recipe.effects[0].steps[0]
+ s.filter={side:'enemy',health:'full',limit:{stat:'health',op:'max',value:4}}
+ const c=catalog(imported(edit),id).at(-1),g=new Match([c]),a=g.arena
+ layout(g)
+ const [first,second,third]=a.row(1)
+ a.hurt(third,1)
+ for(const i of [a.row(0)[0],second,third,a.enemyHero])assert.ok(!g.cast(1,i))
+ assert.ok(g.cast(1,first))
+ g.advance(3000)
+ assert.equal(a.shown[first],1)
+ for(const bad of [{stat:'attack'},{value:0},{value:100},{op:'equal'},{unknown:1}]){
+  s.filter.limit={stat:'health',op:'max',value:3,...bad}
+  assert.throws(()=>imported(edit))
+ }
+ delete s.filter.limit
+ s.target='randomEnemy'
+ assert.throws(()=>imported(edit))
+})

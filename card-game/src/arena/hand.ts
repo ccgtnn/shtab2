@@ -57,6 +57,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const summon=match.hand.creature(id)?.profile?.summon
       if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
       if(cry)unlockImpact()
+      if(match.hand.creature(id)?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'action' in s&&s.action==='damage')))void unlock()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){
         const audio=unlockImpact()

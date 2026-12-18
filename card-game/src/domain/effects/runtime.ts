@@ -1,3 +1,4 @@
+import {directed,targetText} from './filters.ts'
 import type {Card} from '../cards.ts'
 import type {Recipe,Step,DrawStep} from './model.ts'
 import {validRecipe} from './validate.ts'
@@ -33,7 +34,7 @@ export function supported(card:Card,value:unknown):value is Recipe{
     if('if' in s)return false
     if(when==='death')return steps.length===1&&s.action==='draw'
     if(when==='selfDamaged')return s.action==='armor'
-    return when==='enter'&&(s.action==='draw'||s.target==='ownHero'||entries.length===1&&automaticHit(s))
+    return when==='enter'&&(s.action==='draw'||s.target==='ownHero'||entries.length===1&&(automaticHit(s)||directed(s)))
   }))
 }
 export function anyCharacter(recipe:Recipe){
@@ -44,8 +45,8 @@ function describe(s:Step,bonus:number,spell=false):string{
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   if(s.action==='freeze')return 'заморозьте существо'
   if(s.action==='draw')return drawText(s)
-  if(s.action==='damage')return 'нанесите '+(s.amount+bonus)+' урона '+(s.target==='chosenCharacter'?'любому персонажу':
-    s.target==='chosenUnit'?'существу':s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])
+  if(s.action==='damage')return 'нанесите '+(s.amount+bonus)+' урона '+(s.target==='chosenCharacter'||s.target==='chosenUnit'?
+    targetText(s):s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])
   if(s.action==='armor')return 'дайте своему герою '+s.amount+' брони'
   const n=s.amount
   return 'восстановите своему герою '+(typeof n==='number'?n+' здоровья':n.factor+' здоровья за каждое вражеское существо, максимум '+n.cap)

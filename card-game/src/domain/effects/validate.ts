@@ -4,11 +4,20 @@ type Row=Record<string,unknown>
 const row=(v:unknown):v is Row=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const exact=(v:Row,...keys:string[])=>Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))
 const amount=(v:unknown)=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=99
+function filter(f:unknown,unit:boolean){
+  if(!row(f)||!['either','enemy','ally'].some(k=>k===f.side)||!['any','full','wounded'].some(k=>k===f.health))return false
+  if(!('limit' in f))return exact(f,'side','health')
+  const l=f.limit
+  return exact(f,'side','health','limit')&&row(l)&&exact(l,'stat','op','value')&&
+    (l.stat==='health'||unit&&l.stat==='attack')&&(l.op==='min'||l.op==='max')&&amount(l.value)
+}
 function steps(items:unknown,depth=0):boolean{
   return depth<=3&&Array.isArray(items)&&items.length>0&&items.length<=8&&items.every(s=>{
     if(!row(s))return false
     if(s.if==='chosenFrozen')return exact(s,'if','then','else')&&steps(s.then,depth+1)&&steps(s.else,depth+1)
     if(s.action==='freeze')return exact(s,'action','target')&&s.target==='chosenUnit'
+    if('filter' in s)return depth===0&&s.action==='damage'&&(s.target==='chosenCharacter'||s.target==='chosenUnit')&&
+      exact(s,'action','target','amount','filter')&&amount(s.amount)&&filter(s.filter,s.target==='chosenUnit')
     if(!exact(s,'action','target','amount'))return false
     const n=s.amount
     if(s.action==='draw')return (s.target==='deck'||s.target==='spellDeck'||s.target==='expensiveDeck')&&amount(n)

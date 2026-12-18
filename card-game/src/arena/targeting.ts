@@ -4,7 +4,7 @@ import {acceptsCry,cryChoice} from './battlecry.ts'
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
 import {combatRim} from './strike.ts'
-import {accepts,type Target} from './targets.ts'
+import {accepts,eligible,type Target} from './targets.ts'
 import {AimPath,marker,settings,rowBand,overRow,type Intent} from './aiming.ts'
 import {drawGuide} from './guide.ts'
 import type {Point} from '../scene/aim.ts'
@@ -34,6 +34,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
   }
   function available(id:number){
     if(match.choosing)return acceptsCry(match,match.choosing.card,id)
+    if(recipe&&!eligible(arena,id,recipe))return false
     if(recipe&&!match.states.canFreeze(id)&&spellCommand(match,recipe,id).action==='freeze')return false
     return source!==undefined&&(policy==='row'?!arena.hero(id)&&arena.canTarget(id):accepts(match,policy,id,spell?undefined:source))
   }

@@ -18,7 +18,7 @@ import {ArenaSummon} from '../animation/arenaSummon.ts'
 import {HandMotion} from '../animation/hand.ts'
 import {BattleFormation} from './formation.ts'
 import {BattleHistory} from './history.ts'
-import {accepts,spellTarget} from './targets.ts'
+import {accepts,eligible,spellTarget} from './targets.ts'
 import {Hand,type Card,type Creature,type CardSpell} from '../domain/cards.ts'
 import type {Board,Options} from './layout.ts'
 
@@ -170,7 +170,7 @@ export class Match {
   cast(id:number,to=-1){
     const spell=this.hand.spell(id)
     const card=this.hand.cards.find(item=>item.id===id)?.card
-    if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to))return false
+    if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to)||!eligible(this.arena,to,card.recipe))return false
     this.finishTail()
     const cost=this.hand.cost(card)
     if(!this.hand.play(id,kind=>card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
@@ -338,7 +338,9 @@ export class Match {
     this.history.summon(card)
   }
   chooseCry(to:number){
-    return this.cries.choose(this,to,(id,card)=>this.register(id,card))
+    const result=this.cries.choose(this,to,(id,card)=>this.register(id,card))
+    if(typeof result==='object')this.castState=result
+    return !!result
   }
   cancelCry(){
     if(!this.choosing)return false
