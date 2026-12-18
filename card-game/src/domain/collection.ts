@@ -2,7 +2,7 @@ import {keywords,toRules,type Rules} from './abilityBuilder.ts'
 import {editedCard,owners,searchCards,type Edits} from './edits.ts'
 
 export const abilities={...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний'}
-export type Filters=Partial<Record<'faction'|'job'|'rarity'|'mana'|'tribe'|'ability'|'sort',string>>
+export type Filters=Partial<Record<'faction'|'archetype'|'school'|'rarity'|'mana'|'tribe'|'ability'|'sort',string>>
 const names=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
 
 export function collection(edits:Edits,query:string,group:string,filters:Filters){
@@ -10,7 +10,8 @@ export function collection(edits:Edits,query:string,group:string,filters:Filters
   if(!Object.values(filters).some(Boolean))return ids
   const used=owners(edits)
   const rows=ids.map(id=>({id,card:editedCard(id,edits,used)})).filter(({card:c})=>{
-    for(const key of ['faction','job','rarity'] as const)if(filters[key]&&filters[key]!==c[key])return false
+    for(const key of ['faction','archetype','rarity'] as const)if(filters[key]&&filters[key]!==c[key])return false
+    if(filters.school&&(c.kind!=='spell'||filters.school!==(c.school??'none')))return false
     if(filters.mana&&filters.mana!==String(c.cost))return false
     if(filters.tribe&&(c.kind!=='creature'||c.tribe!==filters.tribe))return false
     if(filters.ability&&(c.kind!=='creature'||!toRules(c)[filters.ability as keyof Rules]))return false

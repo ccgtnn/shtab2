@@ -3,12 +3,13 @@ import {validSummon} from './summon.ts'
 import {applyRules,validRules,type Rules} from './abilityBuilder.ts'
 import {artIds} from './gallery.ts'
 import {validCrop,type Crop} from './crop.ts'
-import {classes,factions,rarities,identity,type Identity} from './factions.ts'
+import {migrateIdentity} from './legacyIdentity.ts'
+import {archetypes,schools,factions,factionNames,rarities,identity,type Identity} from './factions.ts'
 import {createCard,definitions,custom,type Builtin,type CardId} from './catalog.ts'
 import type {Card,CardProfile} from './cards.ts'
 
 export const portraits=['06','12','02','13','01','08','17'] as const
-export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,crop?:Crop,portrait?:Crop,template?:Builtin|'blank',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
+export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,crop?:Crop,portrait?:Crop,releaseId?:string,template?:Builtin|'blank',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
 export type Edits=Partial<Record<CardId,Edit>>
 export const ids=Object.keys(definitions) as Builtin[]
 export function allIds(edits:Edits):CardId[]{
@@ -25,11 +26,11 @@ export function baseCard(id:CardId,edits:Edits):Card{
 export function duplicate(id:CardId,edits:Edits):Edit{
   const c=editedCard(id,edits)
   const template=custom(id)?edits[id]!.template:id
-  return {template,
+  return {template,releaseId:edits[id]?.releaseId,
     ...(c.kind==='creature'&&c.material?{material:c.material}:{}),
     ...(c.profile?.deathFx?{deathFx:{...c.profile.deathFx}}:{}),
     ...(c.profile?.summon?{summon:{...c.profile.summon}}:{}),...(edits[id]?.rules?{rules:{...edits[id]!.rules}}:{}),name:c.name.slice(0,39).trimEnd()+' · копия',cost:c.cost,
-    faction:c.faction,job:c.job,rarity:c.rarity,gold:c.profile?.gold,color:edits[id]?.color,
+    faction:c.faction,archetype:c.archetype,school:c.school,rarity:c.rarity,gold:c.profile?.gold,color:edits[id]?.color,
     ...(c.kind==='creature'?{attack:c.attack,health:c.health}:{})}
 }
 function object(value:unknown):value is Record<string,unknown>{
@@ -38,8 +39,10 @@ function object(value:unknown):value is Record<string,unknown>{
 function valid(card:Card,key:string,value:unknown){
   switch(key){
     case 'faction':return typeof value==='string'&&(value==='neutral'||Object.hasOwn(factions,value))
-    case 'job':return typeof value==='string'&&(value==='shared'||Object.hasOwn(classes,value))
+    case 'archetype':return typeof value==='string'&&Object.hasOwn(archetypes,value)
+    case 'school':return card.kind==='spell'&&typeof value==='string'&&Object.hasOwn(schools,value)
     case 'rarity':return typeof value==='string'&&Object.hasOwn(rarities,value)
+    case 'releaseId':return typeof value==='string'&&/^VB2-\d{3}$/.test(value)
     case 'name':return typeof value==='string'&&!!value.trim()&&value.length<=48
     case 'cost':return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=10
     case 'attack':case 'health':return card.kind==='creature'&&typeof value==='number'&&Number.isInteger(value)&&value>=(key==='health'?1:0)&&value<=99
@@ -57,10 +60,11 @@ function valid(card:Card,key:string,value:unknown){
 }
 export function readEdits(text:string):Edits{
   const data:unknown=JSON.parse(text)
-  if(!object(data)||data.version!==1||!object(data.cards))throw Error('Неверный формат каталога')
+  if(!object(data)||(data.version!==1&&data.version!==2)||!object(data.cards))throw Error('Неверный формат каталога')
   for(const [id,patch] of Object.entries(data.cards)){
     if((!custom(id)&&!Object.hasOwn(definitions,id))||!object(patch))throw Error('Неизвестная карта')
     if(custom(id)&&typeof patch.template!=='string')throw Error('Нужен шаблон')
+    if(data.version===1)migrateIdentity(id,patch)
     const base=baseCard(id as CardId,data.cards as Edits)
     for(const [key,value] of Object.entries(patch)){
       if(key==='template'&&custom(id))continue
@@ -106,8 +110,8 @@ export function searchCards(edits:Edits,query:string,group:string){
     if(group==='custom'?!custom(id):group==='changed'?!edits[id]:group!=='all'&&group!==(c.token?'token':c.kind))return false
     if(!q)return true
     const m=identity(id,c.kind==='creature'&&!!c.legend,edits[id]??{})
-    return [edits[id]?.name??c.name,id,m.faction==='neutral'?'Нейтральная':factions[m.faction].name,
-      m.job==='shared'?'Общая':classes[m.job][0],rarities[m.rarity]].some(v=>v.toLowerCase().includes(q))
+    return [edits[id]?.name??c.name,id,edits[id]?.releaseId??'',factionNames[m.faction],
+      archetypes[m.archetype],c.kind==='spell'?schools[m.school??'none']:'',rarities[m.rarity]].some(v=>v.toLowerCase().includes(q))
   })
 }
 

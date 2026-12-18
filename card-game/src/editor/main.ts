@@ -7,8 +7,9 @@ import {template} from './template.ts'
 import {colors} from '../workshop/render.ts'
 import {artPicker} from './artPicker.ts'
 import {cardArt,type CardArt} from '../workshop/cardArt.ts'
-import {key,loadEdits,trialUrl} from '../workshop/cardStore.ts'
+import {key,loadEdits,trialUrl,encode as serialize} from '../workshop/cardStore.ts'
 import {cardText} from '../arena/inspect.ts'
+import {releaseView} from './releaseView.ts'
 import {creation,freshId} from './create.ts'
 import {identityFields} from './identity.ts'
 import {identity} from '../domain/factions.ts'
@@ -30,7 +31,7 @@ function editor(art:CardArt,initial:Edits){
   const name=field('cardName'),cost=field('costCard'),attack=field('attackCard'),health=field('healthCard')
   const gold=field('goldCard')
   const note=(message:string)=>el('feedback').textContent=message
-  const encode=()=>JSON.stringify({version:1,cards:edits},null,2)
+  const encode=()=>serialize(edits,true)
   function save(){
     try{localStorage.setItem(key,encode());note('Сохранено в браузере · '+Object.keys(edits).length+' изм.')}
     catch{note('Только в памяти · экспортируй JSON')}
@@ -67,6 +68,7 @@ function editor(art:CardArt,initial:Edits){
     el('deleteCard').hidden=!custom(current)
     el('autoTint').setAttribute('aria-pressed',String(!edits[current]?.color))
     el('identity').textContent=current
+    el('identity').title=edits[current]?.releaseId?'Источник · '+edits[current]!.releaseId:'Скопировать ID карты'
     if(!el('fxFields').hidden)fx.show(card)
     renderPreview(card)
     el('rules').textContent=cardText(card)
@@ -96,14 +98,14 @@ function editor(art:CardArt,initial:Edits){
     if(base.kind==='creature')Object.assign(patch,{attack:attack.valueAsNumber,health:health.valueAsNumber})
     if(!gold.disabled)patch.gold=gold.checked
     const defaults={...base,...identity(current,base.kind==='creature'&&!!base.legend,{}),gold:!!base.profile?.gold}
-    const changed=patch.faction!==defaults.faction||patch.job!==defaults.job
+    const changed=patch.faction!==defaults.faction
     for(const k of Object.keys(patch) as (keyof Edit)[]){
-      if(changed&&(k==='faction'||k==='job'))continue
+      if(changed&&(k==='faction'||k==='archetype'))continue
       if(patch[k]===undefined||k!=='art'&&patch[k]===Reflect.get(defaults,k))delete patch[k]
     }
     try{
       const next:Edits={...edits,[current]:patch}
-      readEdits(JSON.stringify({version:1,cards:next}))
+      readEdits(serialize(next))
       if(!Object.keys(patch).length)delete next[current]
       edits=next
     }catch{
@@ -139,6 +141,7 @@ function editor(art:CardArt,initial:Edits){
     select(id)
   }
   creation(el,insert)
+  releaseView(el,insert)
   el('duplicate').onclick=()=>insert(duplicate(current,edits))
   el('deleteCard').onclick=()=>{
     if(!custom(current)||!confirm('Удалить «'+editedCard(current,edits).name+'» и освободить арт?'))return

@@ -1,44 +1,39 @@
-export const classes={
-  warrior:['Воин','#1E4F9C'],paladin:['Паладин','#4A7FD4'],
-  mage:['Маг','#13877F'],priest:['Жрец','#7FC8C2'],
-  hunter:['Охотник','#B8862E'],engineer:['Инженер','#D6CFBF'],
-  rogue:['Разбойник','#B5541F'],demonHunter:['Охотник на демонов','#B8322A'],
-  shaman:['Шаман','#6A9A32'],druid:['Друид','#3F6B38'],
-  warlock:['Чернокнижник','#6B3FB0'],deathKnight:['Рыцарь смерти','#3A3570']
-} as const
+export const archetypes={shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
+export const schools={none:'Без школы',fire:'Огонь',ice:'Лёд',water:'Вода',air:'Воздух'}
 export const factions={
-  protectorate:{name:'Протекторат',classes:['warrior','paladin']},
-  choir:{name:'Безмолвный хор',classes:['mage','priest']},
-  flawless:{name:'Безупречные',classes:['hunter','engineer']},
-  captains:{name:'Вольные капитаны',classes:['rogue','demonHunter']},
-  growth:{name:'Поросль',classes:['shaman','druid']},
-  void:{name:'Пустота',classes:['warlock','deathKnight']}
-} as const satisfies Record<string,{name:string,classes:readonly (keyof typeof classes)[]}>
+  arcanum:{name:'Арканум',color:'#926BBB',paths:['genesis','memory']},
+  sun:{name:'Орден Солнца',color:'#C58C32',paths:[]},
+  legions:{name:'Вольные легионы',color:'#94394F',paths:['hounds','mammoths']},
+  college:{name:'Коллегия стихий',color:'#326CB5',paths:['ice','flame']},
+  cult:{name:'Культ Бездны',color:'#663A87',paths:[]},
+  growth:{name:'Поросль',color:'#268456',paths:[]},
+  depths:{name:'Глубинники',color:'#B55C2C',paths:[]},
+  mirage:{name:'Мираж',color:'#157270',paths:[]},
+  flawless:{name:'Безупречные',color:'#329CCC',paths:[]}
+} as const satisfies Record<string,{name:string,color:string,paths:readonly (keyof typeof archetypes)[]}>
 export const rarities={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная'}
 export type Faction='neutral'|keyof typeof factions
-export type Job='shared'|keyof typeof classes
+export type Archetype=keyof typeof archetypes
+export type School=keyof typeof schools
 export type Rarity=keyof typeof rarities
-export type Identity={faction:Faction,job:Job,rarity:Rarity}
-
-const assignments:Record<string,Exclude<Job,'shared'>>={
-  eyra:'mage',conductor:'mage',silence:'shaman',sporeResonator:'shaman',
-  packLeader:'hunter',shellback:'hunter',riftPredator:'hunter',riftCub:'hunter',
-  voidShard:'warlock',ombrax:'warlock',risenScout:'deathKnight'
+export type Identity={faction:Faction,archetype:Archetype,school?:School,rarity:Rarity}
+export const factionNames={neutral:'Нейтральная',...Object.fromEntries(Object.entries(factions).map(([id,f])=>[id,f.name]))} as Record<Faction,string>
+export function paths(faction:Faction){
+  const keys:readonly Archetype[]=faction==='neutral'?[]:factions[faction].paths
+  return {shared:archetypes.shared,...Object.fromEntries(keys.map(k=>[k,archetypes[k]]))}
 }
-const home=new Map<Job,Faction>()
-for(const [key,f] of Object.entries(factions))for(const job of f.classes)home.set(job,key as Faction)
-
+const assignments=new Map<string,Faction>([
+  ['eyra','college'],['conductor','college'],['silence','depths'],['sporeResonator','depths'],
+  ['packLeader','flawless'],['shellback','flawless'],['riftPredator','flawless'],['riftCub','flawless'],
+  ['voidShard','cult'],['ombrax','cult'],['risenScout','cult']
+])
 export function identity(id:string,legend:boolean,patch:Partial<Identity>):Identity{
-  const original=assignments[id]??'shared'
-  const faction=patch.faction??home.get(original)??'neutral'
-  const job=patch.job??(home.get(original)===faction?original:'shared')
+  const faction=patch.faction??assignments.get(id)??'neutral'
+  const archetype=patch.archetype??(id==='eyra'&&faction==='college'?'ice':'shared')
   const rarity=patch.rarity??(legend?'legendary':id==='giantHunter'?'epic':id==='riftPredator'?'rare':'common')
-  if(job!=='shared'&&(faction==='neutral'||!factions[faction].classes.some(c=>c===job)))
-    throw Error('Класс не принадлежит фракции')
-  return {faction,job,rarity}
+  if(!Object.hasOwn(paths(faction),archetype))throw Error('Архетип не принадлежит фракции')
+  return {faction,archetype,rarity,...(patch.school?{school:patch.school}:{})}
 }
 export function tint(card:Partial<Identity>){
-  if(!card.faction||card.faction==='neutral')return '#525969'
-  const job=card.job&&card.job!=='shared'?card.job:factions[card.faction].classes[0]
-  return classes[job][1]
+  return !card.faction||card.faction==='neutral'?'#525969':factions[card.faction].color
 }

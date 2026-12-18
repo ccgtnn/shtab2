@@ -9,7 +9,7 @@
 #editor #catalogFilters{width:min(480px,95vw);max-height:92dvh;overflow:auto;padding:21px;border-radius:13px;border:1px solid #97794e;background:#141d2e;color:#ffe0ac}
 #catalogFilters::backdrop{background:#030711c9}
 #catalogFilters .facets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
-#catalogFilters .facets label:last-child{grid-column:1/-1}
+
 #editor #catalogFilters select{min-width:0;font-size:13px}
 #editor #cardGrid,#editor.browsing :is(.properties,.stage,.bottom,.actions,#entries){display:none}
 #editor.browsing{grid-template-rows:auto minmax(0,1fr)}

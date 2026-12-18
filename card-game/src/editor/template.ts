@@ -1,13 +1,13 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small>VOIDBREAKERS II　 /　 0.8.0</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small>VOIDBREAKERS II　 /　 0.8.1</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
 <section class="library"><div class="line catalogTitle"><h2>Каталог</h2><span id="catalogCount"></span>
 <div class="modes"><button id="listView" aria-pressed="true">Список</button><button id="gridView" aria-pressed="false">Карты</button></div></div>
 <div class="actions"><button id="newCard">＋ Создать</button><button id="duplicate">Дублировать</button></div>
-<div class="catalogBar"><input type="search" id="searchCard" aria-label="Поиск по названию, ID, классу, фракции и редкости" placeholder="Название, ID, класс…">
+<div class="catalogBar"><input type="search" id="searchCard" aria-label="Поиск по названию, ID, фракции, архетипу, школе и редкости" placeholder="Название, ID, фракция…">
 <select id="groupCard" aria-label="Фильтр карт"><option value="all">Все карты</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="token">Токены</option><option value="custom">Мои карты</option><option value="changed">Изменённые</option></select>
 <button id="openFilters">Фильтры</button><button id="clearCatalog" title="Сбросить поиск и фильтры">Сбросить</button></div>
 <div id="entries"></div><div id="cardGrid" aria-label="Карты каталога"></div></section>
@@ -26,12 +26,12 @@ export const template=`
 <label>Здоровье<input id="healthCard" type="number" min="1" max="99" required></label></div>
 <div id="materialRow"><label>Материал<select id="bodyMaterial"></select></label>
 <button id="listenMaterial" title="Звук попадания без брони и щита">▶ Слушать</button></div>
-<div class="identityFields"><label>Фракция<select id="faction"></select></label><label>Класс<select id="job"></select></label></div>
+<div class="identityFields"><label>Фракция<select id="faction"></select></label><label>Архетип<select id="archetype"></select></label><label>Школа магии<select id="school"></select></label></div>
 <label>Редкость<select id="rarity"></select></label>
 <div id="portraitRow"><button id="openArt">✦　Библиотека арта</button>
 <div id="artCount"></div>
 <div class="line"><span id="currentArt"></span><button id="freeArt">Освободить</button></div></div>
-<h3>Оформление</h3><div class="line"><div id="tints"><button id="autoTint" title="По фракции и классу"><i id="classTint"></i>Авто</button></div><label class="check"><input id="goldCard" type="checkbox">Золото</label></div>
+<h3>Оформление</h3><div class="line"><div id="tints"><button id="autoTint" title="По фракции"><i id="classTint"></i>Авто</button></div><label class="check"><input id="goldCard" type="checkbox">Золото</label></div>
 </div>${abilityTemplate}
 <div id="fxFields" hidden><h2>Анимации и звуки</h2>
 <p id="summonNotice">Эффекты доступны для существ и токенов.</p>
@@ -49,7 +49,8 @@ export const template=`
 <div class="line"><h2>Фильтры каталога</h2><button id="cancelFilters" aria-label="Отменить изменения фильтров">×</button></div>
 <div class="facets">
 <label>Фракция<select id="filter-faction"></select></label>
-<label>Класс<select id="filter-job"></select></label>
+<label>Архетип<select id="filter-archetype"></select></label>
+<label>Школа магии<select id="filter-school"></select></label>
 <label>Редкость<select id="filter-rarity"></select></label>
 <label>Мана<select id="filter-mana"></select></label>
 <label>Способность<select id="filter-ability"></select></label>
@@ -60,7 +61,7 @@ export const template=`
 <div class="line"><h2>Библиотека арта</h2><button autofocus id="closeArt" aria-label="Закрыть библиотеку">×</button></div>
 <div class="filters">
 <input id="artSearch" type="search" placeholder="Название или ID" aria-label="Поиск арта">
-<select id="artGroup" aria-label="Класс арта"><option value="">Все классы</option></select>
+<select id="artGroup" aria-label="Фракция арта"><option value="">Все фракции</option></select>
 <select id="artKind" aria-label="Тип арта"><option value="">Все типы</option><option value="minion">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option></select>
 <select id="artStatus" aria-label="Доступность"><option value="free">Свободные</option><option value="used">Занятые</option><option value="all">Все работы</option></select>
 </div>
@@ -71,8 +72,15 @@ export const template=`
 </dialog>
 <dialog id="creation" aria-label="Новая карта"><form id="newForm">
 <h2>Новая карта</h2>
+<button type="button" id="openRelease">Первый выпуск · 94 карты</button>
 <label>Название<input id="newName" maxlength="48"></label>
 <label>Тип<select id="newKind"><option value="creature">Существо</option><option value="spell">Заклинание</option></select></label>
 <label>Эффект заклинания<select id="newEffect"></select></label>
 <div class="line"><button type="button" id="cancelCreate">Отмена</button><button type="submit" id="confirmCreate">Создать</button></div>
-</form></dialog>`
+</form></dialog>
+<dialog id="release" aria-label="Первый выпуск">
+<div class="line"><h2>Первый выпуск</h2><span id="releaseCount"></span><button id="closeRelease" aria-label="Закрыть">×</button></div>
+<div class="releaseTools"><input id="releaseSearch" type="search" aria-label="Поиск по выпуску" placeholder="Название, код, эффект…">
+<select id="releaseGroup" aria-label="Фракция выпуска"><option value="">Все фракции</option></select>
+<label class="check"><input type="checkbox" id="releaseReady">Можно создать</label></div>
+<div id="releaseList"></div></dialog>`

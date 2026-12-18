@@ -1,30 +1,32 @@
-import {classes,factions,rarities,tint,type Faction,type Job,type Rarity} from '../domain/factions.ts'
+import {factionNames,paths,schools,rarities,tint,type Faction,type Archetype,type School,type Rarity} from '../domain/factions.ts'
 import type {Card} from '../domain/cards.ts'
 
 export function identityFields(el:(id:string)=>HTMLElement,change:(auto:boolean)=>void){
-  const faction=el('faction') as HTMLSelectElement
-  const job=el('job') as HTMLSelectElement
-  const rarity=el('rarity') as HTMLSelectElement
-  faction.add(new Option('Нейтральная','neutral'))
-  for(const [id,f] of Object.entries(factions))faction.add(new Option(f.name,id))
-  for(const [id,name] of Object.entries(rarities))rarity.add(new Option(name,id))
-  function jobs(){
-    const id=faction.value as Faction
-    job.disabled=id==='neutral'
-    job.replaceChildren(new Option(job.disabled?'Без класса':'Общая фракции','shared'))
-    if(id!=='neutral')for(const key of factions[id].classes)job.add(new Option(classes[key][0],key))
+  const field=(key:string)=>el(key) as HTMLSelectElement
+  const faction=field('faction'),path=field('archetype'),school=field('school'),rarity=field('rarity')
+  function fill(select:HTMLSelectElement,values:Record<string,string>){
+    select.replaceChildren(...Object.entries(values).map(([id,label])=>new Option(label,id)))
   }
-  faction.onchange=()=>{jobs();change(true)}
-  job.onchange=()=>change(true)
-  rarity.onchange=()=>change(false)
+  fill(faction,factionNames)
+  fill(school,schools)
+  fill(rarity,rarities)
+  function refresh(){
+    fill(path,paths(faction.value as Faction))
+    path.disabled=path.options.length===1
+  }
+  faction.onchange=()=>{refresh();change(true)}
+  school.onchange=path.onchange=rarity.onchange=()=>change(false)
   function show(card:Card){
     faction.value=card.faction!
-    jobs()
-    job.value=card.job!
+    refresh()
+    path.value=card.archetype!
+    school.disabled=school.parentElement!.hidden=card.kind!=='spell'
+    school.value=card.school??'none'
     rarity.value=card.rarity!
   }
   function read(){
-    return {faction:faction.value as Faction,job:job.value as Job,rarity:rarity.value as Rarity}
+    return {faction:faction.value as Faction,archetype:path.value as Archetype,rarity:rarity.value as Rarity,
+      school:school.disabled||school.value==='none'?undefined:school.value as School}
   }
   function paint(card:Card){
     el('classTint').style.background=tint(card)
