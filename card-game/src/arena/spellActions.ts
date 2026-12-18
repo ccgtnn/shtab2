@@ -64,7 +64,19 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
     case 'groupStats':return ()=>{applyGroup(g,s,g.arena.ownHero)}
     case 'destroy':return ()=>{resolveDestroy(g,s,g.arena.ownHero,to)}
     case 'create':return ()=>{createUnits(g,s,true,undefined,to)}
-    case 'health':return ()=>{grow(g,to,s.amount)}
+    case 'setAttack':return ()=>{
+      const before=g.arena.power(to)
+      const value=s.from==='hp'?g.arena.shown[to]:g.arena.maxHealth(to)
+      g.states.grant(to,{attackOverride:{from:s.from,negative:value<before}})
+      g.history.step(card.name+' · атака '+before+' → '+g.arena.power(to)+' до конца хода')
+    }
+    case 'health':return ()=>{
+      grow(g,to,s.amount)
+      if(s.enemyWard){
+        g.states.protectFromEnemySpells(to,g.arena.ownHero)
+        g.history.step(card.name+' · защита от вражеских заклинаний до начала следующего хода заклинателя')
+      }
+    }
     case 'draw':return ()=>{g.drawCards(s,true,card.name)}
     case 'sequence':return ()=>{
       const rows=[g.arena.row(0),g.arena.row(1)]

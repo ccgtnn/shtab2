@@ -1,6 +1,6 @@
 import type {Destroy} from '../domain/effects/destroy.ts'
 import type {Match} from './match.ts'
-import {accepts} from './targets.ts'
+import {accepts,protectedFromSpell} from './targets.ts'
 import {targetsFor} from './area.ts'
 
 type Board=Pick<Match,'arena'|'states'|'attacks'>
@@ -10,7 +10,7 @@ export function destroyPool(g:Board,step:Destroy,source:number){
   const direct=step.target==='chosenUnit'
   return targetsFor(g,{target:'allOthers',filter:step.filter},source).filter(id=>{
     const state=g.states.get(id)
-    return !state.barrier&&(!direct||!state.ward&&accepts(g,'creature',id))
+    return !state.barrier&&(!direct||!protectedFromSpell(g,id)&&accepts(g,'creature',id))
   })
 }
 

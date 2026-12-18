@@ -42,7 +42,7 @@ export function supported(card:Card,value:unknown):value is Recipe{
   if(card.kind==='spell'){
     if(value.version!==2||value.passive||value.keywords.length||value.effects.length!==1||!['spark','bolt','fireball'].includes(card.spell))return false
     const {when,steps}=value.effects[0],s=steps[0]
-    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
+    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
   }
   if(value.version===2&&value.effects.filter(e=>e.when==='death').length>1)return false
   const entries=value.effects.filter(e=>e.when==='enter').flatMap(e=>e.steps)
@@ -83,7 +83,9 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(s.action==='draw')return drawText(s)
   if(s.action==='damage')return 'нанесите '+(s.amount+bonus)+' урона '+(s.target==='chosenCharacter'||s.target==='chosenUnit'?
     targetText(s):s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])+(s.target==='chosenCharacter'||s.target==='chosenUnit'?'':scope)+(s.previous?previousText(s.previous,bonus):'')
-  if(s.action==='health')return 'дайте '+targetText(s)+' +'+s.amount+' здоровья'
+  if(s.action==='setAttack')return 'до конца хода атака существа'+scope+' равна его '+(s.from==='hp'?'текущему':'максимальному')+' здоровью'
+  if(s.action==='health')return 'дайте '+targetText(s)+' +'+s.amount+' здоровья'+
+    (s.enemyWard?'. Оно не может быть целью вражеских заклинаний до начала вашего следующего хода':'')
   if(s.action==='armor')return 'дайте своему герою '+s.amount+' брони'
   if(s.target==='chosenCharacter')return 'восстановите '+(s.filter?targetText(s):'персонажу')+' '+s.amount+' здоровья'
   const n=s.amount

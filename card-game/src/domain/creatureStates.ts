@@ -2,7 +2,10 @@ import {stack,type AppliedDelta,type GroupStats} from './effects/groupStats.ts'
 import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
-export type CreatureState=UnitAbilities & Readonly<{deltas?:readonly AppliedDelta[],copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
+export type CreatureState=UnitAbilities & Readonly<{
+  attackOverride?:{from:'hp'|'maxHP',negative:boolean}
+  enemyWardOwners?:readonly number[]
+  deltas?:readonly AppliedDelta[],copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 
@@ -42,6 +45,13 @@ export class CreatureStates {
   }
   beginTurn(hero:number){
     this.expire(d=>d.duration!=='nextStart'||d.owner!==hero)
+    for(const [id,unit] of this.units)if(unit.enemyWardOwners?.includes(hero)){
+      this.grant(id,{enemyWardOwners:unit.enemyWardOwners.filter(owner=>owner!==hero)})
+    }
+  }
+  protectFromEnemySpells(id:number,owner:number){
+    const owners=this.get(id).enemyWardOwners??[]
+    if(!owners.includes(owner))this.grant(id,{enemyWardOwners:[...owners,owner]})
   }
   boost(id:number,amount:number){
     this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
@@ -57,7 +67,9 @@ export class CreatureStates {
   cleanse(id:number,part:keyof typeof import('./effects/unitChanges.ts').removable,innate:UnitAbilities={}){
     const state={...this.units.get(id)}
     if(state.deltas)state.deltas=state.deltas.filter(d=>part==='buffs'?(d.attack||d.health)<0:part==='debuffs'&&(d.attack||d.health)>0)
+    if(state.attackOverride&&(part==='all'||state.attackOverride.negative===(part==='debuffs')))delete state.attackOverride
     if(part!=='debuffs'){
+      delete state.enemyWardOwners
       delete state.growth
       delete state.attackBonus
       delete state.turnAttack
@@ -121,8 +133,8 @@ export class CreatureStates {
   }
   endTurn(owners:readonly number[]){
     this.expire(d=>d.duration!=='turn')
-    // Both effects expire on either side at the end of the current turn.
-    for(const [id,unit] of this.units)if(unit.barrier||unit.turnAttack)this.grant(id,{barrier:false,turnAttack:0})
+    // These effects expire on either side at the end of the current turn.
+    for(const [id,unit] of this.units)if(unit.barrier||unit.turnAttack||unit.attackOverride)this.grant(id,{barrier:false,turnAttack:0,attackOverride:undefined})
     for(const id of owners)if(this.get(id).freeze)this.grant(id,{freeze:false})
   }
   allows(id:number,enemies:readonly number[],attack:boolean){

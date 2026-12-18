@@ -64,10 +64,11 @@ export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&['control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+  const mode='action' in s&&['setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='setAttack'){steps[0]={action:'setAttack',target:'chosenUnit',from:'hp',duration:'turn'};return}
     if(v==='control'){steps[0]={action:'control',target:'chosenUnit',limit:'any',duration:'board',ready:false};return}
     if(v==='freezeGroup'){steps[0]=newFrost();return}
     if(v==='chooseCard'){steps[0]=newChoice();return}
@@ -96,9 +97,20 @@ export function spellMode(ui:Controls,steps:Step[]){
   if('action' in s&&s.action==='destroy'){destroyFields(ui,s,true);return true}
   if('action' in s&&s.action==='create'){creationFields(ui,s,next=>steps[0]=next);return true}
   if('action' in s&&s.action==='sequence'){sequenceFields(ui,s);return true}
+  if('action' in s&&s.action==='setAttack'){
+    filterFields(ui,s)
+    ui.pick('Атака до конца хода',{hp:'Текущее здоровье',maxHP:'Максимальное здоровье'},s.from,v=>s.from=v==='hp'?'hp':'maxHP')
+    ui.note('Атака меняется вместе с выбранным значением здоровья. В конце хода снова действуют обычные характеристики.')
+    return true
+  }
   if('action' in s&&s.action==='health'){
     filterFields(ui,s)
     ui.number('Текущее и максимальное здоровье',s.amount,n=>s.amount=n)
+    ui.pick('Защита от вражеских заклинаний',{none:'Нет',nextStart:'До начала вашего следующего хода'},s.enemyWard??'none',v=>{
+      if(v==='none')delete s.enemyWard
+      else s.enemyWard='nextStart'
+    })
+    if(s.enemyWard)ui.note('Защита действует только при прямом выборе цели. Прибавка к здоровью сохраняется.')
     return true
   }
   if('action' in s&&s.action==='draw')draw(ui,s,next=>steps[0]=next)

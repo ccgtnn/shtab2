@@ -189,6 +189,7 @@ export class Arena {
   }
   power(id:number){
     const unit=this.defense?.get(id)
+    if(unit?.attackOverride)return unit.attackOverride.from==='hp'?this.shown[id]:this.maxHealth(id)
     return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
       total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }

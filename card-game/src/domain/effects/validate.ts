@@ -67,6 +67,9 @@ function steps(items:unknown,depth=0):boolean{
     if(s.action==='attack')return s.target==='self'&&amount(s.amount)&&(s.duration==='turn'||s.duration==='board')&&exact(s,'action','target','amount','duration')
     if(s.action==='growth'||s.action==='mend')return s.target===(s.action==='growth'?'self':'mostWounded')&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='draw'&&s.target==='search')return !depth&&amount(s.amount)&&validSearch(s)
+    if(s.action==='setAttack')return !depth&&s.target==='chosenUnit'&&s.duration==='turn'&&
+      (s.from==='hp'||s.from==='maxHP')&&exact(s,'action','target','from','duration',...extra)
+    if(s.action==='health'&&s.enemyWard==='nextStart')extra.push('enemyWard')
     if('previous' in s){
       const p=s.previous
       if(depth||!direct||s.action!=='damage'||!row(p)||!exact(p,'filter','amount')||!validPlayFilter(p.filter)||!amount(p.amount))return false
@@ -124,6 +127,7 @@ export function validRecipe(v:unknown):v is Recipe{
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if(s.action==='setAttack'||'enemyWard' in s)return e.when==='play'
         if(s.action==='control')return s.target==='chosenUnit'?e.when==='play':v.version===3&&e.when==='death'
         if(s.action==='schoolPrice')return v.version===3&&e.when==='enter'
         if(s.action==='freezeGroup')return e.when==='play'||v.version===3&&e.when==='enter'

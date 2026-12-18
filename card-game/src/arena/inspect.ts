@@ -32,6 +32,8 @@ function rattleText(r:CreatureState['rattle']){
 export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void',printed=false){
   const aura=activeAuras(s).map(auraText).join(' ')
   return [...(s.deltas??[]).map(deltaText),tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.attackBonus&&'+'+s.attackBonus+' к атаке',s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
+    s.attackOverride&&'Атака равна '+(s.attackOverride.from==='hp'?'текущим':'максимальным')+' ОЗ до конца хода',
+    !!s.enemyWardOwners?.length&&'Защита от вражеских заклинаний до начала следующего хода заклинателя',
     s.rush&&'Натиск',s.windfury&&'Неистовство ветра',
     s.silenced&&'Немота',s.taunt&&'Провокация',s.ward&&'Не может быть целью заклинаний',s.divine&&'Божественный щит',s.barrier&&'Неуязвимость',
     !printed&&s.lifesteal&&'Похищение жизни',s.cloak&&'Маскировка',s.freeze&&'Заморозка',!printed&&s.poison&&'Яд',!printed&&s.rebirth&&'Перерождение',

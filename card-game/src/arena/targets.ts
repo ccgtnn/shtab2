@@ -39,8 +39,12 @@ export function eligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card[
 }
 
 // Only a spell's explicit target is protected. Row effects, bounces and cries use their own rules.
+export function protectedFromSpell(g:Pick<Battle,'arena'|'states'>,id:number){
+  const state=g.states.get(id)
+  return !!state.ward||!!state.enemyWardOwners?.length&&!g.arena.friendly(id)
+}
 export function spellEligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
-  return id<0||(!g.states.get(id).ward&&eligible(g,id,recipe))
+  return id<0||(!protectedFromSpell(g,id)&&eligible(g,id,recipe))
 }
 
 type Battle={arena:Arena,states:CreatureStates,attacks:AttackTurn}

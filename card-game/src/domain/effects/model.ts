@@ -26,7 +26,8 @@ export type Step=
   | {action:'attack',target:'self',amount:number,duration:'turn'|'board'}
   | {action:'growth',target:'self',amount:number}
   | {action:'mend',target:'mostWounded',amount:number}
-  | {action:'health',target:'chosenUnit',amount:number,filter?:Filter}
+  | {action:'setAttack',target:'chosenUnit',from:'hp'|'maxHP',duration:'turn',amount?:never,filter?:Filter}
+  | {action:'health',target:'chosenUnit',amount:number,enemyWard?:'nextStart',filter?:Filter}
   | {action:'heal',target:'chosenCharacter'|'ownHero',amount:Amount,filter?:Filter}
   | {action:'damage',previous?:import('./playHistory.ts').Previous,target:'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
   | {action:'freeze',target:'chosenUnit',filter?:Filter}
