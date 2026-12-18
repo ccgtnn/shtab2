@@ -18,8 +18,8 @@ export function board(w:number,h:number,s:Options){
   const {columns}=area
   const rows=Math.max(1,Math.ceil(s.hand/columns))
   const bottom=Math.max(5,h*s.lift/100)
-  const cardWidth=(rows:number)=>scaled(Math.min((w-16-(columns-1)*s.cardGap)/columns,h*(phone?.14:.165),
-    (h*(compact?.28:.33)-s.lineGap*(rows-1))/(rows*1.28),150),s.cards,115)
+  const cardWidth=(rows:number)=>scaled(Math.min((w-16-(columns-1)*s.cardGap)/columns,h*(phone?.14:.19),
+    (h*(compact?.28:.33)-s.lineGap*(rows-1))/(rows*1.28),phone?150:175),s.cards,115)
   const width=cardWidth(rows)
   const half=(Math.min(columns,s.hand)*(width+s.cardGap)-s.cardGap)/2
   const handX=fit(w*s.handX/100,-w/2+half+5,w/2-half-5)
