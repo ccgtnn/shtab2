@@ -12,6 +12,7 @@ export type DrawStep={action:'draw',target:'deck'|'spellDeck'|'expensiveDeck',am
 export type Step=
   | import('./sequence.ts').Sequence
   | DrawStep
+  | import('./unitChanges.ts').UnitChange
   | {action:'returnSelf',target:'self',amount?:never}
   | {action:'burn',target:'enemies'|'enemyUnits'|'allies'|'everyone',amount:number}
   | {action:'attack',target:'self',amount:number,duration:'turn'|'board'}

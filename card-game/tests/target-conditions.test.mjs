@@ -160,3 +160,85 @@ test('branch hints distinguish incompatible, guaranteed and partial filters',()=
  assert.equal(branchHint({...test,limit:{...test.limit,op:'min'}},test),'')
  assert.match(branchHint({...test,limit:{...test.limit,op:'min',value:4}},test),/Иначе/)
 })
+
+test('083 · selected snapshot copies current stats only, no abilities, reverts on silence',()=>{
+ const e=edit(83)
+ e.recipe.auras.push({kind:'otherBeasts',attack:2,target:'all'})
+ const c=load(e),g=new Match([c]),a=g.arena,to=a.row(0)[0]
+ g.states.grant(to,{attackBonus:4,growth:6,taunt:true,armor:3})
+ a.hurt(to,2)
+ const hp=a.shown[to],attack=a.power(to)
+ summon(g)
+ assert.ok(!g.chooseCry(a.ownHero))
+ assert.ok(g.chooseCry(to))
+ const id=a.row(0).find(i=>a.card(i)===c)
+ assert.equal(a.power(to),attack+2)
+ assert.deepEqual([a.power(id),a.shown[id],a.maxHealth(id)],[attack,hp,hp])
+ assert.equal(g.states.get(id).taunt,undefined)
+ assert.equal(g.states.get(id).armor,undefined)
+ g.states.silence(id)
+ assert.deepEqual([a.power(id),a.shown[id],c.attack,c.health],[0,3,0,3])
+})
+
+test('074 · cleanse removes modifiers without erasing innate abilities or external auras',()=>{
+ const e=edit(74),c=load(e),g=new Match([c]),a=g.arena
+ const target=load(edit(80)),id=a.insert(target,0)
+ g.states.grant(id,{...target.abilities,attackBonus:3,turnAttack:2,growth:2,burn:2,freeze:true})
+ g.states.grant(a.row(0)[1],{auras:[{kind:'otherBeasts',target:'all',attack:1}]})
+ summon(g)
+ assert.ok(g.chooseCry(id))
+ assert.ok(g.states.get(id).taunt)
+ assert.equal(a.power(id),target.attack+1)
+ assert.equal(a.maxHealth(id),target.health)
+ assert.ok(!g.states.get(id).freeze&&!g.states.get(id).burn)
+})
+
+test('partial copy, side filters and cancellation',()=>{
+ for(const part of ['attack','health']){
+  const e=edit(83)
+  Object.assign(step(e),{part,filter:{side:'enemy',health:'any'}})
+  const c=load(e),g=new Match([c]),a=g.arena,to=a.row(1)[0]
+  const before=g.hand.mana
+  summon(g)
+  assert.ok(!g.chooseCry(a.row(0)[0])&&g.cancelCry())
+  assert.equal(g.hand.mana,before)
+  summon(g)
+  assert.ok(g.chooseCry(to))
+  const id=a.row(0).find(i=>a.card(i)===c)
+  assert.equal(a.power(id),part==='attack'?a.power(to):0)
+  assert.equal(a.maxHealth(id),part==='health'?a.shown[to]:3)
+ }
+})
+
+test('selective cleanse preserves wounds, removes silence without replenishing shields',()=>{
+ const g=new Match([]),a=g.arena,id=a.row(0)[0]
+ const innate={taunt:true,divine:true}
+ g.states.grant(id,{...innate,divine:false,burn:2,freeze:true,growth:3,attackBonus:1})
+ a.hurt(id,4)
+ const hp=a.shown[id]
+ g.states.cleanse(id,'buffs',innate)
+ assert.equal(a.shown[id],hp)
+ assert.equal(g.states.get(id).burn,2)
+ assert.ok(g.states.get(id).freeze)
+ g.states.silence(id)
+ g.states.grant(id,{burn:2,turnAttack:3})
+ g.states.cleanse(id,'debuffs',innate)
+ const state=g.states.get(id)
+ assert.ok(state.taunt&&!state.divine&&!state.burn&&!state.silenced)
+ assert.equal(state.turnAttack,3)
+})
+test('reject invalid modes, heroes, wrong events and nonterminal targeted changes',()=>{
+ for(const n of [74,83]){
+  for(const patch of [{part:'unknown'},{amount:1},{target:'chosenCharacter'}]){
+   const e=edit(n)
+   Object.assign(step(e),patch)
+   assert.throws(()=>load(e))
+  }
+  const e=edit(n)
+  e.recipe.effects[0].when='death'
+  assert.throws(()=>load(e))
+  e.recipe.effects[0].when='enter'
+  e.recipe.effects[0].steps.push({action:'draw',target:'deck',amount:1})
+  assert.throws(()=>load(e))
+ }
+})

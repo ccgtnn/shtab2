@@ -164,6 +164,10 @@ async function start(){
     const step=selectedStep(selected.recipe)
     const filter=selectionFilter(selected.recipe)??(step&&'if' in step&&step.if==='matches'?step.test:undefined)??
       selected.recipe?.effects.find(e=>e.requires)?.requires
+    if(step&&'action' in step&&step.action==='cleanse'){
+      const id=match.arena.row(filter?.side==='ally'?0:1)[1]
+      match.states.grant(id,{attackBonus:2,growth:2,...(filter?.burning===false?{}:{burn:2})})
+    }
     if(filter?.frozen)match.states.freeze(match.arena.row(filter.side==='ally'?0:1)[1])
     if(filter?.burning)match.states.grant(match.arena.row(filter.side==='ally'?0:1)[1],{burn:2})
     if(support?.wound||step&&'action' in step&&step.action==='sequence'&&step.steps.some(s=>s.op==='heal'||s.op==='allies')){

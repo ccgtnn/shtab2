@@ -9,9 +9,10 @@ export const fixedEnemy=(target:unknown)=>target==='enemyUnits'||target==='rando
 export function directed(step?:Step):step is HitStep&{target:'chosenUnit'|'chosenCharacter'}{
   return !!step&&'action' in step&&step.action==='damage'&&(step.target==='chosenUnit'||step.target==='chosenCharacter')
 }
-export function directedHit(recipe?:Recipe){
+export function directedCry(recipe?:Recipe){
   const s=selectedStep(recipe)
   if(s&&'if' in s&&s.if==='matches')return s
+  if(s&&'part' in s)return s
   return directed(s)?s:undefined
 }
 

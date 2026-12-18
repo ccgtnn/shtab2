@@ -1,3 +1,4 @@
+import {parts,removable} from './unitChanges.ts'
 import {burnGroups} from './modifiers.ts'
 import {eventText} from './events.ts'
 import {drawText} from './drawText.ts'
@@ -48,6 +49,8 @@ export function describe(s:Step,bonus=0,spell=false):string{
   }
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
+  if(s.action==='copyStats')return 'скопируйте '+parts[s.part]+' выбранного существа'+scope
+  if(s.action==='cleanse')return 'снимите с выбранного существа '+removable[s.part]+scope
   if(s.action==='returnSelf')return 'верните это существо в руку владельца'
   if(s.action==='burn')return 'наложите горение ('+s.amount+') на '+burnGroups[s.target]
   if(s.action==='sequence')return sequenceText(s,bonus)

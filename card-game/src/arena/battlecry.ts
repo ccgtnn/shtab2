@@ -1,6 +1,6 @@
 import {burnGroup} from './burning.ts'
-import {directedHit} from '../domain/effects/filters.ts'
-import {automaticHit} from '../domain/effects/runtime.ts'
+import {directedCry} from '../domain/effects/filters.ts'
+import {automaticHit,describe} from '../domain/effects/runtime.ts'
 import {areaHit,launchHits} from './area.ts'
 import type {Match} from './match.ts'
 import {grantArmor} from './recipe.ts'
@@ -66,7 +66,9 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 }
 
 export function cryChoice(card:Creature){
-  const hit=directedHit(card.recipe)
+  const hit=directedCry(card.recipe)
+  if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
+    prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
   if(hit)return {intent:'harmful' as const,prompt:'Выбери цель урона',
     target:hit.target==='chosenUnit'?'creature' as const:'character' as const,hit}
   const cry=card.battlecry
@@ -93,7 +95,7 @@ function commitCry(g:Context,to:number){
   const pending=g.play.preview
   if(!pending||g.play.arrival||!acceptsCry(g,pending.card,to))return
   const {card,slot,id}=pending
-  const cry=directedHit(card.recipe)??card.battlecry
+  const cry=directedCry(card.recipe)??card.battlecry
   if(!cry||!('target' in cry))return
   const chosen=candidate(g,to)
   const source=g.hand.summon(id,unit=>unit===card?g.arena.insert(unit,slot):undefined)
@@ -170,6 +172,16 @@ export class Battlecries {
     if(card?.recipe&&!g.states.get(id).silenced){
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if('part' in cmd&&choice){
+          const {chosen,to}=choice
+          if(cmd.action==='copyStats'){
+            g.states.grant(id,{
+              ...(cmd.part!=='health'?{copiedAttack:chosen.power}:{}),
+              ...(cmd.part!=='attack'?{copiedHealth:chosen.hp}:{})
+            })
+          }else g.states.cleanse(to,cmd.part,g.arena.card(to)?.abilities)
+          g.history.step(card.name+' · '+describe(cmd)+' · '+label(g,to))
+        }
         if(cmd.action==='burn')g.history.step(card.name+' · горение +'+burnGroup(g,cmd.target,cmd.amount))
         if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
         if(cmd.action==='damage'){

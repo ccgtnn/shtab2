@@ -1,7 +1,7 @@
 import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
-export type CreatureState=UnitAbilities & Readonly<{burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
+export type CreatureState=UnitAbilities & Readonly<{copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 
@@ -19,7 +19,7 @@ export class CreatureStates {
   grant(id:number,state:CreatureState){
     const before=this.units.get(id)
     this.units.set(id,{...before,...state})
-    if('growth' in state||'auras' in state&&state.auras!==before?.auras||'aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
+    if('copiedHealth' in state||'growth' in state||'auras' in state&&state.auras!==before?.auras||'aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
   }
   boost(id:number,amount:number){
     this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
@@ -32,10 +32,36 @@ export class CreatureStates {
     if(fresh)this.onFreeze?.(id)
     return true
   }
+  cleanse(id:number,part:keyof typeof import('./effects/unitChanges.ts').removable,innate:UnitAbilities={}){
+    const state={...this.units.get(id)}
+    if(part!=='debuffs'){
+      delete state.growth
+      delete state.attackBonus
+      delete state.turnAttack
+      delete state.copiedAttack
+      delete state.copiedHealth
+      if(state.armor)state.armor=Math.min(state.armor,innate.armor??0)
+      for(const key of ['divine','barrier','cloak','taunt','charge','rush','windfury','ward','poison','lifesteal','rebirth'] as const)
+        if(!innate[key])delete state[key]
+    }
+    if(part!=='buffs'){
+      delete state.burn
+      delete state.freeze
+      if(state.silenced){
+        delete state.silenced
+        delete state.suppressed
+        // Restore text without refilling armor or consumed one-shot protections.
+        const {armor,divine,barrier,cloak,rebirth,...text}=innate
+        Object.assign(state,text)
+      }
+    }
+    this.units.set(id,state)
+    this.onAuraChange?.()
+  }
   silence(id:number){
-    const {armor,taunt,suppressed,aura,auras,growth}=this.get(id)
+    const {armor,taunt,suppressed,aura,auras,growth,copiedHealth}=this.get(id)
     this.units.set(id,{silenced:true,armor,suppressed:!!(taunt||suppressed)})
-    if(aura||auras?.length||growth)this.onAuraChange?.()
+    if(aura||auras?.length||growth||copiedHealth)this.onAuraChange?.()
   }
   revive(id:number){
     const {rattle}=this.get(id)

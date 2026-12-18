@@ -139,8 +139,8 @@ export class Aftermath {
     if(!this.restored){
       this.restored=true
       for(const {id,ally,slot} of this.returns){
-        arena.revive(id)
         states.revive(id)
+        arena.revive(id)
         const innate=arena.card(id)?.abilities
         if(innate?.auras)states.grant(id,{auras:innate.auras})
         else if(innate?.aura)states.grant(id,{aura:innate.aura})

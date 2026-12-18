@@ -91,7 +91,7 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
     const bonus=match.arena.bonus(id)
     const state=match.states.get(id)
     const text=abilities(state,undefined,true)
-    const extra=match.arena.maxHealth(id)-match.arena.baseHP[id]-(state.growth??0)
+    const extra=match.arena.maxHealth(id)-(state.copiedHealth??match.arena.baseHP[id])-(state.growth??0)
     preview=art.unitCard(match.arena,id,state,[text,state.growth&&'+'+state.growth+' к здоровью',bonus.attack&&'Аура: +'+bonus.attack+(extra?'/+'+extra:' к атаке'),bonus.charge&&'Рывок от ауры'].filter(Boolean).join(' · '))
     preview.className='unitPreview'
     Object.assign(preview.style,{width:width+'px',height:height+'px',

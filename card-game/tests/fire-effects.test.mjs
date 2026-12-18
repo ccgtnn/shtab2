@@ -108,3 +108,12 @@ test('stacked multipliers cease on silence',()=>{
  tickBurn(g,1)
  assert.equal(a.shown[a.enemyHero],hp-16)
 })
+
+test('rebirth loses copied stats before health is recalculated',()=>{
+ const {a,g,id}=setup(83,0,r=>r.keywords.push('rebirth'))
+ g.states.grant(id,{copiedHealth:8,copiedAttack:6})
+ const rows=[a.row(0),a.row(1)]
+ a.destroy(id)
+ new Aftermath(g,rows).advance(g,2500)
+ assert.deepEqual([a.shown[id],a.maxHealth(id),a.power(id)],[1,3,0])
+})

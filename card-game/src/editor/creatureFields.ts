@@ -1,3 +1,4 @@
+import {parts,removable} from '../domain/effects/unitChanges.ts'
 import {burnGroups} from '../domain/effects/modifiers.ts'
 import {eventFields,eventPicker,hints as eventHints} from './eventFields.ts'
 import {isEvent,reactionOptions} from '../domain/effects/events.ts'
@@ -14,6 +15,8 @@ import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects
 const keys=Object.keys(keywords) as CreatureRecipe['keywords']
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'copyStats':return {action:'copyStats',target:'chosenUnit',part:'both'}
+    case 'cleanse':return {action:'cleanse',target:'chosenUnit',part:'all'}
     case 'returnSelf':return {action:'returnSelf',target:'self'}
     case 'burn':return {action:'burn',target:'enemies',amount:n}
     case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
@@ -28,7 +31,7 @@ function make(key:string,when:Trigger,n=1):Step{
   }
 }
 function finalStep(s?:Step){
-  return s&&('if' in s||s.action==='damage'||s.target==='chosenCharacter')
+  return s&&('if' in s||'part' in s||s.action==='damage'||s.target==='chosenCharacter')
 }
 function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void,persistent=false){
   const choices=(last:boolean)=>persistent?reactionOptions(when,true):options(when,last)
@@ -45,7 +48,17 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     const key=actionKey(s)!
     ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
-    if(s.action==='returnSelf')ui.note('В руку владельца вернётся исходная карта без временных усилений, если есть место.')
+    if('part' in s){
+      if(s.action==='copyStats'){
+        ui.pick('Что скопировать',parts,s.part,v=>s.part=v as typeof s.part)
+        ui.note('Значения берутся в момент выбора. Способности и броня не копируются.')
+      }else{
+        ui.pick('Что снять',removable,s.part,v=>s.part=v as typeof s.part)
+        ui.note('Собственные способности и внешние ауры сохраняются. Потерянные ОЗ не восстанавливаются.')
+      }
+      filterFields(ui,s)
+    }
+    else if(s.action==='returnSelf')ui.note('В руку владельца вернётся исходная карта без временных усилений, если есть место.')
     else if(s.action==='burn'){
       ui.pick('Наложить на',burnGroups,s.target,v=>s.target=v as typeof s.target)
       ui.number('Уровни горения',s.amount,x=>s.amount=x)
@@ -96,7 +109,7 @@ export function creature(ui:Controls,r:CreatureRecipe){
   passiveFields(ui,r.auras)
   const hints={
     ...eventHints,
-    enter:'Срабатывает при розыгрыше из руки. Урон или лечение выбранной цели завершает цепочку.',
+    enter:'Срабатывает при розыгрыше из руки. Действие с выбором цели или уроном завершает цепочку.',
     death:'После гибели существа действия выполняются по порядку.',
     selfDamaged:'Когда существо получает урон, его герой получает броню с учётом заданного лимита.'
   }
