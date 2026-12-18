@@ -6,7 +6,7 @@ import type {BattleHistory} from './history.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
 type Trigger=Fallen & {effect:RattleAction,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context={drawCards:import('./match.ts').Match['drawCards'],arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>,random:()=>number}
+type Context={onFallen?:(ally:boolean)=>void,drawCards:import('./match.ts').Match['drawCards'],arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>,random:()=>number}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -28,7 +28,8 @@ export class Aftermath {
     fallen.sort((a,b)=>(ages.get(b.id)??0)-(ages.get(a.id)??0))
     for(const unit of fallen)this.enqueue(ctx,unit,0)
   }
-  private enqueue({arena,states}:Context,unit:Fallen,earliest:number){
+  private enqueue({arena,states,onFallen}:Context,unit:Fallen,earliest:number){
+    onFallen?.(unit.ally)
     const {rattle,rebirth}=states.get(unit.id)
     const side=unit.ally?0:1
     let room=7-arena.row(side).length-this.reserved[side]
@@ -123,7 +124,8 @@ export class Aftermath {
         arena.revive(id)
         states.revive(id)
         const innate=arena.card(id)?.abilities
-        if(innate?.aura)states.grant(id,{aura:innate.aura})
+        if(innate?.auras)states.grant(id,{auras:innate.auras})
+        else if(innate?.aura)states.grant(id,{aura:innate.aura})
         if(ally)justSummoned.add(id)
         history.rebirth(ally,slot)
       }

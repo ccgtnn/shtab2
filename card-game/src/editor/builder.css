@@ -22,7 +22,7 @@
 #editor #recipeFields .traits label:has(:checked){border-color:#a8814b;background:#382d23;color:#ffdc9e}
 #editor #recipeFields footer{display:flex;justify-content:flex-end;gap:6px;padding-bottom:10px;border-bottom:1px solid #30425b}
 #editor #abilityFields #recipeFields footer button{font-size:12px;padding:5px 10px;min-height:30px}
-#editor #abilityFields #recipeFields footer button:last-child{color:#f1afaa;background:#2b202b;border-color:#5e414b}
+#editor #abilityFields #recipeFields footer button.removeAction{color:#f1afaa;background:#2b202b;border-color:#5e414b}
 #editor #recipeFields select:has(option:checked[value=""]){color:#ffe0a3;border-color:#977042;background:#33291f}
 #editor.memoryOnly #exportEdits{color:#ffd9a0;background:#422e21;border-color:#d39e56}
 #editor.memoryOnly #feedback{color:#ffcf89}

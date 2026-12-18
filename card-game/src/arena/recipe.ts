@@ -1,3 +1,4 @@
+import {candidate} from './targets.ts'
 import {areaHit} from './area.ts'
 import {automaticHit} from '../domain/effects/runtime.ts'
 import type {CardSpell} from '../domain/cards.ts'
@@ -12,27 +13,16 @@ export function grantArmor(g:Pick<Match,'arena'|'states'|'history'>,name:string,
   g.history.armor(name,ally,amount)
 }
 
-export function damaged(g:Match,id:number){
-  const {arena,states}=g
-  const card=arena.card(id)
-  if(!card?.recipe||states.get(id).silenced)return
-  const ally=arena.friendly(id)
-  for(const cmd of plan(card.recipe,'selfDamaged',{enemyUnits:arena.row(ally?1:0).length})){
-    if(cmd.action!=='armor')continue
-    grantArmor(g,card.name,ally,cmd.amount)
-  }
-}
-
 export function spellCommand(g:Match,recipe:Recipe,to:number){
-  return plan(recipe,'play',{chosenFrozen:!!g.states.get(to).freeze,enemyUnits:g.arena.row(1).length})[0]
+  const chosen=to>=0?candidate(g,to):undefined
+  return plan(recipe,'play',{chosen,chosenFrozen:chosen?.frozen,enemyUnits:g.arena.row(1).length})[0]
 }
 
 export function launchRecipe(g:Match,recipe:Recipe,to:number,spell:CardSpell,name:string,cost:number){
   const cmd=spellCommand(g,recipe,to)
   const {arena}=g
   if(cmd.action==='health'){
-    g.states.grant(to,{growth:(g.states.get(to).growth??0)+cmd.amount})
-    g.cries.gain={to,kind:'heal',amount:cmd.amount,age:0}
+    grow(g,to,cmd.amount)
     return true
   }
   if(cmd.action==='draw')return true
@@ -43,11 +33,21 @@ export function launchRecipe(g:Match,recipe:Recipe,to:number,spell:CardSpell,nam
     return true
   }
   if(cmd.action!=='damage')return false
+  return directedDamage(g,to,spell,cmd.amount)
+}
+
+export function grow(g:Match,to:number,amount:number){
+  g.states.grant(to,{growth:(g.states.get(to).growth??0)+amount})
+  g.cries.gain={to,kind:'heal',amount,age:0}
+}
+
+export function directedDamage(g:Match,to:number,spell:CardSpell,amount:number){
+  const {arena}=g
   const source=arena.ownHero
   if(arena.friendly(to)||to===source){
     return !!arena.pulse(to,{kind:'bolt',friendlySpell:true,chain:0,index:0,neighbors:[],
-      origin:g.field.points[source],damage:cmd.amount+g.spellPower,
+      origin:g.field.points[source],damage:amount+g.spellPower,
       storm:{source,power:1,spell:'spark',count:1}},{...presets.medium,dash:160})
   }
-  return g.spells.start(spell,to,g.spellPower,cmd.amount)
+  return g.spells.start(spell,to,g.spellPower,amount)
 }

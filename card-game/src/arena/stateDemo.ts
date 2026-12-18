@@ -1,3 +1,4 @@
+import {activeAuras} from '../domain/auras.ts'
 import type {Match} from './match.ts'
 
 // Isolated fixture. Never attach these effects to a portrait or a saved layout.
@@ -140,10 +141,10 @@ export function auraDemo(match:Match){
   match.reset(2,0,5)
   match.hand.setMana(10)
   const {arena,states,deck}=match
-  const sources=deck.filter(c=>c.kind==='creature'&&c.abilities?.aura&&['neighbors','otherBeasts','beastCharge'].includes(c.abilities.aura.kind))
+  const sources=deck.filter(c=>c.kind==='creature'&&activeAuras(c.abilities??{}).some(a=>['neighbors','otherBeasts','beastCharge'].includes(a.kind)))
   for(const card of sources)match.hand.add(card)
   for(const card of deck.filter(c=>c.kind==='spell'&&c.spell==='silence').slice(0,2))match.hand.add(card)
-  const source=sources.find(c=>c.kind==='creature'&&c.abilities?.aura?.kind==='neighbors')
+  const source=sources.find(c=>c.kind==='creature'&&activeAuras(c.abilities??{}).some(a=>a.kind==='neighbors'))
   if(source?.kind==='creature'&&source.abilities){
     const id=arena.insert(source,1,true)
     if(id!==undefined)states.grant(id,source.abilities)
@@ -160,7 +161,7 @@ export function voidDemo(match:Match){
   match.hand.setMana(10)
   const {arena,states,deck}=match
   for(const card of deck){
-    if(card.kind!=='creature'||!(card.tribe==='void'||card.abilities?.aura?.kind==='discount'))continue
+    if(card.kind!=='creature'||!(card.tribe==='void'||activeAuras(card.abilities??{}).some(a=>a.kind==='discount')))continue
     const id=arena.insert(card,arena.row(0).length,true)
     if(id!==undefined&&card.abilities)states.grant(id,card.abilities)
     if(card.abilities?.taunt)match.hand.add(card)

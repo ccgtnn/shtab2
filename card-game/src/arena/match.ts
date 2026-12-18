@@ -1,8 +1,11 @@
+import {tickBurn} from './burning.ts'
+import {sequenceRun} from './sequence.ts'
 import {reserveFor,fatigue,drawEffect} from './draw.ts'
 import type {DrawStep} from '../domain/effects/model.ts'
 import {targetsFor} from './area.ts'
 import {automaticHit} from '../domain/effects/runtime.ts'
-import {damaged,launchRecipe} from './recipe.ts'
+import {Reactions} from './reactions.ts'
+import {launchRecipe} from './recipe.ts'
 import {Duel,Player} from '../domain/duel.ts'
 import {Battlecries,cryTargets} from './battlecry.ts'
 import {lifeDelay} from '../animation/lifeTiming.ts'
@@ -50,7 +53,20 @@ export class Match {
   get log(){return this.history.lines()}
   readonly deck:readonly Card[]
   private readonly lifeSpeed:number
-  constructor(deck:readonly Card[],lifeSpeed=100){this.lifeSpeed=lifeSpeed;this.deck=deck;this.states.onDamage=id=>damaged(this,id);this.reset()}
+  readonly reactions=new Reactions()
+  constructor(deck:readonly Card[],lifeSpeed=100){
+    this.lifeSpeed=lifeSpeed
+    this.deck=deck
+    const {arena,reactions}=this
+    const owner=(id:number)=>arena.friendly(id)?arena.ownHero:arena.enemyHero
+    this.states.onDamage=id=>reactions.emit(this,'selfDamaged',owner(id),id)
+    this.states.onFreeze=id=>{
+      if(!arena.friendly(id)&&id!==arena.ownHero)reactions.emit(this,'freezeEnemy',arena.ownHero,id)
+    }
+    arena.onPlaced=(id,hero,card)=>reactions.placed(id,hero,card)
+    arena.onFullHeal=id=>reactions.emit(this,'allyFull',owner(id),id)
+    this.reset()
+  }
   readonly cries=new Battlecries()
   get visibleHand(){
     const p=this.play.preview
@@ -78,12 +94,20 @@ export class Match {
     const id=this.arena.ownHero
     const loss=draw==='fatigue'?fatigue(this,player,id):0
     this.history.turn(duel.turn,player.seat,draw,loss)
+    this.startEffects(0)
+  }
+  private startEffects(side:0|1){
+    if(this.arena.closed)return
+    const rows=tickBurn(this,side)
+    if(rows)this.settle(rows,0)
+    this.reactions.emit(this,'turnStart',side?this.arena.enemyHero:this.arena.ownHero)
   }
   private clearSession(){
     this.reserve=undefined
     this.duel=undefined
     this.enemyTurn=false
     this.history.clear()
+    this.reactions.reset()
     this.aftermath=undefined
     this.cries.reset()
     this.states.clear()
@@ -107,7 +131,7 @@ export class Match {
   // Once every live actor is released, a new command may replace cosmetic tails.
   // Death and reflow still own the slots until the formation becomes stable.
   get resolving(){
-    if(this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
+    if(this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
     const rows=this.castState?.rows??this.strike?.rows
     if(!rows)return false
     if(this.arena.closed||rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length))return true
@@ -173,15 +197,27 @@ export class Match {
     if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to)||!spellEligible(this,to,card.recipe))return false
     this.finishTail()
     const cost=this.hand.cost(card)
-    if(!this.hand.play(id,kind=>card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
-      :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
     const action=card.recipe?.effects[0]?.steps[0]
-    if(action&&'action' in action&&(action.action==='draw'||action.action==='health')){
+    const sequence=action&&'action' in action&&action.action==='sequence'?action:undefined
+    if(!this.hand.play(id,kind=>sequence?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
+      :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
+    if(sequence){
+      this.history.summon({name:card.name,cost})
+      const resume=sequenceRun(this,sequence,to,spell,card.name)
+      const rows=[this.arena.row(0),this.arena.row(1)]
+      if(resume())this.castState={rows,name:card.name,cost,continuation:true,resume}
+    }else if(action&&'action' in action&&(action.action==='draw'||action.action==='health')){
       this.history.summon({name:card.name,cost})
       if(action.action==='draw')this.drawCards(action,true,card.name)
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
+    this.reactions.emit(this,'spellCast',this.arena.ownHero,undefined,card.school)
     this.motion.consume(id)
     return true
+  }
+  readonly onFallen=(ally:boolean)=>{
+    const {ownHero,enemyHero}=this.arena
+    this.reactions.emit(this,'allyDeath',ally?ownHero:enemyHero)
+    this.reactions.emit(this,'enemyDeath',ally?enemyHero:ownHero)
   }
   private settle(rows:number[][],dt:number,impact?:(loss:Damage,to:number)=>void){
     const cast=this.castState,hit=this.strike?.hit
@@ -208,7 +244,7 @@ export class Match {
     }
     return true
   }
-  advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void){
+  advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void):boolean{
     if(this.arena.paused)return false
     this.cries.advance(this,dt)
     const death=this.cries.death
@@ -234,6 +270,10 @@ export class Match {
         this.history.spell(cast,hit,this.arena.enemyHero)
       })
       if(done&&cast.frost)this.cries.frost.reset()
+      if(done&&cast.resume?.()){
+        const remaining=this.spells.remainder
+        return remaining>0&&this.advance(remaining,sound,impact,heal)
+      }
       return done&&this.settle(cast.rows,this.spells.remainder,impact)
     }
     if(!this.strike)return false
@@ -264,7 +304,9 @@ export class Match {
   turn(){
     if(this.play.active||this.locked)return false
     this.finishTail()
+    this.reactions.emit(this,'turnEnd',this.enemyTurn?this.arena.enemyHero:this.arena.ownHero)
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
+    this.reactions.newTurn()
     if(this.duel){
       this.attacks.reset()
       this.arena.passBoard()
@@ -273,6 +315,7 @@ export class Match {
       return true
     }
     this.enemyTurn=!this.enemyTurn
+    this.startEffects(this.enemyTurn?1:0)
     if(!this.enemyTurn){
       this.attacks.reset()
       this.arena.spent.clear()
@@ -293,7 +336,7 @@ export class Match {
     if(card.kind==='creature'&&!this.arena.canInsert(0))return 'В ряду уже семь отрядов'
     const step=card.recipe?.effects[0]?.steps[0]
     if(card.kind==='spell'&&step&&'action' in step&&step.action==='damage'&&automaticHit(step)&&
-      !targetsFor(this,step.target,this.arena.ownHero).length)return 'Нет подходящих целей'
+      !targetsFor(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&spellTarget(card.spell,card.recipe)==='row'&&!accepts(this,'row',-1))return 'У соперника нет отрядов'
     if(this.hand.cost(card)>this.hand.mana)return 'Недостаточно маны'
     return ''

@@ -1,13 +1,14 @@
 import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
-export type CreatureState=UnitAbilities & Readonly<{growth?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
+export type CreatureState=UnitAbilities & Readonly<{burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 
 // Identity belongs to a creature, never to the position it occupies in a row.
 export class CreatureStates {
   private units=new Map<number,CreatureState>()
+  onFreeze?:(id:number)=>void
   onDamage?:(id:number)=>void
   onAuraChange?:()=>void
   readonly protectedHeroes=new Set<number>()
@@ -18,7 +19,7 @@ export class CreatureStates {
   grant(id:number,state:CreatureState){
     const before=this.units.get(id)
     this.units.set(id,{...before,...state})
-    if('growth' in state||'aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
+    if('growth' in state||'auras' in state&&state.auras!==before?.auras||'aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
   }
   boost(id:number,amount:number){
     this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
@@ -26,13 +27,15 @@ export class CreatureStates {
   canFreeze(id:number){return !this.get(id).barrier}
   freeze(id:number){
     if(!this.canFreeze(id))return false
+    const fresh=!this.get(id).freeze
     this.grant(id,{freeze:true})
+    if(fresh)this.onFreeze?.(id)
     return true
   }
   silence(id:number){
-    const {armor,taunt,suppressed,aura,growth}=this.get(id)
+    const {armor,taunt,suppressed,aura,auras,growth}=this.get(id)
     this.units.set(id,{silenced:true,armor,suppressed:!!(taunt||suppressed)})
-    if(aura||growth)this.onAuraChange?.()
+    if(aura||auras?.length||growth)this.onAuraChange?.()
   }
   revive(id:number){
     const {rattle}=this.get(id)

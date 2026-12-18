@@ -1,18 +1,21 @@
+import {candidate} from './targets.ts'
+import {matches} from '../domain/effects/filters.ts'
 import type {Match} from './match.ts'
 import type {HitStep} from '../domain/effects/filters.ts'
 import {presets} from '../animation/presets.ts'
 
-type Board=Pick<Match,'arena'|'random'|'field'>
-export function targetsFor({arena}:Pick<Match,'arena'>,target:HitStep['target'],source:number){
+type Board=Pick<Match,'arena'|'random'|'field'|'states'>
+export function targetsFor(g:Pick<Match,'arena'|'states'>,{target,filter}:HitStep,source:number){
+  const {arena}=g
   const enemies=arena.row(1)
-  if(target==='allOthers')return [...arena.row(0).filter(id=>id!==source),...enemies]
-  if(target==='randomEnemy')return [...enemies,arena.enemyHero]
-  return enemies
+  const pool=target==='allOthers'?[...arena.row(0).filter(id=>id!==source),...enemies]:
+    target==='randomEnemy'?[...enemies,arena.enemyHero]:enemies
+  return filter?pool.filter(id=>matches(filter,candidate(g,id))):pool
 }
 
 // Snapshot both rows before the first contact. All pulses land on the same tick.
 export function areaHit(g:Board,source:number,step:HitStep,bonus=0){
-  const candidates=targetsFor(g,step.target,source)
+  const candidates=targetsFor(g,step,source)
   if(!candidates.length)return false
   const random=step.target==='randomEnemy'||step.target==='randomEnemyUnit'
   const ids=random?[candidates[Math.floor(g.random()*candidates.length)]]:candidates

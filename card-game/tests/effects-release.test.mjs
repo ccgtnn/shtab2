@@ -22,7 +22,7 @@ test('release 1 · 94 unique IDs, known dependencies and reproducible forecast',
   }
   for(const id in recipes)assert.ok(ids.has(id))
   const report=execFileSync(process.execPath,['scripts/coverage.mjs','cleanse','--all'],{encoding:'utf8'})
-  assert.match(report,/→ 27 \(\+1\)/)
+  assert.match(report,/→ 46 \(\+1\)/)
   assert.equal(report.match(/^VB2-/gm).length,94)
 })
 

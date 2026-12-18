@@ -1,20 +1,21 @@
+import {eventFields,eventPicker,hints as eventHints} from './eventFields.ts'
+import {isEvent,reactionOptions} from '../domain/effects/events.ts'
+import {aimedFields} from './spellFields.ts'
+import {directed} from '../domain/effects/filters.ts'
 import {passiveFields} from './passiveFields.ts'
 import {keywords} from '../domain/abilityBuilder.ts'
-import type {Recipe,Step,Trigger} from '../domain/effects/model.ts'
-import {directed} from '../domain/effects/filters.ts'
+import type {CreatureRecipe,Step,Trigger} from '../domain/effects/model.ts'
 import {changeTarget,filterFields} from './targetFilters.ts'
 import {draw,groups} from './recipeActions.ts'
 import type {Controls} from './recipeControls.ts'
 
-const triggers={enter:'Боевой клич',death:'Предсмертный хрип',selfDamaged:'При получении урона'}
-type EventKey=keyof typeof triggers
-const keys=Object.keys(keywords) as Recipe['keywords']
-const actions={
-  armor:'Дать броню герою',heal:'Лечить своего героя',draw:'Взять карты',
-  count:'Лечить за каждого врага',targetHeal:'Лечить персонажа',damage:'Нанести урон'
-}
+import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
+const keys=Object.keys(keywords) as CreatureRecipe['keywords']
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
+    case 'growth':return {action:'growth',target:'self',amount:n}
+    case 'mend':return {action:'mend',target:'mostWounded',amount:n}
     case 'draw':return {action:'draw',target:'deck',amount:1}
     case 'damage':return {action:'damage',target:when==='death'?'randomEnemy':'chosenUnit',amount:n}
     case 'count':return {action:'heal',target:'ownHero',amount:{count:'enemyUnits',factor:n,cap:12}}
@@ -24,29 +25,39 @@ function make(key:string,when:Trigger,n=1):Step{
   }
 }
 function finalStep(s?:Step){
-  return s&&'action' in s&&(s.action==='damage'||s.target==='chosenCharacter')
+  return s&&('if' in s||s.action==='damage'||s.target==='chosenCharacter')
 }
-function options(when:EventKey,last:boolean):Record<string,string>{
-  if(when==='selfDamaged')return {armor:actions.armor}
-  const {armor,heal,draw,count}=actions
-  if(when==='death')return {armor,heal,draw,damage:'Урон случайному врагу'}
-  return last?actions:{armor,heal,draw,count}
-}
-function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void){
+function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void,persistent=false){
+  const choices=(last:boolean)=>persistent?reactionOptions(when,true):options(when,last)
   const locked=when==='enter'&&finalStep(steps.at(-1))
   steps.forEach((s,i)=>{
-    if('if' in s||s.action==='freeze')return
+    if('if' in s){
+      ui.title('Урон по условию')
+      aimedFields(ui,steps,i,false)
+      ui.tools(undefined,()=>{steps.splice(i,1);if(!steps.length)remove()})
+      return
+    }
+    if(s.action==='freeze'||s.action==='sequence')return
     const n=s.amount
-    const key=typeof n!=='number'?'count':s.target==='chosenCharacter'&&s.action==='heal'?'targetHeal':s.action
-    ui.pick(i?'Затем · '+(i+1):'Действие',options(when,lastBlock&&i===steps.length-1),key,
+    const key=actionKey(s)!
+    ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
     if(s.action==='draw')draw(ui,s)
     else if(s.action==='damage'){
       if(when==='enter')ui.pick('Цель',{chosenUnit:'Выбранное существо',chosenCharacter:'Выбранный персонаж',...groups},
         s.target,v=>changeTarget(s,v as typeof s.target))
       ui.number('Урон',s.amount,x=>s.amount=x)
-      if(directed(s))filterFields(ui,s)
-    }else if(typeof n==='number')ui.number(s.action==='armor'?'Броня':'Лечение',n,x=>s.amount=x)
+      if(when==='enter'){
+        if(directed(s))aimedFields(ui,steps,i,false)
+        else filterFields(ui,s)
+      }
+    }else if(typeof n==='number'){
+      if(s.action==='heal'&&s.target==='chosenCharacter')filterFields(ui,s)
+      if(s.action==='attack')ui.pick('Срок усиления',{board:'Пока существо на поле',turn:'До конца хода'},s.duration,
+        v=>s.duration=v==='turn'?'turn':'board')
+      ui.number(s.action==='armor'?'Броня':s.action==='attack'?'Бонус атаки':s.action==='growth'?'Бонус здоровья':'Лечение',n,x=>s.amount=x)
+      if(s.action==='mend')ui.note('Выбирается союзное существо с наибольшей потерей ОЗ. При равенстве — первое слева.')
+    }
     else{
       ui.number('За каждого врага',n.factor,x=>n.factor=x)
       ui.number('Предел лечения',n.cap,x=>n.cap=x)
@@ -58,15 +69,15 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     }:undefined,()=>{
       steps.splice(i,1)
       if(!steps.length)remove()
-    })
+    },steps.length<limits.steps&&!(locked&&i===steps.length-1)?()=>steps.splice(i+1,0,structuredClone(s)):undefined)
   })
-  if(steps.length<8)ui.pick(locked?'Добавить перед последним действием':'Добавить действие',
-    {'':'＋ Выбрать действие',...options(when,lastBlock&&!locked)},'',key=>{
+  if(steps.length<limits.steps)ui.pick(locked?'Добавить перед последним действием':'Добавить действие',
+    {'':'＋ Выбрать действие',...choices(lastBlock&&!locked)},'',key=>{
       if(key)steps.splice(steps.length-(locked?1:0),0,make(key,when))
     })
 }
 
-export function creature(ui:Controls,r:Recipe){
+export function creature(ui:Controls,r:CreatureRecipe){
   ui.page('keywords','Ключевые слова',r.keywords.length,'Можно выбрать несколько. Рывок и Натиск заменяют друг друга.',()=>{
     ui.checks(keys.map(key=>({label:keywords[key],active:r.keywords.includes(key),toggle(){
       const conflict=key==='charge'?'rush':key==='rush'?'charge':undefined
@@ -74,22 +85,52 @@ export function creature(ui:Controls,r:Recipe){
       else r.keywords=[...r.keywords.filter(k=>k!==conflict),key]
     }})))
   })
-  passiveFields(ui,r)
+  passiveFields(ui,r.auras)
   const hints={
+    ...eventHints,
     enter:'Срабатывает при розыгрыше из руки. Урон или лечение выбранной цели завершает цепочку.',
     death:'После гибели существа действия выполняются по порядку.',
-    selfDamaged:'Каждый раз, когда существо получает урон, его герой получает броню.'
+    selfDamaged:'Когда существо получает урон, его герой получает броню с учётом заданного лимита.'
   }
   for(const when of Object.keys(triggers) as EventKey[]){
     const blocks=r.effects.filter(e=>e.when===when)
-    ui.page(when,triggers[when],blocks.reduce((n,e)=>n+e.steps.length,0),hints[when],()=>{
-      if(!blocks.length){
-        if(r.effects.length===8){ui.title('Достигнут предел в 8 блоков');return}
-        ui.pick('Добавить действие',{'':'＋ Выбрать действие',...options(when,true)},'',key=>{
-          if(key)r.effects.push({when,steps:[make(key,when)]})
-        })
+    const room=r.effects.length<limits.blocks
+    const add=(index:number)=>{
+      if(!room){ui.note('Достигнут предел в 8 блоков событий.');return}
+      const before=blocks[index]
+      ui.pick(before?'Новый блок перед завершающим':'Добавить блок',{'':'＋ Выбрать действие',...options(when,!before)},'',key=>{
+        const pos=before?r.effects.indexOf(before):r.effects.length
+        r.effects.splice(pos,0,{when,steps:[make(key,when)]})
+        ui.select(when+index)
+      })
+    }
+    if(!blocks.length&&isEvent(when))continue
+    if(!blocks.length)ui.page(when,triggers[when],0,hints[when],()=>add(0))
+    const terminal=when==='enter'&&finalStep(blocks.at(-1)?.steps.at(-1))
+    blocks.forEach((block,i)=>{
+      const name=triggers[when]+(blocks.length>1?' · '+(i+1):'')
+      const last=i===blocks.length-1
+      const fixed=terminal&&last
+      const pos=r.effects.indexOf(block)
+      const remove=()=>{
+        r.effects.splice(pos,1)
+        ui.select(blocks.length===1?(isEvent(when)?'events':when):when+Math.min(i,blocks.length-2))
       }
-      for(const block of blocks)fields(ui,when,block.steps,block===blocks.at(-1),()=>r.effects.splice(r.effects.indexOf(block),1))
+      ui.page(when+i,name,block.steps.length,hints[when],()=>{
+        ui.tools(i&&!fixed?()=>{
+          const prev=r.effects.indexOf(blocks[i-1])
+          ;[r.effects[prev],r.effects[pos]]=[block,blocks[i-1]]
+          ui.select(when+(i-1))
+        }:undefined,remove,room&&!fixed?()=>{
+          r.effects.splice(pos+1,0,structuredClone(block))
+          ui.select(when+(i+1))
+        }:undefined,true)
+        eventFields(ui,block)
+        fields(ui,when,block.steps,last,remove,!!block.duration)
+        if(fixed)ui.note('Завершающий блок нельзя переместить или скопировать. Новый блок будет выполнен перед ним.')
+        add(blocks.length-(terminal?1:0))
+      })
     })
   }
+  eventPicker(ui,r)
 }

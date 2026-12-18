@@ -1,12 +1,12 @@
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
-import {duelDeck,catalog} from './catalog.ts'
+import {duelDeck,catalog,trialSupport} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
 import {assets} from './assets.ts'
 import {view} from './view.ts'
-import {directedHit} from '../domain/effects/filters.ts'
+import {selectionFilter,selectedStep} from '../domain/effects/filters.ts'
 import {board,device,presets,read,type Options,type Device} from './layout.ts'
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.querySelector<T>('#'+id)!
 const canvas=document.querySelector('canvas')!
@@ -153,6 +153,7 @@ async function start(){
   const deck=catalog(edits,source,requested)
   const trial=source&&deck.find(c=>c.cardId===source)
   if(trial&&trial.kind==='spell'&&trial.recipe)deck.push({...trial})
+  const support=trial?trialSupport(deck,trial):undefined
   const art=await assets(deck)
   match=new Match(deck,art.style.unit.lifeSpeed)
   if(requested){
@@ -160,7 +161,13 @@ async function start(){
     if(!selected)throw Error('Карта не найдена')
     restart=undefined
     match.reset(2,0,4)
-    const filter=directedHit(selected.recipe)?.filter
+    const step=selectedStep(selected.recipe)
+    const filter=selectionFilter(selected.recipe)??(step&&'if' in step&&step.if==='matches'?step.test:undefined)
+    if(filter?.frozen)match.states.freeze(match.arena.row(filter.side==='ally'?0:1)[1])
+    if(filter?.burning)match.states.grant(match.arena.row(filter.side==='ally'?0:1)[1],{burn:2})
+    if(support?.wound||step&&'action' in step&&step.action==='sequence'&&step.steps.some(s=>s.op==='heal'||s.op==='allies')){
+      match.arena.hurt(match.arena.row(0)[1],3)
+    }
     if(filter?.health==='wounded')match.arena.hurt(match.arena.row(filter.side==='ally'?0:1)[1],1)
     if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
     match.hand.setMana(10)
@@ -170,7 +177,7 @@ async function start(){
       const copy=deck.find(c=>c!==selected&&c.recipe&&c.cardId===selected.cardId)
       if(copy)match.hand.add(copy)
     }
-    for(const card of deck.filter(c=>c.cardId!==selected.cardId).slice(0,4))match.hand.add(card)
+    for(const card of support?.hand??[])match.hand.add(card)
     match.prepareReserve()
   }
   get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')

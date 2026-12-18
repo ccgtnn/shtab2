@@ -1,0 +1,65 @@
+import {scoped,scopes,available,validOperations,type Sequence,type Operation,type Source} from '../domain/effects/sequence.ts'
+import {operationText} from '../domain/effects/sequenceText.ts'
+import {changeTarget,filterFields} from './targetFilters.ts'
+import type {Controls} from './recipeControls.ts'
+
+function amountFields(ui:Controls,s:Operation,values:Partial<Record<Source,string>>){
+  const amount=s.amount
+  if(s.op!=='draw')ui.pick('Величина',{constant:'Число',...values},typeof amount==='number'?'constant':amount.from,v=>{
+    if(v==='constant')s.amount=1
+    else s.amount={...(typeof amount==='number'?{factor:1}:amount),from:v as Source}
+  })
+  if(typeof amount==='number'){
+    ui.number(s.op==='draw'?'Количество карт':'Значение',amount,n=>s.amount=n)
+  }else{
+    ui.number('Множитель',amount.factor,n=>amount.factor=n)
+    ui.number('Предел · 0 без ограничения',amount.cap??0,n=>{
+      if(n)amount.cap=n
+      else delete amount.cap
+    },0)
+    if(amount.from==='previous')ui.note('Берётся фактический результат шага выше. Пропущенное действие даёт 0.')
+  }
+}
+export function sequenceFields(ui:Controls,seq:Sequence){
+  const {steps,target}=seq
+  const targets={free:'Без выбора',chosenUnit:'Существо',chosenCharacter:'Персонаж, включая героя'}
+  const choices=Object.fromEntries(Object.entries(targets).filter(([v])=>validOperations(v as Sequence['target'],steps)))
+  ui.pick('Общая цель',choices,target,v=>{
+    changeTarget(seq,v as Sequence['target'])
+    if(v==='free')delete seq.filter
+  })
+  if(target!=='free')filterFields(ui,seq)
+  ui.note(target==='free'?'Для направленных действий выберите общую цель.':'Все направленные действия используют одну цель. Условия проверяются перед каждым шагом.')
+  steps.forEach((s,i)=>{
+    const {ops,values,checks}=available(target,i)
+    ui.group('step'+i,()=>String(i+1)+'　'+operationText(s,steps[i-1]),steps.length===1,()=>{
+      ui.pick('Действие',ops,s.op,v=>{
+        s.op=v as Operation['op']
+        if(!scoped(s.op))delete s.scope
+        else if(target==='free')s.scope='enemies'
+        if(s.op==='draw'&&typeof s.amount!=='number')s.amount=1
+      })
+      if(scoped(s.op))ui.pick('Получатели',target==='free'?{enemies:scopes.enemies}:scopes,s.scope??'target',v=>s.scope=v as Operation['scope'])
+      if(s.op==='burn')ui.note('Уровни складываются. В начале хода владельца цель получает урон по числу уровней и теряет один уровень. У героя нет соседей.')
+      ui.pick('Выполнить',{always:'Всегда',...checks},s.when??'always',v=>{
+        if(v==='always')delete s.when
+        else s.when=v as Operation['when']
+      })
+      amountFields(ui,s,values)
+      const shifted=steps.slice()
+      if(i)[shifted[i-1],shifted[i]]=[s,steps[i-1]]
+      const canMove=i>0&&validOperations(target,shifted)
+      const canRemove=validOperations(target,steps.filter(x=>x!==s))
+      ui.tools(canMove?()=>steps.splice(i-1,2,s,steps[i-1]):undefined,
+        canRemove?()=>steps.splice(i,1):undefined,
+        steps.length<8?()=>steps.splice(i+1,0,structuredClone(s)):undefined)
+      if(steps.length>1&&(!canRemove||i&&!canMove))ui.note('Первый шаг не может зависеть от результата предыдущего.')
+    })
+  })
+  if(steps.length<8)ui.pick('Добавить шаг',{'':'＋ Выбрать действие',...available(target,steps.length).ops},'',v=>{
+    const op=v as Operation['op']
+    steps.push({op,amount:1,...(scoped(op)&&target==='free'?{scope:'enemies' as const}:{})})
+    ui.expand('step'+(steps.length-1))
+  })
+  else ui.note('В последовательности уже 8 действий.')
+}

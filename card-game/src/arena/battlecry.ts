@@ -14,7 +14,7 @@ import type {AttackTurn} from './attacks.ts'
 import type {BattleHistory} from './history.ts'
 import {Frost,defaults} from '../animation/frost.ts'
 import {presets} from '../animation/presets.ts'
-import {accepts,eligible} from './targets.ts'
+import {accepts,eligible,candidate} from './targets.ts'
 
 type Context={
   arena:Arena,states:CreatureStates,attacks:AttackTurn,history:BattleHistory,play:ArenaSummon,hand:Hand,
@@ -75,7 +75,8 @@ export function cryChoice(card:Creature){
 export function acceptsCry(g:Context,card:Creature,id:number){
   const choice=cryChoice(card)
   if(!choice||!accepts(g,choice.target,id))return false
-  if('hit' in choice)return eligible(g.arena,id,card.recipe)
+  if(!eligible(g,id,card.recipe))return false
+  if('hit' in choice)return true
   const cry=card.battlecry
   return !!cry&&'target' in cry&&choice.legal(g,id,cry)
 }
@@ -93,10 +94,11 @@ function commitCry(g:Context,to:number){
   const {card,slot,id}=pending
   const cry=directedHit(card.recipe)??card.battlecry
   if(!cry||!('target' in cry))return
+  const chosen=candidate(g,to)
   const source=g.hand.summon(id,unit=>unit===card?g.arena.insert(unit,slot):undefined)
   if(source===undefined)return
   g.play.preview=undefined
-  return {source,card,cry}
+  return {source,card,cry,chosen,to}
 }
 
 function label(g:Context,to:number){
@@ -157,21 +159,21 @@ export class Battlecries {
     if(!play)return false
     register(play.source,play.card)
     this.cue={id:play.source,age:0}
-    this.entry(g,play.source)
-    if('action' in play.cry){
-      launchHits(g,play.source,[to],play.cry.amount)
-      return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
-    }
+    const cast=this.entry(g,play.source,play)
+    if('action' in play.cry||'if' in play.cry)return cast??true
     choices[play.cry.kind].execute(this,g,play.source,to,play.cry)
     return true
   }
-  private entry(g:Context&Pick<Match,'field'|'random'|'drawCards'>,id:number){
+  private entry(g:Context&Pick<Match,'field'|'random'|'drawCards'>,id:number,choice?:{to:number,chosen:ReturnType<typeof candidate>}){
     const card=g.arena.card(id)
     if(card?.recipe&&!g.states.get(id).silenced){
-      for(const cmd of plan(card.recipe,'enter',{enemyUnits:g.arena.row(1).length})){
+      for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
         if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
-        if(cmd.action==='damage'&&automaticHit(cmd)&&areaHit(g,id,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
+        if(cmd.action==='damage'){
+          const cast=automaticHit(cmd)?areaHit(g,id,cmd):choice&&launchHits(g,id,[choice.to],cmd.amount)
+          if(cast)return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
+        }
         if(cmd.action==='armor')grantArmor(g,card.name,true,cmd.amount)
         if(cmd.action!=='heal'||cmd.target!=='ownHero')continue
         choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})

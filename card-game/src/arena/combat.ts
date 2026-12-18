@@ -91,7 +91,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     let active=!!gain||!!death||!!match.aftermath||match.casting||!!hit||aim.selected!==undefined
     for(const id of ids){
       const state=match.states.get(id)
-      if(!arena.shown[id]||!state.aura||id===match.play.arriving)continue
+      if(!arena.shown[id]||(!state.aura&&!state.auras?.length)||id===match.play.arriving)continue
       const p=field.points[id],pose=id===hit?.from?m?.attacker:id===hit?.to?m?.target:undefined
       underlay(c,id,t,p,pose,!!arena.card(id)?.legend,!!state.taunt)
       active=true

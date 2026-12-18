@@ -73,7 +73,7 @@ export function validRules(card:Pick<Card,'kind'|'token'>,value:unknown){
 
 export function toRules(card:Card):Rules{
  if(card.kind==='spell')return {spell:card.spell,damage:spellDamage(card.spell,0,card.damage)}
- const {rattle,aura,...passives}=card.abilities??{}
+ const {rattle,aura,auras:_list,...passives}=card.abilities??{}
  const r:Rules={...passives}
  if(card.tribe)r.tribe=card.tribe
  const c=card.battlecry
@@ -102,7 +102,7 @@ function cry(r:Rules):Battlecry|undefined{
    case 'frostWave':return {kind:'frostWave',damage:n}
  }
 }
-function aura(r:Rules):Aura|undefined{
+export function aura(r:Rules):Aura|undefined{
  const kind=r.aura
  if(!kind)return
  if(kind==='discount'||kind==='tax')return {kind,amount:r.auraValue!}

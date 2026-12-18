@@ -21,6 +21,7 @@ export function applyCreatureRecipe(card:Creature,recipe:Recipe){
     rules.cryValue=last.amount
   }
   applyRules(card,rules)
-  const actions=recipe.effects.find(e=>e.when==='death')?.steps.map(deathAction)
+  if(recipe.auras?.length)card.abilities={...card.abilities,auras:recipe.auras}
+  const actions=recipe.effects.filter(e=>e.when==='death').flatMap(e=>e.steps.map(deathAction))
   if(actions?.length)card.abilities={...card.abilities,rattle:actions.length===1?actions[0]:{kind:'sequence',actions}}
 }

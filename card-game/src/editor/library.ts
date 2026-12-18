@@ -8,7 +8,7 @@ for(const card of cards){
   const edit=prototypeFor(card)
   if(edit)originals[`VB-B2000${card.id.slice(-3)}`]=edit
 }
-export const firstPrototype=Object.keys(originals)[0] as CardId
+export const firstPrototype=(Object.keys(originals) as CardId[]).find(id=>originals[id]?.template==='blank')!
 export function library(saved:Edits):Edits{
   return {...originals,...saved}
 }

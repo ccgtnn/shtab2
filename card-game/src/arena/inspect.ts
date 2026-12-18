@@ -1,4 +1,5 @@
-import {auraTargets} from '../domain/abilityBuilder.ts'
+import {activeAuras} from '../domain/auras.ts'
+import {auraText} from '../domain/effects/auraText.ts'
 import {describe} from '../domain/effects/runtime.ts'
 import {besideCursor} from '../animation/handLayout.ts'
 import type {Board} from './layout.ts'
@@ -22,20 +23,13 @@ function rattleText(r:CreatureState['rattle']){
   return 'Предсмертный хрип: '+actions.map(rattleAction).join(', затем ')+'.'
 }
 export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void',printed=false){
-  const a=s.aura
-  const recipients=a&&(a.kind==='beastCharge'||a.kind==='otherBeasts')?
-    (a.target==='all'?'существа':auraTargets[a.target??'beast']):''
-  const aura=!a?'':a.kind==='void'?'Другие ваши Порождения получают +'+a.attack+'/+'+a.health+'. Ваш герой неуязвим.':
-    a.kind==='tax'?'Вражеские заклинания стоят на '+a.amount+' маны больше.':
-    a.kind==='discount'?'Ваши заклинания стоят на '+a.amount+' маны меньше, но не меньше 1.':
-    a.kind==='neighbors'?'Соседние существа получают +'+a.attack+' к атаке.':
-    a.kind==='otherBeasts'?'Другие ваши '+recipients+' получают +'+a.attack+' к атаке.':'Ваши '+recipients+' обладают Рывком.'
-  return [tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
+  const aura=activeAuras(s).map(auraText).join(' ')
+  return [tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.attackBonus&&'+'+s.attackBonus+' к атаке',s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
     s.rush&&'Натиск',s.windfury&&'Неистовство ветра',
     s.silenced&&'Немота',s.taunt&&'Провокация',s.ward&&'Не может быть целью заклинаний',s.divine&&'Божественный щит',s.barrier&&'Неуязвимость',
     !printed&&s.lifesteal&&'Похищение жизни',s.cloak&&'Маскировка',s.freeze&&'Заморозка',!printed&&s.poison&&'Яд',!printed&&s.rebirth&&'Перерождение',
-    !printed&&s.armor?'Броня '+s.armor:'',rattleText(s.rattle)]
-    .filter(Boolean).join(' · ')
+    s.burn?'Горение '+s.burn:'',!printed&&s.armor?'Броня '+s.armor:'',rattleText(s.rattle)]
+    .filter(Boolean).join(' · ').replaceAll('. · ','. ')
 }
 
 export function cardText(card:Card,printed=false){

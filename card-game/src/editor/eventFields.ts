@@ -1,0 +1,54 @@
+import {schools} from '../domain/factions.ts'
+import {events,isEvent,turnEvent,type EventName} from '../domain/effects/events.ts'
+import type {CreatureRecipe,Effect} from '../domain/effects/model.ts'
+import {limits} from '../domain/effects/registry.ts'
+import type {Controls} from './recipeControls.ts'
+
+export const hints={
+  turnStart:'После начала вашего хода и обычного добора карты.',
+  turnEnd:'Перед передачей хода и снятием временных бонусов.',
+  freezeEnemy:'Срабатывает при новой заморозке противника. Повторное наложение на уже замороженную цель не считается.',
+  spellCast:'Срабатывает при успешном розыгрыше вашего заклинания выбранной школы.',
+  allyFull:'Другое союзное существо восстановило хотя бы 1 ОЗ и достигло максимума здоровья.',
+  allyDeath:'За каждое другое погибшее союзное существо, если источник выжил.',
+  enemyDeath:'За каждое погибшее вражеское существо, если источник выжил.'
+}
+
+export function eventPicker(ui:Controls,r:CreatureRecipe){
+  ui.page('events','Другие события',r.effects.filter(e=>isEvent(e.when)).length,
+    'Выберите событие, затем настройте действие и частоту. Каждый блок срабатывает независимо.',()=>{
+    if(r.effects.length>=limits.blocks){ui.note('Достигнут предел в 8 блоков.');return}
+    ui.choices('Добавить реакцию',events,'',key=>{
+      const when=key as EventName
+      ui.select(when+r.effects.filter(e=>e.when===when).length)
+      r.effects.push({when,steps:[{action:'armor',target:'ownHero',amount:1}]})
+    })
+  })
+}
+
+export function eventFields(ui:Controls,e:Effect){
+  if(e.when!=='selfDamaged'&&!isEvent(e.when))return
+  if(turnEvent(e.when)){
+    const heroOnly=e.steps.every(s=>'action' in s&&(s.action==='armor'||s.action==='heal'))
+    ui.pick('Длительность',heroOnly?{board:'Пока источник на поле',match:'До конца партии'}:
+      {board:'Пока источник на поле'},e.duration??'board',v=>{
+      if(v==='match')e.duration='match'
+      else delete e.duration
+    })
+    if(e.duration)ui.note('Бонус героя сохранится после гибели или немоты источника.')
+    if(!heroOnly)ui.note('До конца партии можно закрепить броню и лечение своего героя.')
+  }
+  if(e.when==='spellCast')ui.pick('Школа заклинания',{any:'Любая школа',...schools},e.school??'any',v=>{
+    if(v==='any')delete e.school
+    else e.school=v as Effect['school']
+  })
+  if(e.when==='freezeEnemy')ui.pick('Заморозки за ход',{each:'Каждая новая',first:'Только первая за ход'},e.first?'first':'each',v=>{
+    if(v==='first'){e.first=true;delete e.perTurn}
+    else delete e.first
+  })
+  ui.group('frequency',()=>[e.perTurn&&'За ход до '+e.perTurn,e.limit&&'Всего до '+e.limit].filter(Boolean).join(' · ')||'Ограничить число срабатываний',false,()=>{
+    ui.note('0 — без ограничения. Счётчик общий для всех действий этого блока.')
+    if(!turnEvent(e.when)&&!e.first)ui.number('За один ход',e.perTurn??0,n=>{if(n)e.perTurn=n;else delete e.perTurn},0)
+    ui.number('Всего',e.limit??0,n=>{if(n)e.limit=n;else delete e.limit},0)
+  })
+}

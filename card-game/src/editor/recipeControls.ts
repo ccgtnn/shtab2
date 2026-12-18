@@ -1,5 +1,6 @@
 export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
   let parent=panel
+  const notes:(()=>void)[]=[]
   let current='keywords'
   function page(key:string,title:string,count:number|(()=>number),hint:string,render:()=>void){
     let nav=panel.querySelector('nav')
@@ -39,12 +40,15 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     parent=panel
   }
   const expanded=new Map<string,boolean>()
-  function group(key:string,label:string,open:boolean,render:()=>void){
+  function group(key:string,label:string|(()=>string),open:boolean,render:()=>void){
     const details=document.createElement('details')
+    details.dataset.section=key
     const summary=document.createElement('summary')
-    summary.textContent=label
+    const caption=()=>{summary.textContent=typeof label==='string'?label:label()}
+    caption()
+    details.oninput=caption
     details.open=expanded.get(key)??open
-    details.ontoggle=()=>{if(details.isConnected)expanded.set(key,details.open)}
+
     const previous=parent
     parent=document.createElement('div')
     details.append(summary,parent)
@@ -106,10 +110,12 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     }
     parent.append(grid)
   }
-  function tools(up:(()=>void)|undefined,remove:()=>void){
+  function tools(up:(()=>void)|undefined,remove:(()=>void)|undefined,copy?:()=>void,block=false){
     const bar=document.createElement('footer')
+    if(block)bar.className='blockTools'
     if(up)button('↑ Выше',up,bar)
-    button('Убрать',remove,bar)
+    if(copy)button(block?'Копия блока':'Копия действия',copy,bar)
+    if(remove)button(block?'Удалить блок':'Убрать',remove,bar).className='removeAction'
     parent.append(bar)
   }
   function number(label:string,value:number,set:(n:number)=>void,min=1){
@@ -121,10 +127,32 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     field.value=String(value)
     field.oninput=()=>{
       if(field.validity.valid)set(field.valueAsNumber)
-      if(!panel.querySelector(':invalid'))save()
+      if(!panel.querySelector(':invalid')){notes.forEach(update=>update());save()}
     }
     row(label,field).className='amount'
   }
-  return {page,title,pick,choices,button,tools,checks,number,group}
+  function select(key:string){
+    current=key
+  }
+  function note(text:string|(()=>string)){
+    const el=document.createElement('p')
+    const update=()=>{
+      el.textContent=typeof text==='function'?text():text
+      el.hidden=!el.textContent
+    }
+    update()
+    if(typeof text==='function'){
+      el.className='branchHint'
+      el.setAttribute('role','status')
+      notes.push(update)
+    }
+    parent.append(el)
+  }
+  function remember(){
+    notes.length=0
+    for(const el of panel.querySelectorAll<HTMLDetailsElement>('details[data-section]'))expanded.set(el.dataset.section!,el.open)
+  }
+  function expand(key:string){expanded.set(key,true)}
+  return {expand,remember,select,note,page,title,pick,choices,button,tools,checks,number,group}
 }
 export type Controls=ReturnType<typeof controls>

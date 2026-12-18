@@ -13,6 +13,7 @@ export function editorRules(card:Card,recipe:Recipe):Rules{
   for(const {when,steps} of recipe.effects){
     if(steps.length!==1)throw Error('Нужна последовательность действий')
     const step=steps[0]
+    if('filter' in step)throw Error('Ограничения цели требуют рецепта')
     if('if' in step)throw Error('Нужно ветвление')
     if(when==='enter'&&step.action==='heal'&&step.target==='chosenCharacter'&&typeof step.amount==='number'&&!rules.cry){
       rules.cry='heal'

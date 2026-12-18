@@ -1,3 +1,4 @@
+import {schools} from '../domain/factions.ts'
 import type {Card} from '../domain/cards.ts'
 import {deckIds,custom,type CardId,type DeckId} from '../domain/catalog.ts'
 import {editedCard,owners,type Edits} from '../domain/edits.ts'
@@ -31,4 +32,29 @@ export function catalog(edits:Edits={},trial?:CardId,requested?:string|null){
     }
   }
   return deck
+}
+
+// Trial helpers share the renderer's deck, but never enter a regular duel.
+export function trialSupport(deck:Card[],selected:Card){
+  const others=deck.filter(c=>c.cardId!==selected.cardId)
+  const preferred=new Set<Card>()
+  let wound=false
+  for(const e of selected.recipe?.effects??[]){
+    if(e.when==='allyFull'||e.steps.some(s=>'action' in s&&s.action==='mend'))wound=true
+    if(e.when==='freezeEnemy'||e.when==='allyFull'){
+      const kind=e.when==='freezeEnemy'?'freeze':'heal'
+      const helper=others.find(c=>c.kind==='creature'&&c.battlecry?.kind===kind)
+      if(helper)preferred.add(helper)
+    }
+    if(e.when==='spellCast'){
+      let spell=others.find(c=>c.kind==='spell'&&(!e.school||(c.school??'none')===e.school))
+      if(!spell&&e.school){
+        spell={...editedCard('spark',{},owners({})),school:e.school,name:'Учебная искра · '+schools[e.school]}
+        deck.push(spell)
+        others.push(spell)
+      }
+      if(spell)preferred.add(spell)
+    }
+  }
+  return {wound,hand:[...new Set([...preferred,...others])].slice(0,4)}
 }

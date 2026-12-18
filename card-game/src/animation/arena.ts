@@ -110,11 +110,13 @@ export class Arena {
     return Math.min(amount,Math.max(0,this.maxHealth(id)-this.hp[id]))
   }
   healHero(id:number,amount:number){return this.hero(id)?this.heal(id,amount):0}
+  onFullHeal?:(id:number)=>void
   heal(id:number,amount:number){
     const restored=this.availableHealing(id,amount)
     if(!restored)return 0
     this.hp[id]+=restored
     this.shown[id]=this.hp[id]
+    if(!this.hero(id)&&this.hp[id]===this.maxHealth(id))this.onFullHeal?.(id)
     return restored
   }
   hurtHero(id:number,damage:number){
@@ -152,7 +154,8 @@ export class Arena {
     return this.card(id)?.attack??this.powers[id]??(this.friendly(id)?2:1)
   }
   power(id:number){
-    return this.basePower(id)+(this.defense?.get(id).turnAttack??0)+this.bonus(id).attack
+    const unit=this.defense?.get(id)
+    return this.basePower(id)+(unit?.attackBonus??0)+(unit?.turnAttack??0)+this.bonus(id).attack
   }
   canInsert(slot:number){
     const n=this.row(0).length
@@ -170,6 +173,7 @@ export class Arena {
     if(index<0||this.paused||this.closed||this.row(side).length>=7)return
     return this.place(card,row,index+1,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
   }
+  onPlaced?:(id:number,owner:number,card:Creature)=>void
   private place(card:Creature,row:number[],at:number,readyOnArrival:boolean){
     const id=this.hp.length
     row.splice(at,0,id)
@@ -177,6 +181,7 @@ export class Arena {
     this.baseHP.push(card.health)
     this.shown.push(card.health)
     this.summoned.set(id,card)
+    this.onPlaced?.(id,this.friendly(id)?this.ownHero:this.enemyHero,card)
     if(card.tribe==='void')this.refreshAuras()
     if(!readyOnArrival)this.spent.add(id)
     return id

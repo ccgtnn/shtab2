@@ -9,7 +9,7 @@ import {archetypes,factionNames,rarities} from '../domain/factions.ts'
 import type {Edit} from '../domain/edits.ts'
 
 export {cards,blocks}
-const visuals:Record<string,'spark'|'bolt'|'fireball'>={'VB2-046':'spark','VB2-021':'spark','VB2-041':'bolt','VB2-042':'fireball'}
+const visuals:Record<string,'spark'|'bolt'|'fireball'>={'VB2-002':'spark','VB2-043':'bolt','VB2-046':'spark','VB2-021':'spark','VB2-041':'bolt','VB2-042':'fireball'}
 function key<T extends string>(labels:Record<T,string>,label:string){
   const id=(Object.keys(labels) as T[]).find(k=>labels[k]===label)
   if(!id)throw Error('Неизвестное значение '+label)
@@ -23,9 +23,9 @@ export function prototypeFor(c:typeof cards[number]):Edit|undefined{
   const archetype=faction==='neutral'?'shared':key(archetypes,c.archetype)
   const meta={releaseId:c.id,name:c.name,cost:c.cost,faction,archetype,rarity:key(rarities,c.rarity)}
   if(c.type==='Заклинание'){
-    const template=visuals[c.id]
+    const template=visuals[c.id]??'spark'
     if(!template||!supported(baseCard(template,{}),recipe))return
-    return {...meta,template,school:template==='fireball'?'fire':archetype==='ice'?'ice':undefined,recipe}
+    return {...meta,template,school:c.id==='VB2-043'?'ice':template==='fireball'||archetype==='flame'?'fire':archetype==='ice'?'ice':undefined,recipe}
   }
   if(c.type!=='Существо'||!c.stats)return
   const [attack,health]=c.stats.split('/').map(Number)
