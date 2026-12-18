@@ -3,6 +3,10 @@ const number=(id:string,title:string,min=1,max=99)=>
 export const abilityTemplate=`
 <dialog id="abilityDialog" aria-labelledby="abilityHeading">
 <header><div><small id="abilityName"></small><h2 id="abilityHeading">Способности</h2></div>
+<section class="editHistory" aria-label="История черновика">
+<button type="button" id="undoEdit" aria-label="Отменить правку" title="Отменить правку (Ctrl+Z)" disabled>↶</button>
+<button type="button" id="redoEdit" aria-label="Вернуть правку" title="Вернуть правку (Ctrl+Shift+Z)" disabled>↷</button>
+</section>
 <button id="closeAbility" aria-label="Закрыть без сохранения">×</button></header>
 <div class="abilityBody">
 <div id="abilityFields">

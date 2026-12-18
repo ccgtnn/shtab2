@@ -9,7 +9,7 @@ import {editedCard,type Edits} from '../domain/edits.ts'
 type El=(id:string)=>HTMLElement
 const flags=Object.keys(keywords) as (keyof typeof keywords)[]
 const options=(items:Record<string,string>)=>Object.entries(items).map(([id,title])=>new Option(title,id))
-export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'])=>void){
+export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],unchanged?:boolean)=>void){
   const extra=el('recipeFields')
   const panel=el('abilityFields')
   const field=(id:string)=>el(id) as HTMLInputElement
@@ -94,7 +94,7 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'])
     extra.replaceChildren()
     if(recipe){
       el('spellFields').hidden=el('unitFields').hidden=true
-      recipeFields(extra,recipe,recipe=>commit(undefined,recipe))
+      recipeFields(extra,recipe,(next,unchanged)=>commit(undefined,next,unchanged))
       return
     }
     const rules=toRules(card)

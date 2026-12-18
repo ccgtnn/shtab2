@@ -11,8 +11,8 @@ export function abilityDialog(art:CardArt,el:(id:string)=>HTMLElement,apply:(pat
   const status=el('abilityStatus')
   let draft:Edit|undefined
   let id:CardId,source:Edits
-  const fill=abilityFields(el,(rules,recipe)=>{
-    draft={rules,recipe}
+  const fill=abilityFields(el,(rules,recipe,unchanged)=>{
+    draft=unchanged?undefined:{rules,recipe}
     const card=paint()
     if(!rules&&!recipe)fill(card,source)
   })

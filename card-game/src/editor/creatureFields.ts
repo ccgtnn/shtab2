@@ -90,7 +90,8 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     }:undefined,()=>{
       steps.splice(i,1)
       if(!steps.length)remove()
-    },steps.length<limits.steps&&!(locked&&i===steps.length-1)?()=>steps.splice(i+1,0,structuredClone(s)):undefined)
+    },steps.length<limits.steps&&!(locked&&i===steps.length-1)?()=>steps.splice(i+1,0,structuredClone(s)):undefined,
+      false,i+1<steps.length-(locked?1:0)?()=>{[steps[i],steps[i+1]]=[steps[i+1],s]}:undefined)
   })
   if(steps.length<limits.steps)ui.pick(locked?'Добавить перед последним действием':'Добавить действие',
     {'':'＋ Выбрать действие',...choices(lastBlock&&!locked)},'',key=>{
@@ -145,7 +146,11 @@ export function creature(ui:Controls,r:CreatureRecipe){
         }:undefined,remove,room&&!fixed?()=>{
           r.effects.splice(pos+1,0,structuredClone(block))
           ui.select(when+(i+1))
-        }:undefined,true)
+        }:undefined,true,i+1<blocks.length-(terminal?1:0)?()=>{
+          const next=r.effects.indexOf(blocks[i+1])
+          ;[r.effects[next],r.effects[pos]]=[block,blocks[i+1]]
+          ui.select(when+(i+1))
+        }:undefined)
         eventFields(ui,block)
         fields(ui,when,block.steps,last,remove,!!block.duration)
         if(fixed)ui.note('Завершающий блок нельзя переместить или скопировать. Новый блок будет выполнен перед ним.')

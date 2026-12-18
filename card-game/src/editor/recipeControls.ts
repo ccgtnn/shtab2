@@ -1,7 +1,10 @@
-export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
+export function controls(panel:HTMLElement,refresh:()=>void,save:(group?:object)=>void){
   let parent=panel
   const notes:(()=>void)[]=[]
   let current='keywords'
+  let jump:string|undefined
+  const sections=new WeakMap<HTMLDetailsElement,object>()
+  const openSteps=new WeakMap<object,boolean>()
   function page(key:string,title:string,count:number|(()=>number),hint:string,render:()=>void){
     let nav=panel.querySelector('nav')
     if(!nav){
@@ -15,6 +18,7 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     tab.dataset.page=key
     const updateCount=()=>{badge.textContent=String(typeof count==='function'?count():count)}
     updateCount()
+    tab.dataset.title=title
     tab.append(title,badge)
     tab.setAttribute('aria-pressed',String(key===current))
     nav.append(tab)
@@ -34,20 +38,33 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
         else node.hidden=node!==body
       }
       body.scrollTop=0
+      const picker=panel.querySelector<HTMLSelectElement>('.pagePicker select')
+      if(picker)picker.value=key
     }
     parent=body
     render()
     parent=panel
   }
   const expanded=new Map<string,boolean>()
-  function group(key:string,label:string|(()=>string),open:boolean,render:()=>void){
+  const groupKeys=new WeakMap<HTMLDetailsElement,string>()
+  const occurrences=new Map<string,number>()
+  function group(key:string,label:string|(()=>string),open:boolean,render:()=>void,identity?:object){
     const details=document.createElement('details')
     details.dataset.section=key
     const summary=document.createElement('summary')
-    const caption=()=>{summary.textContent=typeof label==='string'?label:label()}
+    const text=document.createElement('span')
+    summary.append(text)
+    const caption=()=>{text.textContent=typeof label==='string'?label:label()}
     caption()
     details.oninput=caption
-    details.open=expanded.get(key)??open
+    const scope=(parent.closest('article')?.dataset.page??'spell')+'/'+key
+    const n=occurrences.get(scope)??0
+    occurrences.set(scope,n+1)
+    const stateKey=scope+'/'+n
+    groupKeys.set(details,stateKey)
+    if(identity)sections.set(details,identity)
+    details.open=(identity?openSteps.get(identity):undefined)??expanded.get(stateKey)??open
+    if(identity)expanded.delete(stateKey)
 
     const previous=parent
     parent=document.createElement('div')
@@ -55,6 +72,7 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     previous.append(details)
     render()
     parent=previous
+    return details
   }
   function row(label:string,field:HTMLElement){
     const line=document.createElement('label')
@@ -110,10 +128,11 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     }
     parent.append(grid)
   }
-  function tools(up:(()=>void)|undefined,remove:(()=>void)|undefined,copy?:()=>void,block=false){
+  function tools(up:(()=>void)|undefined,remove:(()=>void)|undefined,copy?:()=>void,block=false,down?:()=>void){
     const bar=document.createElement('footer')
     if(block)bar.className='blockTools'
     if(up)button('↑ Выше',up,bar)
+    if(down)button('↓ Ниже',down,bar)
     if(copy)button(block?'Копия блока':'Копия действия',copy,bar)
     if(remove)button(block?'Удалить блок':'Убрать',remove,bar).className='removeAction'
     parent.append(bar)
@@ -125,9 +144,11 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     field.max='99'
     field.required=true
     field.value=String(value)
+    let group={}
+    field.onfocus=()=>{group={}}
     field.oninput=()=>{
       if(field.validity.valid)set(field.valueAsNumber)
-      if(!panel.querySelector(':invalid')){notes.forEach(update=>update());save()}
+      if(!panel.querySelector(':invalid')){notes.forEach(update=>update());save(group)}
     }
     row(label,field).className='amount'
   }
@@ -148,11 +169,30 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     }
     parent.append(el)
   }
-  function remember(){
+  function remember(restore=false){
     notes.length=0
-    for(const el of panel.querySelectorAll<HTMLDetailsElement>('details[data-section]'))expanded.set(el.dataset.section!,el.open)
+    occurrences.clear()
+    for(const el of panel.querySelectorAll<HTMLDetailsElement>('details[data-section]')){
+      const identity=sections.get(el)
+      if(identity){
+        openSteps.set(identity,el.open)
+        if(restore)expanded.set(groupKeys.get(el)!,el.open)
+      }
+      else expanded.set(groupKeys.get(el)!,el.open)
+    }
   }
-  function expand(key:string){expanded.set(key,true)}
-  return {expand,remember,select,note,page,title,pick,choices,button,tools,checks,number,group}
+  function reveal(key:string){jump=key}
+  function finish(){
+    if(jump){
+      const details=panel.querySelector<HTMLDetailsElement>('details[data-section="'+jump+'"]')
+      if(details){
+        details.open=true
+        details.querySelector('summary')?.focus({preventScroll:true})
+        details.scrollIntoView({block:'start'})
+      }
+      jump=undefined
+    }
+  }
+  return {finish,reveal,remember,select,note,page,title,pick,choices,button,tools,checks,number,group}
 }
 export type Controls=ReturnType<typeof controls>

@@ -44,7 +44,10 @@ export function passiveFields(ui:Controls,list:Aura[]){
       },list.length<limits.auras?()=>{
         list.splice(i+1,0,structuredClone(a))
         ui.select('aura'+(i+1))
-      }:undefined,true)
+      }:undefined,true,i+1<list.length?()=>{
+        ;[list[i+1],list[i]]=[a,list[i+1]]
+        ui.select('aura'+(i+1))
+      }:undefined)
       if(list.length<limits.auras)ui.button('＋ Добавить ауру',()=>ui.select('passive'))
     })
   })

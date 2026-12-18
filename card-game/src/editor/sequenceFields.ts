@@ -1,3 +1,4 @@
+import {insertStep,moveStep,removeStep} from './stepOrder.ts'
 import {priceChange} from './priceFields.ts'
 import {scoped,scopes,available,validOperations,type Sequence,type Operation,type Source} from '../domain/effects/sequence.ts'
 import {operationText} from '../domain/effects/sequenceText.ts'
@@ -23,7 +24,7 @@ function amountFields(ui:Controls,s:Operation,values:Partial<Record<Source,strin
       if(n)amount.cap=n
       else delete amount.cap
     },0)
-    if(amount.from==='previous')ui.note('Берётся фактический результат шага выше. Пропущенное действие даёт 0.')
+    if(amount.from==='previous')ui.note('Если предыдущий шаг пропущен, его результат равен 0.')
   }
 }
 export function sequenceFields(ui:Controls,seq:Sequence){
@@ -36,9 +37,15 @@ export function sequenceFields(ui:Controls,seq:Sequence){
   })
   if(target!=='free')filterFields(ui,seq)
   ui.note(target==='free'?'Для направленных действий выберите общую цель.':'Все направленные действия используют одну цель. Условия проверяются перед каждым шагом.')
+  function insert(i:number,op:Operation['op']){
+    const step:Operation={op,amount:op==='returnHand'?0:1,...(scoped(op)&&target==='free'?{scope:'enemies' as const}:{})}
+    if(insertStep(seq,i,step))ui.reveal('step'+i)
+  }
   steps.forEach((s,i)=>{
     const {ops,values,checks}=available(target,i)
-    ui.group('step'+i,()=>String(i+1)+'　'+operationText(s,steps[i-1]),steps.length===1,()=>{
+    const depends=s.when==='positive'||typeof s.amount!=='number'&&s.amount.from==='previous'
+    const detail=ui.group('step'+i,()=>operationText(s,steps[i-1]),steps.length===1,()=>{
+      if(depends)ui.note(()=>'Зависит от шага '+i+' · '+operationText(steps[i-1],steps[i-2]))
       ui.pick('Действие',ops,s.op,v=>{
         if(s.op==='returnHand')s.amount=1
         if(v==='returnHand')s.amount=0
@@ -57,20 +64,28 @@ export function sequenceFields(ui:Controls,seq:Sequence){
       if(steps.slice(0,i).some(x=>x.op==='returnHand'&&!x.when)&&
         (s.op==='returnHand'||s.op==='heal'||s.op==='health'||scoped(s.op)&&s.scope!=='enemies'))
         ui.note('После возврата выбранной цели на поле уже нет. Этот шаг будет пропущен.')
-      const shifted=steps.slice()
-      if(i)[shifted[i-1],shifted[i]]=[s,steps[i-1]]
-      const canMove=i>0&&validOperations(target,shifted)
-      const canRemove=validOperations(target,steps.filter(x=>x!==s))
-      ui.tools(canMove?()=>steps.splice(i-1,2,s,steps[i-1]):undefined,
-        canRemove?()=>steps.splice(i,1):undefined,
-        steps.length<8?()=>steps.splice(i+1,0,structuredClone(s)):undefined)
-      if(steps.length>1&&(!canRemove||i&&!canMove))ui.note('Первый шаг не может зависеть от результата предыдущего.')
-    })
+      const move=(by:-1|1)=>moveStep(seq,i,by,false)?()=>{
+        moveStep(seq,i,by)
+        ui.reveal('step'+(i+by))
+      }:undefined
+      const canRemove=removeStep(seq,i,false)
+      ui.tools(move(-1),canRemove?()=>{
+        removeStep(seq,i)
+        ui.reveal('step'+Math.min(i,steps.length-1))
+      }:undefined,steps.length<8?()=>{
+        if(insertStep(seq,i+1,s))ui.reveal('step'+(i+1))
+      }:undefined,false,move(1))
+      if(steps.length>1&&(!canRemove||i===1&&depends))ui.note('Шаг с зависимостью от предыдущего нельзя поставить первым.')
+      if(i<steps.length-1&&steps.length<8)ui.pick('Вставить после шага '+(i+1),
+        {'':'＋ Выбрать действие',...available(target,i+1).ops},'',op=>insert(i+1,op as Operation['op']))
+    },s)
+    const badge=document.createElement('b')
+    badge.textContent=String(i+1)
+    detail.querySelector('summary')!.prepend(badge,' ')
+    detail.classList.add('chainStep')
+    if(depends)detail.classList.add('linkedStep')
   })
-  if(steps.length<8)ui.pick('Добавить шаг',{'':'＋ Выбрать действие',...available(target,steps.length).ops},'',v=>{
-    const op=v as Operation['op']
-    steps.push({op,amount:op==='returnHand'?0:1,...(scoped(op)&&target==='free'?{scope:'enemies' as const}:{})})
-    ui.expand('step'+(steps.length-1))
-  })
+  if(steps.length<8)ui.pick('Добавить шаг',{'':'＋ Выбрать действие',...available(target,steps.length).ops},'',
+    op=>insert(steps.length,op as Operation['op']))
   else ui.note('В последовательности уже 8 действий.')
 }
