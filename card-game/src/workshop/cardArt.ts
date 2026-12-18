@@ -50,9 +50,10 @@ export async function cardArt(){
       badges:card.kind==='creature'&&card.abilities?{style:style.unit,effects:card.abilities}:undefined,
       legend:!!(card.rarity==='legendary'||card.kind==='creature'&&card.legend||card.profile?.gold),kind:card.kind,
       color:cardColor(card),
-      cost:card.cost,attack:card.kind==='creature'?card.attack:0,health:card.kind==='creature'?card.health:0}
-    if(sample&&!patterns.has(face.color))patterns.set(face.color,ornament(textures.spell,face.color))
-    const pattern=sample?patterns.get(face.color):undefined
+      cost:card.cost,attack:card.kind==='spell'?0:card.attack,health:card.kind==='creature'?card.health:card.kind==='weapon'?card.durability:0}
+    const key=face.kind+face.color
+    if(card.kind!=='creature'&&!patterns.has(key))patterns.set(key,ornament(textures[card.kind],face.color))
+    const pattern=patterns.get(key)
     function render(mini:boolean,bonus=0,cost=face.cost){
       const illustration=id==='silence'?(seal??=silenceArt(style.unit,orb,ring)):
         id==='bolt'||id==='judgment'||id==='tempest'?illustrations[id]!:image

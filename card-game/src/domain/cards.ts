@@ -32,7 +32,7 @@ export type Card = Partial<Identity> & {
   description:string
   art:string
   cost:number
-} & ({kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',material?:import('./combatFx.ts').BodyMaterial,tribe?:Tribe,attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
+} & ({kind:'weapon',cardId:string,attack:number,durability:number} | {kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',material?:import('./combatFx.ts').BodyMaterial,tribe?:Tribe,attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
 
 export type Battlecry=
   | {kind:'freeze',target:'character'|'creature'}
@@ -64,6 +64,18 @@ export class Hand {
   setMana(value:number){
     if(Number.isInteger(value)&&value>=0&&value<=10)this.current=value
   }
+  private pay(id:number,price:number){
+    this.current-=price
+    this.remove(id)
+  }
+  equip(id:number){
+    const card=this.items.find(item=>item.id===id)?.card
+    if(card?.kind!=='weapon')return
+    const price=this.cost(card)
+    if(price>this.current)return
+    this.pay(id,price)
+    return {card,price}
+  }
   spell(id:number){
     const card=this.items.find(item=>item.id===id)?.card
     return card?.kind==='spell'&&this.cost(card)<=this.current?card.spell:undefined
@@ -73,8 +85,7 @@ export class Hand {
     if(card?.kind!=='spell')return false
     const price=this.cost(card)
     if(price>this.current||!launch(card.spell))return false
-    this.current-=price
-    this.remove(id)
+    this.pay(id,price)
     return true
   }
   creature(id:number){
@@ -87,8 +98,7 @@ export class Hand {
     const cost=this.cost(card)
     const unit=place(card)
     if(unit===undefined)return
-    this.current-=cost
-    this.remove(id)
+    this.pay(id,cost)
     return unit
   }
   private serial=0

@@ -1,3 +1,4 @@
+import {weaponHud} from './hud.ts'
 import {choiceDialog} from './choiceDialog.ts'
 import {burnMarkers} from './burning.ts'
 import {duelEffects} from './duelEffects.ts'
@@ -105,6 +106,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       c.drawImage(layer,0,0)
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active
+      weaponHud(c,b,match,art)
       motion=fight(c,t)||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion

@@ -1,3 +1,4 @@
+import {BattleGear} from './equipment.ts'
 import {deckFaction} from '../domain/effects/factionFilter.ts'
 import {Decisions} from './cardChoice.ts'
 import type {PlayedCard} from '../domain/effects/cardCopy.ts'
@@ -48,6 +49,7 @@ export class Match {
   private options?:Options
   private reflow=false
   readonly play=new ArenaSummon(this.arena,this.field,this.motion)
+  gear=new BattleGear()
   readonly attacks=new AttackTurn()
   readonly entrances=new Map<number,number>()
   readonly justSummoned=this.attacks.summoned
@@ -68,6 +70,7 @@ export class Match {
     this.deck=deck
     this.library=library
     const {arena,reactions}=this
+    arena.equipmentPower=id=>this.gear.power(this,id)
     const owner=(id:number)=>arena.friendly(id)?arena.ownHero:arena.enemyHero
     this.states.onDamage=id=>reactions.emit(this,'selfDamaged',owner(id),id)
     this.states.onFreeze=id=>{
@@ -127,6 +130,7 @@ export class Match {
   }
   readonly graveyard:GraveEntry[]=[]
   private clearSession(){
+    this.gear=new BattleGear()
     this.decisions.clear()
     this.played.length=0
     this.graveyard.length=0
@@ -186,6 +190,7 @@ export class Match {
   }
   readiness(id:number){
     const s=this.arena.effective(id)
+    if(this.arena.hero(id))return this.attacks.heroReady(id,s,this.arena.power(id))?'ready':'normal'
     if(this.attacks.tired(id,s))return 'tired'
     if(this.arena.spent.has(id)||!this.attacks.remaining(id,s))return 'spent'
     if(!this.arena.power(id)||s.freeze||this.attacks.unitsOnly(id,s)&&!this.arena.row(1).some(to=>accepts(this,'attack',to,id)))return 'normal'
@@ -199,7 +204,7 @@ export class Match {
     for(const id of this.justSummoned)if(this.arena.shown[id])this.syncAttack(id)
   }
   canAttack(id:number){
-    return !this.enemyTurn&&!this.locked&&!this.play.active&&this.arena.friendly(id)&&this.arena.ready(id)&&this.readiness(id)==='ready'
+    return !this.enemyTurn&&!this.locked&&!this.play.active&&(this.arena.friendly(id)||id===this.arena.ownHero)&&this.arena.ready(id)&&this.readiness(id)==='ready'
   }
   attack(from:number,to:number,snapshot?:Snapshot){
     if(!this.canAttack(from)||!this.options||!accepts(this,'attack',to,from))return false
@@ -211,6 +216,16 @@ export class Match {
       this.syncAttack(from)
     }
     return !!this.strike
+  }
+  equip(id:number){
+    const card=this.hand.cards.find(item=>item.id===id)?.card
+    if(card?.kind!=='weapon'||this.reason(id)||this.play.active)return false
+    this.finishTail()
+    const paid=this.hand.equip(id)
+    if(!paid)return false
+    this.motion.consume(id)
+    this.gear.play(this,paid.card,paid.price)
+    return true
   }
   get spellPower(){
     return this.arena.row(0).reduce((total,id)=>total+(this.states.get(id).spellPower??0),0)
@@ -313,7 +328,8 @@ export class Match {
     const fromHP=this.arena.shown[hit.from],toHP=this.arena.shown[hit.to]
     for(const contact of this.arena.advance(dt,h=>sound?.(h,false))){
       sound?.(contact,true)
-      this.history.attack(hit,this.arena.power(hit.from),this.arena.enemyHero)
+      this.history.attack(hit,strike.power,this.arena.enemyHero)
+      if(hit.from===this.arena.ownHero)this.gear.strike(this,contact,toHP)
       drain(this.arena,this.states,contact,fromHP,toHP,event=>{
         const arrival=hit.times.contact+lifeDelay(this.lifeSpeed)
         hit.times.release=Math.max(hit.times.release,arrival)
@@ -337,6 +353,7 @@ export class Match {
     this.finishTail()
     this.reactions.emit(this,'turnEnd',this.enemyTurn?this.arena.enemyHero:this.arena.ownHero)
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
+    this.gear.endTurn(this.gear.seat(this,!this.enemyTurn))
     this.reactions.newTurn()
     if(this.duel){
       this.attacks.reset()
@@ -414,6 +431,7 @@ export class Match {
     if(abilities)this.states.grant(id,abilities)
     this.syncSummoned()
     this.history.summon({name:card.name,cost:this.hand.cost(card)})
+    this.gear.enter(this,card)
   }
   chooseCry(to:number){
     const result=this.cries.choose(this,to,(id,card)=>this.register(id,card))

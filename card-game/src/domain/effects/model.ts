@@ -39,5 +39,5 @@ type Blocks={
   keywords:(keyof typeof import('../abilityBuilder.ts').keywords)[]
   effects:Effect[]
 }
-export type CreatureRecipe=Blocks & {version:3,auras:import('../cards.ts').Aura[],passive?:Properties}
+export type CreatureRecipe=Blocks & {version:3,equipment?:import('./equipment.ts').GearRule[],auras:import('../cards.ts').Aura[],passive?:Properties}
 export type Recipe=CreatureRecipe | (Blocks & {version:2,auras?:never,passive?:Properties & LegacyAura})

@@ -36,7 +36,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   function release(e?:PointerEvent){
     if(spell!==undefined){
       const target=e?aim.targetAt(local(e)):undefined
-      if(target!==undefined&&match.cast(spell,target))update()
+      const weapon=surfaces.get(spell)?.instance.card.kind==='weapon'
+      if(target!==undefined&&(weapon?match.equip(spell):match.cast(spell,target)))update()
       else motion.returnToSlot(spell)
       message('')
       spell=undefined
@@ -69,12 +70,19 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const reason=match.reason(id)
       if(!reason){
         const kind=match.hand.spell(id)
-        if(kind){
+        const weapon=surfaces.get(id)?.instance.card.kind==='weapon'
+        if(kind||weapon){
           spell=id
           const slot=motion.views.get(id)!.to
           const origin={x:slot.x,y:board.hand.field+slot.height*.24}
           motion.dragTo(id,origin.x,origin.y)
           const card=surfaces.get(id)?.instance.card
+          if(!kind){
+            aim.pointSpell(origin,local(e),'free')
+            message('Отпусти на поле, чтобы вооружить героя')
+            refresh()
+            return true
+          }
           aim.pointSpell(origin,local(e),spellTarget(kind,card?.recipe),card?.recipe)
           const bonus=match.spellBonus(kind,aim.target)
           const cmd=card?.recipe&&aim.target!==undefined?spellCommand(match,card.recipe,aim.target):undefined

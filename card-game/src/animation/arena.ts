@@ -180,13 +180,15 @@ export class Arena {
     const state=this.defense?.get(id)??{}
     return this.bonus(id).charge?{...state,charge:true}:state
   }
+  equipmentPower?:(id:number)=>number
   basePower(id:number){
+    if(this.hero(id))return 0
     return this.card(id)?.attack??this.powers[id]??(this.friendly(id)?2:1)
   }
   power(id:number){
     const unit=this.defense?.get(id)
     return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
-      total(unit?.deltas,'attack')+this.bonus(id).attack)
+      total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }
   canInsert(slot:number){
     const n=this.row(0).length
@@ -246,12 +248,12 @@ export class Arena {
       (this.rows[1].includes(id)||id===this.enemyHero) && this.ready(id)
   }
   attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
-    if(!this.friendly(from)||!this.ready(from)||!this.canTarget(to))return false
+    if((!this.friendly(from)&&from!==this.ownHero)||!this.ready(from)||!this.canTarget(to))return false
     const hero=to===this.enemyHero
     const damage=this.power(from),retaliation=hero?0:this.power(to)
     if(damage<=0)return false
     const direct=this.defense?.damage(to,damage,this.hp[to],hero?undefined:from)
-    const reply=this.defense?.damage(from,retaliation,this.hp[from],to)
+    const reply=this.defense?.damage(from,retaliation,this.hp[from],this.hero(from)?undefined:to)
     const counter=reply?.hp??retaliation
     const times=timing(params)
     if(direct?.poison||reply?.poison)times.release=times.end=times.contact+battlePoison.end

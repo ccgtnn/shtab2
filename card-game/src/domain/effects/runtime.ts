@@ -1,3 +1,4 @@
+import {gearRules,gearText,weaponRules,unitRules} from './equipment.ts'
 import {choiceText} from './cardChoice.ts'
 import {copyText} from './cardCopy.ts'
 import {groupText} from './groupStats.ts'
@@ -31,6 +32,9 @@ export function automaticHit(s:Step){
 export {drawText} from './drawText.ts'
 export function supported(card:Card,value:unknown):value is Recipe{
   if(!validRecipe(value)||card.token)return false
+  if(card.kind==='weapon')return value.version===3&&!value.passive&&!value.auras.length&&!value.keywords.length&&
+    !value.effects.length&&gearRules(value).every(s=>Object.hasOwn(weaponRules,s.kind))
+  if(!gearRules(value).every(s=>Object.hasOwn(unitRules,s.kind)))return false
   if(card.kind==='spell'){
     if(value.version!==2||value.passive||value.keywords.length||value.effects.length!==1||!['spark','bolt','fireball'].includes(card.spell))return false
     const {when,steps}=value.effects[0],s=steps[0]
@@ -79,10 +83,10 @@ export function describe(s:Step,bonus=0,spell=false):string{
   return 'восстановите своему герою '+(typeof n==='number'?n+' здоровья':n.factor+' здоровья за каждое вражеское существо, максимум '+n.cap)
 }
 export function recipeText(recipe:Recipe,bonus=0){
-  return recipe.effects.filter(e=>e.when!=='death').map(e=>{
+  return [...gearRules(recipe).map(gearText),...recipe.effects.filter(e=>e.when!=='death').map(e=>{
     const {when,steps}=e
     const prefix=when==='enter'?'Боевой клич: ':when==='play'?'':eventText(e)
     const line=prefix+steps.map(s=>describe(s,bonus,when==='play')).join(', затем ')
     return line.charAt(0).toUpperCase()+line.slice(1)+'.'+(e.price?' '+ruleText(e.price):'')
-  }).join(' ')
+  })].join(' ')
 }

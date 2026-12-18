@@ -2,7 +2,7 @@ import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
-import {duelDeck,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
+import {seedEquipment,duelDeck,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -164,6 +164,7 @@ async function start(){
     if(!selected)throw Error('Карта не найдена')
     restart=undefined
     match.reset(2,0,4)
+    seedEquipment(match,selected)
     for(const entry of trialGraves(deck,selected,match.arena)){
       match.graveyard.push(entry)
       match.history.step("Пробный бой · кладбище · "+entry.card.name)

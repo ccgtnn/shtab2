@@ -20,7 +20,7 @@ export function copyFields(ui:Controls,s:CopyCards,manual=false){
     (s.from==='hand'?'Случайный выбор. ':'')+'Каждая карта выбирается один раз. Оригиналы остаются на месте.')
   const filtered=!!s.faction||!!s.kind||s.minCost!==undefined||s.maxCost!==undefined
   ui.group('copyFilter',filtered?'Отбор карт · активен':'Отбор карт',filtered,()=>{
-    ui.pick('Вид карты',{any:'Любой',creature:'Существо',spell:'Заклинание'},s.kind??'any',v=>{
+    ui.pick('Вид карты',{any:'Любой',creature:'Существо',spell:'Заклинание',weapon:'Оружие'},s.kind??'any',v=>{
       if(v==='any')delete s.kind
       else s.kind=v as CopyCards['kind']
     })

@@ -40,7 +40,7 @@ export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void',printed=
 }
 
 export function cardText(card:Card,printed=false){
-  if(card.kind==='spell')return card.description
+  if(card.kind!=='creature')return card.description
   const text=abilities(card.abilities??{},undefined,printed)
     .replace('Неуязвимость','Неуязвимость до конца хода')
   return [card.description,text].filter(Boolean).join(card.recipe&&card.description?.endsWith('.')?' ':' · ')

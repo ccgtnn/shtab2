@@ -26,7 +26,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     return {x:e.clientX-r.left,y:e.clientY-r.top}
   }
   function allyAt(p:Point){
-    const ids=match.ids(0)
+    const ids=[...match.ids(0),arena.ownHero]
     return ids.find(id=>{
       const a=field.points[id]
       return Math.hypot(a.x-p.x,a.y-p.y)<=a.r

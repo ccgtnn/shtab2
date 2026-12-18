@@ -38,8 +38,8 @@ test('full gallery and miniatures keep the correct layers and digits',()=>{
     drawCard(ctx,{...design,title:'Карта',description:'Текст',color:'#fff',cost:3,attack:2,health:5},
       art,textures,'pattern',mini)
     assert.deepEqual(images,[art,design.legend?'gold':'silver',...creature?[]:['pattern'],
-      ...design.legend?['legend']:[],'mana',...creature?['attack','health']:[]])
-    assert.deepEqual(text.filter(s=>/^\d+$/.test(s)),creature?['3','2','5']:['3'])
+      ...design.legend?['legend']:[],'mana',...design.kind!=='spell'?['attack','health']:[]])
+    assert.deepEqual(text.filter(s=>/^\d+$/.test(s)),design.kind!=='spell'?['3','2','5']:['3'])
     assert.equal(text.includes('КАРТА'),!mini)
     assert.equal(text.includes('Текст'),!mini)
   }

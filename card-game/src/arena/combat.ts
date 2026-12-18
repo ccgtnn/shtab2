@@ -98,14 +98,20 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     const scene=effects.frame(t)
     if(scene?.running)active=true
-    for(const side of b.sides){
+    function drawHero(side:Board['sides'][number]){
       const enemy=side.side===1
-      const pivot=enemy&&hit?.to===arena.enemyHero?m?.target:side
+      const pivot=enemy&&hit?.to===arena.enemyHero?m?.target:!enemy&&hit?.from===arena.ownHero?m?.attacker:side
       const r=b.hero,x=pivot?.x??side.x,y=pivot?.y??side.y
       const heroId=enemy?arena.enemyHero:arena.ownHero
       const state=match.states.get(heroId)
       const seat=enemy?match.duel?.rival.seat:match.duel?.active.seat
-      const portrait=actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,seat)
+      const portrait=actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,seat,arena.power(heroId))
+      if(!enemy&&match.canAttack(heroId)){
+        c.save()
+        c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'
+        c.shadowBlur=9;c.shadowColor=c.strokeStyle;c.lineWidth=2
+        c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
+      }
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
       if(match.states.get(heroId).barrier){
         actors.immunity?.(c,x,y-r*.05,r,t)
@@ -123,6 +129,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();c.restore()
       }
     }
+    for(const side of b.sides)if(side.side||hit?.from!==arena.ownHero)drawHero(side)
     function draw(id:number){
       const chain=match.aftermath?.deaths.get(id)
       const age=chain!==undefined?match.aftermath!.age-chain:death?.ids.includes(id)?death.age:m?.age??match.spells.contacts.get(id)?.age??-1
@@ -184,14 +191,15 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       c.globalCompositeOperation='lighter'
       drawTrail(new CanvasPen(c),m,flight.a,hit,flight.a.r)
       c.restore()
-      draw(hit.from)
+      if(hit.from===arena.ownHero)drawHero(b.sides[1])
+      else draw(hit.from)
       c.save()
       drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
       c.restore()
       // Leave both numbers at the collision while the attacker returns home.
       const anchor=(r:number,side:number)=>({x:m.point.x+side*m.nx*r,y:m.point.y+side*m.ny*r,r})
       damage(c,anchor(flight.a.r,-1),hit.counter,m.age,'strike',hit.reply)
-      damage(c,anchor(flight.b.r,1),arena.power(hit.from),m.age,'strike',hit.direct)
+      damage(c,anchor(flight.b.r,1),match.strike!.power,m.age,'strike',hit.direct)
       c.restore()
     }
     const frost=match.cries.frost.cast

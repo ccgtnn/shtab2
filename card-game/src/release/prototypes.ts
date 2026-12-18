@@ -27,6 +27,12 @@ export function prototypeFor(c:typeof cards[number]):Edit|undefined{
     if(!template||!supported(baseCard(template,{}),recipe))return
     return {...meta,template,school:c.id==='VB2-043'?'ice':template==='fireball'||archetype==='flame'?'fire':archetype==='ice'?'ice':undefined,recipe}
   }
+  if(c.type==='Оружие'&&c.stats){
+    const [attack,durability]=c.stats.split('/').map(Number)
+    const weapon={kind:'weapon' as const,cardId:c.id,attack,durability,name:c.name,cost:c.cost,description:'',art:'placeholder'}
+    if(supported(weapon,recipe))return {...meta,template:'weapon',attack,durability,recipe}
+    return
+  }
   if(c.type!=='Существо'||!c.stats)return
   const [attack,health]=c.stats.split('/').map(Number)
   const base={kind:'creature' as const,attack,health,name:c.name,cost:c.cost,description:'',art:'placeholder'}

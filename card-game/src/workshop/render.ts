@@ -157,7 +157,7 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
     ctx.fillText(String(value),cx,cy,52)
   }
   gem('mana',face.cost)
-  if(face.kind==='creature'){
+  if(face.kind!=='spell'){
     gem('attack',face.attack)
     gem('health',face.health)
   }

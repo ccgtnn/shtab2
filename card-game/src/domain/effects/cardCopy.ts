@@ -18,7 +18,7 @@ export function validCopy(s:Record<string,unknown>){
   return Object.keys(s).every(k=>['action','target','from','side','order','amount','copies','kind','minCost','maxCost','delta','fixed','faction','bonus'].includes(k))&&
     validFactionFields(s)&&s.target==='free'&&(s.side==='ally'||s.side==='enemy')&&typeof s.from==='string'&&Object.hasOwn(copySources,s.from)&&(s.from!=='catalog'||s.side==='ally'&&s.order==='random')&&
     (s.order==='random'||s.order==='latest'&&s.from==='history'||s.order==='top'&&s.from==='deck')&&
-    integer(s.amount,1)&&integer(s.copies,1)&&(!('kind' in s)||s.kind==='spell'||s.kind==='creature')&&
+    integer(s.amount,1)&&integer(s.copies,1)&&(!('kind' in s)||s.kind==='spell'||s.kind==='creature'||s.kind==='weapon')&&
     (!('minCost' in s)||integer(s.minCost))&&(!('maxCost' in s)||integer(s.maxCost))&&Number(s.minCost??0)<=Number(s.maxCost??10)&&
     (!('delta' in s)||validDelta(s.delta)&&!('fixed' in s))&&(!('fixed' in s)||integer(s.fixed))
 }
@@ -31,7 +31,7 @@ export function copyText(s:CopyCards){
   const order=s.order==='random'?one?'случайной ':'случайных ':s.order==='latest'?one?'последней ':'последних ':one?'верхней ':'верхних '
   const source=s.from==='history'?(one?'разыгранной ':'разыгранных ')+(enemy?'противником ':'вами '):''
   const zone=s.from==='catalog'?' из каталога':s.from==='hand'?enemy?' из руки противника':' из своей руки':s.from==='deck'?enemy?' из колоды противника':' из своей колоды':''
-  const limits=[s.faction?factionFilters[s.faction]:'',s.kind==='spell'?'только заклинания':s.kind==='creature'?'только существа':'',
+  const limits=[s.faction?factionFilters[s.faction]:'',s.kind==='spell'?'только заклинания':s.kind==='creature'?'только существа':s.kind==='weapon'?'только оружие':'',
     s.minCost!==undefined?'от '+s.minCost+' маны':'',s.maxCost!==undefined?'до '+s.maxCost+' маны':''].filter(Boolean)
   const copies=s.copies===1?one?'копию':'копии':(one?'':'по ')+s.copies+(s.copies<5?' копии':' копий')
   const price=s.fixed!==undefined?'стоит '+s.fixed+' ед. маны':priceText(s.delta??0)

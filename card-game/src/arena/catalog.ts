@@ -1,3 +1,4 @@
+import {gearRules} from '../domain/effects/equipment.ts'
 import {belongs,deckFaction} from '../domain/effects/factionFilter.ts'
 import type {Match} from './match.ts'
 import {candidate} from './targets.ts'
@@ -44,6 +45,11 @@ export function catalog(edits:Edits={},trial?:CardId,requested?:string|null){
 export function trialSupport(deck:Card[],selected:Card){
   const others=deck.filter(c=>c.cardId!==selected.cardId)
   const preferred=new Set<Card>()
+  if(gearRules(selected.recipe).some(s=>s.kind==='scrap'||s.kind==='armed'||s.kind==='rally')){
+    const practice={...trainingWeapon}
+    deck.push(practice)
+    preferred.add(practice)
+  }
   let wound=false
   for(const e of selected.recipe?.effects??[]){
     for(const s of e.steps){
@@ -98,4 +104,15 @@ export function trialTarget(g:Match,f?:Filter){
     if(f.health==='wounded')t.hp--
     return t.hp>0&&matches(f,{...t,burning:!!f.burning,frozen:!!f.frozen})
   })??row[1]
+}
+
+const trainingWeapon={kind:'weapon',cardId:'practice',art:'placeholder',name:'Учебный клинок',attack:2,durability:2,cost:1,description:''} as const
+export function seedEquipment(g:Match,selected:Card){
+  const rules=gearRules(selected.recipe)
+  if(rules.some(s=>s.kind==='repair'||s.kind==='scrap'||s.kind==='rally')){
+    g.gear.equip(0,trainingWeapon)
+    g.gear.change(0,-1)
+  }
+  if(rules.some(s=>s.kind==='sabotage'))g.gear.equip(1,trainingWeapon)
+  if(selected.kind==='weapon'&&rules.some(s=>s.kind==='excess'))g.arena.hurt(g.arena.row(1)[2],1)
 }

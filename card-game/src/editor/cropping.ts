@@ -54,8 +54,8 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
   function show(next:Card){
     revision++
     card=next
-    if(card.kind==='spell')mode='crop'
-    el('fieldMode').hidden=card.kind==='spell'
+    if(card.kind!=='creature')mode='crop'
+    el('fieldMode').hidden=card.kind!=='creature'
     el('fieldMode').setAttribute('aria-pressed',String(mode==='portrait'))
     el('cardMode').setAttribute('aria-pressed',String(mode==='crop'))
     const {zoom,panX,panY}=art.style.unit

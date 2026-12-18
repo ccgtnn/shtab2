@@ -61,15 +61,15 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     return ctx.canvas
   }
   function portraits(){
-    const heroes=new Map<number,{hp:number,baseHP:number,armor:number,freeze:boolean,canvas:HTMLCanvasElement}>()
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,seat?:number){
+    const heroes=new Map<number,{hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,seat?:number,attack=0){
       const old=heroes.get(side)
-      if(old?.hp===hp&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze)return old.canvas
+      if(old?.hp===hp&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack)return old.canvas
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=520
       const pen=canvas.getContext('2d')!
       pen.translate(260,260);pen.scale(1.35,1.35)
-      const look={...style.hero,freeze,ally:!side,hp,baseHP,armor,attack:seat!==undefined||side?0:3,secrets:seat===undefined&&side?1:0,quest:false,mini:0,bleed:false}
+      const look={...style.hero,freeze,ally:!side,hp,baseHP,armor,attack,secrets:seat===undefined&&side?1:0,quest:false,mini:0,bleed:false}
       const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
       overlay?.setTransform(pen.getTransform())
       drawHero(pen,pictures.get((seat??side)?'irga':'serafina')!,look,overlay)
@@ -78,7 +78,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         pen.resetTransform()
         pen.drawImage(overlay.canvas,0,0)
       }
-      heroes.set(side,{hp,baseHP,armor,freeze,canvas})
+      heroes.set(side,{hp,baseHP,armor,attack,freeze,canvas})
       return canvas
     }
     const cache=layerCache()

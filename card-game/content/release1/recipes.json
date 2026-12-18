@@ -1,4 +1,11 @@
 {
+  "VB2-001":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"armed","amount":1}]},
+  "VB2-003":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"kill","amount":1}]},
+  "VB2-007":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"rally","amount":1}]},
+  "VB2-012":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"excess","amount":1}]},
+  "VB2-018":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"repair","amount":1}]},
+  "VB2-072":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"scrap","amount":1}]},
+  "VB2-073":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"sabotage","amount":2}]},
   "VB2-004":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":1,"token":{"name":"Пират Гончих","art":"06","cost":1,"attack":1,"health":1,"keywords":["rush"]}}]}],"auras":[]},
   "VB2-006":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"create","target":"free","zone":"board","amount":3,"token":{"name":"Пират Гончих","art":"06","cost":1,"attack":1,"health":1,"keywords":["rush"]}}]}]},
   "VB2-008":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":2,"token":{"name":"Пират","art":"06","cost":1,"attack":2,"health":1,"keywords":[]},"grant":{"side":"enemy","op":"max","hp":12,"keyword":"charge"}}]}],"auras":[]},

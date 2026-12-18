@@ -8,7 +8,7 @@ export const template=`
 <div class="modes"><button id="listView" aria-pressed="true">Список</button><button id="gridView" aria-pressed="false">Карты</button></div></div>
 <div class="actions"><button id="newCard">＋ Создать</button><button id="duplicate">Дублировать</button></div>
 <div class="catalogBar"><input type="search" id="searchCard" aria-label="Поиск по названию, ID, фракции, архетипу, школе и редкости" placeholder="Название, ID, фракция…">
-<select id="groupCard" aria-label="Фильтр карт"><option value="all">Выпуск и мои</option><option value="release">Первый выпуск</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="archive">Архив</option><option value="custom">Мои карты</option><option value="changed">Изменённые</option></select>
+<select id="groupCard" aria-label="Фильтр карт"><option value="all">Выпуск и мои</option><option value="release">Первый выпуск</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option><option value="archive">Архив</option><option value="custom">Мои карты</option><option value="changed">Изменённые</option></select>
 <button id="openFilters">Фильтры</button><button id="clearCatalog" title="Сбросить поиск и фильтры">Сбросить</button></div>
 <div id="entries"></div><div id="cardGrid" aria-label="Карты каталога"></div></section>
 <section class="stage"><div id="stageHead"><div id="category"></div>
@@ -78,7 +78,7 @@ ${abilityTemplate}
 <dialog id="creation" aria-label="Новая карта"><div id="newForm">
 <h2>Новая карта</h2>
 <label>Название<input id="newName" maxlength="48"></label>
-<label>Тип<select id="newKind"><option value="creature">Существо</option><option value="spell">Заклинание</option></select></label>
+<label>Тип<select id="newKind"><option value="creature">Существо</option><option value="spell">Заклинание</option><option value="weapon">Оружие</option></select></label>
 <label>С чего начать<select id="newEffect"></select></label>
 <div class="line"><button type="button" id="cancelCreate">Отмена</button><button type="button" id="confirmCreate">Создать</button></div>
 <button type="button" id="openRelease">Выбрать из первого выпуска · 94</button>

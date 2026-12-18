@@ -1,3 +1,4 @@
+import {validEquipment} from './equipment.ts'
 import {validChoice} from './cardChoice.ts'
 import {validCopy} from './cardCopy.ts'
 import {validGroup} from './groupStats.ts'
@@ -100,7 +101,8 @@ export function validRecipe(v:unknown):v is Recipe{
     if(!row(p)||!Object.keys(p).length||!Object.keys(p).every(k=>passiveKey(k)&&(v.version===2||!k.startsWith('aura')))||
        !validRules({kind:'creature'},p))return false
   }
-  return exact(v,'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
+  if('equipment' in v&&(v.version!==3||!validEquipment(v.equipment)))return false
+  return exact(v,...('equipment' in v?['equipment']:[]),'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
     Array.isArray(v.keywords)&&v.keywords.length<=Object.keys(keywords).length&&
     new Set(v.keywords).size===v.keywords.length&&v.keywords.every(k=>typeof k==='string'&&Object.hasOwn(keywords,k))&&
     !(v.keywords.includes('charge')&&v.keywords.includes('rush'))&&

@@ -1,7 +1,7 @@
 import type {Seat} from '../duel.ts'
 import type {Damage} from '../creatureStates.ts'
 
-export type Weapon=Readonly<{cardId:string,attack:number,durability:number}>
+export type Weapon=Readonly<{cardId:string,name?:string,recipe?:import('../cards.ts').Card['recipe'],attack:number,durability:number}>
 type Slot=Readonly<{weapon:Weapon,remaining:number}>
 type BreakReason='attack'|'replacement'|'effect'
 type Broken=Readonly<{seat:Seat,weapon:Weapon,reason:BreakReason}>

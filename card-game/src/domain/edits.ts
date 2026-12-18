@@ -11,7 +11,7 @@ import {createCard,definitions,custom,type Builtin,type CardId} from './catalog.
 import type {Card,CardProfile} from './cards.ts'
 
 export const portraits=['06','12','02','13','01','08','17'] as const
-export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,template?:Builtin|'blank',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
+export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,durability?:number,template?:Builtin|'blank'|'weapon',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
 export type Edits=Partial<Record<CardId,Edit>>
 export const ids=Object.keys(definitions) as Builtin[]
 export function allIds(edits:Edits):CardId[]{
@@ -20,6 +20,7 @@ export function allIds(edits:Edits):CardId[]{
 export function baseCard(id:CardId,edits:Edits):Card{
   if(!custom(id))return createCard(id)
   const source=edits[id]?.template
+  if(source==='weapon')return {kind:'weapon',cardId:id,art:'placeholder',name:'Новое оружие',description:'',cost:2,attack:2,durability:2}
   if(source==='blank')return {kind:'creature',cardId:id,art:'placeholder',name:'Новое существо',description:'',cost:1,attack:1,health:1}
   if(!source||!Object.hasOwn(definitions,source))throw Error('Неизвестный шаблон')
   const card=createCard(source)
@@ -33,7 +34,7 @@ export function duplicate(id:CardId,edits:Edits):Edit{
     ...(c.profile?.deathFx?{deathFx:{...c.profile.deathFx}}:{}),
     ...(c.profile?.summon?{summon:{...c.profile.summon}}:{}),...(edits[id]?.rules?{rules:{...edits[id]!.rules}}:{}),name:c.name.slice(0,39).trimEnd()+' · копия',cost:c.cost,
     faction:c.faction,archetype:c.archetype,school:c.school,rarity:c.rarity,gold:c.profile?.gold,color:edits[id]?.color,
-    ...(c.kind==='creature'?{attack:c.attack,health:c.health}:{})}
+    ...(c.kind==='weapon'?{attack:c.attack,durability:c.durability}:c.kind==='creature'?{attack:c.attack,health:c.health}:{})}
 }
 function object(value:unknown):value is Record<string,unknown>{
   return !!value&&typeof value==='object'&&!Array.isArray(value)
@@ -47,7 +48,7 @@ function valid(card:Card,key:string,value:unknown){
     case 'releaseId':return typeof value==='string'&&/^VB2-\d{3}$/.test(value)
     case 'name':return typeof value==='string'&&!!value.trim()&&value.length<=48
     case 'cost':return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=10
-    case 'attack':case 'health':return card.kind==='creature'&&typeof value==='number'&&Number.isInteger(value)&&value>=(key==='health'?1:0)&&value<=99
+    case 'attack':case 'health':case 'durability':return (card.kind==='creature'&&key!=='durability'||card.kind==='weapon'&&key!=='health')&&typeof value==='number'&&Number.isInteger(value)&&value>=(key==='attack'?0:1)&&value<=99
     case 'art':return typeof value==='string'&&artIds.has(value)
     case 'material':return card.kind==='creature'&&typeof value==='string'&&Object.hasOwn(materialNames,value)
     case 'strikeFx':case 'deathFx':return card.kind==='creature'&&validCombatFx(key,value)
@@ -68,6 +69,7 @@ export function readEdits(text:string):Edits{
     if((!custom(id)&&!Object.hasOwn(definitions,id))||!object(patch))throw Error('Неизвестная карта')
     if(custom(id)&&typeof patch.template!=='string')throw Error('Нужен шаблон')
     if('recipe' in patch&&('rules' in patch||data.version===1))throw Error('Несовместимые форматы способностей')
+    if(data.version===1&&patch.template==='weapon')throw Error('Оружие требует каталог версии 2')
     if(data.version===1)migrateIdentity(id,patch)
     const base=baseCard(id as CardId,data.cards as Edits)
     for(const [key,value] of Object.entries(patch)){
