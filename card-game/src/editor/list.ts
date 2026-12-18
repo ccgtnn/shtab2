@@ -1,5 +1,5 @@
 import {changed} from './library.ts'
-import {definitions,custom,type CardId} from '../domain/catalog.ts'
+import type {CardId} from '../domain/catalog.ts'
 import {baseCard,owners,portraitFor,type Edits} from '../domain/edits.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
 
@@ -24,7 +24,7 @@ export function cardList(art:CardArt,entries:HTMLElement,select:(id:CardId)=>voi
       const item=rows.get(id)??row(id)
       rows.set(id,item)
       const {button,icon,title,mana}=item
-      const card=custom(id)?baseCard(id,edits):definitions[id],edit=edits[id]
+      const card=baseCard(id,edits),edit=edits[id]
       const portrait=portraitFor(id,edits,used)
       if(icon.dataset.art!==portrait){
         icon.dataset.art=portrait

@@ -35,7 +35,8 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     if(r&&typeof r==='object'&&r.kind==='summon')required.add(r.card.art)
   }
   await Promise.all([...required].map(id=>thumbnail(id).decode()))
-  const cards=deck.map(surfaceFor)
+  // Remaining cards are rendered on first draw, including the full release reserve.
+  const cards=deck.slice(0,10).map(surfaceFor)
   const artwork=new WeakMap(cards.map(c=>[c.instance.card,c]))
   const facesByCard=new WeakMap(cards.map(c=>[c.instance.card,c.source]))
   function handSurface(card:Card){

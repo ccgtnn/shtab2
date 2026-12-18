@@ -19,7 +19,7 @@ function design(profile:CardProfile,card:Card){
   return {...card,profile}
 }
 
-// Keys survive renames and art changes. Only playable definitions enter deckIds.
+// Compatibility templates for saved copies and old rules. The release library supplies the active roster.
 const playable={
   wanderer:design({color:'Бирюзовый'},unit('Скиталец','06',2,2,3)),
   steelGuard:design({color:'Багровый'},unit('Стальной страж','12',3,3,4)),

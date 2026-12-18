@@ -5,7 +5,7 @@ import {read} from '../src/arena/layout.ts'
 import {originals} from '../src/release/library.ts'
 import {editedCard,readEdits} from '../src/domain/edits.ts'
 import {spellCommand} from '../src/arena/recipe.ts'
-import {catalog,trialSupport} from '../src/arena/catalog.ts'
+import {catalog,trialSupport} from './legacyDeck.ts'
 import {discoveryCatalog} from '../src/arena/discovery.ts'
 import {belongs,deckFaction} from '../src/domain/effects/factionFilter.ts'
 

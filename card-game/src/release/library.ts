@@ -10,17 +10,17 @@ for(const card of cards){
 }
 export const firstPrototype=(Object.keys(originals) as CardId[]).find(id=>originals[id]?.template==='blank')!
 export function library(saved:Edits):Edits{
-  return {...originals,...saved}
+  return {...originals,...Object.fromEntries(Object.entries(saved).filter(([id])=>custom(id)))}
 }
 export function changed(id:CardId,edits:Edits){
-  return !!edits[id]&&edits[id]!==originals[id]
+  return custom(id)&&!!edits[id]&&edits[id]!==originals[id]
 }
 export function localEdits(edits:Edits,trial?:CardId):Edits{
-  return Object.fromEntries(Object.entries(edits).filter(([id])=>id===trial||changed(id as CardId,edits)))
+  return Object.fromEntries(Object.entries(edits).filter(([id])=>custom(id)&&(id===trial||changed(id,edits))))
 }
 export function inGroup(id:CardId,group:string,edits:Edits){
-  if(group==='archive')return !custom(id)
+  if(!custom(id)||group==='archive')return false
   if(group==='changed')return changed(id,edits)
   if(group==='release')return !!originals[id]
-  return custom(id)&&(group!=='custom'||!originals[id])
+  return group!=='custom'||!originals[id]
 }

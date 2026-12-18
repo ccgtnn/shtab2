@@ -1,5 +1,5 @@
 import type {CardArt} from '../workshop/cardArt.ts'
-import {illustrations,suggestions} from '../domain/gallery.ts'
+import {illustrations} from '../domain/gallery.ts'
 import {legacyHomes} from '../domain/legacyIdentity.ts'
 import {factionNames} from '../domain/factions.ts'
 import type {CardId} from '../domain/catalog.ts'
@@ -17,7 +17,7 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
   const search=input('artSearch'),group=input('artGroup'),type=input('artKind'),status=input('artStatus')
   const grid=el('galleryGrid')
   for(const key of new Set(illustrations.map(i=>home(i[1]))))group.append(new Option(factionNames[key],key))
-  let page=0,edits:Edits={},current:CardId='eyra',selected:Item|undefined
+  let page=0,edits:Edits={},current:CardId,selected:Item|undefined
   let used=owners(edits)
   const title=(id:string)=>illustrations.find(i=>i[0]===id)?.[3]??id
   function ownerName(id:string){
@@ -33,8 +33,7 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
     el('artLarge').replaceChildren()
     el('artTitle').textContent=item?.[3]??'Нет совпадений'
     el('artMeta').textContent=item?[groupName(item[1]),typeName[item[2]],item[0]].join(' · '):'Измени запрос или фильтры'
-    el('artOwner').textContent=item&&owner?'Владелец · '+ownerName(item[0]):
-      item&&suggestions[current]===item[0]?'Рекомендуется для этой карты':''
+    el('artOwner').textContent=item&&owner?'Владелец · '+ownerName(item[0]):''
     if(item)el('artLarge').append(art.thumbnail(item[0]).cloneNode())
     for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(item?.[0]===b.dataset.art))
   }
@@ -44,8 +43,6 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
       (!group.value||home(job)===group.value)&&(!type.value||kind===type.value)&&
       (status.value==='all'||used.has(id)===(status.value==='used'))&&
       (!query||[id,name,groupName(job),ownerName(id)].some(v=>v.toLowerCase().includes(query))))
-    const suggested=matches.findIndex(([id])=>id===suggestions[current])
-    if(suggested>0)matches.unshift(...matches.splice(suggested,1))
     const count=Math.max(1,Math.ceil(matches.length/pageSize))
     page=Math.max(0,Math.min(count-1,page))
     const items=matches.slice(page*pageSize,(page+1)*pageSize)
@@ -53,7 +50,6 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
       const b=document.createElement('button')
       b.dataset.art=id
       b.classList.toggle('taken',used.has(id))
-      b.classList.toggle('recommended',!used.has(id)&&suggestions[current]===id)
       const caption=document.createElement('span')
       caption.textContent=name
       b.append(art.thumbnail(id).cloneNode(),caption)

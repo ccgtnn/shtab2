@@ -3,8 +3,7 @@ import {factionNames} from '../domain/factions.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
-import {trialSource} from '../domain/edits.ts'
-import {seedEquipment,duelDeck,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
+import {seedEquipment,arenaDeck,trialCard,trialSupport,trialGraves,trialTarget} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -48,13 +47,8 @@ function update(){
   s=profiles[profile]
   // Changing devices must never apply a new starting roster to a live battle.
   if(restart==='duel'){
-    if(lineups){
-      const [a,b]=lineups
-      match.startDuel(a.cards,b.cards,[a.home,b.home])
-    }else{
-      const cards=duelDeck(match.deck)
-      match.startDuel(cards,cards)
-    }
+    const [a,b]=lineups!
+    match.startDuel(a.cards,b.cards,[a.home,b.home])
     handoff()
   }
   else if(restart==='demo')match.reset(4,10,s.foe)
@@ -128,14 +122,13 @@ function setup(){
   for(const key of Object.keys(demos) as (keyof typeof demos)[]){
     get(key).onclick=()=>{restart=key;panel.close();schedule()}
   }
-  function begin(pair?:Pair){
+  function begin(pair:Pair){
     lineups=pair
     restart='duel'
     panel.close()
     schedule()
   }
   get('releaseDuel').onclick=deckPicker(match.library,begin)
-  get('duel').onclick=()=>begin()
   pass.oncancel=e=>e.preventDefault()
   pass.querySelector('button')!.onclick=()=>{pass.close();draw.connect();draw.pause(false)}
   get('restart').onclick=()=>{restart='demo';panel.close();schedule()}
@@ -167,17 +160,15 @@ function setup(){
 async function start(){
   const edits=trialEdits()
   const requested=new URLSearchParams(location.search).get('test')
-  const source=requested?trialSource(requested,edits):undefined
-  const deck=catalog(edits,source,requested)
-  const trial=source&&deck.find(c=>c.cardId===source)
-  if(trial&&trial.kind==='spell'&&trial.recipe)deck.push({...trial})
   const library=discoveryCatalog(edits)
+  const trial=trialCard(library,requested)
+  const deck=arenaDeck(library,trial)
+  if(trial?.kind==='spell'&&trial.recipe)deck.push({...trial})
   const support=trial?trialSupport(deck,trial,library):undefined
   const art=await assets(deck,library)
   match=new Match(deck,art.style.unit.lifeSpeed,library)
-  if(requested){
-    const selected=deck.find(c=>c.cardId===source)
-    if(!selected)throw Error('Карта не найдена')
+  if(trial){
+    const selected=trial
     restart=undefined
     match.reset(2,0,4)
     seedEquipment(match,selected)

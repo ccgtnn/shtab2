@@ -13,9 +13,8 @@ import type {Card,CardProfile} from './cards.ts'
 export const portraits=['06','12','02','13','01','08','17'] as const
 export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,durability?:number,template?:Builtin|'blank'|'weapon',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
 export type Edits=Partial<Record<CardId,Edit>>
-export const ids=Object.keys(definitions) as Builtin[]
 export function allIds(edits:Edits):CardId[]{
-  return [...ids,...Object.keys(edits).filter(custom)]
+  return Object.keys(edits).filter(custom)
 }
 export function baseCard(id:CardId,edits:Edits):Card{
   if(!custom(id))return createCard(id)
@@ -116,7 +115,7 @@ export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
 export function searchCards(edits:Edits,query:string,group:string){
   const q=query.toLowerCase().trim()
   return allIds(edits).filter(id=>{
-    const c=custom(id)?baseCard(id,edits):definitions[id]
+    const c=baseCard(id,edits)
     if(group==='custom'?!custom(id):group==='changed'?!edits[id]:group!=='all'&&group!==(c.token?'token':c.kind))return false
     if(!q)return true
     const m=identity(id,c.kind==='creature'&&!!c.legend,edits[id]??{})
@@ -142,12 +141,5 @@ export function availableArt(edits:Edits,current:CardId){
   return [...artIds].filter(id=>!used.has(id)||used.get(id)===current)
 }
 export function trialSource(id:string,edits:Edits={}){
-  if(custom(id))return edits[id]?id:undefined
-  if(!Object.hasOwn(definitions,id))return
-  if(!definitions[id as Builtin].token)return id as CardId
-  return ids.find(key=>{
-    const c=definitions[key]
-    const r=c.kind==='creature'&&c.abilities?.rattle
-    return r&&typeof r==='object'&&r.kind==='summon'&&r.card.cardId===id
-  })
+  return custom(id)&&edits[id]?id:undefined
 }

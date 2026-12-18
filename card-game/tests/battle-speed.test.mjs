@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 import {attackDemo} from '../src/arena/stateDemo.ts'
 import {accepts} from '../src/arena/targets.ts'
 import {Match} from '../src/arena/match.ts'

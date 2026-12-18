@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readEdits,editedCard,searchCards} from '../src/domain/edits.ts'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
 test('edits follow ids, reach every copy and nested token without touching originals',()=>{
  const edits=read({silence:{cost:0},damagedGolem:{health:8,name:'Латунь'},wanderer:{attack:0,art:'12',color:'Фиолетовый'}})
@@ -21,13 +21,13 @@ test('reject partial, unknown and unsafe editor data before applying',()=>{
  assert.throws(()=>read(value))
  assert.throws(()=>readEdits('{"version":3,"cards":{}}'))
 })
-test('filters use current names and include tokens only in the appropriate group',()=>{
- const e=read({eyra:{name:'Новая Эйра'}})
- assert.deepEqual(searchCards(e,'новая','creature'),['eyra'])
- assert.equal(searchCards(e,'','token').length,3)
- assert.equal(searchCards(e,'','spell').length,8)
+test('filters use current names and exclude all retired slots',()=>{
+ const e=read({eyra:{name:'Новая Эйра'},'VB-12345678':{template:'blank',name:'Новая карта'}})
+ assert.deepEqual(searchCards(e,'новая','creature'),['VB-12345678'])
+ assert.equal(searchCards(e,'','token').length,0)
+ assert.equal(searchCards(e,'','spell').length,0)
  assert.equal(searchCards(e,'','changed').length,1)
- assert.equal(searchCards(e,'','creature').length,22)
+ assert.equal(searchCards(e,'','creature').length,1)
 })
 
 import {owners,availableArt,trialSource} from '../src/domain/edits.ts'
@@ -43,11 +43,11 @@ test('temporary portraits are shared, explicit artwork is unique even for tokens
  delete edits.wanderer
  assert.ok(availableArt(edits,'eyra').includes('12'))
 })
-test('arena resolves token trials from the requested id, never a name',()=>{
- assert.equal(trialSource('riftCub'),'riftPredator')
- assert.equal(trialSource('damagedGolem'),'harvestGolem')
- assert.equal(trialSource('gateDefender'),'gateSentinel')
- assert.equal(trialSource('eyra'),'eyra')
+test('retired links no longer resolve a card or a summoner',()=>{
+ assert.equal(trialSource('riftCub'),undefined)
+ assert.equal(trialSource('damagedGolem'),undefined)
+ assert.equal(trialSource('gateDefender'),undefined)
+ assert.equal(trialSource('eyra'),undefined)
  assert.equal(trialSource('constructor'),undefined)
 })
 

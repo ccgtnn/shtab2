@@ -1,4 +1,4 @@
-import {catalog,trialGraves} from '../src/arena/catalog.ts'
+import {catalog,trialGraves} from './legacyDeck.ts'
 import {withdraw} from '../src/arena/handEffects.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'

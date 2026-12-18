@@ -1,5 +1,5 @@
 import {cards,prototypeFor} from './release.ts'
-import {definitions,type Builtin,type CardId} from '../domain/catalog.ts'
+import type {CardId} from '../domain/catalog.ts'
 import type {Edit,Edits} from '../domain/edits.ts'
 
 export function freshId(edits:Edits):CardId{
@@ -31,9 +31,6 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
     effect.replaceChildren()
     effect.add(new Option('Конструктор способностей','blocks'))
     if(kind.value==='weapon'){name.placeholder='Новое оружие';return}
-    if(kind.value==='spell'){
-      for(const [id,c] of Object.entries(definitions))if(c.kind==='spell')effect.add(new Option(c.name,id))
-    }
     for(const [key,preset] of presets)if((preset.template==='blank')===(kind.value==='creature'))
       effect.add(new Option(labels[key],key))
     name.placeholder=kind.value==='spell'?'Новое заклинание':'Новое существо'
@@ -58,6 +55,5 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
         {version:2,keywords:[],effects:[{when:'play',steps:[{action:'damage',target:'chosenUnit',amount:3}]}]}:
         {version:3,keywords:[],effects:[],auras:[]}})
     }else if(preset)insert({name:title,template:preset.template,recipe:structuredClone(preset.recipe),school:preset.school})
-    else insert({template:effect.value as Builtin|'blank',name:title})
   }
 }

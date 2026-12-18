@@ -5,7 +5,7 @@ import {legacyHomes} from '../src/domain/legacyIdentity.ts'
 import {readEdits,duplicate,editedCard,searchCards} from '../src/domain/edits.ts'
 import {cards,prototypeFor} from '../src/editor/release.ts'
 import {collection} from '../src/domain/collection.ts'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 const read=(cards,version=2)=>readEdits(JSON.stringify({version,cards}))
 const id='VB-11110000'
 test('all legacy classes map to one faction, preserving art and manual tint',()=>{
@@ -28,9 +28,9 @@ test('spell school is independent of path and passes through filters, copies and
  const e=read({fireball:{faction:'college',archetype:'ice',school:'fire'}})
  e[id]=duplicate('fireball',e)
  assert.equal(catalog(read(e),id).at(-1).school,'fire')
- assert.deepEqual(collection(e,'огонь','spell',{archetype:'ice',school:'fire'}),['fireball',id])
+ assert.deepEqual(collection(e,'огонь','spell',{archetype:'ice',school:'fire'}),[id])
  assert.deepEqual(collection(e,'','creature',{school:'none'}),[])
- assert.equal(collection(e,'','spell',{school:'none'}).length,7)
+ assert.equal(collection(e,'','spell',{school:'none'}).length,0)
 })
 test('release templates retain source code and enter the arena under independent IDs',()=>{
  const templates=cards.filter(prototypeFor)
@@ -52,11 +52,11 @@ test('editor · release defaults stay out of exports and unrelated trial decks',
  const visible=collection(edits,'','all',{}).filter(k=>inGroup(k,'all',edits))
  assert.equal(visible.length,95)
  assert.ok(visible.includes(id)&&!visible.includes('eyra'))
- assert.ok(inGroup('eyra','archive',edits))
+ assert.ok(!inGroup('eyra','archive',edits))
  assert.equal(changed(firstPrototype,edits),false)
- assert.deepEqual(localEdits(edits),saved)
+ assert.deepEqual(localEdits(edits),{[id]:saved[id]})
  const trial=read(localEdits(edits,firstPrototype))
- assert.equal(Object.keys(trial).length,3)
+ assert.equal(Object.keys(trial).length,2)
  assert.equal(editedCard(firstPrototype,trial).name,editedCard(firstPrototype,edits).name)
  edits[firstPrototype]={...edits[firstPrototype],name:'Моя версия'}
  assert.ok(changed(firstPrototype,edits))

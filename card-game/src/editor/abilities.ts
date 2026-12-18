@@ -23,7 +23,8 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
   pick('rattle',rattles)
   pick('aura',auras)
   pick('auraTarget',auraTargets,'')
-  pick('spell',Object.fromEntries(Object.entries(samples).map(([key,s])=>[key,s.name])),'')
+  pick('spell',{spark:'Искра',bolt:'Удар молнии',fireball:'Огненный удар',chain:'Цепной разряд',
+    judgment:'Удар с неба',tempest:'Урон всему ряду',meteor:'Падающий камень',silence:'Немота и урон'},'')
   for(const k of flags){
     const label=document.createElement('label'),input=document.createElement('input')
     input.type='checkbox'
@@ -103,7 +104,10 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
       if(rules[key])Object.assign(properties,{[key]:rules[key]})
     spell=card.kind==='spell'
     token=!!card.token
-    pick('token',Object.fromEntries(tokens.map(id=>[id,editedCard(id,edits).name])),'')
+    pick('token',Object.fromEntries(tokens.map(id=>{
+      const unit=editedCard(id,edits)
+      return [id,unit.kind==='creature'?'Токен '+unit.attack+'/'+unit.health+(unit.abilities?.taunt?' · Провокация':''):'Токен']
+    })), '')
     pick('rattle',token?{hero:rattles.hero,random:rattles.random}:rattles)
     el('traits').querySelector('summary')!.textContent='Ключевые слова · '+flags.filter(k=>rules[k]).length
     for(const k of flags)field('kw-'+k).checked=!!rules[k]
