@@ -66,7 +66,7 @@ for(const phone of [true,false])test('release · alternating turns with secrets 
   assert.equal(a.shown[h],0)
   assert.ok(a.closed)
 })
-test('release · 057 + 039 · record current recipient after temporary control',()=>{
+test('release · 057 + 039 · return to current controller, even during temporary control',()=>{
   const {g,cast,settle}=duel(Array(12).fill(67),[...Array(8).fill(39),57,39,57,39])
   const a=g.arena,id=a.insert(card(67),0)
   assert.ok(g.turn())
