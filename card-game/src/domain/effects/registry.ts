@@ -12,8 +12,9 @@ const actions={...changes,
 export function options(when:EventKey,last:boolean):Record<string,string>{
   const {armor,heal,draw,count}=actions
   if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
-  if(when==='death')return {armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
-  return {...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
+  const create='Создать существо'
+  if(when==='death')return {create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
+  return {create,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return
@@ -30,6 +31,7 @@ export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){
 export function acceptsStep(when:Trigger,s:Step,last:boolean){
   if('if' in s)return s.if==='matches'&&when==='enter'&&last&&validBranches(s,false)
   if(when==='play'||s.action==='freeze'||s.action==='sequence')return false
+  if(s.action==='create'&&s.target==='chosenUnit')return when==='enter'&&last
   if(s.action==='damage'&&when==='death'&&(s.target!=='randomEnemy'||s.filter))return false
   if(s.action==='heal'&&s.target==='chosenCharacter'&&typeof s.amount!=='number')return false
   return Object.hasOwn(options(when,last),actionKey(s)!)

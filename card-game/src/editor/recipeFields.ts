@@ -43,7 +43,7 @@ export function recipeFields(panel:HTMLElement,initial:Recipe,commit:(r:Recipe,u
   undo.onclick=()=>restore(history.undo())
   redo.onclick=()=>restore(history.redo())
   dialog.onkeydown=e=>{
-    if(panel.hidden||!(e.ctrlKey||e.metaKey)||e.altKey||e.target instanceof HTMLInputElement&&e.target.type==='number')return
+    if(panel.hidden||!(e.ctrlKey||e.metaKey)||e.altKey||e.target instanceof HTMLInputElement&&['number','text'].includes(e.target.type))return
     const key=e.key.toLowerCase()
     if(key!=='z'&&key!=='y')return
     e.preventDefault()

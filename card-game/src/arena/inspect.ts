@@ -17,6 +17,7 @@ function rattleAction(r:RattleAction):string{
   }
   if(r.kind==='draw'||r.kind==='hero')return describe(r.step)
   if(r.kind==='random')return 'нанесите '+r.damage+' урона случайному противнику'
+  if(r.step)return describe(r.step)
   const {card,count}=r
   return 'призовите '+(count>1?count+' × ':'')+'«'+card.name+'» '+
     card.attack+'/'+card.health+(card.abilities?.taunt?' с Провокацией':'')

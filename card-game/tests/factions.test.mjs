@@ -34,7 +34,7 @@ test('spell school is independent of path and passes through filters, copies and
 })
 test('release templates retain source code and enter the arena under independent IDs',()=>{
  const templates=cards.filter(prototypeFor)
- assert.equal(templates.length,52)
+ assert.equal(templates.length,56)
  for(const c of templates){
   const e=read({[id]:prototypeFor(c)})
   const trial=catalog(e,id).at(-1)
@@ -50,7 +50,7 @@ test('editor · release defaults stay out of exports and unrelated trial decks',
  const saved={[id]:{template:'blank',name:'Моя карта'},eyra:{name:'Архив'}}
  const edits=library(saved)
  const visible=collection(edits,'','all',{}).filter(k=>inGroup(k,'all',edits))
- assert.equal(visible.length,53)
+ assert.equal(visible.length,57)
  assert.ok(visible.includes(id)&&!visible.includes('eyra'))
  assert.ok(inGroup('eyra','archive',edits))
  assert.equal(changed(firstPrototype,edits),false)

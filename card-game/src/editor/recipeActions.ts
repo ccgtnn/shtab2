@@ -1,3 +1,5 @@
+import {newCreation} from '../domain/effects/creation.ts'
+import {creationFields} from './creationFields.ts'
 import {sequenceFields} from './sequenceFields.ts'
 import type {DrawStep,Step} from '../domain/effects/model.ts'
 import {directed} from '../domain/effects/filters.ts'
@@ -17,9 +19,10 @@ export function draw(ui:Controls,s:DrawStep){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&s.action==='sequence'?'sequence':'action' in s&&s.action==='health'?'health':isHit(s)&&!directed(s)?'auto':'action' in s&&s.action==='draw'?'draw':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
+  const mode='action' in s&&s.action==='create'?'create':'action' in s&&s.action==='sequence'?'sequence':'action' in s&&s.action==='health'?'health':isHit(s)&&!directed(s)?'auto':'action' in s&&s.action==='draw'?'draw':'aim'
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='create'){steps[0]=newCreation();return}
     if(v==='sequence'){
       const aimed='target' in s&&(s.target==='chosenUnit'||s.target==='chosenCharacter')
       const target=aimed&&s.target==='chosenCharacter'?'chosenCharacter':aimed?'chosenUnit':'free'
@@ -33,6 +36,7 @@ export function spellMode(ui:Controls,steps:Step[]){
       {action:'damage',target:v==='aim'?'chosenUnit':'enemyUnits',amount}
   })
   if(mode==='aim')return false
+  if('action' in s&&s.action==='create'){creationFields(ui,s,next=>steps[0]=next);return true}
   if('action' in s&&s.action==='sequence'){sequenceFields(ui,s);return true}
   if('action' in s&&s.action==='health'){
     filterFields(ui,s)

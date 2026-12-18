@@ -1,3 +1,4 @@
+import {createUnits} from './creation.ts'
 import type {Match} from './match.ts'
 import type {Effect} from '../domain/effects/model.ts'
 import type {Creature} from '../domain/cards.ts'
@@ -43,6 +44,7 @@ export class Reactions {
         if(effect.when===when&&!effect.duration)listeners.push({source,slot,name:card.name,effect,owner})
       })
     }
+    const anchors=new Map<number,number>()
     for(const {effect,source,slot,name} of listeners){
       if(effect.school&&effect.school!==school||effect.first&&!first)continue
       const key=source+'/'+slot
@@ -53,6 +55,11 @@ export class Reactions {
       for(const step of effect.steps){
         if(!('action' in step))continue
         switch(step.action){
+          case 'create':{
+            const anchor=createUnits(g,step,ally,anchors.get(source)??source)
+            if(anchor!==undefined)anchors.set(source,anchor)
+            break
+          }
           case 'armor':grantArmor(g,name,ally,step.amount);break
           case 'heal':
             if(typeof step.amount==='number')g.history.heal(ally,arena.healHero(owner,step.amount),name)

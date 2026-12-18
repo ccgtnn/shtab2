@@ -1,3 +1,4 @@
+import {createUnits} from './creation.ts'
 import {burnGroup} from './burning.ts'
 import {directedCry} from '../domain/effects/filters.ts'
 import {automaticHit,describe} from '../domain/effects/runtime.ts'
@@ -67,6 +68,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 
 export function cryChoice(card:Creature){
   const hit=directedCry(card.recipe)
+  if(hit&&'action' in hit&&hit.action==='create')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого скопировать?'}
   if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
     prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
   if(hit)return {intent:'harmful' as const,prompt:'Выбери цель урона',
@@ -157,7 +159,7 @@ export class Battlecries {
     // 1.05 seconds at the slowest supported workshop speed (25%).
     if(this.cue&&(this.cue.age+=dt)>=4200)this.cue=undefined
   }
-  choose(g:Context&Pick<Match,'field'|'random'|'drawCards'>,to:number,register:(id:number,card:Creature)=>void){
+  choose(g:Match,to:number,register:(id:number,card:Creature)=>void){
     const play=commitCry(g,to)
     if(!play)return false
     register(play.source,play.card)
@@ -167,11 +169,13 @@ export class Battlecries {
     choices[play.cry.kind].execute(this,g,play.source,to,play.cry)
     return true
   }
-  private entry(g:Context&Pick<Match,'field'|'random'|'drawCards'>,id:number,choice?:{to:number,chosen:ReturnType<typeof candidate>}){
+  private entry(g:Match,id:number,choice?:{to:number,chosen:ReturnType<typeof candidate>}){
     const card=g.arena.card(id)
     if(card?.recipe&&!g.states.get(id).silenced){
+      let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='create')anchor=createUnits(g,cmd,true,anchor,choice?.to)
         if('part' in cmd&&choice){
           const {chosen,to}=choice
           if(cmd.action==='copyStats'){
@@ -194,7 +198,7 @@ export class Battlecries {
       }
     }
   }
-  land(g:Context&Pick<Match,'field'|'random'|'drawCards'>){
+  land(g:Match){
     const id=this.landing
     this.landing=undefined
     if(id===undefined)return

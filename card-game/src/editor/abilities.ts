@@ -65,7 +65,7 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
     const input=e.target as HTMLInputElement
     if(extra.contains(input)){
       if(extra.querySelector(':invalid')){
-        el('abilityStatus').textContent='Допустимое значение от '+input.min+' до '+input.max
+        el('abilityStatus').textContent=input.type==='text'?'Введите название токена':'Допустимое значение от '+input.min+' до '+input.max
         el('applyAbility').setAttribute('disabled','')
       }
       return

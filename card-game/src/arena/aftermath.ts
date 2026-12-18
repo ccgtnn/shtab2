@@ -1,3 +1,4 @@
+import {placeCreated} from './creation.ts'
 import {returnCard} from './handEffects.ts'
 import {hasSurvivor} from '../domain/effects/filters.ts'
 import {candidate} from './targets.ts'
@@ -19,6 +20,7 @@ export class Aftermath {
   readonly returns:Fallen[]=[]
   readonly tokens=new Map<number,number>()
   readonly deaths=new Map<number,number>()
+  private lastSpawn=new Map<number,number>()
   private reserved=[0,0]
   private riseAt=110
   private elapsed=0
@@ -71,7 +73,7 @@ export class Aftermath {
     return this.revealing&&this.tokens.has(id)?Math.min(1,(this.elapsed-this.riseAt)/620):undefined
   }
   private fire(ctx:Context,trigger:Trigger,onImpact?:(loss:Damage,to:number)=>void){
-    const {arena,states,history,justSummoned}=ctx
+    const {arena,states,history}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
     if(typeof effect==='object'&&effect.kind==='returnSelf'){
@@ -92,14 +94,13 @@ export class Aftermath {
     }
     if(typeof effect==='object'&&effect.kind==='summon'){
       const {card}=effect,count=trigger.places
-      let anchor=id,placed=0
+      let anchor=this.lastSpawn.get(id)??id,placed=0
       this.reserved[ally?0:1]-=count
       for(let i=0;i<count;i++){
-        const token=arena.spawnAfter(anchor,card)
+        const token=placeCreated(ctx,card,ally,anchor)
         if(token===undefined)break
-        if(card.abilities)states.grant(token,card.abilities)
-        if(ally)justSummoned.add(token)
         this.tokens.set(token,id)
+        this.lastSpawn.set(id,token)
         anchor=token
         placed++
       }

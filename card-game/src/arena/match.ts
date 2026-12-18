@@ -1,3 +1,4 @@
+import {createUnits} from './creation.ts'
 import {bindPrices} from './handEffects.ts'
 import {tickBurn} from './burning.ts'
 import {sequenceRun} from './sequence.ts'
@@ -47,6 +48,7 @@ export class Match {
   private reflow=false
   readonly play=new ArenaSummon(this.arena,this.field,this.motion)
   readonly attacks=new AttackTurn()
+  readonly entrances=new Map<number,number>()
   readonly justSummoned=this.attacks.summoned
   hand=new Hand()
   private trialOpponent=new Hand()
@@ -112,6 +114,7 @@ export class Match {
     this.duel=undefined
     this.enemyTurn=false
     this.history.clear()
+    this.entrances.clear()
     this.reactions.reset()
     this.aftermath=undefined
     this.cries.reset()
@@ -206,9 +209,13 @@ export class Match {
     const cost=this.hand.cost(card)
     const action=card.recipe?.effects[0]?.steps[0]
     const sequence=action&&'action' in action&&action.action==='sequence'?action:undefined
-    if(!this.hand.play(id,kind=>sequence?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
+    const creation=action&&'action' in action&&action.action==='create'?action:undefined
+    if(!this.hand.play(id,kind=>sequence||creation?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
-    if(sequence){
+    if(creation){
+      this.history.summon({name:card.name,cost})
+      createUnits(this,creation,true,undefined,to)
+    }else if(sequence){
       this.history.summon({name:card.name,cost})
       const rows=[this.arena.row(0),this.arena.row(1)]
       const resume=sequenceRun(this,sequence,to,spell,card.name,rows)
@@ -253,6 +260,10 @@ export class Match {
   }
   advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void):boolean{
     if(this.arena.paused)return false
+    for(const [id,age] of this.entrances){
+      if(age+dt>=620||!this.arena.shown[id])this.entrances.delete(id)
+      else this.entrances.set(id,age+dt)
+    }
     this.cries.advance(this,dt)
     const death=this.cries.death
     if(death){
@@ -262,7 +273,7 @@ export class Match {
     }
     if(this.cries.landing!==undefined&&!this.play.arrival){
       this.castState=this.cries.land(this)
-      return false
+      return this.reflow
     }
     if(this.aftermath)return this.settle(this.aftermath.rows,dt,impact)
     const cast=this.castState
@@ -342,6 +353,7 @@ export class Match {
     if(this.play.arrival)return 'Идёт призыв'
     if(card.kind==='creature'&&!this.arena.canInsert(0))return 'В ряду уже семь отрядов'
     const step=card.recipe?.effects[0]?.steps[0]
+    if(card.kind==='spell'&&step&&'action' in step&&step.action==='create'&&step.zone==='board'&&this.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
     if(card.kind==='spell'&&step&&'action' in step&&step.action==='damage'&&automaticHit(step)&&
       !targetsFor(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&spellTarget(card.spell,card.recipe)==='row'&&!accepts(this,'row',-1))return 'У соперника нет отрядов'

@@ -1,3 +1,4 @@
+import {keywords} from '../domain/abilityBuilder.ts'
 export function controls(panel:HTMLElement,refresh:()=>void,save:(group?:object)=>void){
   let parent=panel
   const notes:(()=>void)[]=[]
@@ -137,11 +138,36 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:(group?:object)
     if(remove)button(block?'Удалить блок':'Убрать',remove,bar).className='removeAction'
     parent.append(bar)
   }
-  function number(label:string,value:number,set:(n:number)=>void,min=1){
+  function traits(list:(keyof typeof keywords)[]){
+    const keys=Object.keys(keywords) as (keyof typeof keywords)[]
+    checks(keys.map(key=>({label:keywords[key],active:list.includes(key),toggle(){
+      const index=list.indexOf(key)
+      if(index>=0){list.splice(index,1);return}
+      const conflict=key==='charge'?'rush':key==='rush'?'charge':undefined
+      if(conflict&&list.includes(conflict))list.splice(list.indexOf(conflict),1)
+      list.push(key)
+    }})))
+  }
+  function text(label:string,value:string,set:(s:string)=>void){
+    const field=document.createElement('input')
+    field.type='text'
+    field.required=true
+    field.maxLength=40
+    field.value=value
+    let group={}
+    field.onfocus=()=>{group={}}
+    field.oninput=()=>{
+      field.setCustomValidity(field.value.trim()?'':'Введите название')
+      if(field.validity.valid)set(field.value)
+      if(!panel.querySelector(':invalid')){notes.forEach(update=>update());save(group)}
+    }
+    row(label,field)
+  }
+  function number(label:string,value:number,set:(n:number)=>void,min=1,max=99){
     const field=document.createElement('input')
     field.type='number'
     field.min=String(min)
-    field.max='99'
+    field.max=String(max)
     field.required=true
     field.value=String(value)
     let group={}
@@ -193,6 +219,6 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:(group?:object)
       jump=undefined
     }
   }
-  return {finish,reveal,remember,select,note,page,title,pick,choices,button,tools,checks,number,group}
+  return {text,traits,finish,reveal,remember,select,note,page,title,pick,choices,button,tools,checks,number,group}
 }
 export type Controls=ReturnType<typeof controls>

@@ -28,6 +28,9 @@ export async function assets(deck:Card[]){
   const required=new Set<string>()
   for(const card of deck){
     required.add(card.art)
+    for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
+      if('action' in step&&step.action==='create'&&step.target==='free')required.add(step.token.art)
+    }
     const r=card.kind==='creature'&&card.abilities?.rattle
     if(r&&typeof r==='object'&&r.kind==='summon')required.add(r.card.art)
   }

@@ -10,7 +10,7 @@ export type Target=Intent|'character'|'free'|'row'|'creature'
 export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Target,'attack'>{
   if(recipe){
     const s=recipe.effects[0].steps[0]
-    if('action' in s&&s.action==='sequence'&&s.target==='free')return 'free'
+    if('action' in s&&(s.action==='sequence'||s.action==='create')&&s.target==='free')return 'free'
     if(automaticHit(s)||'action' in s&&s.action==='draw')return 'free'
     return anyCharacter(recipe)?'character':'creature'
   }

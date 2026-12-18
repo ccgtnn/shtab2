@@ -56,3 +56,13 @@
  #editor #abilityDialog #recipeFields:has(.stepNav){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  #editor #abilityDialog #recipeFields:has(.stepNav)>:not(label),#editor #abilityDialog #recipeFields:has(.stepNav)>label:last-of-type{grid-column:1/-1}
 }
+#editor #abilityDialog #recipeFields details[data-section=token]>div{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
+}
+#editor #abilityDialog #recipeFields details[data-section=token] label{min-width:0}
+#editor #abilityDialog #recipeFields details[data-section=token] .amount{display:flex;flex-direction:column;align-items:stretch}
+#editor #abilityDialog #recipeFields details[data-section=token] input{width:100%;min-width:0;height:40px}
+#editor #abilityDialog #recipeFields details[data-section=token] label:last-child{grid-column:1/-1}
+@media(max-width:540px){
+ #editor #abilityDialog #recipeFields details[data-section=token] label:not(.amount){grid-column:1/-1}
+}

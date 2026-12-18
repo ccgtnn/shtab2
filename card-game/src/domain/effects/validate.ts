@@ -1,3 +1,4 @@
+import {validCreation} from './creation.ts'
 import {validDelta} from './price.ts'
 import {validPart} from './unitChanges.ts'
 import {burnGroups,multiplied,sides} from './modifiers.ts'
@@ -34,6 +35,7 @@ function steps(items:unknown,depth=0):boolean{
       if(depth!==0||!filter(s.filter,unit))return false
       if(!direct&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
     }
+    if(s.action==='create')return !depth&&validCreation(s)
     if(s.action==='sequence')return depth===0&&(s.target==='free'||s.target==='chosenUnit'||s.target==='chosenCharacter')&&
       exact(s,'action','target','steps',...extra)&&validOperations(s.target,s.steps)
     if(s.if==='matches')return depth===0&&direct&&exact(s,'if','target','test','then','else',...extra)&&
@@ -95,6 +97,8 @@ export function validRecipe(v:unknown):v is Recipe{
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
+          s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
         if(s.action==='returnSelf')return v.version===3&&e.when==='death'
         if(s.action==='burn'||'part' in s)return v.version===3&&e.when==='enter'
         return true

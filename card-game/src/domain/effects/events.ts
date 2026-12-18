@@ -16,6 +16,7 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   const {armor,heal,attack,growth}=reactionActions
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
+  if(when==='turnEnd')return {...reactionActions,create:'Создать существо'}
   if(when==='allyFull')return {armor,heal,attack,growth}
   return reactionActions
 }

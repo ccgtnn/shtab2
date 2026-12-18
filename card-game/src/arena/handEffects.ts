@@ -4,6 +4,12 @@ import type {Match} from './match.ts'
 import {unitArt} from './strike.ts'
 import {candidate} from './targets.ts'
 
+// Sandbox rows also contain units without a collectible definition.
+export function printedCreature(a:Match['arena'],id:number):Creature{
+  return a.card(id)??{kind:'creature',name:'Учебное существо',description:'',art:unitArt(a,id),
+    attack:a.basePower(id),health:a.baseHP[id],cost:1}
+}
+
 export function bindPrices(g:Match,hand:Hand){
   hand.adjustment=(card:Card)=>{
     const price=card.recipe?.effects[0]?.price
@@ -22,13 +28,11 @@ export function returnCard(g:Owner,ally:boolean,card:Creature,delta=0){
   return Number(added)
 }
 
-// Sandbox rows also contain units without a collectible definition.
 export function withdraw(g:Match,id:number,delta:number,rows:number[][]){
   const a=g.arena,ally=a.friendly(id)
   const row=rows[ally?0:1],index=row.indexOf(id)
   if(index<0||!a.shown[id])return 0
-  const card=a.card(id)??{kind:'creature',name:'Учебное существо',description:'',art:unitArt(a,id),
-    attack:a.basePower(id),health:a.baseHP[id],cost:1}
+  const card=printedCreature(a,id)
   if(!a.withdraw(id))return 0
   // The cast snapshot feeds Aftermath. A returned unit must never count as fallen.
   row.splice(index,1)
