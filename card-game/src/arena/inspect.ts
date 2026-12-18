@@ -15,7 +15,7 @@ function rattleAction(r:RattleAction):string{
   if(r.kind==='conditional'){
     return presenceText(r.test)+', '+r.actions.map(rattleAction).join(', затем ')
   }
-  if(r.kind==='draw'||r.kind==='hero')return describe(r.step)
+  if(r.kind==='resurrect'||r.kind==='draw'||r.kind==='hero')return describe(r.step)
   if(r.kind==='random')return 'нанесите '+r.damage+' урона случайному противнику'
   if(r.step)return describe(r.step)
   const {card,count}=r

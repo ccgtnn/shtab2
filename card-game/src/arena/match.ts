@@ -1,3 +1,4 @@
+import {qualifies,type GraveEntry} from '../domain/effects/graveyard.ts'
 import {createUnits} from './creation.ts'
 import {bindPrices} from './handEffects.ts'
 import {tickBurn} from './burning.ts'
@@ -109,7 +110,9 @@ export class Match {
     if(rows)this.settle(rows,0)
     this.reactions.emit(this,'turnStart',side?this.arena.enemyHero:this.arena.ownHero)
   }
+  readonly graveyard:GraveEntry[]=[]
   private clearSession(){
+    this.graveyard.length=0
     this.reserve=undefined
     this.duel=undefined
     this.enemyTurn=false
@@ -353,7 +356,10 @@ export class Match {
     if(this.play.arrival)return 'Идёт призыв'
     if(card.kind==='creature'&&!this.arena.canInsert(0))return 'В ряду уже семь отрядов'
     const step=card.recipe?.effects[0]?.steps[0]
-    if(card.kind==='spell'&&step&&'action' in step&&step.action==='create'&&step.zone==='board'&&this.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
+    if(card.kind==='spell'&&step&&'action' in step&&step.action==='create'){
+      if(step.zone==='board'&&this.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
+      if('grave' in step&&!this.graveyard.some(x=>qualifies(x,this.arena.ownHero,step.grave)))return 'На кладбище нет подходящих существ'
+    }
     if(card.kind==='spell'&&step&&'action' in step&&step.action==='damage'&&automaticHit(step)&&
       !targetsFor(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&spellTarget(card.spell,card.recipe)==='row'&&!accepts(this,'row',-1))return 'У соперника нет отрядов'

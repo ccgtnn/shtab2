@@ -1,3 +1,4 @@
+import {qualifies,type GraveEntry} from '../domain/effects/graveyard.ts'
 import {schools} from '../domain/factions.ts'
 import type {Card} from '../domain/cards.ts'
 import {deckIds,custom,type CardId,type DeckId} from '../domain/catalog.ts'
@@ -57,4 +58,20 @@ export function trialSupport(deck:Card[],selected:Card){
     }
   }
   return {wound,hand:[...new Set([...preferred,...others])].slice(0,4)}
+}
+
+// Seed only the editor trial. Prefer distinct printed cards for different owners.
+export function trialGraves(deck:readonly Card[],selected:Card,arena:{ownHero:number,enemyHero:number}){
+  const entries:GraveEntry[]=[]
+  for(const effect of selected.recipe?.effects??[])for(const step of effect.steps){
+    if(!('grave' in step))continue
+    const f=step.grave,hero=arena.ownHero
+    if(entries.some(x=>qualifies(x,hero,f)))continue
+    const owner=f.side==='enemy'?arena.enemyHero:hero
+    const pool=deck.flatMap(card=>card.kind==='creature'&&card!==selected?[{owner,card}]:[])
+      .filter(x=>qualifies(x,hero,f))
+    const entry=pool.find(x=>entries.every(e=>e.card!==x.card))??pool[0]
+    if(entry)entries.push(entry)
+  }
+  return entries
 }

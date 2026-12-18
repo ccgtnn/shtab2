@@ -54,5 +54,6 @@
   "VB2-068":{"version":2,"keywords":[],"effects":[{"when":"death","steps":[{"action":"heal","target":"ownHero","amount":3}]}]},
   "VB2-079":{"version":2,"keywords":[],"effects":[],"passive":{"aura":"tax","auraValue":1}},
   "VB2-090":{"version":2,"keywords":["taunt","ward"],"effects":[]},
-  "VB2-092":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"ownHero","amount":{"count":"enemyUnits","factor":3,"cap":12}}]}]}
+  "VB2-092":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"ownHero","amount":{"count":"enemyUnits","factor":3,"cap":12}}]}]},
+  "VB2-094":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"ally","order":"highest"},"stats":{"attack":4,"health":4}},{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"enemy","order":"highest"},"stats":{"attack":4,"health":4}}]}]}
 }

@@ -1,6 +1,6 @@
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
-import {duelDeck,catalog,trialSupport} from './catalog.ts'
+import {duelDeck,catalog,trialSupport,trialGraves} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -161,6 +161,10 @@ async function start(){
     if(!selected)throw Error('Карта не найдена')
     restart=undefined
     match.reset(2,0,4)
+    for(const entry of trialGraves(deck,selected,match.arena)){
+      match.graveyard.push(entry)
+      match.history.step("Пробный бой · кладбище · "+entry.card.name)
+    }
     const step=selectedStep(selected.recipe)
     const filter=selectionFilter(selected.recipe)??(step&&'if' in step&&step.if==='matches'?step.test:undefined)??
       selected.recipe?.effects.find(e=>e.requires)?.requires??selected.recipe?.effects[0]?.price?.test

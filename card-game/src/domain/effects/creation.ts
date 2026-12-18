@@ -1,3 +1,4 @@
+import {graveText,validGrave,type GraveFilter} from './graveyard.ts'
 import {keywords,tribes} from '../abilityBuilder.ts'
 import type {Creature,Tribe} from '../cards.ts'
 import {illustrations} from '../gallery.ts'
@@ -9,7 +10,7 @@ type Stats={attack:number,health:number}
 export type Token=Stats&{name:string,art:string,cost:number,tribe?:Tribe,keywords:Trait[]}
 export type Grant={side:'ally'|'enemy',op:'min'|'max',hp:number,keyword:Trait}
 export type Creation={action:'create',amount:number,zone:'board'|'hand'}&(
-  {target:'free',token:Token,grant?:Grant}|{target:'chosenUnit',filter?:Filter,stats?:Stats})
+  {target:'free',token:Token,grant?:Grant}|{target:'free',grave:GraveFilter,stats?:Stats}|{target:'chosenUnit',filter?:Filter,stats?:Stats})
 export const tokenArt=Object.fromEntries(illustrations.filter(x=>x[2]==='minion').map(x=>[x[0],x[3]]))
 export const templates:Record<string,Token>={
   recruit:{name:'Новобранец',art:'02',cost:1,attack:1,health:1,keywords:[]},
@@ -28,7 +29,8 @@ const trait=(x:unknown)=>typeof x==='string'&&Object.hasOwn(keywords,x)
 export function validCreation(s:Row){
   if(!number(s.amount,1,7)||s.zone!=='board'&&s.zone!=='hand')return false
   const base=['action','amount','zone','target']
-  if(s.target==='chosenUnit')return only(s,[...base,'filter','stats'])&&
+  const grave=s.target==='free'&&'grave' in s
+  if(grave||s.target==='chosenUnit')return only(s,[...base,grave?'grave':'filter','stats'])&&(!grave||validGrave(s.grave))&&
     (!('stats' in s)||row(s.stats)&&only(s.stats,['attack','health'])&&stats(s.stats))
   const t=s.token
   if(s.target!=='free'||!only(s,[...base,'token','grant'])||!row(t)||!stats(t)||!number(t.cost,0,10)||
@@ -55,8 +57,10 @@ export function tokenCard(t:Token,extra?:Trait):Creature{
 export function creationText(s:Creation){
   const verb=s.zone==='board'?'призовите':'добавьте в руку'
   const copies=s.amount===1?'копию':s.amount<5?s.amount+' копии':s.amount+' копий'
-  if(s.target==='chosenUnit')return verb+' '+copies+' выбранного существа'+
-    (s.filter?' ('+conditionText(s.filter)+')':'')+(s.stats?' с характеристиками '+s.stats.attack+'/'+s.stats.health:'')
+  if(!('token' in s)){
+    const source='grave' in s?graveText(s.grave):'выбранного существа'+(s.filter?' ('+conditionText(s.filter)+')':'')
+    return verb+' '+copies+' '+source+(s.stats?' с характеристиками '+s.stats.attack+'/'+s.stats.health:'')
+  }
   const prefix=verb+' '+(s.amount>1?s.amount+' × ':'')
   const t=s.token,g=s.grant
   const tags=[t.tribe&&tribes[t.tribe],...t.keywords.map(k=>keywords[k])].filter(Boolean)

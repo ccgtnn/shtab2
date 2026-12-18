@@ -1,5 +1,5 @@
-import {placeCreated} from './creation.ts'
-import {returnCard} from './handEffects.ts'
+import {fallenCopy,placeCreated} from './creation.ts'
+import {printedCreature,returnCard} from './handEffects.ts'
 import {hasSurvivor} from '../domain/effects/filters.ts'
 import {candidate} from './targets.ts'
 import type {Match} from './match.ts'
@@ -8,8 +8,8 @@ import type {Damage} from '../domain/creatureStates.ts'
 import type {SimpleRattle} from '../domain/cards.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
-type Trigger=Fallen & {effect:SimpleRattle,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context=Pick<Match,'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
+type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
+type Context=Pick<Match,'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -30,9 +30,15 @@ export class Aftermath {
     const fallen=rows.flatMap((row,side)=>row.map((id,i)=>({id,ally:side===0,slot:i+1})))
       .filter(unit=>!ctx.arena.shown[unit.id])
     fallen.sort((a,b)=>(ages.get(b.id)??0)-(ages.get(a.id)??0))
+    // Record the entire wave before resolving any death selectors.
+    for(const unit of fallen)this.record(ctx,unit)
     for(const unit of fallen)this.enqueue(ctx,unit,0)
   }
-  private enqueue({arena,states,onFallen}:Context,unit:Fallen,earliest:number){
+  private record({arena,graveyard}:Context,{ally,id}:Fallen){
+    graveyard.push({owner:ally?arena.ownHero:arena.enemyHero,card:{...printedCreature(arena,id)}})
+  }
+  private enqueue(ctx:Context,unit:Fallen,earliest:number){
+    const {arena,states,onFallen}=ctx
     onFallen?.(unit.ally)
     const {rattle,rebirth}=states.get(unit.id)
     const side=unit.ally?0:1
@@ -46,7 +52,12 @@ export class Aftermath {
         .filter(id=>arena.shown[id]>0).map(id=>candidate({arena,states},id))
       return hasSurvivor(action.test,survivors,unit.ally)?action.actions:[]
     })
-    for(const effect of pending){
+    for(let effect of pending){
+      if(typeof effect==='object'&&effect.kind==='resurrect'){
+        const card=fallenCopy(ctx,effect.step,unit.ally)
+        if(!card){ctx.history.step('Кладбище · нет подходящих существ');continue}
+        effect={kind:'summon',card,count:effect.step.amount}
+      }
       const start=Math.max(earliest,(this.triggers.at(-1)?.start??-stagger)+stagger)
       const places=typeof effect==='object'&&effect.kind==='summon'?Math.min(room,effect.count):0
       this.reserved[side]+=places
@@ -122,7 +133,9 @@ export class Aftermath {
       const at=start+impactAt
       this.deaths.set(to,at)
       this.riseAt=Math.max(this.riseAt,at+500)
-      this.enqueue(ctx,{id:to,ally:!ally,slot:targetSlot},at+500)
+      const fallen={id:to,ally:!ally,slot:targetSlot}
+      this.record(ctx,fallen)
+      this.enqueue(ctx,fallen,at+500)
     }
   }
   advance(ctx:Context,dt:number,onImpact?:(loss:Damage,to:number)=>void){
