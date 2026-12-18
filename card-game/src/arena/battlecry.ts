@@ -1,3 +1,4 @@
+import {copyCards} from './cardCopy.ts'
 import {applyGroup} from './groupStats.ts'
 import {resolveDestroy} from './destruction.ts'
 import {createUnits} from './creation.ts'
@@ -184,6 +185,7 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='copyCards')copyCards(g,cmd,true,id)
         if(cmd.action==='groupStats')applyGroup(g,cmd,id)
         if(cmd.action==='destroy')resolveDestroy(g,cmd,id,choice?.to)
         if(cmd.action==='create')anchor=createUnits(g,cmd,true,anchor,choice?.to)

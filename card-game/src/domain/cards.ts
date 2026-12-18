@@ -9,7 +9,7 @@ export type Aura=import('./effects/modifiers.ts').Multiplier|{kind:'neighbors',a
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
 export type Rattle=RattleAction|{kind:'sequence',actions:RattleAction[]}
 export type RattleAction=SimpleRattle|{kind:'conditional',test:import('./effects/model.ts').Filter,actions:SimpleRattle[]}
-export type SimpleRattle={kind:'resurrect',step:Extract<import('./effects/creation.ts').Creation,{grave:unknown}>}|{kind:'returnSelf'}|number|{kind:'hero',step:{action:'heal'|'armor',target:'ownHero',amount:number}}|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number,step?:import('./effects/creation.ts').Creation}|{kind:'random',damage:number}
+export type SimpleRattle={kind:'copyCards',step:import('./effects/cardCopy.ts').CopyCards}|{kind:'resurrect',step:Extract<import('./effects/creation.ts').Creation,{grave:unknown}>}|{kind:'returnSelf'}|number|{kind:'hero',step:{action:'heal'|'armor',target:'ownHero',amount:number}}|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number,step?:import('./effects/creation.ts').Creation}|{kind:'random',damage:number}
 export type UnitAbilities=AttackAbilities & {ward?:boolean,taunt?:boolean,divine?:boolean,cloak?:boolean,poison?:boolean,
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura,auras?:readonly Aura[]}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
@@ -46,9 +46,12 @@ export type CardInstance={readonly id:number,readonly card:Card}
 export class Hand {
   private readonly discount:()=>number
   constructor(discount=()=>0){this.discount=discount}
+  private readonly fixedPrices=new WeakMap<Card,number>()
   private readonly adjustments=new WeakMap<Card,number>()
   adjustment?:(card:Card)=>number
   cost(card:Card){
+    const fixed=this.fixedPrices.get(card)
+    if(fixed!==undefined)return fixed
     const delta=(this.adjustments.get(card)??0)+(this.adjustment?.(card)??0)
     const base=this.baseCost(card)
     return Math.max(0,base+delta)
@@ -91,10 +94,11 @@ export class Hand {
   private serial=0
   private items:CardInstance[]=[]
   get cards():readonly CardInstance[]{return this.items}
-  add(card:Card,delta=0){
+  add(card:Card,delta=0,fixed?:number){
     if(this.items.length>=10)return false
     // Hand-only prices never travel through another zone into a later hand.
-    if(delta||this.adjustments.has(card))card={...card}
+    if(delta||fixed!==undefined||this.fixedPrices.has(card)||this.adjustments.has(card))card={...card}
+    if(fixed!==undefined)this.fixedPrices.set(card,fixed)
     if(delta)this.adjustments.set(card,delta)
     this.items.push({id:++this.serial,card})
     return true

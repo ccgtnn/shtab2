@@ -21,6 +21,8 @@ export class Player {
       this.pile[j]=swap
     }
   }
+  // Top first, detached from the draw pile.
+  deckSnapshot(){return this.pile.slice().reverse()}
   get remaining(){return this.pile.length}
   draw():Draw
   draw(target:import('./effects/model.ts').DrawStep['target']):Draw|'miss'

@@ -1,3 +1,4 @@
+import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
 import {duelDeck,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
@@ -188,6 +189,7 @@ async function start(){
     }
     for(const card of support?.hand??[])match.hand.add(card)
     match.prepareReserve()
+    seedCopyTrial(match,selected)
   }
   get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')
   draw=view(canvas,art,match,schedule)

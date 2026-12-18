@@ -1,0 +1,55 @@
+import {grow} from './recipe.ts'
+import type {Card} from '../domain/cards.ts'
+import type {Step} from '../domain/effects/model.ts'
+import {qualifies} from '../domain/effects/graveyard.ts'
+import {automaticHit} from '../domain/effects/runtime.ts'
+import type {Match} from './match.ts'
+import type {CastState} from './spells.ts'
+import {targetsFor} from './area.ts'
+import {copyCards,copyPool} from './cardCopy.ts'
+import {createUnits} from './creation.ts'
+import {destroyPool,resolveDestroy} from './destruction.ts'
+import {applyGroup,recipients} from './groupStats.ts'
+import {sequenceRun} from './sequence.ts'
+
+// Preview must not roll a random choice or include the card about to leave the hand.
+export function blockedSpell(g:Match,id:number,s?:Step){
+  if(!s||!('action' in s))return
+  const hero=g.arena.ownHero
+  switch(s.action){
+    case 'copyCards':
+      if(!copyPool(g,s,true,{hand:id}).length)return 'Нет подходящих карт для копирования'
+      break
+    case 'create':
+      if(s.zone==='board'&&g.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
+      if('grave' in s&&!g.graveyard.some(x=>qualifies(x,hero,s.grave)))return 'На кладбище нет подходящих существ'
+      break
+    case 'groupStats':
+      if(!recipients(g,s,hero).length)return 'Нет подходящих целей'
+      break
+    case 'destroy':
+      if(!destroyPool(g,s,hero).length)return 'Нет подходящих целей'
+      break
+    case 'damage':
+      if(automaticHit(s)&&!targetsFor(g,s,hero).length)return 'Нет подходящих целей'
+  }
+}
+
+// Resolve hand-dependent operations after payment. Projectile spells keep their original launch path.
+export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number,cost:number):undefined|(()=>CastState|void){
+  const s=card.recipe?.effects[0]?.steps[0]
+  if(!s||!('action' in s))return
+  switch(s.action){
+    case 'copyCards':return ()=>{copyCards(g,s,true)}
+    case 'groupStats':return ()=>{applyGroup(g,s,g.arena.ownHero)}
+    case 'destroy':return ()=>{resolveDestroy(g,s,g.arena.ownHero,to)}
+    case 'create':return ()=>{createUnits(g,s,true,undefined,to)}
+    case 'health':return ()=>{grow(g,to,s.amount)}
+    case 'draw':return ()=>{g.drawCards(s,true,card.name)}
+    case 'sequence':return ()=>{
+      const rows=[g.arena.row(0),g.arena.row(1)]
+      const resume=sequenceRun(g,s,to,card.spell,card.name,rows)
+      if(resume())return {rows,name:card.name,cost,continuation:true,resume}
+    }
+  }
+}

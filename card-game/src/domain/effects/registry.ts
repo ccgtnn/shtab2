@@ -1,3 +1,4 @@
+import {copyLabel} from './cardCopy.ts'
 import {groupLabel} from './groupStats.ts'
 import {changes} from './unitChanges.ts'
 import {events,isEvent,reactionOptions} from './events.ts'
@@ -14,8 +15,8 @@ export function options(when:EventKey,last:boolean):Record<string,string>{
   const {armor,heal,draw,count}=actions
   if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
   const create='Создать существо'
-  if(when==='death')return {create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
-  return {create,groupStats:groupLabel,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
+  if(when==='death')return {copyCards:copyLabel,create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
+  return {copyCards:copyLabel,create,groupStats:groupLabel,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return

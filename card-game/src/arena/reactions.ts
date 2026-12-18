@@ -1,3 +1,4 @@
+import {copyCards} from './cardCopy.ts'
 import {applyGroup} from './groupStats.ts'
 import {createUnits} from './creation.ts'
 import type {Match} from './match.ts'
@@ -56,6 +57,7 @@ export class Reactions {
       for(const step of effect.steps){
         if(!('action' in step))continue
         switch(step.action){
+          case 'copyCards':copyCards(g,step,ally);break
           case 'groupStats':applyGroup(g,step,source);break
           case 'create':{
             const anchor=createUnits(g,step,ally,anchors.get(source)??source)

@@ -1,3 +1,4 @@
+import {copyCards} from './cardCopy.ts'
 import {fallenCopy,placeCreated} from './creation.ts'
 import {printedCreature,returnCard} from './handEffects.ts'
 import {hasSurvivor} from '../domain/effects/filters.ts'
@@ -9,7 +10,7 @@ import type {SimpleRattle} from '../domain/cards.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
 type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context=Pick<Match,'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
+type Context=Pick<Match,'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -87,6 +88,10 @@ export class Aftermath {
     const {arena,states,history}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='copyCards'){
+      copyCards(ctx,effect.step,ally)
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='returnSelf'){
       const card=arena.card(id)
       if(card)returnCard(ctx,ally,card)

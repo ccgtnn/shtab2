@@ -1,3 +1,5 @@
+import {newCopy} from '../domain/effects/cardCopy.ts'
+import {copyFields} from './copyFields.ts'
 import {newGroup} from '../domain/effects/groupStats.ts'
 import {groupFields} from './groupFields.ts'
 import {newCreation} from '../domain/effects/creation.ts'
@@ -17,6 +19,7 @@ import type {Controls} from './recipeControls.ts'
 import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'copyCards':return newCopy()
     case 'groupStats':return newGroup()
     case 'destroy':return {action:'destroy',target:'chosenUnit'}
     case 'create':return newCreation()
@@ -53,7 +56,8 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
     const key=actionKey(s)!
     ui.pick(i?'Затем · '+(i+1):'Действие',choices(lastBlock&&i===steps.length-1),key,
       v=>steps[i]=make(v,when,typeof n==='number'?n:n.factor))
-    if(s.action==='groupStats')groupFields(ui,s,when)
+    if(s.action==='copyCards')copyFields(ui,s)
+    else if(s.action==='groupStats')groupFields(ui,s,when)
     else if(s.action==='destroy')destroyFields(ui,s,false)
     else if(s.action==='create')creationFields(ui,s,next=>steps[i]=next,when==='enter'&&lastBlock&&i===steps.length-1,when==='death')
     else if('part' in s){

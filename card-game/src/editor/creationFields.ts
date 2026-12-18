@@ -1,3 +1,4 @@
+import {costRange} from './priceFields.ts'
 import {graveOrders,graveSides,type GraveFilter} from '../domain/effects/graveyard.ts'
 import {keywords,tribes} from '../domain/abilityBuilder.ts'
 import {templates,tokenArt,newCreation,type Creation,type Grant} from '../domain/effects/creation.ts'
@@ -11,15 +12,7 @@ function graveFields(ui:Controls,f:GraveFilter){
     if(v==='any')delete f.tribe
     else f.tribe=v as GraveFilter['tribe']
   })
-  for(const key of ['minCost','maxCost'] as const){
-    const min=key==='minCost'
-    const costs:Record<string,string>={any:'Без ограничения'}
-    for(let i=min?0:f.minCost??0;i<=(min?f.maxCost??10:10);i++)costs['n'+i]=String(i)
-    ui.pick(min?'Стоимость от':'Стоимость до',costs,f[key]===undefined?'any':'n'+f[key],v=>{
-      if(v==='any')delete f[key]
-      else f[key]=Number(v.slice(1))
-    })
-  }
+  costRange(ui,f)
   ui.note('Выбирается одна запись за всю партию. Она остаётся на кладбище.'+
     (f.order==='lowest'||f.order==='highest'?' При равной стоимости берётся последнее погибшее существо.':''))
 }

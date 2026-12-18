@@ -1,3 +1,4 @@
+import {copyText} from './cardCopy.ts'
 import {groupText} from './groupStats.ts'
 import {destroyText} from './destroy.ts'
 import {creationText} from './creation.ts'
@@ -32,7 +33,7 @@ export function supported(card:Card,value:unknown):value is Recipe{
   if(card.kind==='spell'){
     if(value.version!==2||value.passive||value.keywords.length||value.effects.length!==1||!['spark','bolt','fireball'].includes(card.spell))return false
     const {when,steps}=value.effects[0],s=steps[0]
-    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
+    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
   }
   if(value.version===2&&value.effects.filter(e=>e.when==='death').length>1)return false
   const entries=value.effects.filter(e=>e.when==='enter').flatMap(e=>e.steps)
@@ -53,6 +54,7 @@ export function describe(s:Step,bonus=0,spell=false):string{
   }
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
+  if(s.action==='copyCards')return copyText(s)
   if(s.action==='groupStats')return groupText(s)
   if(s.action==='destroy')return destroyText(s,spell)
   if(s.action==='create')return creationText(s)

@@ -1,3 +1,5 @@
+import {copyLabel,newCopy} from '../domain/effects/cardCopy.ts'
+import {copyFields} from './copyFields.ts'
 import {groupLabel,newGroup} from '../domain/effects/groupStats.ts'
 import {groupFields} from './groupFields.ts'
 import {destroyTargets,type Destroy} from '../domain/effects/destroy.ts'
@@ -29,10 +31,11 @@ export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&['groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+  const mode='action' in s&&['copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',destroy:'Уничтожить существо',groupStats:groupLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='copyCards'){steps[0]=newCopy();return}
     if(v==='groupStats'){steps[0]=newGroup(true);return}
     if(v==='destroy'){steps[0]={action:'destroy',target:'chosenUnit'};return}
     if(v==='create'){steps[0]=newCreation();return}
@@ -49,6 +52,7 @@ export function spellMode(ui:Controls,steps:Step[]){
       {action:'damage',target:v==='aim'?'chosenUnit':'enemyUnits',amount}
   })
   if(mode==='aim')return false
+  if('action' in s&&s.action==='copyCards'){copyFields(ui,s);return true}
   if('action' in s&&s.action==='groupStats'){groupFields(ui,s,'play');return true}
   if('action' in s&&s.action==='destroy'){destroyFields(ui,s,true);return true}
   if('action' in s&&s.action==='create'){creationFields(ui,s,next=>steps[0]=next);return true}

@@ -1,14 +1,10 @@
-import {applyGroup,recipients} from './groupStats.ts'
-import {destroyPool,resolveDestroy} from './destruction.ts'
-import {qualifies,type GraveEntry} from '../domain/effects/graveyard.ts'
-import {createUnits} from './creation.ts'
+import type {PlayedCard} from '../domain/effects/cardCopy.ts'
+import {afterPayment,blockedSpell} from './spellActions.ts'
+import type {GraveEntry} from '../domain/effects/graveyard.ts'
 import {bindPrices} from './handEffects.ts'
 import {tickBurn} from './burning.ts'
-import {sequenceRun} from './sequence.ts'
 import {reserveFor,fatigue,drawEffect} from './draw.ts'
 import type {DrawStep} from '../domain/effects/model.ts'
-import {targetsFor} from './area.ts'
-import {automaticHit} from '../domain/effects/runtime.ts'
 import {Reactions} from './reactions.ts'
 import {launchRecipe} from './recipe.ts'
 import {Duel,Player} from '../domain/duel.ts'
@@ -55,6 +51,7 @@ export class Match {
   readonly justSummoned=this.attacks.summoned
   hand=new Hand()
   private trialOpponent=new Hand()
+  trialDeck?:readonly Card[]
   get opposingHand(){return this.duel?.rival.hand??this.trialOpponent}
   rowChanged(){this.reflow=true;this.syncSummoned()}
   enemyTurn=false
@@ -90,7 +87,12 @@ export class Match {
     for(const player of this.duel.players)bindPrices(this,player.hand)
     this.beginTurn(this.duel)
   }
+  readonly played:PlayedCard[]=[]
   private reserve?:Player
+  deckFor(ally:boolean){
+    if(this.duel)return (ally?this.duel.active:this.duel.rival).deckSnapshot()
+    return ally?this.reserve?.deckSnapshot()??[]:this.trialDeck??[]
+  }
   prepareReserve(){this.reserve=reserveFor(this)}
   drawCards(step:DrawStep,ally:boolean,name:string){
     const player=this.duel?(ally?this.duel.active:this.duel.rival):this.reserve
@@ -115,8 +117,10 @@ export class Match {
   }
   readonly graveyard:GraveEntry[]=[]
   private clearSession(){
+    this.played.length=0
     this.graveyard.length=0
     this.reserve=undefined
+    this.trialDeck=undefined
     this.duel=undefined
     this.enemyTurn=false
     this.history.clear()
@@ -213,23 +217,15 @@ export class Match {
     if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to)||!spellEligible(this,to,card.recipe))return false
     this.finishTail()
     const cost=this.hand.cost(card)
-    const action=card.recipe?.effects[0]?.steps[0]
-    const deferred=action&&'action' in action&&
-      (action.action==='groupStats'||action.action==='sequence'||action.action==='create'||action.action==='destroy')?action:undefined
-    if(!this.hand.play(id,kind=>deferred?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
+    const resolve=afterPayment(this,card,to,cost)
+    if(!this.hand.play(id,kind=>resolve?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
-    if(deferred)this.history.summon({name:card.name,cost})
-    if(deferred?.action==='groupStats')applyGroup(this,deferred,this.arena.ownHero)
-    else if(deferred?.action==='destroy')resolveDestroy(this,deferred,this.arena.ownHero,to)
-    else if(deferred?.action==='create')createUnits(this,deferred,true,undefined,to)
-    else if(deferred?.action==='sequence'){
-      const rows=[this.arena.row(0),this.arena.row(1)]
-      const resume=sequenceRun(this,deferred,to,spell,card.name,rows)
-      if(resume())this.castState={rows,name:card.name,cost,continuation:true,resume}
-    }else if(action&&'action' in action&&(action.action==='draw'||action.action==='health')){
+    if(resolve){
       this.history.summon({name:card.name,cost})
-      if(action.action==='draw')this.drawCards(action,true,card.name)
+      const continuation=resolve()
+      if(continuation)this.castState=continuation
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
+    this.played.push({owner:this.arena.ownHero,card})
     this.reactions.emit(this,'spellCast',this.arena.ownHero,undefined,card.school)
     this.motion.consume(id)
     return true
@@ -359,17 +355,10 @@ export class Match {
     if(!card)return 'Нет карты'
     if(this.play.arrival)return 'Идёт призыв'
     if(card.kind==='creature'&&!this.arena.canInsert(0))return 'В ряду уже семь отрядов'
-    const step=card.recipe?.effects[0]?.steps[0]
-    if(card.kind==='spell'&&step&&'action' in step&&step.action==='create'){
-      if(step.zone==='board'&&this.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
-      if('grave' in step&&!this.graveyard.some(x=>qualifies(x,this.arena.ownHero,step.grave)))return 'На кладбище нет подходящих существ'
+    if(card.kind==='spell'){
+      const reason=blockedSpell(this,id,card.recipe?.effects[0]?.steps[0])
+      if(reason)return reason
     }
-    if(card.kind==='spell'&&step&&'action' in step&&step.action==='groupStats'&&
-      !recipients(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
-    if(card.kind==='spell'&&step&&'action' in step&&step.action==='destroy'&&
-      !destroyPool(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
-    if(card.kind==='spell'&&step&&'action' in step&&step.action==='damage'&&automaticHit(step)&&
-      !targetsFor(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&spellTarget(card.spell,card.recipe)==='row'&&!accepts(this,'row',-1))return 'У соперника нет отрядов'
     if(this.hand.cost(card)>this.hand.mana)return 'Недостаточно маны'
     return ''
@@ -407,6 +396,7 @@ export class Match {
     return true
   }
   private register(id:number,card:Creature){
+    this.played.push({owner:this.arena.ownHero,card,unit:id})
     this.justSummoned.add(id)
     const abilities=card.abilities
     if(abilities)this.states.grant(id,abilities)
