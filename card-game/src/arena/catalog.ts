@@ -1,3 +1,7 @@
+import type {Match} from './match.ts'
+import {candidate} from './targets.ts'
+import type {Filter} from '../domain/effects/model.ts'
+import {matches} from '../domain/effects/filters.ts'
 import {qualifies,type GraveEntry} from '../domain/effects/graveyard.ts'
 import {schools} from '../domain/factions.ts'
 import type {Card} from '../domain/cards.ts'
@@ -74,4 +78,15 @@ export function trialGraves(deck:readonly Card[],selected:Card,arena:{ownHero:nu
     if(entry)entries.push(entry)
   }
   return entries
+}
+
+// The trial starts with two allies and four enemies. Prefer the usual second slot.
+export function trialTarget(g:Match,f?:Filter){
+  const row=g.arena.row(f?.side==='ally'?0:1)
+  if(!f)return row[1]
+  return [row[1],...row].find(id=>{
+    const t=candidate(g,id)
+    if(f.health==='wounded')t.hp--
+    return t.hp>0&&matches(f,{...t,burning:!!f.burning,frozen:!!f.frozen})
+  })??row[1]
 }

@@ -1,3 +1,4 @@
+import {resolveDestroy} from './destruction.ts'
 import {createUnits} from './creation.ts'
 import {burnGroup} from './burning.ts'
 import {directedCry} from '../domain/effects/filters.ts'
@@ -52,12 +53,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
   destroy:{
     intent:'harmful',prompt:'Кого уничтожить?',
     legal:(g,id,cry)=>cry.kind==='destroy'&&!g.states.get(id).barrier&&g.arena.power(id)>=cry.minimum,
-    execute:(cries,g,_source,to)=>{
-      g.history.cry('destroy',label(g,to))
-      cries.death={to,rows:[g.arena.row(0),g.arena.row(1)],age:0}
-      g.arena.destroy(to)
-      cries.onDestroy?.(to)
-    }
+    execute:(cries,g,_source,to)=>cries.destroy(g,[to])
   },
   freeze:{
     intent:'harmful',prompt:'Выбери цель заморозки',
@@ -68,6 +64,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 
 export function cryChoice(card:Creature){
   const hit=directedCry(card.recipe)
+  if(hit&&'action' in hit&&hit.action==='destroy')return {intent:'harmful' as const,target:'creature' as const,hit,prompt:'Кого уничтожить?'}
   if(hit&&'action' in hit&&hit.action==='create')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого скопировать?'}
   if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
     prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
@@ -132,7 +129,18 @@ const automatic:Record<Automatic['kind'],(cries:Battlecries,g:Context,id:number,
 
 export class Battlecries {
   gain?:{to:number,kind:'buff'|'heal',amount:number,age:number}
-  death?:{to:number,rows:number[][],age:number}
+  death?:{ids:number[],rows:number[][],age:number}
+  destroy(g:Context,ids:number[],spell=false){
+    this.death={ids,rows:[g.arena.row(0),g.arena.row(1)],age:0}
+    for(const id of ids){
+      if(spell)g.history.step('Заклинание · '+label(g,id)+' · уничтожение')
+      else g.history.cry('destroy',label(g,id))
+    }
+    for(const id of ids){
+      g.arena.destroy(id)
+      this.onDestroy?.(id)
+    }
+  }
   onDestroy?:(id:number)=>void
   landing?:number
   cue?:{id:number,age:number}
@@ -175,6 +183,7 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='destroy')resolveDestroy(g,cmd,id,choice?.to)
         if(cmd.action==='create')anchor=createUnits(g,cmd,true,anchor,choice?.to)
         if('part' in cmd&&choice){
           const {chosen,to}=choice

@@ -2,6 +2,9 @@
   "VB2-004":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":1,"token":{"name":"Пират Гончих","art":"06","cost":1,"attack":1,"health":1,"keywords":["rush"]}}]}],"auras":[]},
   "VB2-006":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"create","target":"free","zone":"board","amount":3,"token":{"name":"Пират Гончих","art":"06","cost":1,"attack":1,"health":1,"keywords":["rush"]}}]}]},
   "VB2-008":{"version":3,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":2,"token":{"name":"Пират","art":"06","cost":1,"attack":2,"health":1,"keywords":[]},"grant":{"side":"enemy","op":"max","hp":12,"keyword":"charge"}}]}],"auras":[]},
+  "VB2-020":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"destroy","target":"chosenUnit","filter":{"side":"enemy","health":"wounded","limit":{"stat":"attack","op":"max","value":4}}}]}]},
+  "VB2-063":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"destroy","target":"chosenUnit","filter":{"side":"either","health":"any","limit":{"stat":"attack","op":"max","value":3}}}]}]},
+  "VB2-086":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"destroy","target":"chosenUnit","filter":{"side":"either","health":"any","limit":{"stat":"attack","op":"max","value":2}}}]}]},
   "VB2-088":{"version":3,"keywords":[],"effects":[{"when":"turnEnd","steps":[{"action":"create","target":"free","zone":"board","amount":1,"token":{"name":"Робот","art":"neutral-09","cost":2,"attack":2,"health":2,"keywords":[]}}]}],"auras":[]},
   "VB2-002":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"if":"matches","target":"chosenCharacter","test":{"side":"either","health":"wounded"},"then":[{"action":"damage","target":"chosenCharacter","amount":3}],"else":[{"action":"damage","target":"chosenCharacter","amount":1}]}]}]},
   "VB2-005":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"damage","target":"chosenCharacter","amount":2,"filter":{"side":"enemy","health":"wounded"}}]}]},
@@ -53,6 +56,7 @@
   "VB2-046":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"health","target":"chosenUnit","amount":3}]}]},
   "VB2-068":{"version":2,"keywords":[],"effects":[{"when":"death","steps":[{"action":"heal","target":"ownHero","amount":3}]}]},
   "VB2-079":{"version":2,"keywords":[],"effects":[],"passive":{"aura":"tax","auraValue":1}},
+  "VB2-089":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"destroy","target":"randomUnit","filter":{"side":"either","health":"any","limit":{"stat":"health","op":"max","value":3}}}]}]},
   "VB2-090":{"version":2,"keywords":["taunt","ward"],"effects":[]},
   "VB2-092":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"ownHero","amount":{"count":"enemyUnits","factor":3,"cap":12}}]}]},
   "VB2-094":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"enter","steps":[{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"ally","order":"highest"},"stats":{"attack":4,"health":4}},{"action":"create","target":"free","zone":"board","amount":1,"grave":{"side":"enemy","order":"highest"},"stats":{"attack":4,"health":4}}]}]}

@@ -1,6 +1,6 @@
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
 import {trialSource} from '../domain/edits.ts'
-import {duelDeck,catalog,trialSupport,trialGraves} from './catalog.ts'
+import {duelDeck,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -168,16 +168,16 @@ async function start(){
     const step=selectedStep(selected.recipe)
     const filter=selectionFilter(selected.recipe)??(step&&'if' in step&&step.if==='matches'?step.test:undefined)??
       selected.recipe?.effects.find(e=>e.requires)?.requires??selected.recipe?.effects[0]?.price?.test
+    const id=trialTarget(match,filter)
     if(step&&'action' in step&&step.action==='cleanse'){
-      const id=match.arena.row(filter?.side==='ally'?0:1)[1]
       match.states.grant(id,{attackBonus:2,growth:2,...(filter?.burning===false?{}:{burn:2})})
     }
-    if(filter?.frozen)match.states.freeze(match.arena.row(filter.side==='ally'?0:1)[1])
-    if(filter?.burning)match.states.grant(match.arena.row(filter.side==='ally'?0:1)[1],{burn:2})
+    if(filter?.frozen)match.states.freeze(id)
+    if(filter?.burning)match.states.grant(id,{burn:2})
     if(support?.wound||step&&'action' in step&&step.action==='sequence'&&step.steps.some(s=>s.op==='heal'||s.op==='allies')){
       match.arena.hurt(match.arena.row(0)[1],3)
     }
-    if(filter?.health==='wounded')match.arena.hurt(match.arena.row(filter.side==='ally'?0:1)[1],1)
+    if(filter?.health==='wounded')match.arena.hurt(id,1)
     if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
     match.hand.setMana(10)
     match.hand.add(selected)

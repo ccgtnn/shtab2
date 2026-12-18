@@ -1,3 +1,4 @@
+import {destroyPool,resolveDestroy} from './destruction.ts'
 import {qualifies,type GraveEntry} from '../domain/effects/graveyard.ts'
 import {createUnits} from './creation.ts'
 import {bindPrices} from './handEffects.ts'
@@ -211,17 +212,16 @@ export class Match {
     this.finishTail()
     const cost=this.hand.cost(card)
     const action=card.recipe?.effects[0]?.steps[0]
-    const sequence=action&&'action' in action&&action.action==='sequence'?action:undefined
-    const creation=action&&'action' in action&&action.action==='create'?action:undefined
-    if(!this.hand.play(id,kind=>sequence||creation?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
+    const deferred=action&&'action' in action&&
+      (action.action==='sequence'||action.action==='create'||action.action==='destroy')?action:undefined
+    if(!this.hand.play(id,kind=>deferred?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
-    if(creation){
-      this.history.summon({name:card.name,cost})
-      createUnits(this,creation,true,undefined,to)
-    }else if(sequence){
-      this.history.summon({name:card.name,cost})
+    if(deferred)this.history.summon({name:card.name,cost})
+    if(deferred?.action==='destroy')resolveDestroy(this,deferred,this.arena.ownHero,to)
+    else if(deferred?.action==='create')createUnits(this,deferred,true,undefined,to)
+    else if(deferred?.action==='sequence'){
       const rows=[this.arena.row(0),this.arena.row(1)]
-      const resume=sequenceRun(this,sequence,to,spell,card.name,rows)
+      const resume=sequenceRun(this,deferred,to,spell,card.name,rows)
       if(resume())this.castState={rows,name:card.name,cost,continuation:true,resume}
     }else if(action&&'action' in action&&(action.action==='draw'||action.action==='health')){
       this.history.summon({name:card.name,cost})
@@ -347,6 +347,7 @@ export class Match {
   reason(id:number){
     const card=this.hand.cards.find(c=>c.id===id)?.card
     if(this.aftermath)return 'Срабатывают способности'
+    if(this.cries.death)return 'Уничтожение существ'
     if(this.play.preview||this.cries.pending)return 'Боевой клич'
     if(this.arena.closed)return 'Бой завершён'
     if(this.strike&&this.resolving||this.reflow||this.field.moving&&!this.play.drag)return 'Идёт атака'
@@ -360,6 +361,8 @@ export class Match {
       if(step.zone==='board'&&this.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
       if('grave' in step&&!this.graveyard.some(x=>qualifies(x,this.arena.ownHero,step.grave)))return 'На кладбище нет подходящих существ'
     }
+    if(card.kind==='spell'&&step&&'action' in step&&step.action==='destroy'&&
+      !destroyPool(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&step&&'action' in step&&step.action==='damage'&&automaticHit(step)&&
       !targetsFor(this,step,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&spellTarget(card.spell,card.recipe)==='row'&&!accepts(this,'row',-1))return 'У соперника нет отрядов'

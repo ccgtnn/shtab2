@@ -5,7 +5,7 @@ import type {HitStep} from '../domain/effects/filters.ts'
 import {presets} from '../animation/presets.ts'
 
 type Board=Pick<Match,'arena'|'random'|'field'|'states'>
-export function targetsFor(g:Pick<Match,'arena'|'states'>,{target,filter}:HitStep,source:number){
+export function targetsFor(g:Pick<Match,'arena'|'states'>,{target,filter}:Pick<HitStep,'target'|'filter'>,source:number){
   const {arena}=g
   const enemies=arena.row(1)
   const pool=target==='allOthers'?[...arena.row(0).filter(id=>id!==source),...enemies]:

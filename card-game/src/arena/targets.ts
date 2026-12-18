@@ -1,4 +1,4 @@
-import {matches,selectionFilter} from '../domain/effects/filters.ts'
+import {matches,selectionFilter,selectedStep} from '../domain/effects/filters.ts'
 import type {AttackTurn} from './attacks.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -11,6 +11,7 @@ export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Targe
   if(recipe){
     const s=recipe.effects[0].steps[0]
     if('action' in s&&(s.action==='sequence'||s.action==='create')&&s.target==='free')return 'free'
+    if('action' in s&&s.action==='destroy'&&s.target!=='chosenUnit')return 'free'
     if(automaticHit(s)||'action' in s&&s.action==='draw')return 'free'
     return anyCharacter(recipe)?'character':'creature'
   }
@@ -25,6 +26,8 @@ export function candidate({arena,states}:Pick<Battle,'arena'|'states'>,id:number
 }
 
 export function eligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
+  const step=selectedStep(recipe)
+  if(step&&'action' in step&&step.action==='destroy'&&g.states.get(id).barrier)return false
   const f=selectionFilter(recipe)
   return !f||matches(f,candidate(g,id))
 }

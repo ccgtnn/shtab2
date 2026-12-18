@@ -1,3 +1,4 @@
+import {destroyTargets,type Destroy} from '../domain/effects/destroy.ts'
 import {newCreation} from '../domain/effects/creation.ts'
 import {creationFields} from './creationFields.ts'
 import {sequenceFields} from './sequenceFields.ts'
@@ -17,11 +18,20 @@ export function draw(ui:Controls,s:DrawStep){
   ui.number('Количество карт',s.amount,n=>s.amount=n)
 }
 
+export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
+  ui.pick('Цель',destroyTargets,s.target,v=>changeTarget(s,v as Destroy['target']))
+  filterFields(ui,s)
+  if(!spell&&s.target!=='chosenUnit')ui.note('Само существо, разыгравшее боевой клич, исключается из выбора.')
+  ui.note('Уничтожение обходит броню и божественный щит. Неуязвимые существа защищены.')
+}
+
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&s.action==='create'?'create':'action' in s&&s.action==='sequence'?'sequence':'action' in s&&s.action==='health'?'health':isHit(s)&&!directed(s)?'auto':'action' in s&&s.action==='draw'?'draw':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
+  const mode='action' in s&&['destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+    isHit(s)&&!directed(s)?'auto':'aim'
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',destroy:'Уничтожить существо',create:'Создание и копирование существ',health:'Увеличение здоровья существа',auto:'Урон без выбора цели',draw:'Добор карт',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(v==='destroy'){steps[0]={action:'destroy',target:'chosenUnit'};return}
     if(v==='create'){steps[0]=newCreation();return}
     if(v==='sequence'){
       const aimed='target' in s&&(s.target==='chosenUnit'||s.target==='chosenCharacter')
@@ -36,6 +46,7 @@ export function spellMode(ui:Controls,steps:Step[]){
       {action:'damage',target:v==='aim'?'chosenUnit':'enemyUnits',amount}
   })
   if(mode==='aim')return false
+  if('action' in s&&s.action==='destroy'){destroyFields(ui,s,true);return true}
   if('action' in s&&s.action==='create'){creationFields(ui,s,next=>steps[0]=next);return true}
   if('action' in s&&s.action==='sequence'){sequenceFields(ui,s);return true}
   if('action' in s&&s.action==='health'){
