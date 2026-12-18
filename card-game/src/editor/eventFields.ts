@@ -1,3 +1,4 @@
+import {playFilters,type PlayFilter} from '../domain/effects/playHistory.ts'
 import {filters} from './targetFilters.ts'
 import {schools} from '../domain/factions.ts'
 import {events,isEvent,turnEvent,type EventName} from '../domain/effects/events.ts'
@@ -9,10 +10,15 @@ export const hints={
   turnStart:'После начала вашего хода и обычного добора карты.',
   turnEnd:'Перед передачей хода и снятием временных бонусов.',
   freezeEnemy:'Срабатывает при новой заморозке противника. Повторное наложение на уже замороженную цель не считается.',
+  cardPlayed:'После успешного розыгрыша из руки. Сам источник и призыв без розыгрыша не учитываются.',
   spellCast:'Срабатывает при успешном розыгрыше вашего заклинания выбранной школы.',
   allyFull:'Другое союзное существо восстановило хотя бы 1 ОЗ и достигло максимума здоровья.',
   allyDeath:'За каждое другое погибшее союзное существо, если источник выжил.',
   enemyDeath:'За каждое погибшее вражеское существо, если источник выжил.'
+}
+
+export function eventDefaults(when:Effect['when']){
+  return when==='cardPlayed'?{played:'any' as const}:{}
 }
 
 export function eventPicker(ui:Controls,r:CreatureRecipe){
@@ -22,7 +28,7 @@ export function eventPicker(ui:Controls,r:CreatureRecipe){
     ui.choices('Добавить реакцию',events,'',key=>{
       const when=key as EventName
       ui.select(when+r.effects.filter(e=>e.when===when).length)
-      r.effects.push({when,steps:[{action:'armor',target:'ownHero',amount:1}]})
+      r.effects.push({when,...eventDefaults(when),steps:[{action:'armor',target:'ownHero',amount:1}]})
     })
   })
 }
@@ -50,6 +56,7 @@ export function eventFields(ui:Controls,e:Effect){
     if(e.duration)ui.note('Бонус героя сохранится после гибели или немоты источника.')
     if(!heroOnly)ui.note('До конца партии можно закрепить броню и лечение своего героя.')
   }
+  if(e.when==='cardPlayed')ui.pick('Разыгранная карта',playFilters,e.played!,v=>e.played=v as PlayFilter)
   if(e.when==='spellCast')ui.pick('Школа заклинания',{any:'Любая школа',...schools},e.school??'any',v=>{
     if(v==='any')delete e.school
     else e.school=v as Effect['school']

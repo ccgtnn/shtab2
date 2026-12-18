@@ -2,7 +2,7 @@ import {events} from './effects/events.ts'
 import {keywords,toRules,type Rules} from './abilityBuilder.ts'
 import {editedCard,owners,searchCards,type Edits} from './edits.ts'
 
-export const abilities={equipment:"Связь с оружием",...events,...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний',selfDamaged:'При получении урона'}
+export const abilities={firstPrice:'Цена первой карты',equipment:"Связь с оружием",...events,...keywords,cry:'Боевой клич',rattle:'Предсмертный хрип',aura:'Аура',armor:'Броня',spellPower:'Урон от заклинаний',selfDamaged:'При получении урона'}
 export type Filters=Partial<Record<'faction'|'archetype'|'school'|'rarity'|'mana'|'tribe'|'ability'|'sort',string>>
 const names=new Intl.Collator('ru',{numeric:true,sensitivity:'base'})
 
@@ -15,6 +15,7 @@ export function collection(edits:Edits,query:string,group:string,filters:Filters
     if(filters.school&&(c.kind!=='spell'||filters.school!==(c.school??'none')))return false
     if(filters.mana&&filters.mana!==String(c.cost))return false
     if(filters.tribe&&(c.kind!=='creature'||c.tribe!==filters.tribe))return false
+    if(filters.ability==='firstPrice')return c.recipe?.version===3&&!!c.recipe.firstPrice
     if(filters.ability==='equipment')return c.recipe?.version===3&&!!c.recipe.equipment?.length
     if(filters.ability){
       const trigger=filters.ability==='cry'?'enter':filters.ability==='rattle'?'death':filters.ability

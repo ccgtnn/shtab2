@@ -1,3 +1,4 @@
+import {validPlayFilter,validFirstPrice} from './playHistory.ts'
 import {validEquipment} from './equipment.ts'
 import {validChoice} from './cardChoice.ts'
 import {validCopy} from './cardCopy.ts'
@@ -58,6 +59,11 @@ function steps(items:unknown,depth=0):boolean{
     if(s.action==='freeze')return exact(s,'action','target',...extra)&&s.target==='chosenUnit'
     if(s.action==='attack')return s.target==='self'&&amount(s.amount)&&(s.duration==='turn'||s.duration==='board')&&exact(s,'action','target','amount','duration')
     if(s.action==='growth'||s.action==='mend')return s.target===(s.action==='growth'?'self':'mostWounded')&&amount(s.amount)&&exact(s,'action','target','amount')
+    if('previous' in s){
+      const p=s.previous
+      if(depth||!direct||s.action!=='damage'||!row(p)||!exact(p,'filter','amount')||!validPlayFilter(p.filter)||!amount(p.amount))return false
+      extra.push('previous')
+    }
     if(!exact(s,'action','target','amount',...extra))return false
     const n=s.amount
     if(s.action==='draw')return (s.target==='deck'||s.target==='spellDeck'||s.target==='expensiveDeck')&&amount(n)
@@ -102,13 +108,15 @@ export function validRecipe(v:unknown):v is Recipe{
        !validRules({kind:'creature'},p))return false
   }
   if('equipment' in v&&(v.version!==3||!validEquipment(v.equipment)))return false
-  return exact(v,...('equipment' in v?['equipment']:[]),'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
+  if('firstPrice' in v&&(v.version!==3||!validFirstPrice(v.firstPrice)))return false
+  return exact(v,...('firstPrice' in v?['firstPrice']:[]),...('equipment' in v?['equipment']:[]),'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
     Array.isArray(v.keywords)&&v.keywords.length<=Object.keys(keywords).length&&
     new Set(v.keywords).size===v.keywords.length&&v.keywords.every(k=>typeof k==='string'&&Object.hasOwn(keywords,k))&&
     !(v.keywords.includes('charge')&&v.keywords.includes('rush'))&&
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if('previous' in s&&e.when!=='play')return false
         if(s.action==='copyCards')return e.when==='play'||v.version===3
         if(s.action==='groupStats')return e.when==='play'?s.target==='allUnits':
           v.version===3&&e.when!=='death'&&!(e.when==='turnEnd'&&s.duration==='turn')

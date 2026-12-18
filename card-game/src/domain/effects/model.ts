@@ -25,13 +25,13 @@ export type Step=
   | {action:'mend',target:'mostWounded',amount:number}
   | {action:'health',target:'chosenUnit',amount:number,filter?:Filter}
   | {action:'heal',target:'chosenCharacter'|'ownHero',amount:Amount,filter?:Filter}
-  | {action:'damage',target:'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
+  | {action:'damage',previous?:import('./playHistory.ts').Previous,target:'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
   | {action:'freeze',target:'chosenUnit',filter?:Filter}
   | {action:'armor',target:'ownHero',amount:number}
   | {if:'matches',target:'chosenCharacter'|'chosenUnit',test:Filter,filter?:Filter,then:Step[],else:Step[]}
   | {if:'chosenFrozen',then:Step[],else:Step[]}
 export type Trigger='enter'|'death'|'play'|'selfDamaged'|import('./events.ts').EventName
-export type Effect={price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
+export type Effect={played?:import('./playHistory.ts').PlayFilter,price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
   first?:true,limit?:number,perTurn?:number}
 type Properties=Pick<import('../abilityBuilder.ts').Rules,'tribe'|'armor'|'spellPower'>
 type LegacyAura=Pick<import('../abilityBuilder.ts').Rules,'aura'|'auraTarget'|'auraValue'|'auraHealth'>
@@ -39,5 +39,5 @@ type Blocks={
   keywords:(keyof typeof import('../abilityBuilder.ts').keywords)[]
   effects:Effect[]
 }
-export type CreatureRecipe=Blocks & {version:3,equipment?:import('./equipment.ts').GearRule[],auras:import('../cards.ts').Aura[],passive?:Properties}
+export type CreatureRecipe=Blocks & {version:3,firstPrice?:import('./playHistory.ts').FirstPrice,equipment?:import('./equipment.ts').GearRule[],auras:import('../cards.ts').Aura[],passive?:Properties}
 export type Recipe=CreatureRecipe | (Blocks & {version:2,auras?:never,passive?:Properties & LegacyAura})

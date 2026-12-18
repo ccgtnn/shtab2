@@ -1,3 +1,5 @@
+import {playFilters,type PlayFilter} from '../domain/effects/playHistory.ts'
+import type {CreatureRecipe} from '../domain/effects/model.ts'
 import type {Effect} from '../domain/effects/model.ts'
 import type {Controls} from './recipeControls.ts'
 import {filters} from './targetFilters.ts'
@@ -32,5 +34,19 @@ export function priceFields(ui:Controls,effect:Effect){
     if(!effect.price)return
     ui.note('Пока на поле есть подходящий персонаж, цена меняется один раз. Минимум — 0 маны. Тип и атака исключают героев.')
     filters(ui,effect.price.test,'chosenUnit',()=>{})
+  })
+}
+
+export function firstPriceFields(ui:Controls,r:CreatureRecipe){
+  ui.page('firstPrice','Цена первой карты',r.firstPrice?1:0,
+    'Пока существо на поле, цена меняется только у первой подходящей карты за ваш ход.',()=>{
+    priceChange(ui,r.firstPrice?.delta??0,delta=>{
+      if(!delta)delete r.firstPrice
+      else r.firstPrice={filter:r.firstPrice?.filter??'any',delta}
+    })
+    const rule=r.firstPrice
+    if(!rule)return
+    ui.pick('Какая карта',playFilters,rule.filter,v=>rule.filter=v as PlayFilter)
+    ui.note('Проверяется весь ход, включая розыгрыши до появления существа. Отмена выбора не расходует скидку. Цена не опускается ниже нуля.')
   })
 }

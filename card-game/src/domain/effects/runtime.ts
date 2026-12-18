@@ -1,3 +1,4 @@
+import {firstPriceText,previousText} from './playHistory.ts'
 import {gearRules,gearText,weaponRules,unitRules} from './equipment.ts'
 import {choiceText} from './cardChoice.ts'
 import {copyText} from './cardCopy.ts'
@@ -32,7 +33,7 @@ export function automaticHit(s:Step){
 export {drawText} from './drawText.ts'
 export function supported(card:Card,value:unknown):value is Recipe{
   if(!validRecipe(value)||card.token)return false
-  if(card.kind==='weapon')return value.version===3&&!value.passive&&!value.auras.length&&!value.keywords.length&&
+  if(card.kind==='weapon')return value.version===3&&!value.firstPrice&&!value.passive&&!value.auras.length&&!value.keywords.length&&
     !value.effects.length&&gearRules(value).every(s=>Object.hasOwn(weaponRules,s.kind))
   if(!gearRules(value).every(s=>Object.hasOwn(unitRules,s.kind)))return false
   if(card.kind==='spell'){
@@ -75,7 +76,7 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(s.action==='freeze')return 'заморозьте существо'+scope
   if(s.action==='draw')return drawText(s)
   if(s.action==='damage')return 'нанесите '+(s.amount+bonus)+' урона '+(s.target==='chosenCharacter'||s.target==='chosenUnit'?
-    targetText(s):s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])+(s.target==='chosenCharacter'||s.target==='chosenUnit'?'':scope)
+    targetText(s):s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])+(s.target==='chosenCharacter'||s.target==='chosenUnit'?'':scope)+(s.previous?previousText(s.previous,bonus):'')
   if(s.action==='health')return 'дайте '+targetText(s)+' +'+s.amount+' здоровья'
   if(s.action==='armor')return 'дайте своему герою '+s.amount+' брони'
   if(s.target==='chosenCharacter')return 'восстановите '+(s.filter?targetText(s):'персонажу')+' '+s.amount+' здоровья'
@@ -83,7 +84,8 @@ export function describe(s:Step,bonus=0,spell=false):string{
   return 'восстановите своему герою '+(typeof n==='number'?n+' здоровья':n.factor+' здоровья за каждое вражеское существо, максимум '+n.cap)
 }
 export function recipeText(recipe:Recipe,bonus=0){
-  return [...gearRules(recipe).map(gearText),...recipe.effects.filter(e=>e.when!=='death').map(e=>{
+  const price=recipe.version===3&&recipe.firstPrice?firstPriceText(recipe.firstPrice):undefined
+  return [...(price?[price]:[]),...gearRules(recipe).map(gearText),...recipe.effects.filter(e=>e.when!=='death').map(e=>{
     const {when,steps}=e
     const prefix=when==='enter'?'Боевой клич: ':when==='play'?'':eventText(e)
     const line=prefix+steps.map(s=>describe(s,bonus,when==='play')).join(', затем ')

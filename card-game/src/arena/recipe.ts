@@ -15,7 +15,7 @@ export function grantArmor(g:Pick<Match,'arena'|'states'|'history'>,name:string,
 
 export function spellCommand(g:Match,recipe:Recipe,to:number){
   const chosen=to>=0?candidate(g,to):undefined
-  return plan(recipe,'play',{chosen,chosenFrozen:chosen?.frozen,enemyUnits:g.arena.row(1).length})[0]
+  return plan(recipe,'play',{played:filter=>g.plays.has(g,filter),chosen,chosenFrozen:chosen?.frozen,enemyUnits:g.arena.row(1).length})[0]
 }
 
 export function launchRecipe(g:Match,recipe:Recipe,to:number,spell:CardSpell,name:string,cost:number){

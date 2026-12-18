@@ -25,7 +25,6 @@ export class BattleGear extends Equipment{
     return gearRules(a.card(id)?.recipe).reduce((sum,s)=>sum+(s.kind==='armed'?s.amount:0),0)
   }
   play(g:Match,card:Extract<Card,{kind:'weapon'}>,cost:number){
-    g.played.push({owner:g.arena.ownHero,card})
     g.history.summon({name:card.name,cost})
     const broken=this.equip(this.seat(g,true),card)
     if(broken)this.onBreak(g,broken)

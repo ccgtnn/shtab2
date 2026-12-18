@@ -1,7 +1,7 @@
 import {BattleGear} from './equipment.ts'
 import {deckFaction} from '../domain/effects/factionFilter.ts'
 import {Decisions} from './cardChoice.ts'
-import type {PlayedCard} from '../domain/effects/cardCopy.ts'
+import {PlayHistory} from './playHistory.ts'
 import {afterPayment,blockedSpell} from './spellActions.ts'
 import type {GraveEntry} from '../domain/effects/graveyard.ts'
 import {bindPrices} from './handEffects.ts'
@@ -96,7 +96,8 @@ export class Match {
   }
   readonly decisions=new Decisions()
   get player(){return this.duel?.active??this.reserve}
-  readonly played:PlayedCard[]=[]
+  readonly plays=new PlayHistory()
+  readonly played=this.plays.entries
   private reserve?:Player
   factionFor(ally:boolean){
     if(this.duel)return (ally?this.duel.active:this.duel.rival).faction
@@ -132,7 +133,7 @@ export class Match {
   private clearSession(){
     this.gear=new BattleGear()
     this.decisions.clear()
-    this.played.length=0
+    this.plays.reset()
     this.graveyard.length=0
     this.reserve=undefined
     this.trialDeck=undefined
@@ -225,6 +226,7 @@ export class Match {
     if(!paid)return false
     this.motion.consume(id)
     this.gear.play(this,paid.card,paid.price)
+    this.plays.record(this,card)
     return true
   }
   get spellPower(){
@@ -251,8 +253,7 @@ export class Match {
       const continuation=resolve()
       if(continuation)this.castState=continuation
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
-    this.played.push({owner:this.arena.ownHero,card})
-    this.decisions.after(()=>this.reactions.emit(this,'spellCast',this.arena.ownHero,undefined,card.school))
+    this.plays.record(this,card)
     this.motion.consume(id)
     return true
   }
@@ -354,6 +355,7 @@ export class Match {
     this.reactions.emit(this,'turnEnd',this.enemyTurn?this.arena.enemyHero:this.arena.ownHero)
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
     this.gear.endTurn(this.gear.seat(this,!this.enemyTurn))
+    this.plays.nextTurn()
     this.reactions.newTurn()
     if(this.duel){
       this.attacks.reset()
@@ -410,6 +412,7 @@ export class Match {
     return ok
   }
   drop(p:{x:number,y:number},b:Board){
+    const before=this.hand.mana
     const drag=this.play.drag
     const defer=drag?.card.kind==='creature'&&cryTargets(this,drag.card).length>0
     if(!drag||this.reason(drag.id)||p.y<b.mid||p.y>=b.hand.field||!this.play.drop(this.hand,p,defer)){
@@ -419,22 +422,23 @@ export class Match {
     const id=this.play.arriving!
     if(!defer){
       const card=this.arena.card(id)!
-      this.register(id,card)
+      this.register(id,card,before-this.hand.mana)
       if(card.battlecry||card.recipe?.effects.some(e=>e.when==='enter'))this.cries.landing=id
     }
     return true
   }
-  private register(id:number,card:Creature){
-    this.played.push({owner:this.arena.ownHero,card,unit:id})
+  private register(id:number,card:Creature,cost:number){
     this.justSummoned.add(id)
     const abilities=card.abilities
     if(abilities)this.states.grant(id,abilities)
     this.syncSummoned()
-    this.history.summon({name:card.name,cost:this.hand.cost(card)})
+    this.history.summon({name:card.name,cost})
     this.gear.enter(this,card)
+    this.plays.record(this,card,id)
   }
   chooseCry(to:number){
-    const result=this.cries.choose(this,to,(id,card)=>this.register(id,card))
+    const before=this.hand.mana
+    const result=this.cries.choose(this,to,(id,card)=>this.register(id,card,before-this.hand.mana))
     if(typeof result==='object')this.castState=result
     return !!result
   }

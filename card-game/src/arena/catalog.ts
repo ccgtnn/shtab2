@@ -1,3 +1,4 @@
+import {matchesPlay,type PlayFilter} from '../domain/effects/playHistory.ts'
 import {gearRules} from '../domain/effects/equipment.ts'
 import {belongs,deckFaction} from '../domain/effects/factionFilter.ts'
 import type {Match} from './match.ts'
@@ -42,9 +43,36 @@ export function catalog(edits:Edits={},trial?:CardId,requested?:string|null){
 }
 
 // Trial helpers share the renderer's deck, but never enter a regular duel.
-export function trialSupport(deck:Card[],selected:Card){
+export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[]){
   const others=deck.filter(c=>c.cardId!==selected.cardId)
   const preferred=new Set<Card>()
+  const recipe=selected.recipe
+  const filters:PlayFilter[]=[]
+  if(recipe?.version===3&&recipe.firstPrice)filters.push(recipe.firstPrice.filter)
+  for(const e of recipe?.effects??[]){
+    if(e.played)filters.push(e.played)
+    for(const s of e.steps)if('previous' in s&&s.previous)filters.push(s.previous.filter)
+  }
+  // A trial of a faction-dependent listener should not consume its own discount.
+  if(filters.some(f=>f==='foreign'||f==='own')&&selected.faction&&selected.faction!=='neutral'){
+    for(const c of library){
+      if(deckFaction(deck)===selected.faction)break
+      if(c.faction===selected.faction&&c.cardId!==selected.cardId)deck.push(c)
+    }
+  }
+  for(const filter of filters){
+    const home=deckFaction(deck)
+    const candidates=[...others,...library].filter(c=>c.cardId!==selected.cardId&&c.cost+selected.cost<=10&&matchesPlay(c,filter,home))
+    const first=recipe?.version===3&&recipe.firstPrice
+    const helper=candidates.find(c=>c.kind==='creature'&&!c.battlecry&&(!first||c.cost>=Math.abs(first.delta)))??candidates[0]
+    if(!helper)continue
+    preferred.add(helper)
+    if(first){
+      const next=candidates.find(c=>c.kind==='creature'&&c.cardId!==helper.cardId&&c.cost+Math.max(0,helper.cost+first.delta)+selected.cost<=10)
+      if(next)preferred.add(next)
+    }
+    for(const c of preferred)if(!deck.includes(c))deck.push(c)
+  }
   if(gearRules(selected.recipe).some(s=>s.kind==='scrap'||s.kind==='armed'||s.kind==='rally')){
     const practice={...trainingWeapon}
     deck.push(practice)
@@ -76,7 +104,8 @@ export function trialSupport(deck:Card[],selected:Card){
       if(spell)preferred.add(spell)
     }
   }
-  return {wound,hand:[...new Set([...preferred,...others])].slice(0,4)}
+  const woundHero=recipe?.effects.some(e=>e.when==='cardPlayed'&&e.steps.some(s=>'action' in s&&s.action==='heal'))
+  return {wound,woundHero,hand:[...new Set([...preferred,...others])].slice(0,4)}
 }
 
 // Seed only the editor trial. Prefer distinct printed cards for different owners.

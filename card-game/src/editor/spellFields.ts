@@ -1,3 +1,4 @@
+import {playFilters,type PlayFilter} from '../domain/effects/playHistory.ts'
 import {conditionText,branchHint} from '../domain/effects/filters.ts'
 import type {Filter,Step} from '../domain/effects/model.ts'
 import {changeTarget,filterFields,filters} from './targetFilters.ts'
@@ -95,5 +96,21 @@ export function aimedFields(ui:Controls,steps:Step[],index:number,spell:boolean)
     steps[index]={if:'matches',target,test,then:[alt],else:[base],...('filter' in s&&s.filter?{filter:s.filter}:{})}
   })
   if(branch)branches(ui,value=>steps[index]=value,branch,choose,spell)
-  else {choose();if(spell)action(ui,steps,target)}
+  else {
+    if(spell&&'action' in s&&s.action==='damage'){
+      ui.pick('Условие по розыгрышам',{off:'Не проверять',...playFilters},s.previous?.filter??'off',value=>{
+        if(value==='off')delete s.previous
+        else s.previous={filter:value as PlayFilter,amount:s.previous?.amount??Math.min(99,s.amount+2)}
+      })
+      if(s.previous){
+        const previous=s.previous
+        ui.note('Учитываются только ваши предыдущие карты за этот ход. Текущее заклинание не считается.')
+        ui.number('Обычный урон',s.amount,n=>s.amount=n)
+        ui.number('Урон при выполнении условия',previous.amount,n=>previous.amount=n)
+        return
+      }
+    }
+    choose()
+    if(spell)action(ui,steps,target)
+  }
 }

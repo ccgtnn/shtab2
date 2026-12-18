@@ -1,3 +1,4 @@
+import {firstPriceFields} from './priceFields.ts'
 import {newChoice} from '../domain/effects/cardChoice.ts'
 import {choiceFields} from './choiceFields.ts'
 import {newCopy} from '../domain/effects/cardCopy.ts'
@@ -8,7 +9,7 @@ import {newCreation} from '../domain/effects/creation.ts'
 import {creationFields} from './creationFields.ts'
 import {parts,removable} from '../domain/effects/unitChanges.ts'
 import {burnGroups} from '../domain/effects/modifiers.ts'
-import {eventFields,eventPicker,hints as eventHints} from './eventFields.ts'
+import {eventDefaults,eventFields,eventPicker,hints as eventHints} from './eventFields.ts'
 import {isEvent,reactionOptions} from '../domain/effects/events.ts'
 import {aimedFields} from './spellFields.ts'
 import {directed} from '../domain/effects/filters.ts'
@@ -120,6 +121,7 @@ export function creature(ui:Controls,r:CreatureRecipe){
     ui.traits(r.keywords)
   })
   passiveFields(ui,r.auras)
+  firstPriceFields(ui,r)
   const hints={
     ...eventHints,
     enter:'Срабатывает при розыгрыше из руки. Выбор цели, урон или уничтожение завершают цепочку.',
@@ -134,7 +136,7 @@ export function creature(ui:Controls,r:CreatureRecipe){
       const before=blocks[index]
       ui.pick(before?'Новый блок перед завершающим':'Добавить блок',{'':'＋ Выбрать действие',...options(when,!before)},'',key=>{
         const pos=before?r.effects.indexOf(before):r.effects.length
-        r.effects.splice(pos,0,{when,steps:[make(key,when)]})
+        r.effects.splice(pos,0,{when,...eventDefaults(when),steps:[make(key,when)]})
         ui.select(when+index)
       })
     }

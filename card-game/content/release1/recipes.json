@@ -1,4 +1,7 @@
 {
+  "VB2-037":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"damage","target":"chosenUnit","amount":2,"previous":{"filter":"spell","amount":4}}]}]},
+  "VB2-054":{"version":3,"keywords":[],"auras":[],"effects":[{"when":"cardPlayed","played":"foreign","steps":[{"action":"heal","target":"ownHero","amount":2}]}]},
+  "VB2-058":{"version":3,"keywords":[],"auras":[],"effects":[],"firstPrice":{"filter":"foreign","delta":-2}},
   "VB2-001":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"armed","amount":1}]},
   "VB2-003":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"kill","amount":1}]},
   "VB2-007":{"version":3,"keywords":[],"effects":[],"auras":[],"equipment":[{"kind":"rally","amount":1}]},

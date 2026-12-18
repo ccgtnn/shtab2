@@ -1,9 +1,10 @@
+import {matchesPlay} from '../domain/effects/playHistory.ts'
 import {copyCards} from './cardCopy.ts'
 import {applyGroup} from './groupStats.ts'
 import {createUnits} from './creation.ts'
 import type {Match} from './match.ts'
 import type {Effect} from '../domain/effects/model.ts'
-import type {Creature} from '../domain/cards.ts'
+import type {Card,Creature} from '../domain/cards.ts'
 import type {EventName} from '../domain/effects/events.ts'
 import type {School} from '../domain/factions.ts'
 import {grantArmor,grow} from './recipe.ts'
@@ -31,16 +32,17 @@ export class Reactions {
       if(effect.duration==='match')this.lasting.push({source,owner,name:card.name,effect,slot})
     })
   }
-  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none'){
+  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none',played?:Card){
     const {arena,states}=g
     if(arena.closed)return
     const ally=owner===arena.ownHero
+    if(when==='cardPlayed'&&!played)return
     const first=!this.frozen.has(owner)
     if(when==='freezeEnemy')this.frozen.add(owner)
     const listeners=this.lasting.filter(x=>x.owner===owner&&x.effect.when===when)
     const row=when==='selfDamaged'&&subject!==undefined?[subject]:arena.row(ally?0:1)
     for(const source of row){
-      if(states.get(source).silenced||when==='allyFull'&&source===subject)continue
+      if(states.get(source).silenced||(when==='allyFull'||when==='cardPlayed')&&source===subject)continue
       const card=arena.card(source)
       card?.recipe?.effects.forEach((effect,slot)=>{
         if(effect.when===when&&!effect.duration)listeners.push({source,slot,name:card.name,effect,owner})
@@ -49,6 +51,7 @@ export class Reactions {
     const anchors=new Map<number,number>()
     for(const {effect,source,slot,name} of listeners){
       if(effect.school&&effect.school!==school||effect.first&&!first)continue
+      if(effect.played&&(!played||!matchesPlay(played,effect.played,g.factionFor(ally))))continue
       const key=source+'/'+slot
       const used=this.uses.get(key)??0,turn=this.turnUses.get(key)??0
       if(effect.limit&&used>=effect.limit||effect.perTurn&&turn>=effect.perTurn)continue

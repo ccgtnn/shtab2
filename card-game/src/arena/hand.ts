@@ -87,7 +87,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
           const bonus=match.spellBonus(kind,aim.target)
           const cmd=card?.recipe&&aim.target!==undefined?spellCommand(match,card.recipe,aim.target):undefined
           if(card?.recipe)message(spellTarget(kind,card.recipe)==='free'?'Разыграй на поле без выбора цели':'')
-          if(match.spellPower&&(!card?.recipe||cmd?.action==='damage')){
+          if(cmd?.action==='damage'&&(cmd.previous||match.spellPower)||!card?.recipe&&match.spellPower){
             const base=cmd?.action==='damage'?cmd.amount:card?.kind==='spell'?card.damage:undefined
             message('Урон '+spellDamage(kind,bonus,base))
             notice.classList.add('spellValue')
@@ -133,9 +133,13 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     conditional.clear()
+    const firstPrice=match.arena.row(0).some(id=>{
+      const r=match.arena.card(id)?.recipe
+      return r?.version===3&&r.firstPrice
+    })
     for(const item of cards){
       surfaces.set(item.id,art.handSurface(item.card))
-      if(item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
+      if(firstPrice||item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
     }
     root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))
   }

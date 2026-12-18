@@ -155,8 +155,8 @@ async function start(){
   const deck=catalog(edits,source,requested)
   const trial=source&&deck.find(c=>c.cardId===source)
   if(trial&&trial.kind==='spell'&&trial.recipe)deck.push({...trial})
-  const support=trial?trialSupport(deck,trial):undefined
   const library=discoveryCatalog(edits)
+  const support=trial?trialSupport(deck,trial,library):undefined
   const art=await assets(deck,library)
   match=new Match(deck,art.style.unit.lifeSpeed,library)
   if(requested){
@@ -183,6 +183,7 @@ async function start(){
     }
     if(filter?.health==='wounded')match.arena.hurt(id,1)
     if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
+    if(support?.woundHero)match.arena.hurtHero(match.arena.ownHero,6)
     match.hand.setMana(10)
     match.hand.add(selected)
     // Separate objects provide independent card surfaces in the trial hand.
