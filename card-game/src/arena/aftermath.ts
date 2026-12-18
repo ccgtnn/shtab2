@@ -8,7 +8,8 @@ import {grantArmor} from './recipe.ts'
 import type {Damage} from '../domain/creatureStates.ts'
 import type {SimpleRattle} from '../domain/cards.ts'
 
-type Fallen={id:number,ally:boolean,slot:number}
+// The controller resolves triggers. The owner receives the card across zones.
+type Fallen={id:number,ally:boolean,slot:number,owner:number}
 type MarkReward={kind:'markReward',owner:number,name:string,amount:number}
 type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>|MarkReward,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
 type Context=Pick<Match,'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
@@ -29,16 +30,16 @@ export class Aftermath {
   private restored=false
   constructor(ctx:Context,rows:number[][],ages=new Map<number,number>()){
     this.rows=rows
-    const fallen=rows.flatMap((row,side)=>row.map((id,i)=>({id,ally:side===0,slot:i+1})))
+    const fallen=rows.flatMap((row,side)=>row.map((id,i)=>({id,ally:side===0,slot:i+1,owner:ctx.arena.unitOwner(id)})))
       .filter(unit=>!ctx.arena.shown[unit.id])
     fallen.sort((a,b)=>(ages.get(b.id)??0)-(ages.get(a.id)??0))
     // Record the entire wave before resolving any death selectors.
     for(const unit of fallen)this.record(ctx,unit)
     for(const unit of fallen)this.enqueue(ctx,unit,0)
   }
-  private record({arena,graveyard}:Context,{ally,id}:Fallen){
+  private record({arena,graveyard}:Context,{owner,id}:Fallen){
     arena.forgetControl(id)
-    graveyard.push({owner:ally?arena.ownHero:arena.enemyHero,card:{...printedCreature(arena,id)}})
+    graveyard.push({owner,card:{...printedCreature(arena,id)}})
   }
   private enqueue(ctx:Context,unit:Fallen,earliest:number){
     const {arena,states,onFallen}=ctx
@@ -122,7 +123,7 @@ export class Aftermath {
     }
     if(typeof effect==='object'&&effect.kind==='returnSelf'){
       const card=arena.card(id)
-      if(card)returnCard(ctx,ally,card)
+      if(card)returnCard(ctx,trigger.owner===arena.ownHero,card)
       return
     }
     if(typeof effect==='object'&&effect.kind==='hero'){
@@ -166,7 +167,7 @@ export class Aftermath {
       const at=start+impactAt
       this.deaths.set(to,at)
       this.riseAt=Math.max(this.riseAt,at+500)
-      const fallen={id:to,ally:!ally,slot:targetSlot}
+      const fallen={id:to,ally:!ally,slot:targetSlot,owner:arena.unitOwner(to)}
       this.record(ctx,fallen)
       this.enqueue(ctx,fallen,at+500)
     }

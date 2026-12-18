@@ -208,6 +208,10 @@ export class Arena {
     if(side===1)for(const id of this.borrowed.keys())if(this.shown[id])free--
     return free
   }
+  // Only the active side can borrow. Read before withdrawal or death clears the loan.
+  unitOwner(id:number){
+    return this.friendly(id)&&!this.borrowed.has(id)?this.ownHero:this.enemyHero
+  }
   forgetControl(id:number){this.borrowed.delete(id)}
   takeControl(id:number,side:0|1,temporary=false,ready=false){
     const from=this.rows[side?0:1],index=from.indexOf(id)

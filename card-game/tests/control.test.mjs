@@ -128,7 +128,11 @@ test('057 · a killed unit with rebirth is a new life and does not return',()=>{
  assert.ok(g.turn())
  assert.equal(a.shown[id],1)
  assert.ok(a.friendly(id))
- assert.equal(g.graveyard[0].owner,a.ownHero)
+ assert.equal(g.graveyard[0].owner,a.enemyHero)
+ const second=[a.row(0),a.row(1)]
+ a.destroy(id)
+ new Aftermath(g,second)
+ assert.equal(g.graveyard[1].owner,a.ownHero)
 })
 test('093 · falls back to healthy units, skips barriers and respects silence and rebirth space',()=>{
  for(const mode of ['healthy','silenced','reserved','empty']){

@@ -34,12 +34,12 @@ export function withdraw(g:Match,id:number,delta:number,rows:number[][]){
   const a=g.arena,ally=a.friendly(id)
   const row=rows[ally?0:1],index=row.indexOf(id)
   if(index<0||!a.shown[id])return 0
-  const card=printedCreature(a,id)
+  const owner=a.unitOwner(id),card=printedCreature(a,id)
   if(!a.withdraw(id))return 0
   // The cast snapshot feeds Aftermath. A returned unit must never count as fallen.
   row.splice(index,1)
   g.states.remove(id)
   g.justSummoned.delete(id)
   g.rowChanged()
-  return returnCard(g,ally,delta?card:{...card},delta)
+  return returnCard(g,owner===a.ownHero,delta?card:{...card},delta)
 }
