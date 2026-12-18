@@ -91,11 +91,12 @@ export class Arena {
     for(const side of [0,1] as const){
       const row=this.row(side)
       const effects=continuousEffects(row,states)
-      this.discounts[side]=effects.discount
+      this.discounts[side]+=effects.discount
+      this.discounts[1-side]-=effects.tax
       if(effects.immune)states.protectedHeroes.add(side?this.enemyHero:this.ownHero)
       for(const id of row){
-        if(this.card(id)?.tribe!=='void')continue
-        const bonus=effects.spawnHealth(id)
+        const aura=this.card(id)?.tribe==='void'?effects.spawnHealth(id):0
+        const bonus=aura+(states.get(id).growth??0)
         const prior=this.healthBonus.get(id)??0
         if(prior===bonus)continue
         this.healthBonus.set(id,bonus)

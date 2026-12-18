@@ -1,8 +1,12 @@
-import type {Creature} from './cards.ts'
+import type {Creature,AuraTarget} from './cards.ts'
 import type {CreatureStates} from './creatureStates.ts'
 
 export type Bonus=Readonly<{attack:number,charge:boolean}>
 export const none:Bonus={attack:0,charge:false}
+
+function receives(card:Creature|undefined,target:AuraTarget='beast'){
+  return target==='all'||card?.tribe===target
+}
 
 // Only committed, living units enter the ordered row. A recipient's silence
 // removes its own text but never changes its tribe or an external effect.
@@ -17,26 +21,25 @@ export function bonuses(row:readonly number[],id:number,card:Creature|undefined,
       if(Math.abs(at-i)===1)attack+=aura.attack
     }else if(aura.kind==='void'){
       if(at!==i&&card?.tribe==='void')attack+=aura.attack
-    }else if(card?.tribe==='beast'){
-      if(aura.kind==='beastCharge')charge=true
-      else if(aura.kind==='otherBeasts'&&at!==i)attack+=aura.attack
-    }
+    }else if(aura.kind==='beastCharge'&&receives(card,aura.target))charge=true
+    else if(aura.kind==='otherBeasts'&&at!==i&&receives(card,aura.target))attack+=aura.attack
   }
   return attack||charge?{attack,charge}:none
 }
 
 // Recalculate once per side after a group of simultaneous hits, before deathrattles.
 export function continuousEffects(row:readonly number[],states:Pick<CreatureStates,'get'>){
-  let health=0,discount=0,immune=false
+  let health=0,discount=0,tax=0,immune=false
   for(const id of row){
     const aura=states.get(id).aura
     if(aura?.kind==='void'){
       health+=aura.health
       immune=true
     }
+    if(aura?.kind==='tax')tax+=aura.amount
     if(aura?.kind==='discount')discount+=aura.amount
   }
-  return {discount,immune,spawnHealth(id:number){
+  return {discount,tax,immune,spawnHealth(id:number){
     const own=states.get(id).aura
     return health-(own?.kind==='void'?own.health:0)
   }}

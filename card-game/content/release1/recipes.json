@@ -19,5 +19,10 @@
   "VB2-082":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"draw","target":"expensiveDeck","amount":1}]}]},
   "VB2-085":{"version":2,"keywords":[],"effects":[]},
   "VB2-087":{"version":2,"keywords":[],"effects":[]},
+  "VB2-013":{"version":2,"keywords":["taunt"],"effects":[{"when":"death","steps":[{"action":"armor","target":"ownHero","amount":3}]}]},
+  "VB2-046":{"version":2,"keywords":[],"effects":[{"when":"play","steps":[{"action":"health","target":"chosenUnit","amount":3}]}]},
+  "VB2-068":{"version":2,"keywords":[],"effects":[{"when":"death","steps":[{"action":"heal","target":"ownHero","amount":3}]}]},
+  "VB2-079":{"version":2,"keywords":[],"effects":[],"passive":{"aura":"tax","auraValue":1}},
+  "VB2-090":{"version":2,"keywords":["taunt","ward"],"effects":[]},
   "VB2-092":{"version":2,"keywords":[],"effects":[{"when":"enter","steps":[{"action":"heal","target":"ownHero","amount":{"count":"enemyUnits","factor":3,"cap":12}}]}]}
 }

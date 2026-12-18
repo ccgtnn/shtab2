@@ -1,10 +1,11 @@
+import {grantArmor} from './recipe.ts'
 import type {Arena} from '../animation/arena.ts'
 import type {CreatureStates,Damage} from '../domain/creatureStates.ts'
-import type {Rattle} from '../domain/cards.ts'
+import type {RattleAction} from '../domain/cards.ts'
 import type {BattleHistory} from './history.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
-type Trigger=Fallen & {effect:Rattle,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
+type Trigger=Fallen & {effect:RattleAction,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
 type Context={drawCards:import('./match.ts').Match['drawCards'],arena:Arena,states:CreatureStates,history:BattleHistory,justSummoned:Set<number>,random:()=>number}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
@@ -31,12 +32,13 @@ export class Aftermath {
     const {rattle,rebirth}=states.get(unit.id)
     const side=unit.ally?0:1
     let room=7-arena.row(side).length-this.reserved[side]
-    if(rattle){
+    const actions=typeof rattle==='object'&&rattle.kind==='sequence'?rattle.actions:rattle?[rattle]:[]
+    for(const effect of actions){
       const start=Math.max(earliest,(this.triggers.at(-1)?.start??-stagger)+stagger)
-      const places=typeof rattle==='object'&&rattle.kind==='summon'?Math.min(room,rattle.count):0
+      const places=typeof effect==='object'&&effect.kind==='summon'?Math.min(room,effect.count):0
       this.reserved[side]+=places
       room-=places
-      this.triggers.push({...unit,effect:rattle,places,start,lane:0})
+      this.triggers.push({...unit,effect,places,start,lane:0})
       this.riseAt=start+pulseDuration
     }
     if(rebirth&&room>0){
@@ -61,6 +63,13 @@ export class Aftermath {
     const {arena,states,history,justSummoned}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&effect.kind==='hero'){
+      const {action,amount}=effect.step
+      const name=arena.card(id)?.name??'Предсмертный хрип'
+      if(action==='armor')grantArmor(ctx,name,ally,amount)
+      else history.heal(ally,arena.healHero(ally?arena.ownHero:arena.enemyHero,amount),name)
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='draw'){
       ctx.drawCards(effect.step,ally,arena.card(id)?.name??'Предсмертный хрип')
       return

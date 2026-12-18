@@ -1,26 +1,33 @@
-import type {Card,CardSpell,Creature,UnitAbilities,Battlecry,Aura} from './cards.ts'
+import type {Card,CardSpell,Creature,AuraTarget,UnitAbilities,Battlecry,Aura} from './cards.ts'
 import {samples,spellDamage,spellText} from './spellCards.ts'
 import {createCard,definitions,type Builtin} from './catalog.ts'
 
 export const keywords={
- taunt:'Провокация',cloak:'Маскировка',charge:'Рывок',rush:'Натиск',windfury:'Неистовство ветра',
+ taunt:'Провокация',ward:'Защита от выбора заклинанием',cloak:'Маскировка',charge:'Рывок',rush:'Натиск',windfury:'Неистовство ветра',
  divine:'Божественный щит',poison:'Яд',lifesteal:'Похищение жизни',rebirth:'Перерождение',barrier:'Неуязвимость до конца хода'
 }
 export const tribes={beast:'Зверь',spore:'Спора',void:'Порождение'}
 export const cries={heal:'Лечение персонажа',boost:'Атака до конца хода',destroy:'Уничтожение по атаке',
  freeze:'Заморозка персонажа',freezeUnit:'Заморозка существа',frostWave:'Урон и заморозка вражеского ряда'}
 export const rattles={hero:'Урон герою врага',random:'Урон случайному врагу',summon:'Призыв токена'}
-export const auras={neighbors:'Атака соседей',otherBeasts:'Атака других Зверей',beastCharge:'Рывок для Зверей',
- void:'Усиление Порождений и защита героя',discount:'Скидка на заклинания'}
+export const auras={neighbors:'Атака соседей',otherBeasts:'Бонус атаки другим существам',beastCharge:'Рывок',
+ void:'Усиление Порождений и защита героя',discount:'Скидка на заклинания',tax:'Удорожание заклинаний врага'}
+export const auraTargets:Record<AuraTarget,string>={beast:'Звери',spore:'Споры',void:'Порождения',all:'Все ваши существа'}
+export function hasAuraTarget(kind?:string){
+ return kind==='beastCharge'||kind==='otherBeasts'
+}
 export const tokens=(Object.keys(definitions) as Builtin[]).filter(id=>definitions[id].token)
+export function passiveKey(k:string){
+ return ['tribe','armor','spellPower','aura','auraTarget','auraValue','auraHealth'].includes(k)
+}
 export type Rules=Partial<Record<keyof typeof keywords,boolean>>&{
  tribe?:keyof typeof tribes,armor?:number,spellPower?:number,cry?:keyof typeof cries,cryValue?:number,
  rattle?:keyof typeof rattles,rattleValue?:number,count?:number,token?:Builtin,
- aura?:keyof typeof auras,auraValue?:number,auraHealth?:number,spell?:CardSpell,damage?:number
+ aura?:keyof typeof auras,auraTarget?:AuraTarget,auraValue?:number,auraHealth?:number,spell?:CardSpell,damage?:number
 }
 const number=(v:unknown,max=99)=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=max
 const member=(o:object,v:unknown)=>typeof v==='string'&&Object.hasOwn(o,v)
-export function validRules(card:Card,value:unknown){
+export function validRules(card:Pick<Card,'kind'|'token'>,value:unknown){
  if(!value||typeof value!=='object'||Array.isArray(value))return false
  const r=value as Rules
  if(card.kind==='spell')return Object.keys(r).length===2&&member(samples,r.spell)&&number(r.damage)
@@ -48,6 +55,10 @@ export function validRules(card:Card,value:unknown){
  }
  if('aura' in r){
    if(!member(auras,r.aura))return false
+   if(hasAuraTarget(r.aura)&&'auraTarget' in r){
+     allowed.add('auraTarget')
+     if(!member(auraTargets,r.auraTarget))return false
+   }
    if(r.aura!=='beastCharge'){
      allowed.add('auraValue')
      if(!number(r.auraValue))return false
@@ -75,7 +86,8 @@ export function toRules(card:Card):Rules{
  else if(rattle?.kind==='summon'){r.rattle='summon';r.token=rattle.card.cardId as Builtin;r.count=rattle.count}
  if(aura){
    r.aura=aura.kind
-   if(aura.kind!=='beastCharge')r.auraValue=aura.kind==='discount'?aura.amount:aura.attack
+   if('target' in aura&&aura.target)r.auraTarget=aura.target
+   if(aura.kind!=='beastCharge')r.auraValue='amount' in aura?aura.amount:aura.attack
    if(aura.kind==='void')r.auraHealth=aura.health
  }
  return r
@@ -93,8 +105,10 @@ function cry(r:Rules):Battlecry|undefined{
 function aura(r:Rules):Aura|undefined{
  const kind=r.aura
  if(!kind)return
- if(kind==='discount')return {kind,amount:r.auraValue!}
- if(kind==='beastCharge')return {kind}
+ if(kind==='discount'||kind==='tax')return {kind,amount:r.auraValue!}
+ const filter=r.auraTarget?{target:r.auraTarget}:{}
+ if(kind==='beastCharge')return {kind,...filter}
+ if(kind==='otherBeasts')return {kind,attack:r.auraValue!,...filter}
  if(kind==='void')return {kind,attack:r.auraValue!,health:r.auraHealth!}
  return {kind,attack:r.auraValue!}
 }

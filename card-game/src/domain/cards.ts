@@ -1,10 +1,15 @@
 import type {Crop} from './crop.ts'
 import type {Identity} from './factions.ts'
-export type Aura={kind:'neighbors'|'otherBeasts',attack:number}|{kind:'beastCharge'}
-  |{kind:'void',attack:number,health:number}|{kind:'discount',amount:number}
+export type Tribe='beast'|'spore'|'void'
+export type AuraTarget=Tribe|'all'
+// Existing saves without a target use the original Beast rule.
+export type Aura={kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,target?:AuraTarget}
+  |{kind:'beastCharge',target?:AuraTarget}
+  |{kind:'void',attack:number,health:number}|{kind:'discount'|'tax',amount:number}
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
-export type Rattle=number|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
-export type UnitAbilities=AttackAbilities & {taunt?:boolean,divine?:boolean,cloak?:boolean,poison?:boolean,
+export type Rattle=RattleAction|{kind:'sequence',actions:RattleAction[]}
+export type RattleAction=number|{kind:'hero',step:{action:'heal'|'armor',target:'ownHero',amount:number}}|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number}|{kind:'random',damage:number}
+export type UnitAbilities=AttackAbilities & {ward?:boolean,taunt?:boolean,divine?:boolean,cloak?:boolean,poison?:boolean,
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
 export type CardProfile={
@@ -26,7 +31,7 @@ export type Card = Partial<Identity> & {
   description:string
   art:string
   cost:number
-} & ({kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',material?:import('./combatFx.ts').BodyMaterial,tribe?:'beast'|'spore'|'void',attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
+} & ({kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',material?:import('./combatFx.ts').BodyMaterial,tribe?:Tribe,attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
 
 export type Battlecry=
   | {kind:'freeze',target:'character'|'creature'}
@@ -41,7 +46,7 @@ export class Hand {
   private readonly discount:()=>number
   constructor(discount=()=>0){this.discount=discount}
   cost(card:Card){
-    return card.kind==='spell'&&card.cost>0?Math.max(1,card.cost-this.discount()):card.cost
+    return card.kind==='spell'?Math.max(card.cost>0?1:0,card.cost-this.discount()):card.cost
   }
   private current=10
   get mana(){return this.current}

@@ -1,3 +1,4 @@
+import {changed} from './library.ts'
 import {definitions,custom,type CardId} from '../domain/catalog.ts'
 import {baseCard,owners,portraitFor,type Edits} from '../domain/edits.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
@@ -31,7 +32,7 @@ export function cardList(art:CardArt,entries:HTMLElement,select:(id:CardId)=>voi
       }
       button.setAttribute('aria-pressed',String(current===id))
       title.textContent=edit?.name??card.name
-      title.classList.toggle('modified',!!edit)
+      title.classList.toggle('modified',changed(id,edits))
       mana.textContent=String(edit?.cost??card.cost)
       return button
     })

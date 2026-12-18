@@ -6,7 +6,10 @@ import {cropBox,type Crop} from '../domain/crop.ts'
 import type {Rarity} from '../domain/factions.ts'
 import { boxes, wrap, type Kind } from './layout.ts'
 
+import {tribes} from '../domain/abilityBuilder.ts'
+
 export type Face = {
+  tribe?:keyof typeof tribes,
   badges?:{style:Marks&Stats,effects:UnitAbilities},
   crop?:Crop, rarity?:Rarity, kind:Kind, legend:boolean, color:string, title:string, description:string,
   cost:number, attack:number, health:number
@@ -44,7 +47,7 @@ export function ornament(image:HTMLImageElement,color:string){
   return layer
 }
 
-type PrintedFace=Omit<Face,'cost'> & {discounted?:boolean,cost:number|'—'}
+type PrintedFace=Omit<Face,'cost'> & {increased?:boolean,discounted?:boolean,cost:number|'—'}
 function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
   const measure=(s:string)=>ctx.measureText(s).width
   ctx.shadowColor='#000'
@@ -63,8 +66,8 @@ function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
   ctx.font='bold 16px Arial, sans-serif'
   if(face.rarity){
     ctx.fillStyle='#e3ebf2'
-    ctx.fillText(labels[face.kind],150,294)
-  }else ctx.fillText(labels[face.kind],150,294)
+    ctx.fillText(face.tribe?tribes[face.tribe]:labels[face.kind],150,294)
+  }else ctx.fillText(face.tribe?tribes[face.tribe]:labels[face.kind],150,294)
   ctx.strokeStyle=face.color
   ctx.lineWidth=1
   ctx.beginPath()
@@ -149,7 +152,7 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
     ctx.lineJoin='round'
     ctx.lineWidth=mini?10:6
     ctx.strokeStyle='#080911'
-    ctx.fillStyle=key==='mana'&&face.discounted?'#75ff9d':'#fff'
+    ctx.fillStyle=key==='mana'&&face.discounted?'#75ff9d':key==='mana'&&face.increased?'#ffad86':'#fff'
     ctx.strokeText(String(value),cx,cy,52)
     ctx.fillText(String(value),cx,cy,52)
   }

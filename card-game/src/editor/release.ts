@@ -9,7 +9,7 @@ import {archetypes,factionNames,rarities} from '../domain/factions.ts'
 import type {Edit} from '../domain/edits.ts'
 
 export {cards,blocks}
-const visuals:Record<string,'spark'|'bolt'|'fireball'>={'VB2-021':'spark','VB2-041':'bolt','VB2-042':'fireball'}
+const visuals:Record<string,'spark'|'bolt'|'fireball'>={'VB2-046':'spark','VB2-021':'spark','VB2-041':'bolt','VB2-042':'fireball'}
 function key<T extends string>(labels:Record<T,string>,label:string){
   const id=(Object.keys(labels) as T[]).find(k=>labels[k]===label)
   if(!id)throw Error('Неизвестное значение '+label)

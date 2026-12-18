@@ -162,7 +162,7 @@ async function start(){
     match.reset(2,0,4)
     const filter=directedHit(selected.recipe)?.filter
     if(filter?.health==='wounded')match.arena.hurt(match.arena.row(filter.side==='ally'?0:1)[1],1)
-    if(selected.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
+    if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
     match.hand.setMana(10)
     match.hand.add(selected)
     // Separate objects provide independent card surfaces in the trial hand.

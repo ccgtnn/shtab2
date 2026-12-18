@@ -14,7 +14,7 @@ type Event=
   | {kind:'armor',name:string,ally:boolean,amount:number}
   | {kind:'freeze',target:string,spell?:Played}
   | {kind:'cry',effect:'heal'|'boost'|'destroy',target:string,amount:number}
-  | {kind:'heal',ally:boolean,amount:number}
+  | {kind:'heal',name?:string,ally:boolean,amount:number}
   | {kind:'rattle',ally:boolean,slot:number,damage:Damage,targetSlot?:number}
   | {kind:'tokens',ally:boolean,slot:number,name:string,count:number,requested:number}
   | {kind:'rebirth',ally:boolean,slot:number}
@@ -33,7 +33,7 @@ export class BattleHistory {
   }
   armor(name:string,ally:boolean,amount:number){this.events.push({kind:'armor',name,ally,amount})}
   freeze(target:string,spell?:Played){this.events.push({kind:'freeze',target,spell})}
-  heal(ally:boolean,amount:number){this.events.push({kind:'heal',ally,amount})}
+  heal(ally:boolean,amount:number,name?:string){this.events.push({kind:'heal',ally,amount,...(name?{name}:{})})}
   clear(){this.events=[]}
   tokens(ally:boolean,slot:number,name:string,count:number,requested:number){
     this.events.push({kind:'tokens',ally,slot,name,count,requested})
@@ -78,7 +78,7 @@ function describe(event:Event){
   }
   if(event.kind==='armor')return event.name+' · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' брони'
   if(event.kind==='freeze')return (event.spell?event.spell.name+' · −'+event.spell.cost+' маны':'Боевой клич')+' · заморозка · '+event.target
-  if(event.kind==='heal')return 'Похищение жизни · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
+  if(event.kind==='heal')return (event.name??'Похищение жизни')+' · '+(event.ally?'наш герой':'герой соперника')+' +'+event.amount+' ОЗ'
   if(event.kind==='rebirth'||event.kind==='rattle'||event.kind==='tokens'){
     const unit=(event.ally?'союзник':'враг')+' №'+event.slot
     if(event.kind==='rebirth')return 'Перерождение · '+unit+' · 1 ОЗ'

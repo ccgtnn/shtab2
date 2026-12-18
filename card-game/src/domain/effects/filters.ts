@@ -6,7 +6,7 @@ export function directed(step?:Step):step is HitStep&{target:'chosenUnit'|'chose
   return !!step&&'action' in step&&step.action==='damage'&&(step.target==='chosenUnit'||step.target==='chosenCharacter')
 }
 export function directedHit(recipe?:Recipe){
-  const s=recipe?.effects.find(e=>e.when==='enter'||e.when==='play')?.steps[0]
+  const s=recipe?.effects.filter(e=>e.when==='enter'||e.when==='play').at(-1)?.steps.at(-1)
   return directed(s)?s:undefined
 }
 

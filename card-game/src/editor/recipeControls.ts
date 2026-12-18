@@ -1,34 +1,121 @@
 export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
+  let parent=panel
+  let current='keywords'
+  function page(key:string,title:string,count:number|(()=>number),hint:string,render:()=>void){
+    let nav=panel.querySelector('nav')
+    if(!nav){
+      nav=document.createElement('nav')
+      nav.setAttribute('aria-label','Разделы способностей')
+      panel.append(nav)
+    }
+    const tab=document.createElement('button')
+    const badge=document.createElement('b')
+    tab.type='button'
+    tab.dataset.page=key
+    const updateCount=()=>{badge.textContent=String(typeof count==='function'?count():count)}
+    updateCount()
+    tab.append(title,badge)
+    tab.setAttribute('aria-pressed',String(key===current))
+    nav.append(tab)
+    const body=document.createElement('article')
+    body.oninput=updateCount
+    body.hidden=key!==current
+    body.dataset.page=key
+    const heading=document.createElement('h3'),help=document.createElement('p')
+    heading.textContent=title
+    help.textContent=hint
+    body.append(heading,help)
+    panel.append(body)
+    tab.onclick=()=>{
+      current=key
+      for(const node of panel.querySelectorAll<HTMLElement>('[data-page]')){
+        if(node.tagName==='BUTTON')node.setAttribute('aria-pressed',String(node===tab))
+        else node.hidden=node!==body
+      }
+      body.scrollTop=0
+    }
+    parent=body
+    render()
+    parent=panel
+  }
+  const expanded=new Map<string,boolean>()
+  function group(key:string,label:string,open:boolean,render:()=>void){
+    const details=document.createElement('details')
+    const summary=document.createElement('summary')
+    summary.textContent=label
+    details.open=expanded.get(key)??open
+    details.ontoggle=()=>{if(details.isConnected)expanded.set(key,details.open)}
+    const previous=parent
+    parent=document.createElement('div')
+    details.append(summary,parent)
+    previous.append(details)
+    render()
+    parent=previous
+  }
   function row(label:string,field:HTMLElement){
     const line=document.createElement('label')
+    field.setAttribute('aria-label',label)
     line.append(label,field)
-    panel.append(line)
+    parent.append(line)
     return line
   }
   function title(text:string){
     const h=document.createElement('h3')
     h.textContent=text
-    panel.append(h)
+    parent.append(h)
   }
   function pick(label:string,items:Record<string,string>,value:string,set:(value:string)=>void){
     const field=document.createElement('select')
     for(const [key,name] of Object.entries(items))field.add(new Option(name,key))
     field.value=value
+    if(value==='')field.options[0].disabled=true
     field.disabled=field.length===1
     field.onchange=()=>{set(field.value);refresh()}
     row(label,field)
   }
-  function button(label:string,action:()=>void){
+  function checks(items:{label:string,active:boolean,toggle:()=>void}[]){
+    const grid=document.createElement('fieldset')
+    grid.className='traits'
+    for(const item of items){
+      const line=document.createElement('label'),input=document.createElement('input')
+      input.type='checkbox'
+      input.checked=item.active
+      input.onchange=()=>{item.toggle();refresh()}
+      line.append(input,item.label)
+      grid.append(line)
+    }
+    parent.append(grid)
+  }
+  function button(label:string,run:()=>void,container=parent){
     const b=document.createElement('button')
     b.type='button'
     b.textContent=label
-    b.onclick=()=>{action();refresh()}
-    panel.append(b)
+    b.onclick=()=>{run();refresh()}
+    container.append(b)
+    return b
   }
-  function number(label:string,value:number,set:(n:number)=>void){
+  function choices(label:string,items:Record<string,string>,value:string,set:(value:string)=>void){
+    const grid=document.createElement('fieldset')
+    grid.className='choices'
+    const legend=document.createElement('legend')
+    legend.textContent=label
+    grid.append(legend)
+    for(const [key,name] of Object.entries(items)){
+      const option=button(name,()=>set(key),grid)
+      option.setAttribute('aria-pressed',String(key===value))
+    }
+    parent.append(grid)
+  }
+  function tools(up:(()=>void)|undefined,remove:()=>void){
+    const bar=document.createElement('footer')
+    if(up)button('↑ Выше',up,bar)
+    button('Убрать',remove,bar)
+    parent.append(bar)
+  }
+  function number(label:string,value:number,set:(n:number)=>void,min=1){
     const field=document.createElement('input')
     field.type='number'
-    field.min='1'
+    field.min=String(min)
     field.max='99'
     field.required=true
     field.value=String(value)
@@ -38,6 +125,6 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:()=>void){
     }
     row(label,field).className='amount'
   }
-  return {title,pick,button,number}
+  return {page,title,pick,choices,button,tools,checks,number,group}
 }
 export type Controls=ReturnType<typeof controls>

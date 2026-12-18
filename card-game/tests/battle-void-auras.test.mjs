@@ -130,3 +130,13 @@ test('silencing a conductor updates the remaining hand without a second payment'
   assert.ok(!g.cast(storm))
   assert.equal(g.hand.mana,4)
 })
+
+test('silence removes growth independently of a void aura',()=>{
+  const g=setup(),a=g.arena,[spawn,source]=a.row(0)
+  g.states.grant(spawn,{growth:3})
+  assert.deepEqual([a.shown[spawn],a.maxHealth(spawn)],[8,8])
+  g.states.silence(spawn)
+  assert.deepEqual([a.shown[spawn],a.maxHealth(spawn)],[5,5])
+  a.destroy(source)
+  assert.deepEqual([a.shown[spawn],a.maxHealth(spawn)],[3,3])
+})

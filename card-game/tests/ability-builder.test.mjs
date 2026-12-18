@@ -69,3 +69,19 @@ test('token trial restores the summon only in the trial deck',()=>{
  assert.equal(a.rattle.card.attack,7)
  assert.deepEqual(source(catalog(e)),{taunt:true})
 })
+
+test('aura target round trips independently of source tribe and rejects misplaced filters',()=>{
+ for(const auraTarget of ['beast','spore','void','all']){
+  for(const base of [{aura:'beastCharge'},{aura:'otherBeasts',auraValue:2}]){
+   const rules={tribe:'spore',...base,auraTarget}
+   assert.deepEqual(toRules(editedCard(id,edits(rules))),rules)
+   const recipe={version:2,keywords:[],effects:[],passive:rules}
+   const saved=readEdits(JSON.stringify({version:2,cards:{[id]:{template:'blank',recipe}}}))
+   assert.deepEqual(toRules(editedCard(id,saved)),rules)
+   assert.deepEqual(duplicate(id,saved).recipe,recipe)
+  }
+ }
+ for(const rules of [{auraTarget:'spore'},{aura:'beastCharge',auraTarget:'bad'},
+  {aura:'discount',auraValue:1,auraTarget:'beast'},{aura:'neighbors',auraValue:1,auraTarget:'all'}])
+  assert.throws(()=>edits(rules))
+})

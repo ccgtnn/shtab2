@@ -129,3 +129,23 @@ test('a cancelled placement never breaks adjacency and new games clear all bonus
   g.reset()
   assert.equal(a.power(0),3)
 })
+
+test('charge and attack independently select friendly tribes, including untyped recipients only for all',()=>{
+  for(const target of ['beast','spore','void','all']){
+    const g=setup(0),a=g.arena
+    const unit=tribe=>({...wolf,tribe,abilities:undefined})
+    const recipients=['beast','spore','void',undefined].map((tribe,i)=>play(g,unit(tribe),i))
+    const charge=play(g,{...unit('spore'),abilities:{aura:{kind:'beastCharge',target}}},4)
+    const attack=play(g,{...unit('spore'),abilities:{aura:{kind:'otherBeasts',target,attack:2}}},5)
+    for(const id of [...recipients,charge,attack]){
+      const matches=target==='all'||a.card(id).tribe===target
+      assert.equal(g.canAttack(id),matches)
+      assert.equal(a.power(id),matches&&id!==attack?3:1)
+    }
+    assert.deepEqual(a.bonus(a.row(1)[0]),{attack:0,charge:false})
+    g.states.silence(charge)
+    for(const id of recipients)assert.equal(g.canAttack(id),false)
+    a.destroy(attack)
+    for(const id of recipients)assert.equal(a.power(id),1)
+  }
+})

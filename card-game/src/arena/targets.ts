@@ -25,6 +25,11 @@ export function eligible(arena:Arena,id:number,recipe?:Card['recipe']){
     max:arena.maxHealth(id),power:hero?0:arena.power(id)})
 }
 
+// Only a spell's explicit target is protected. Row effects, bounces and cries use their own rules.
+export function spellEligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
+  return (id<0||!g.states.get(id).ward)&&eligible(g.arena,id,recipe)
+}
+
 type Battle={arena:Arena,states:CreatureStates,attacks:AttackTurn}
 export function accepts({arena,states,attacks}:Battle,kind:Target,id:number,from?:number){
   if(arena.closed||arena.paused)return false

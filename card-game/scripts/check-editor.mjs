@@ -1,0 +1,45 @@
+// Run after building standalone/editor.html, with Playwright and Chromium available.
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
+try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('https://editor.invalid/',r=>r.fulfill({path:'standalone/editor.html',contentType:'text/html'}))
+  // No allow-forms or allow-same-origin. The viewer only permits scripts.
+  await page.setContent('<iframe width="390" height="820" sandbox="allow-scripts" src="https://editor.invalid/"></iframe>')
+  const frame=page.frameLocator('iframe')
+  const tap=id=>frame.locator('#'+id).tap()
+  await frame.locator('#tribe').selectOption('spore')
+  await tap('abilityTab')
+  const tab=frame.locator('button[data-page=passive]')
+  await tab.tap()
+  assert.equal(await tab.locator('b').innerText(),'0')
+  const summary=frame.locator('#abilitySummary')
+  assert.doesNotMatch(await summary.innerText(),/Спора/)
+  const options=frame.locator('article[data-page=passive] button')
+  await options.filter({hasText:'Рывок'}).tap()
+  await options.filter({hasText:'Порождения'}).tap()
+  assert.match(await summary.innerText(),/Боевой клич:.*Ваши Порождения обладают Рывком/)
+  assert.equal(await tab.locator('b').innerText(),'1')
+  await tap('applyAbility')
+  assert.equal(await frame.locator('#tribe').inputValue(),'spore')
+  await tap('newCard')
+  await frame.locator('#newName').fill('Страж')
+  await tap('confirmCreate')
+  assert.equal(await frame.locator('#creation').isVisible(),false)
+  assert.equal(await frame.locator('#cardName').inputValue(),'Страж')
+  await tap('abilityTab')
+  await frame.getByRole('checkbox',{name:'Провокация',exact:true}).tap()
+  await tap('cancelAbility')
+  assert.equal(await frame.locator('#rules').textContent(),'')
+  await tap('abilityTab')
+  await frame.getByRole('checkbox',{name:'Провокация',exact:true}).tap()
+  await tap('applyAbility')
+  assert.match(await frame.locator('#rules').textContent(),/Провокация/)
+  assert.match(await frame.locator('#feedback').innerText(),/экспортируй JSON/)
+  assert.deepEqual(errors,[])
+  console.log('OK · sandboxed creation, cancel, apply and memory-only warning')
+}finally{await browser.close()}

@@ -30,6 +30,11 @@ export function spellCommand(g:Match,recipe:Recipe,to:number){
 export function launchRecipe(g:Match,recipe:Recipe,to:number,spell:CardSpell,name:string,cost:number){
   const cmd=spellCommand(g,recipe,to)
   const {arena}=g
+  if(cmd.action==='health'){
+    g.states.grant(to,{growth:(g.states.get(to).growth??0)+cmd.amount})
+    g.cries.gain={to,kind:'heal',amount:cmd.amount,age:0}
+    return true
+  }
   if(cmd.action==='draw')return true
   if(cmd.action==='damage'&&automaticHit(cmd))return areaHit(g,arena.ownHero,cmd,g.spellPower)
   if(cmd.action==='freeze'){

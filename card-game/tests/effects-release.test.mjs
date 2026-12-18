@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process'
 import cards from '../content/release1/cards.json' with {type:'json'}
 import blocks from '../content/release1/blocks.json' with {type:'json'}
 import recipes from '../content/release1/recipes.json' with {type:'json'}
-import {editorRules} from '../src/domain/effects/legacy.ts'
+import {editableRecipe,editorRules} from '../src/domain/effects/legacy.ts'
 import {plan} from '../src/domain/effects/plan.ts'
 import {baseCard,editedCard,readEdits} from '../src/domain/edits.ts'
 import {toRules} from '../src/domain/abilityBuilder.ts'
@@ -21,14 +21,14 @@ test('release 1 · 94 unique IDs, known dependencies and reproducible forecast',
     for(const k of c.needs)assert.ok(Object.hasOwn(blocks,k),k)
   }
   for(const id in recipes)assert.ok(ids.has(id))
-  const report=execFileSync(process.execPath,['scripts/coverage.mjs','price','--all'],{encoding:'utf8'})
-  assert.match(report,/→ 22 \(\+1\)/)
+  const report=execFileSync(process.execPath,['scripts/coverage.mjs','cleanse','--all'],{encoding:'utf8'})
+  assert.match(report,/→ 27 \(\+1\)/)
   assert.equal(report.match(/^VB2-/gm).length,94)
 })
 
 test('release 1 · nine mechanical prototypes round-trip via the real v1 importer',()=>{
   const batch={}
-  for(const c of cards.filter(c=>!c.needs.length&&c.type==='Существо'&&!supported({kind:'creature'},recipes[c.id]))){
+  for(const c of cards.filter(c=>!c.needs.length&&c.type==='Существо'&&[62,65,67,69,76,77,80,85,87].includes(Number(c.id.slice(-3))))){
     const id='VB-00000'+c.id.slice(-3)
     const [attack,health]=c.stats.split('/').map(Number)
     batch[id]={template:'blank',name:c.name,attack,health,cost:c.cost}
@@ -64,4 +64,31 @@ test('recipe format rejects unknown operations, parameters and malformed alterna
     {action:'armor',target:'ownHero',amount:-1}]){
     assert.equal(validRecipe({...base,effects:[{when:'play',steps:[step]}]}),false)
   }
+})
+
+test('v2 · all release creatures use the same vocabulary, including those without actions',()=>{
+ for(const c of cards.filter(c=>!c.needs.length&&c.type==='Существо'))
+  assert.ok(supported({kind:'creature'},recipes[c.id]),c.id)
+ const empty={version:2,keywords:[],effects:[]}
+ for(const keywords of [['divine','taunt','lifesteal'],['rush','windfury','rebirth']])
+  assert.ok(supported({kind:'creature'},{...empty,keywords}))
+ for(const keywords of [['rush','charge'],['taunt','taunt'],['foo'],['__proto__']])
+  assert.equal(validRecipe({...empty,keywords}),false)
+ assert.equal(supported({kind:'spell',spell:'spark'},empty),false)
+})
+test('legacy controls stay available for unsupported combinations',()=>{
+ for(const r of [{},{aura:'beastCharge'},{tribe:'void'},{armor:3},{taunt:true,divine:true},{cry:'heal',cryValue:3,rattle:'random',rattleValue:1}])
+  assert.deepEqual(editorRules({kind:'creature'},editableRecipe(r)),r)
+ for(const r of [{cry:'freeze'},{rattle:'summon'}])
+  assert.equal(editableRecipe(r),undefined)
+})
+
+test('passive settings · strict validation, no spell or trigger injection',()=>{
+ const r=recipes['VB2-079']
+ for(const passive of [{},{aura:'tax'},{aura:'tax',auraValue:0},{aura:'tax',auraValue:2,cry:'freeze'},
+   {aura:'void',auraValue:1},{tribe:'unknown'},{armor:100},{spellPower:-1},{ward:true}]){
+  assert.equal(validRecipe({...r,passive}),false)
+ }
+ assert.ok(validRecipe({...r,passive:{tribe:'beast',aura:'otherBeasts',auraValue:2,armor:1,spellPower:1}}))
+ assert.equal(supported({kind:'spell',spell:'spark'},{...recipes['VB2-041'],passive:r.passive}),false)
 })

@@ -1,7 +1,7 @@
 import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
-export type CreatureState=UnitAbilities & Readonly<{turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
+export type CreatureState=UnitAbilities & Readonly<{growth?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
 export type Damage={block?:Protection,armor:number,left:number,hp:number,poison:boolean}
 const normal:CreatureState={}
 
@@ -18,7 +18,7 @@ export class CreatureStates {
   grant(id:number,state:CreatureState){
     const before=this.units.get(id)
     this.units.set(id,{...before,...state})
-    if('aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
+    if('growth' in state||'aura' in state&&state.aura!==before?.aura)this.onAuraChange?.()
   }
   boost(id:number,amount:number){
     this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
@@ -30,9 +30,9 @@ export class CreatureStates {
     return true
   }
   silence(id:number){
-    const {armor,taunt,suppressed,aura}=this.get(id)
+    const {armor,taunt,suppressed,aura,growth}=this.get(id)
     this.units.set(id,{silenced:true,armor,suppressed:!!(taunt||suppressed)})
-    if(aura)this.onAuraChange?.()
+    if(aura||growth)this.onAuraChange?.()
   }
   revive(id:number){
     const {rattle}=this.get(id)

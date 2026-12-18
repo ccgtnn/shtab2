@@ -1,0 +1,26 @@
+import type {Creature,RattleAction} from '../cards.ts'
+import {applyRules,type Rules} from '../abilityBuilder.ts'
+import type {Recipe,Step} from './model.ts'
+
+function deathAction(s:Step):RattleAction{
+  if('action' in s){
+    if(s.action==='draw')return {kind:'draw',step:s}
+    if(s.action==='damage'&&s.target==='randomEnemy')return {kind:'random',damage:s.amount}
+    if(s.target==='ownHero'&&typeof s.amount==='number')
+      return {kind:'hero',step:{action:s.action,target:s.target,amount:s.amount}}
+  }
+  throw Error('Недопустимое действие хрипа')
+}
+
+export function applyCreatureRecipe(card:Creature,recipe:Recipe){
+  const rules:Rules={...recipe.passive}
+  for(const key of recipe.keywords)rules[key]=true
+  const last=recipe.effects.filter(e=>e.when==='enter').at(-1)?.steps.at(-1)
+  if(last&&'action' in last&&last.action==='heal'&&last.target==='chosenCharacter'&&typeof last.amount==='number'){
+    rules.cry='heal'
+    rules.cryValue=last.amount
+  }
+  applyRules(card,rules)
+  const actions=recipe.effects.find(e=>e.when==='death')?.steps.map(deathAction)
+  if(actions?.length)card.abilities={...card.abilities,rattle:actions.length===1?actions[0]:{kind:'sequence',actions}}
+}

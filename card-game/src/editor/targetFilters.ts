@@ -12,6 +12,10 @@ export function changeTarget(s:HitStep,target:HitStep['target']){
 }
 
 export function filterFields(ui:Controls,s:HitStep){
+  ui.group('filters',s.filter?'Ограничения цели · активны':'Ограничения цели',!!s.filter,()=>filters(ui,s))
+}
+
+function filters(ui:Controls,s:HitStep){
   const f:Filter=s.filter??{side:'either',health:'any'}
   function save(){
     if(f.side==='either'&&f.health==='any'&&!f.limit)delete s.filter

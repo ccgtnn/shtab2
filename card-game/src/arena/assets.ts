@@ -41,7 +41,7 @@ export async function assets(deck:Card[]){
     const art=unitArt(arena,id)
     const position=arena.friendly(id)?id:id-arena.count
     const ctx=cardSurface(false)
-    drawCard(ctx,{kind:'creature',badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
+    drawCard(ctx,{kind:'creature',tribe:original?.tribe,badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
       color:sample?.source.color??(original?cardColor(original):Object.values(colors)[position%3]),
       legend:sample?.legend??original?.profile?.gold??position===1,
       description:[original?.description,description].filter(Boolean).join(' '),

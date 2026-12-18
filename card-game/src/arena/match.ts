@@ -18,7 +18,7 @@ import {ArenaSummon} from '../animation/arenaSummon.ts'
 import {HandMotion} from '../animation/hand.ts'
 import {BattleFormation} from './formation.ts'
 import {BattleHistory} from './history.ts'
-import {accepts,eligible,spellTarget} from './targets.ts'
+import {accepts,spellEligible,spellTarget} from './targets.ts'
 import {Hand,type Card,type Creature,type CardSpell} from '../domain/cards.ts'
 import type {Board,Options} from './layout.ts'
 
@@ -170,15 +170,15 @@ export class Match {
   cast(id:number,to=-1){
     const spell=this.hand.spell(id)
     const card=this.hand.cards.find(item=>item.id===id)?.card
-    if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to)||!eligible(this.arena,to,card.recipe))return false
+    if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to)||!spellEligible(this,to,card.recipe))return false
     this.finishTail()
     const cost=this.hand.cost(card)
     if(!this.hand.play(id,kind=>card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
-    const action=card.recipe?.effects[0].steps[0]
-    if(action&&'action' in action&&action.action==='draw'){
+    const action=card.recipe?.effects[0]?.steps[0]
+    if(action&&'action' in action&&(action.action==='draw'||action.action==='health')){
       this.history.summon({name:card.name,cost})
-      this.drawCards(action,true,card.name)
+      if(action.action==='draw')this.drawCards(action,true,card.name)
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost}
     this.motion.consume(id)
     return true
@@ -291,7 +291,7 @@ export class Match {
     if(!card)return 'Нет карты'
     if(this.play.arrival)return 'Идёт призыв'
     if(card.kind==='creature'&&!this.arena.canInsert(0))return 'В ряду уже семь отрядов'
-    const step=card.recipe?.effects[0].steps[0]
+    const step=card.recipe?.effects[0]?.steps[0]
     if(card.kind==='spell'&&step&&'action' in step&&step.action==='damage'&&automaticHit(step)&&
       !targetsFor(this,step.target,this.arena.ownHero).length)return 'Нет подходящих целей'
     if(card.kind==='spell'&&spellTarget(card.spell,card.recipe)==='row'&&!accepts(this,'row',-1))return 'У соперника нет отрядов'

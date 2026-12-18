@@ -1,6 +1,8 @@
+import {editableRecipe} from '../domain/effects/legacy.ts'
+import {custom} from '../domain/catalog.ts'
 import {recipeFields} from './recipeFields.ts'
 import type {Card} from '../domain/cards.ts'
-import {auras,cries,keywords,rattles,tokens,toRules,tribes,type Rules} from '../domain/abilityBuilder.ts'
+import {auras,auraTargets,hasAuraTarget,cries,keywords,rattles,tokens,toRules,type Rules} from '../domain/abilityBuilder.ts'
 import {samples,spellDamage} from '../domain/spellCards.ts'
 import {editedCard,type Edits} from '../domain/edits.ts'
 
@@ -16,10 +18,11 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'])
     const select=el(id) as HTMLSelectElement
     select.replaceChildren(...(none?[new Option(none,'')]:[]),...options(items))
   }
-  pick('tribe',tribes,'Без типа')
+  let properties:Rules={}
   pick('cry',cries)
   pick('rattle',rattles)
   pick('aura',auras)
+  pick('auraTarget',auraTargets,'')
   pick('spell',Object.fromEntries(Object.entries(samples).map(([key,s])=>[key,s.name])),'')
   for(const k of flags){
     const label=document.createElement('label'),input=document.createElement('input')
@@ -42,17 +45,18 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'])
     label('cryValue',({heal:'Лечение',boost:'Бонус атаки',destroy:'Минимум атаки',frostWave:'Урон каждому'} as Record<string,string>)[cry]??'')
     label('rattleValue',rattle&&rattle!=='summon'?'Урон':'')
     el('tokenFields').hidden=rattle!=='summon'
-    label('auraValue',!aura||aura==='beastCharge'?'':aura==='discount'?'Скидка':'Бонус атаки')
+    field('auraTarget').parentElement!.hidden=!hasAuraTarget(aura)
+    label('auraValue',!aura||aura==='beastCharge'?'':aura==='discount'?'Скидка':aura==='tax'?'Доплата':'Бонус атаки')
     label('auraHealth',aura==='void'?'Бонус здоровья':'')
   }
   function read():Rules{
     if(spell)return {spell:val('spell') as Rules['spell'],damage:field('damage').valueAsNumber}
-    const rules:Rules={}
+    const rules:Rules={...properties}
     for(const k of flags)if(field('kw-'+k).checked)rules[k]=true
-    for(const k of ['tribe','cry','rattle','aura','token']){
+    for(const k of ['cry','rattle','aura','auraTarget','token']){
       if(val(k)&&!field(k).closest('[hidden]'))Object.assign(rules,{[k]:val(k)})
     }
-    for(const k of ['armor','spellPower','cryValue','rattleValue','count','auraValue','auraHealth']){
+    for(const k of ['cryValue','rattleValue','count','auraValue','auraHealth']){
       if(!field(k).closest('[hidden]')&&field(k).valueAsNumber)Object.assign(rules,{[k]:field(k).valueAsNumber})
     }
     return rules
@@ -61,8 +65,8 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'])
     const input=e.target as HTMLInputElement
     if(extra.contains(input)){
       if(extra.querySelector(':invalid')){
-        el('feedback').textContent='Допустимое значение от 1 до 99'
-        el('tryCard').setAttribute('disabled','')
+        el('abilityStatus').textContent='Допустимое значение от '+input.min+' до '+input.max
+        el('applyAbility').setAttribute('disabled','')
       }
       return
     }
@@ -73,33 +77,41 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'])
     const invalid=Array.from(panel.querySelectorAll<HTMLInputElement>('input[type=number]'))
       .find(n=>!n.closest('[hidden]')&&!n.validity.valid)
     if(invalid){
-      el('feedback').textContent='Допустимое значение от '+invalid.min+' до '+invalid.max
-      el('tryCard').setAttribute('disabled','')
+      el('abilityStatus').textContent='Допустимое значение от '+invalid.min+' до '+invalid.max
+      el('applyAbility').setAttribute('disabled','')
       return
     }
+    if(!spell)el('traits').querySelector('summary')!.textContent='Ключевые слова · '+flags.filter(k=>field('kw-'+k).checked).length
     commit(read())
   }
   panel.oninput=change
   el('restoreRules').onclick=()=>commit()
   return (card:Card,edits:Edits)=>{
-    extra.hidden=!card.recipe
-    el('restoreRules').hidden=!!card.recipe
+    const blank=card.cardId&&custom(card.cardId)&&edits[card.cardId]?.template==='blank'
+    const recipe=card.recipe??(blank?editableRecipe(toRules(card)):undefined)
+    extra.hidden=!recipe
+    el('restoreRules').hidden=!!recipe
     extra.replaceChildren()
-    if(card.recipe){
+    if(recipe){
       el('spellFields').hidden=el('unitFields').hidden=true
-      recipeFields(extra,card.recipe,recipe=>commit(undefined,recipe))
+      recipeFields(extra,recipe,recipe=>commit(undefined,recipe))
       return
     }
     const rules=toRules(card)
+    properties={}
+    for(const key of ['armor','spellPower','tribe'] as const)
+      if(rules[key])Object.assign(properties,{[key]:rules[key]})
     spell=card.kind==='spell'
     token=!!card.token
     pick('token',Object.fromEntries(tokens.map(id=>[id,editedCard(id,edits).name])),'')
     pick('rattle',token?{hero:rattles.hero,random:rattles.random}:rattles)
+    el('traits').querySelector('summary')!.textContent='Ключевые слова · '+flags.filter(k=>rules[k]).length
     for(const k of flags)field('kw-'+k).checked=!!rules[k]
-    for(const k of ['tribe','cry','rattle','aura','spell','token'] as const)
+    field('auraTarget').value=rules.auraTarget??'beast'
+    for(const k of ['cry','rattle','aura','spell','token'] as const)
       field(k).value=rules[k]??(k==='token'?tokens[0]:'')
-    for(const k of ['armor','spellPower','cryValue','rattleValue','count','auraValue','auraHealth','damage'] as const)
-      field(k).value=String(rules[k]??(k==='armor'||k==='spellPower'?0:1))
+    for(const k of ['cryValue','rattleValue','count','auraValue','auraHealth','damage'] as const)
+      field(k).value=String(rules[k]??1)
     visible()
   }
 }

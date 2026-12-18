@@ -1,3 +1,4 @@
+import {library,firstPrototype,localEdits,inGroup,changed} from "../src/editor/library.ts"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {legacyHomes} from '../src/domain/legacyIdentity.ts'
@@ -33,7 +34,7 @@ test('spell school is independent of path and passes through filters, copies and
 })
 test('release templates retain source code and enter the arena under independent IDs',()=>{
  const templates=cards.filter(prototypeFor)
- assert.equal(templates.length,21)
+ assert.equal(templates.length,26)
  for(const c of templates){
   const e=read({[id]:prototypeFor(c)})
   const trial=catalog(e,id).at(-1)
@@ -43,4 +44,22 @@ test('release templates retain source code and enter the arena under independent
   assert.equal(duplicate(id,e).releaseId,c.id)
  }
  assert.equal(prototypeFor(cards[61]).faction,'arcanum')
+})
+
+test('editor · release defaults stay out of exports and unrelated trial decks',()=>{
+ const saved={[id]:{template:'blank',name:'Моя карта'},eyra:{name:'Архив'}}
+ const edits=library(saved)
+ const visible=collection(edits,'','all',{}).filter(k=>inGroup(k,'all',edits))
+ assert.equal(visible.length,27)
+ assert.ok(visible.includes(id)&&!visible.includes('eyra'))
+ assert.ok(inGroup('eyra','archive',edits))
+ assert.equal(changed(firstPrototype,edits),false)
+ assert.deepEqual(localEdits(edits),saved)
+ const trial=read(localEdits(edits,firstPrototype))
+ assert.equal(Object.keys(trial).length,3)
+ assert.equal(editedCard(firstPrototype,trial).name,editedCard(firstPrototype,edits).name)
+ edits[firstPrototype]={...edits[firstPrototype],name:'Моя версия'}
+ assert.ok(changed(firstPrototype,edits))
+ assert.equal(library(read(localEdits(edits)))[firstPrototype].name,'Моя версия')
+ assert.notEqual(library({})[firstPrototype].name,'Моя версия')
 })
