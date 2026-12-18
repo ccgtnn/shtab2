@@ -103,10 +103,11 @@ export class Aftermath {
     if(typeof effect==='object'&&effect.kind==='control'){
       const side=ally?0:1
       const pool=arena.row(ally?1:0).filter(to=>!states.get(to).barrier)
-      const wounded=effect.step.preferWounded?pool.filter(to=>arena.shown[to]<arena.maxHealth(to)):[]
-      const choices=wounded.length?wounded:pool
-      if(!choices.length||arena.room(side)<=this.reserved[side]){
-        history.step('Захват · '+(!choices.length?'нет подходящих существ':'нет места в ряду'))
+      const legal=pool.filter(to=>arena.canTakeControl(to,side,this.reserved[side]))
+      const wounded=effect.step.preferWounded?legal.filter(to=>arena.shown[to]<arena.maxHealth(to)):[]
+      const choices=wounded.length?wounded:legal
+      if(!choices.length){
+        history.step('Захват · '+(!pool.length?'нет подходящих существ':'нет места в ряду'))
         return
       }
       const to=choices[Math.floor(ctx.random()*choices.length)]
