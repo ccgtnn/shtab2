@@ -31,6 +31,7 @@ export function frostAudio(frost:Frost,ice:Ice,enabled:()=>boolean,speed:()=>num
   const timing={shard:440,stream:580,snow:800}
   function single(key:'cast'|'hit'){
     const s=ice.shot
+    if(s?.fx)return
     if(s)play(clips[s.variant],key,72,timing[s.variant]/(gather+s.flight),
       s.variant==='snow'?.36:.95,()=>ice.shot===s)
   }

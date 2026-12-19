@@ -2,7 +2,7 @@ import {hasSurvivor,matches,type Candidate} from './filters.ts'
 import type {Recipe,Step,Trigger} from './model.ts'
 
 type Snapshot={played?:(filter:import('./playHistory.ts').PlayFilter)=>boolean,board?:readonly Candidate[],chosen?:Candidate,enemyUnits:number,chosenFrozen?:boolean}
-type Command=Exclude<Step,{if:string}|{action:'heal'}>|{action:'heal',target:'chosenCharacter'|'ownHero',amount:number}
+type Command=Exclude<Step,{if:string}|{action:'heal'}>|{action:'heal',fx?:import('../actionFx.ts').ActionFx,target:'chosenCharacter'|'ownHero',amount:number}
 
 // Resolve one event against a snapshot. The arena owns damage, targeting and timing.
 export function plan(recipe:Recipe,event:Trigger,state:Snapshot):Command[]{

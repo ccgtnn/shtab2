@@ -1,3 +1,4 @@
+import {actionFields} from './actionFields.ts'
 import {keywords} from '../domain/abilityBuilder.ts'
 export function controls(panel:HTMLElement,refresh:()=>void,save:(group?:object)=>void){
   let parent=panel
@@ -219,6 +220,7 @@ export function controls(panel:HTMLElement,refresh:()=>void,save:(group?:object)
       jump=undefined
     }
   }
-  return {text,traits,finish,reveal,remember,select,note,page,title,pick,choices,button,tools,checks,number,group}
+  function animation(step:import('../domain/actionFx.ts').Decorated,key:string){actionFields(parent,step,key,save)}
+  return {animation,text,traits,finish,reveal,remember,select,note,page,title,pick,choices,button,tools,checks,number,group}
 }
 export type Controls=ReturnType<typeof controls>

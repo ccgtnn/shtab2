@@ -293,3 +293,17 @@ export function chipKnock(){
     envelope(audio,bus,now,tone,tone,volume,.002,length)
   }
 }
+
+export function abilityTone(sound:import('./domain/actionFx.ts').ActionFx['sound']){
+  if(sound==='off'||!audio||!bus)return
+  const ctx=audio
+  const notes={fire:[165,88,311],ice:[1320,2093,3136],heal:[523,659,784]}[sound]
+  notes.forEach((hz,i)=>{
+    const t=ctx.currentTime+i*(sound==='heal'?.083:.012)
+    const osc=ctx.createOscillator()
+    osc.type=sound==='fire'?'triangle':'sine'
+    osc.frequency.setValueAtTime(hz,t)
+    osc.frequency.exponentialRampToValueAtTime(hz*(sound==='fire'?.18:sound==='ice'?.96:1.02),t+.22)
+    envelope(ctx,bus!,t,osc,osc,(sound==='fire'?.21:.084)/(i+1),.008,sound==='heal'?.48:.29)
+  })
+}

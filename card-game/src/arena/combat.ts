@@ -1,3 +1,4 @@
+import {drawAction} from '../scene/actionFx.ts'
 import {exitDuration} from '../animation/cardExit.ts'
 import {chipPose} from '../animation/chip.ts'
 import type {duelEffects} from './duelEffects.ts'
@@ -255,12 +256,19 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     if(frost)drawFrost(c,frost,field.points,b.w,b.h,true)
     const ice=match.cries.ice.shot
     if(ice){
-      drawIce(c,ice,field.points[ice.from],field.points[ice.to])
+      if(ice.fx)drawAction(c,ice.fx,field.points[ice.from],field.points[ice.to],ice.elapsed)
+      else drawIce(c,ice,field.points[ice.from],field.points[ice.to])
       active=true
     }
     if(shot)projectileFx(c,shot,field.points[arena.ownHero],field.points[shot.to],art)
     else if(match.casting)lightning(c,match,art)
+    for(const hit of arena.tracks){
+      const p=hit.pulse
+      if(p?.fx&&hit.elapsed<hit.times.contact)drawAction(c,p.fx,field.points[p.storm!.source],field.points[hit.to],hit.elapsed)
+    }
     for(const [id,{hit,age}] of match.spells.contacts){
+      const p=hit.pulse!
+      if(p.fx)drawAction(c,p.fx,field.points[p.storm!.source],field.points[id],p.fx.ms+age)
       damage(c,field.points[id],hit.pulse!.damage,age,hit.pulse!.frost||hit.pulse!.storm?.spell==='tempest'?'storm':'spell',hit.direct)
     }
     const sequence=match.aftermath

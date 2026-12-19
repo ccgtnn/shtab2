@@ -92,3 +92,10 @@
 #editor #abilityDialog #recipeFields details[data-section^=step] summary{padding:13px;line-height:1.45}
 #editor #abilityDialog #recipeFields details[data-section^=step] footer{padding-bottom:0;border-bottom:0;flex-wrap:wrap}
 #editor #abilityDialog #recipeFields details[data-section^=step] input{height:38px}
+#editor #abilityDialog #recipeFields details.actionFx{grid-column:1/-1;background:#101c2d;border:1px solid #465673;border-radius:10px;padding:10px;min-width:0}
+#editor #abilityDialog #recipeFields .actionFx summary{cursor:pointer;color:#f1cf94;padding:5px}
+#editor #abilityDialog #recipeFields .actionFx>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 3px}
+#editor #abilityDialog #recipeFields .actionFx label{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+#editor #abilityDialog #recipeFields .actionFx :is(input,select){flex:1 1 135px;min-width:0;max-width:100%}
+#editor #abilityDialog #recipeFields .actionFx input[type=color]{height:36px;padding:3px}
+#editor #abilityDialog #recipeFields .actionFx canvas{position:static;pointer-events:none;height:auto;display:block;width:100%;max-width:490px;margin:auto;background:radial-gradient(#17243c,#070e1d);border-radius:10px}

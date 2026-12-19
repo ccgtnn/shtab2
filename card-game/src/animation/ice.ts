@@ -4,7 +4,7 @@ import type {Circle} from '../scene/aim.ts'
 export const iceKinds=['shard','stream','snow'] as const
 export type IceKind=typeof iceKinds[number]
 export const isIce=(kind:string):kind is IceKind=>iceKinds.some(k=>k===kind)
-export type IceShot={from:number,to:number,variant:IceKind,power:number,flight:number,elapsed:number}
+export type IceShot={fx?:import('../domain/actionFx.ts').ActionFx,from:number,to:number,variant:IceKind,power:number,flight:number,elapsed:number}
 export const gather=140
 export const afterIce=1900
 export function icePose(a:Circle,b:Circle,t:number){
@@ -27,8 +27,8 @@ export class Ice{
     return true
   }
   // The arena has already validated friendly and hostile targets before spending mana.
-  launch(from:number,to:number,variant:IceKind,power:number,flight:number){
-    this.shot={from,to,variant,power,flight,elapsed:0}
+  launch(from:number,to:number,variant:IceKind,power:number,flight:number,fx?:IceShot['fx']){
+    this.shot={...(fx?{fx}:{}),from,to,variant,power,flight,elapsed:0}
     this.onLaunch?.(this.shot)
   }
   get flying(){

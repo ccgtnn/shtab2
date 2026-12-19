@@ -49,6 +49,7 @@ export function sequenceFields(ui:Controls,seq:Sequence){
       ui.pick('Действие',ops,s.op,v=>{
         if(s.op==='returnHand')s.amount=1
         if(v==='returnHand')s.amount=0
+        delete s.fx
         s.op=v as Operation['op']
         if(!scoped(s.op))delete s.scope
         else if(target==='free')s.scope='enemies'
@@ -61,6 +62,7 @@ export function sequenceFields(ui:Controls,seq:Sequence){
         else s.when=v as Operation['when']
       })
       amountFields(ui,s,values)
+      ui.animation(s,s.op)
       if(steps.slice(0,i).some(x=>x.op==='returnHand'&&!x.when)&&
         (s.op==='returnHand'||s.op==='heal'||s.op==='health'||scoped(s.op)&&s.scope!=='enemies'))
         ui.note('После возврата выбранной цели на поле уже нет. Этот шаг будет пропущен.')

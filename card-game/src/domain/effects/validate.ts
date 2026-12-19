@@ -1,3 +1,4 @@
+import {family,validActionFx} from '../actionFx.ts'
 import {bonusSpells} from './drawText.ts'
 import {validControl} from './control.ts'
 import {validSearch} from './drawSearch.ts'
@@ -38,6 +39,11 @@ function filter(f:unknown,unit:boolean):f is Filter{
 function steps(items:unknown,depth=0):boolean{
   return depth<=3&&Array.isArray(items)&&items.length>0&&items.length<=limits.steps&&items.every(s=>{
     if(!row(s))return false
+    if('fx' in s){
+      if(typeof s.action!=='string'||!family(s.action)||!validActionFx(s.fx))return false
+      const {fx,...plain}=s
+      s=plain
+    }
     if(s.if==='chosenFrozen')return exact(s,'if','then','else')&&steps(s.then,depth+1)&&steps(s.else,depth+1)
     const direct=s.target==='chosenCharacter'||s.target==='chosenUnit'
     const unit=unitOnly(s.target)
@@ -137,6 +143,7 @@ export function validRecipe(v:unknown):v is Recipe{
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if(e.when==='death'&&'fx' in s)return false
         if(s.action==='secret')return e.when==='play'&&v.version===2&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1&&exact(e,'when','steps')
         if(s.action==='healGrowth')return v.version===3&&e.when==='allyHealed'
         if(s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||'frozenBonus' in s)return e.when==='play'

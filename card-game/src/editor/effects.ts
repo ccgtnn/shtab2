@@ -27,7 +27,7 @@ const options={
   summon:{visual:summonNames,sound:summonNames,label:'Призыв',hint:'«Авто» подбирает звук к анимации. Стандартный призыв беззвучный.'},
   deathFx:{visual:endings,sound:voices,label:'Гибель',hint:'Выбери анимацию для парного звука или назначь звук отдельно.'},
 }
-const events={release:'Розыгрыш',summon:'Призыв из руки',deck:'Призыв из колоды',playFx:'Эффекты на поле',deathFx:'Гибель'}
+const events={release:'Розыгрыш',summon:'Призыв из руки',deck:'Призыв из колоды',playFx:'Цепочка розыгрыша',deathFx:'Гибель'}
 type Event=keyof typeof events
 export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edit:Edit)=>void){
   const player=playback(art)
@@ -57,7 +57,9 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     field.add(new Option(field===visual?'Без анимации':'Без звука','off'))
     field.value=value??''
   }
-  kind.onchange=()=>show(original)
+  let extra=false
+  kind.onchange=()=>{extra=false;show(original)}
+  el('extraFx').onclick=()=>{extra=!extra;show(original)}
   visual.onchange=sound.onchange=()=>{
     const v=visual.value,s=sound.value
     prefs.change({[event]:v||s?{...(v?{visual:v}:{}),...(s?{sound:s}:{})}:undefined})
@@ -177,12 +179,16 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     const previous=kind.value
     kind.replaceChildren()
     for(const [id,title] of Object.entries(events)){
+      if(id==='playFx')continue
       if((id==='deathFx'||id==='deck'||id==='summon')&&!creature)continue
       if(card.token&&id!=='deathFx')continue
       kind.add(new Option(title,id))
     }
     if(Array.from(kind.options).some(o=>o.value===previous))kind.value=previous
-    event=kind.value as Event
+    if(kind.value!=='release')extra=false
+    event=extra?'playFx':kind.value as Event
+    el('extraFx').hidden=kind.value!=='release'
+    el('extraFx').textContent=extra?'‹ К уходу карты':'Дополнительная цепочка розыгрыша'
     current=prefs.show(card,event)
     stop()
     const id=revision
@@ -203,7 +209,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       exit.replaceChildren(new Option((prefs.shared?'Стандарт':'Общее')+' · '+(common?exitNames[common]:auto),''))
       for(const [value,title] of Object.entries(exitNames))exit.add(new Option(title,value))
       exit.value=prefs.raw.cardExit??''
-      el('fxHint').textContent=creature?'В просмотре видно и появление отряда. Его анимацию и звук меняй в «Призыве из руки».':'Дополнительную анимацию и звук можно задать в «Эффектах на поле».'
+      el('fxHint').textContent=creature?'В просмотре видно и появление отряда. Его анимацию и звук меняй в «Призыве из руки».':'Анимацию действия настраивай во вкладке «Способности».'
     }else if(event==='deck'){
       el('fxHint').textContent='Для самой способности выбери «Из своей колоды» в источнике существа.'
     }else if(event==='playFx'){

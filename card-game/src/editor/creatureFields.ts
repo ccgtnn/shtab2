@@ -112,6 +112,7 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       ui.number('За каждого врага',n.factor,x=>n.factor=x)
       ui.number('Предел лечения',n.cap,x=>n.cap=x)
     }
+    if(when!=='death')ui.animation(s,s.action)
     ui.tools(i>0&&!(locked&&i===steps.length-1)?()=>{
       const prev=steps[i-1]
       steps[i-1]=s

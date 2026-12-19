@@ -1,3 +1,4 @@
+import {abilityTone} from '../audio.ts'
 import {contactSound,materialFor} from '../animation/material.ts'
 import {deathPlan} from '../animation/cardCombat.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -26,6 +27,10 @@ export function impactAudio(arena:Arena){
   function sound(hit:Hit,contact:boolean){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
     cue=Math.max(cue,level)
+    if(hit.pulse?.fx){
+      if(contact&&!hit.pulse.index)abilityTone(hit.pulse.fx.sound)
+      return
+    }
     if(hit.pulse?.frost)return
     // Preserve dedicated spell cues and the shared armor channel.
     if(hit.pulse?.storm||hit.pulse?.kind==='fire'){play(hit,contact);return}

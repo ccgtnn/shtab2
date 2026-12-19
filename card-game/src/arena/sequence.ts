@@ -31,7 +31,7 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
       pending=[]
     }
     while(index<sequence.steps.length&&!arena.closed){
-      const {op,scope,when,amount}=sequence.steps[index++]
+      const {op,scope,when,amount,fx}=sequence.steps[index++]
       const v=snapshot(g,to,previous)
       previous=0
       if(!enabled(when,v)||usesTarget(op)&&scope!=='enemies'&&!v.hp)continue
@@ -70,7 +70,11 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
           break
         case 'restore':case 'heal':case 'allies':{
           const ids=op==='allies'?arena.row(0):[op==='heal'?to:arena.ownHero]
-          for(const id of ids)previous+=restore(g,id,n)
+          for(const id of ids){
+            const healed=restore(g,id,n)
+            if(healed&&fx)arena.onAbility?.(fx,arena.ownHero,id,previous>0)
+            previous+=healed
+          }
           history.step(name+' · восстановлено '+previous+' ОЗ')
           break
         }
@@ -84,8 +88,8 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
           const ids=op==='area'?[...arena.row(0),...arena.row(1)]:recipients()
           if(!ids.length)break
           const before=ids.map(id=>({id,hp:arena.shown[id]}))
-          const launched=op==='area'?areaHit(g,arena.ownHero,{action:'damage',target:'allOthers',amount:n},g.spellPower):
-            scope&&scope!=='target'?launchHits(g,arena.ownHero,ids,n+g.spellPower):directedDamage(g,to,spell,n)
+          const launched=op==='area'?areaHit(g,arena.ownHero,{action:'damage',target:'allOthers',amount:n,fx},g.spellPower):
+            scope&&scope!=='target'?launchHits(g,arena.ownHero,ids,n+g.spellPower,fx):directedDamage(g,to,spell,n,fx)
           if(launched){pending=before;return true}
           break
         }

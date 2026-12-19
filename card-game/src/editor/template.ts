@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.12.4</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.13.0</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
@@ -47,6 +47,7 @@ export const template=`
 <label id="deckRow" hidden>Полёт<select id="deckMode"></select></label>
 <label id="burnRow" hidden>Полный ряд<input id="previewBurn" type="checkbox"></label>
 <label id="exitRow">Уход карты<select id="cardExit"></select></label>
+<button type="button" id="extraFx">Дополнительная цепочка розыгрыша</button>
 <div id="playFields" hidden></div>
 <label>Анимация<select id="summonVisual"></select></label>
 <label>Звук<select id="summonSound"></select></label>

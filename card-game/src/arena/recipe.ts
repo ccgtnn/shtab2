@@ -27,17 +27,17 @@ export function launchRecipe(g:Match,recipe:Recipe,to:number,spell:CardSpell,nam
     const row=arena.row(1),index=row.indexOf(to)
     const neighbors=index<0?[]:row.filter((_,i)=>Math.abs(i-index)===1)
     const bonus=g.spellPower
-    return launchHits(g,arena.ownHero,[to,...neighbors],id=>(id===to?cmd.amount:cmd.adjacent)+bonus)
+    return launchHits(g,arena.ownHero,[to,...neighbors],id=>(id===to?cmd.amount:cmd.adjacent)+bonus,cmd.fx)
   }
   if(cmd.action==='freezeGroup')return freezeGroup(g,cmd,g.spellPower)
   if(cmd.action==='damage'&&automaticHit(cmd))return areaHit(g,arena.ownHero,cmd,g.spellPower)
   if(cmd.action==='freeze'){
     if(!g.states.canFreeze(to))return false
-    g.cries.freezeFrom(arena.ownHero,to,{name,cost})
+    g.cries.freezeFrom(arena.ownHero,to,{name,cost},cmd.fx)
     return true
   }
   if(cmd.action!=='damage')return false
-  return directedDamage(g,to,spell,cmd.amount)
+  return directedDamage(g,to,spell,cmd.amount,cmd.fx)
 }
 
 export function grow(g:Match,to:number,amount:number){
@@ -45,9 +45,10 @@ export function grow(g:Match,to:number,amount:number){
   g.cries.gain={to,kind:'heal',amount,age:0}
 }
 
-export function directedDamage(g:Match,to:number,spell:CardSpell,amount:number){
+export function directedDamage(g:Match,to:number,spell:CardSpell,amount:number,fx?:import('../domain/actionFx.ts').ActionFx){
   const {arena}=g
   const source=arena.ownHero
+  if(fx)return launchHits(g,source,[to],amount+g.spellPower,fx)
   if(arena.friendly(to)||to===source){
     return !!arena.pulse(to,{kind:'bolt',friendlySpell:true,chain:0,index:0,neighbors:[],
       origin:g.field.points[source],damage:amount+g.spellPower,

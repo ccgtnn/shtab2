@@ -12,7 +12,7 @@ import type {Match} from './match.ts'
 import {grantArmor} from './recipe.ts'
 import {plan} from '../domain/effects/plan.ts'
 import type {CastState} from './spells.ts'
-import {Ice,iceBurstMs,shardPreset} from '../animation/ice.ts'
+import {Ice,iceBurstMs,shardPreset,gather} from '../animation/ice.ts'
 import type {Arena} from '../animation/arena.ts'
 import type {ArenaSummon} from '../animation/arenaSummon.ts'
 import type {Battlecry,Creature,Hand} from '../domain/cards.ts'
@@ -144,10 +144,10 @@ export class Battlecries {
   landing?:number
   cue?:{id:number,age:number}
   private iceSpell?:{name:string,cost:number}
-  freezeFrom(source:number,to:number,spell?:{name:string,cost:number}){
+  freezeFrom(source:number,to:number,spell?:{name:string,cost:number},fx?:import('../domain/actionFx.ts').ActionFx){
     const {variant,intensity,flightMs}=shardPreset
     this.iceSpell=spell
-    this.ice.launch(source,to,variant,intensity/100,flightMs)
+    this.ice.launch(source,to,variant,intensity/100,fx?fx.ms-gather:flightMs,fx)
   }
   readonly ice=new Ice()
   readonly frost=new Frost()
@@ -173,6 +173,10 @@ export class Battlecries {
     this.cue={id:play.source,age:0}
     const cast=this.entry(g,play.source,play)
     if('action' in play.cry||'if' in play.cry)return cast??true
+    if(play.cry.kind==='heal'){
+      const step=play.card.recipe?.effects.flatMap(e=>e.when==='enter'?e.steps:[]).find(s=>'action' in s&&s.action==='heal'&&s.target==='chosenCharacter')
+      if(step?.fx&&g.arena.shown[to]<g.arena.maxHealth(to))g.arena.onAbility?.(step.fx,play.source,to)
+    }
     choices[play.cry.kind].execute(this,g,play.source,to,play.cry)
     return true
   }
@@ -186,7 +190,7 @@ export class Battlecries {
           g.schoolPrices.add(g.arena.ownHero,cmd)
           g.history.step(card.name+' · '+describe(cmd))
         }
-        if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true}
+        if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd,0,id))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true}
         if(cmd.action==='chooseCard')offerCards(g,cmd,id)
         if(cmd.action==='copyCards')copyCards(g,cmd,true,id)
         if(cmd.action==='groupStats')applyGroup(g,cmd,id)
@@ -205,11 +209,12 @@ export class Battlecries {
         if(cmd.action==='burn')g.history.step(card.name+' · горение +'+burnGroup(g,cmd.target,cmd.amount))
         if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
         if(cmd.action==='damage'){
-          const cast=automaticHit(cmd)?areaHit(g,id,cmd):choice&&launchHits(g,id,[choice.to],cmd.amount)
+          const cast=automaticHit(cmd)?areaHit(g,id,cmd):choice&&launchHits(g,id,[choice.to],cmd.amount,cmd.fx)
           if(cast)return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
         }
         if(cmd.action==='armor')grantArmor(g,card.name,true,cmd.amount)
         if(cmd.action!=='heal'||cmd.target!=='ownHero')continue
+        if(cmd.fx&&g.arena.shown[g.arena.ownHero]<g.arena.maxHealth(g.arena.ownHero))g.arena.onAbility?.(cmd.fx,id,g.arena.ownHero)
         choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})
       }
     }

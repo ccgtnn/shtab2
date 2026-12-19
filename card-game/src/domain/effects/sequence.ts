@@ -1,3 +1,4 @@
+import {family,validActionFx} from '../actionFx.ts'
 import {validDelta} from './price.ts'
 import type {Filter} from './model.ts'
 
@@ -18,7 +19,7 @@ export const guards={
 export type Source=keyof typeof sources
 export type Formula={from:Source,factor:number,cap?:number}
 export const scopes={target:'Выбранная цель',neighbors:'Соседи цели',enemies:'Все вражеские существа'}
-export type Operation={scope?:keyof typeof scopes,op:keyof typeof operations,amount:number|Formula,when?:keyof typeof guards}
+export type Operation=import('../actionFx.ts').Decorated & {scope?:keyof typeof scopes,op:keyof typeof operations,amount:number|Formula,when?:keyof typeof guards}
 export type Sequence={action:'sequence',target:'free'|'chosenUnit'|'chosenCharacter',filter?:Filter,steps:Operation[]}
 export type Values=Record<Source,number>&{frozen:boolean}
 
@@ -58,7 +59,8 @@ export function validOperations(target:Sequence['target'],list:unknown):list is 
   const number=(v:unknown)=>typeof v==='number'&&Number.isInteger(v)&&v>0&&v<=99
   if(!Array.isArray(list)||!list.length||list.length>8)return false
   return list.every((s,i)=>{
-    if(!s||typeof s!=='object'||Array.isArray(s)||!Object.keys(s).every(k=>['op','amount','when','scope'].includes(k)))return false
+    if(!s||typeof s!=='object'||Array.isArray(s)||!Object.keys(s).every(k=>['op','amount','when','scope','fx'].includes(k)))return false
+    if('fx' in s&&(!family(s.op)||!validActionFx(s.fx)))return false
     const {ops,values,checks}=available(target,i)
     if(typeof s.op!=='string'||!Object.hasOwn(ops,s.op))return false
     if('scope' in s&&(!scoped(s.op)||typeof s.scope!=='string'||!Object.hasOwn(scopes,s.scope)))return false

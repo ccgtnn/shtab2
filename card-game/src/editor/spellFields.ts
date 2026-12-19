@@ -35,6 +35,7 @@ function action(ui:Controls,list:Step[],target:Aim,spell=true){
     list[0]=v==='damage'?{action:'damage',target,amount:3,...scope}:{action:'freeze',target:'chosenUnit',...scope}
   })
   if(s.action==='damage')ui.number('Урон',s.amount,n=>s.amount=n)
+  ui.animation(s,s.action)
 }
 
 function branches(ui:Controls,set:(s:Step)=>void,s:Branch,replace:()=>void,spell:boolean){
@@ -57,7 +58,7 @@ function branches(ui:Controls,set:(s:Step)=>void,s:Branch,replace:()=>void,spell
 export function spell(ui:Controls,steps:Step[]){
   const root=steps[0]
   ui.title('При розыгрыше')
-  if(spellMode(ui,steps))return
+  if(spellMode(ui,steps)){if('action' in root)ui.animation(root,root.action);return}
   if('if' in root&&root.if==='chosenFrozen'){
     if([...root.then,...root.else].some(s=>'if' in s)){
       action(ui,steps,'chosenUnit')
@@ -107,6 +108,7 @@ export function aimedFields(ui:Controls,steps:Step[],index:number,spell:boolean)
         ui.note('Учитываются только ваши предыдущие карты за этот ход. Текущее заклинание не считается.')
         ui.number('Обычный урон',s.amount,n=>s.amount=n)
         ui.number('Урон при выполнении условия',previous.amount,n=>previous.amount=n)
+        ui.animation(s,s.action)
         return
       }
     }

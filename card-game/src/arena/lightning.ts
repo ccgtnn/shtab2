@@ -30,7 +30,7 @@ export function lightning(c:CanvasRenderingContext2D,match:Match,art:Art){
   }
   function arc(hit:Hit,age:number){
     const pulse=hit.pulse!,storm=pulse.storm
-    if(!storm)return
+    if(!storm||pulse.fx)return
     const {index}=pulse,duration=lifetime(index,storm.spell)
     if(age>=duration)return
     const b=field.points[hit.to]

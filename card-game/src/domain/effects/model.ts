@@ -12,7 +12,7 @@ export type DrawStep=
   | import('./drawSearch.ts').SearchDraw
   | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
   | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
-export type Step=
+export type Step=import('../actionFx.ts').Decorated & (
   | {action:'secret',target:'free',threshold:number,amount?:never}
   | {action:'healGrowth',target:'healedUnit',amount:number}
   | {action:'splash',target:'chosenCharacter',amount:number,adjacent:number}
@@ -42,6 +42,7 @@ export type Step=
   | {action:'armor',target:'ownHero',amount:number}
   | {if:'matches',target:'chosenCharacter'|'chosenUnit',test:Filter,filter?:Filter,then:Step[],else:Step[]}
   | {if:'chosenFrozen',then:Step[],else:Step[]}
+)
 export type Trigger='enter'|'death'|'play'|'selfDamaged'|import('./events.ts').EventName
 export type Effect={played?:import('./playHistory.ts').PlayFilter,price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
   first?:true,limit?:number,perTurn?:number}

@@ -1,3 +1,12 @@
+import {applyActionDefaults,families,validActionFx,type ActionDefaults} from '../domain/actionFx.ts'
+export const actionKey='voidbreakers.action.defaults.1'
+export function readActions():ActionDefaults{
+  try{
+    const data=JSON.parse(localStorage.getItem(actionKey)??'{}')
+    if(data&&typeof data==='object'&&!Array.isArray(data)&&Object.entries(data).every(([key,v])=>Object.hasOwn(families,key)&&validActionFx(v)))return data
+  }catch{}
+  return {}
+}
 import type {Card} from '../domain/cards.ts'
 import {withDefaults,validMotion,type Defaults} from '../domain/fxSettings.ts'
 import {validPlayFx} from '../domain/playFx.ts'
@@ -17,5 +26,10 @@ export function readDefaults():Defaults{
 }
 export function battleCards(cards:Card[]){
   const defaults=readDefaults()
-  return cards.map(card=>withDefaults(card,defaults))
+  const actions=readActions()
+  return cards.map(card=>{
+    const next=withDefaults(card,defaults)
+    if(next.recipe&&Object.keys(actions).length)next.recipe=applyActionDefaults(next.recipe,actions)
+    return next
+  })
 }

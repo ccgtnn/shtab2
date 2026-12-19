@@ -60,7 +60,7 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
     case 'armorVolley':return ()=>{
       const a=g.arena,hero=a.ownHero,rows=[a.row(0),a.row(1)]
       const ids=rows.flat()
-      launchHits(g,hero,ids,s.amount+g.spellPower)
+      launchHits(g,hero,ids,s.amount+g.spellPower,s.fx)
       let offered=false
       const resume=()=>{
         if(offered||a.closed)return false
@@ -76,7 +76,7 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
           description:'Нанести ещё '+damage+' урона всем выжившим существам обеих сторон?'
         },()=>{
           const current=g.states.get(hero).armor??0
-          if(current<s.armor||!launchHits(g,hero,survivors,damage))return
+          if(current<s.armor||!launchHits(g,hero,survivors,damage,s.fx))return
           g.states.grant(hero,{armor:current-s.armor})
           g.history.step(card.name+' · потрачено брони '+s.armor)
         })

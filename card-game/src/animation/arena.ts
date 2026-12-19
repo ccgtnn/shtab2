@@ -8,6 +8,7 @@ import { creatures, materialFor, type Material } from './material.ts'
 import type {Circle} from '../scene/aim.ts'
 import type {Storm} from './thunder.ts'
 export type Pulse={
+  fx?:import('../domain/actionFx.ts').ActionFx,
   friendlySpell?:boolean,frost?:boolean,silence?:boolean,storm?:Storm,
   chain:number,index:number,kind:'wave'|'bolt'|'blast'|'strike'|'fire',
   origin:Circle,damage:number,neighbors:number[]
@@ -15,6 +16,7 @@ export type Pulse={
 export type Demo='single'|'triple'|'sequence'|'seven'
 export type Hit = {direct?:Damage,reply?:Damage,pulse?:Pulse,material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
 export class Arena {
+  onAbility?:(fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,quiet?:boolean)=>void
   paused=false
   count=0
   tracks:Hit[]=[]
