@@ -139,7 +139,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       return r?.version===3&&r.firstPrice
     })
     for(const item of cards){
-      surfaces.set(item.id,art.handSurface(item.card))
+      surfaces.set(item.id,art.handSurface(item))
       if(firstPrice||item.card.kind==='spell'||item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
     }
     root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))

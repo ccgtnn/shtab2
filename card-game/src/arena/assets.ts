@@ -1,3 +1,4 @@
+import {instanceSurfaces} from './instanceSurfaces.ts'
 import {heroFace,crops} from './heroHud.ts'
 import type {Player} from '../domain/duel.ts'
 import {windLayer} from '../scene/creature/wind.ts'
@@ -49,15 +50,15 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   const cards=deck.map(surfaceFor)
   const artwork=new WeakMap(cards.map(c=>[c.instance.card,c]))
   const facesByCard=new WeakMap(cards.map(c=>[c.instance.card,c.source]))
-  function handSurface(card:Card){
-    let surface=artwork.get(card)
-    if(!surface){
-      surface=surfaceFor(card)
+  const handSurface=instanceSurfaces(card=>{
+    const surface=surfaceFor(card)
+    // Summon effects and board portraits only need the shared card artwork.
+    if(!artwork.has(card)){
       artwork.set(card,surface)
       facesByCard.set(card,surface.source)
     }
     return surface
-  }
+  })
   function unitCard(arena:Arena,id:number,effects:CreatureState,description:string){
     const original=arena.card(id)
     const sample=original?artwork.get(original):undefined
@@ -132,6 +133,6 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
     return {hero,unit,venom,immunity}
   }
-  return {cards,handSurface,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

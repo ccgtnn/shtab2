@@ -7,7 +7,7 @@ const modules = {
   decks: ['Конструктор колод', 'decks/main', 'sections', 'decks/* src/decks/* src/shared/* src/domain/deckBuilder.ts src/release/*.ts'],
   battle: ['Боевая арена', 'arena/main', 'battle-architecture arena standalone', 'src/arena/** arena/*'],
   'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,battlecry,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/{creatureStates,auras}.ts src/animation/{poison,ice}.ts'],
-  'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,hand,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
+  'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,hand,instanceSurfaces,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
   app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],
   editor: ['Редактор карт', 'editor/main', 'cards battle-architecture', 'sandbox/editor/* src/editor/* src/domain/{cards,catalog,collection,abilityBuilder,spellCards,edits,factions,gallery,crop}.ts src/workshop/{cardArt,cardStore}.ts src/arena/catalog.ts'],
   catalog: ['Каталог и демо-раздача', 'domain/catalog', 'battle-architecture', 'src/domain/{cards,catalog,collection,abilityBuilder,spellCards,factions,edits,gallery,crop}.ts src/arena/{catalog,appearance,assets,stateDemo}.ts'],
