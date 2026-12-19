@@ -38,3 +38,11 @@ test('players start at deck selection and never import lab controls',()=>{
   }
   assert.match(readFileSync('arena/lab.html','utf8'),/id="controls"/)
 })
+
+test('AI lab has a separate entry and the arena never loads training or its UI',()=>{
+  const trainer=dependencies('lab/index.html')
+  assert.ok(trainer.has('src/lab/main.ts'))
+  for(const ref of trainer)assert.doesNotMatch(ref,/^src\/(arena|editor|collection|decks)\/main.ts$/)
+  for(const ref of dependencies('arena/index.html'))assert.doesNotMatch(ref,/^src\/lab\//)
+  assert.match(readFileSync('index.html','utf8'),/href="lab\/"/)
+})

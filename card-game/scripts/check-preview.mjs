@@ -2,7 +2,7 @@ import {readFileSync,statSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 
 const base='/shtab2/card-game/preview/'
-for(const entry of ['','arena/','decks/','collection/']){
+for(const entry of ['','arena/','lab/','decks/','collection/']){
   const html=readFileSync('dist/'+entry+'index.html','utf8')
   assert.match(html,/VoidBreakers II/i)
   for(const [,url] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g)){
@@ -14,7 +14,7 @@ assert.match(readFileSync('dist/revision.txt','utf8').trim(),/^[a-f0-9]{40}$/)
 
 // A missing menu destination must fail the preview before it reaches Pages.
 const menu=readFileSync('dist/index.html','utf8')
-for(const route of ['arena/','collection/','decks/']){
+for(const route of ['arena/','lab/','collection/','decks/']){
   assert.ok(menu.includes('href="'+route+'"'),route)
 }
 assert.match(readFileSync('dist/arena/index.html','utf8'),/id="lobby"/)

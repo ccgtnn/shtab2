@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoidBreakers II · Лаборатория ИИ</title>
+<link rel="stylesheet" href="../src/lab/style.css">
+</head><body><main>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.11.0</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<h1>Лаборатория ИИ</h1>
+<p hidden id="storage" role="alert">Хранилище недоступно. Экспортируйте модель до закрытия страницы.</p>
+<div class="metrics">
+<div>Поколение<b id="gen">0</b></div><div>Партий<b id="games">0</b></div>
+<div>Позиций обучения<b id="positions">0</b></div><div>Партий / мин<b id="speed">—</b></div><div>Размер модели<b id="size">—</b></div>
+</div>
+<div class="columns">
+<section class="controls">
+<fieldset id="config" disabled>
+<label>Режим<select id="mode"><option value="train">Самообучение</option><option value="match">Соревнование</option></select></label>
+<label><span id="role">Исходная модель</span><select id="left"></select></label>
+<label id="opponent" hidden>Соперник<select id="right"></select></label>
+<div class="pair"><label>Колода 1<select id="a"></select></label><label>Колода 2<select id="b"></select></label></div>
+<div class="pair"><label>Партий в серии<select id="count"><option>2</option><option>6</option><option>12</option><option>24</option><option>60</option></select></label>
+<label id="cyclesLabel">Поколений<select id="cycles"><option>1</option><option>3</option><option>10</option><option>30</option></select></label></div>
+<div class="pair"><label>Код раздачи<input id="seed" type="number" value="101" min="1" max="99999999"></label>
+<label>Поиск на решение<select id="budget"><option value="12">12 ветвей</option><option value="32">32 ветви</option><option value="96" selected>96 ветвей</option></select></label></div>
+<p id="hint"></p>
+</fieldset>
+<div class="actions"><button id="run" disabled>Начать обучение</button><button id="stop" hidden>Стоп</button></div>
+<div class="pair"><button id="export" disabled>Экспорт</button><button id="import" disabled>Импорт</button></div>
+<input type="file" id="file" accept=".json" hidden>
+</section>
+<section class="viewer">
+<div class="line"><h2>Наблюдение</h2><span id="phase" role="status">Загрузка…</span></div>
+<div id="arena">
+<div id="upper" class="side"></div>
+<div id="action">Выберите режим и начните серию</div>
+<div id="lower" class="side"></div>
+</div>
+<div class="line" id="playback"><button id="play" disabled>Повтор</button><input id="seek" type="range" min="0" max="0" value="0" disabled aria-label="Действие"><span id="turn">Ход —</span></div>
+</section>
+</div>
+<section class="results"><div class="line"><h2>Победы по сериям</h2><span>Победы / поражения / ничьи</span></div>
+<div id="chart"></div><div id="reports"></div></section>
+<p>Данные хранятся в этом браузере. Для переноса на другое устройство экспортируйте модель. В PvE по умолчанию играет тактический ИИ.</p>
+</main><script type="module" src="../src/lab/main.ts"></script></body></html>
