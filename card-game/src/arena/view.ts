@@ -53,9 +53,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
   const tracks:{owner:number,unit?:number,target?:number,enemy:number,pairedDrop:boolean,track:PlayTrack,image:HTMLImageElement}[]=[]
-  const restores:{fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,elapsed:number}[]=[]
+  const abilityEffects:{fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,elapsed:number,anchor?:import('../scene/aim.ts').Circle}[]=[]
   match.arena.onAbility=(fx,source,to,quiet)=>{
-    restores.push({fx,source,to,elapsed:0})
+    const point=match.field.points[to]
+    abilityEffects.push({fx,source,to,elapsed:0,anchor:point&&{...point}})
     if(!quiet)abilityTone(fx.sound)
   }
   const flights=deckFlights(match,art)
@@ -92,7 +93,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();exits.clear();tracks.length=0;restores.length=0}
+    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();exits.clear();tracks.length=0;abilityEffects.length=0}
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop);previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -134,7 +135,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       // A turn can change between the last layout and its queued animation frame.
       if(bot&&b.activeTop!==bot.active()){update();return false}
       const dt=(t-lastTime)*1000
-      const passive=!restores.length&&!flights.active&&!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+      const passive=!abilityEffects.length&&!flights.active&&!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
@@ -177,11 +178,12 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       flights.advance(match.decisions.pending?0:dt)
       motion=fight(c,t,drops,flights.ids)||motion
       motion=flights.paint(c,b,t,actors)||motion
-      for(let i=restores.length-1;i>=0;i--){
-        const x=restores[i]
-        drawAction(c,x.fx,field.points[x.source]??field.points[x.to],field.points[x.to],x.elapsed)
+      for(let i=abilityEffects.length-1;i>=0;i--){
+        const x=abilityEffects[i]
+        const target=field.points[x.to]??x.anchor
+        if(target)drawAction(c,x.fx,field.points[x.source]??target,target,x.elapsed)
         if(!match.decisions.pending)x.elapsed+=dt
-        if(x.elapsed>=x.fx.ms+400)restores.splice(i,1)
+        if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true
       }
       burnMarkers(c,match)

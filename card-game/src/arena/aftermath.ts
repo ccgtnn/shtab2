@@ -64,7 +64,7 @@ export class Aftermath {
       if(typeof effect==='object'&&effect.kind==='resurrect'){
         const card=fallenCopy(ctx,effect.step,unit.ally)
         if(!card){ctx.history.step('Кладбище · нет подходящих существ');continue}
-        effect={kind:'summon',card,count:effect.step.amount}
+        effect={kind:'summon',card,count:effect.step.amount,...(effect.fx?{fx:effect.fx}:{})}
       }
       const start=Math.max(earliest,(this.triggers.at(-1)?.start??-stagger)+stagger)
       const places=typeof effect==='object'&&(effect.kind==='summon'||effect.kind==='deckSummon')?Math.min(room,effect.count):0
@@ -95,6 +95,7 @@ export class Aftermath {
     const {arena,states,history}=ctx
     const {id,effect,ally,slot,start}=trigger
     trigger.done=true
+    if(typeof effect==='object'&&'fx' in effect&&effect.fx)arena.onAbility?.(effect.fx,id,id)
     if(typeof effect==='object'&&effect.kind==='markReward'){
       ctx.drawCards({action:'draw',target:'deck',amount:effect.amount},effect.owner===arena.ownHero,effect.name)
       return

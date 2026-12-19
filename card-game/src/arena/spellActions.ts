@@ -104,11 +104,13 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
     case 'setAttack':return ()=>{
       const before=g.arena.power(to)
       const value=s.from==='hp'?g.arena.shown[to]:g.arena.maxHealth(to)
+      if(s.fx&&before!==value)g.arena.onAbility?.(s.fx,g.arena.ownHero,to)
       g.states.grant(to,{attackOverride:{from:s.from,negative:value<before}})
       g.history.step(card.name+' · атака '+before+' → '+g.arena.power(to)+' до конца хода')
     }
     case 'health':return ()=>{
       grow(g,to,s.amount)
+      if(s.fx)g.arena.onAbility?.(s.fx,g.arena.ownHero,to)
       if(s.enemyWard){
         g.states.protectFromEnemySpells(to,g.arena.ownHero)
         g.history.step(card.name+' · защита от вражеских заклинаний до начала следующего хода заклинателя')

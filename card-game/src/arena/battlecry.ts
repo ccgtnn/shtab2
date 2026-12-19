@@ -212,7 +212,10 @@ export class Battlecries {
           const cast=automaticHit(cmd)?areaHit(g,id,cmd):choice&&launchHits(g,id,[choice.to],cmd.amount,cmd.fx)
           if(cast)return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0}
         }
-        if(cmd.action==='armor')grantArmor(g,card.name,true,cmd.amount)
+        if(cmd.action==='armor'){
+          grantArmor(g,card.name,true,cmd.amount)
+          if(cmd.fx)g.arena.onAbility?.(cmd.fx,id,g.arena.ownHero)
+        }
         if(cmd.action!=='heal'||cmd.target!=='ownHero')continue
         if(cmd.fx&&g.arena.shown[g.arena.ownHero]<g.arena.maxHealth(g.arena.ownHero))g.arena.onAbility?.(cmd.fx,id,g.arena.ownHero)
         choices.heal.execute(this,g,id,g.arena.ownHero,{kind:'heal',target:'character',amount:cmd.amount})

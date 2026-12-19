@@ -1,3 +1,4 @@
+import {glyph} from './abilityGlyphs.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 import type {Circle} from './aim.ts'
 
@@ -16,7 +17,9 @@ export function drawAction(c:CanvasRenderingContext2D,fx:ActionFx,a:Circle,b:Cir
     c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=r*.048
     c.beginPath();c.arc(b.x,b.y,size,0,Math.PI*2);c.stroke()
   }
-  if(fx.visual==='heal'){
+  if(fx.visual!=='fire'&&fx.visual!=='ice'&&fx.visual!=='heal'){
+    glyph(c,fx,a,b,t,end)
+  }else if(fx.visual==='heal'){
     const opacity=(1-end)*Math.min(1,t*6)
     light(b.x,b.y,1.55*r,.37*opacity)
     ring(r*(.75+.18*t),opacity*.77)

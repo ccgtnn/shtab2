@@ -61,10 +61,12 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
           break
         case 'armor':
           grantArmor(g,name,true,n)
+          if(fx)arena.onAbility?.(fx,arena.ownHero,arena.ownHero)
           previous=n
           break
         case 'health':
           grow(g,to,n)
+          if(fx)arena.onAbility?.(fx,arena.ownHero,to)
           previous=n
           history.step(name+' · здоровье цели +'+n)
           break

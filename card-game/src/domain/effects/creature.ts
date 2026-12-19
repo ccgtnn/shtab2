@@ -27,9 +27,17 @@ export function applyCreatureRecipe(card:Creature,recipe:Recipe){
   }
   applyRules(card,rules)
   if(recipe.auras?.length)card.abilities={...card.abilities,auras:recipe.auras}
+  const rattle=compileRattle(recipe)
+  if(rattle)card.abilities={...card.abilities,rattle}
+}
+
+export function compileRattle(recipe:Recipe):import('../cards.ts').Rattle|undefined{
   const actions=recipe.effects.filter(e=>e.when==='death').flatMap<RattleAction>(e=>{
-    const actions=e.steps.map(deathAction)
+    const actions=e.steps.map(step=>{
+      const action=deathAction(step)
+      return step.fx&&typeof action==='object'?{...action,fx:step.fx}:action
+    })
     return e.requires?[{kind:'conditional',test:e.requires,actions}]:actions
   })
-  if(actions?.length)card.abilities={...card.abilities,rattle:actions.length===1?actions[0]:{kind:'sequence',actions}}
+  if(actions.length)return actions.length===1?actions[0]:{kind:'sequence',actions}
 }

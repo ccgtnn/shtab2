@@ -16,9 +16,11 @@ export function recipients(g:Board,s:GroupStats,source:number){
   })
 }
 
-export function applyGroup(g:Match,s:GroupStats,source:number){
+export function applyGroup(g:Match,s:GroupStats&import('../domain/actionFx.ts').Decorated,source:number){
   const ids=recipients(g,s,source)
   const a=g.arena
+  const fx=s.fx
+  if(fx)ids.forEach((id,i)=>a.onAbility?.(fx,source,id,i>0))
   g.states.modify(ids,s,source===a.ownHero||a.friendly(source)?a.ownHero:a.enemyHero)
   g.history.step(groupText(s)+' · '+(ids.length?'целей: '+ids.length:'нет подходящих целей'))
 }

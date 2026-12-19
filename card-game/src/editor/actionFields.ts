@@ -4,7 +4,7 @@ import {drawAction} from '../scene/actionFx.ts'
 import {abilityTone,unlockImpact} from '../audio.ts'
 
 export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:()=>void){
-  const group=family(key)
+  const group=family(key,step)
   if(!group)return
   const box=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('div')
   box.className='actionFx'
@@ -74,7 +74,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         c.fillStyle='#ebdbbc';c.font='18px system-ui';c.textAlign='center'
         c.fillText(p===a?'Источник':'Цель',p.x,p.y+6)
       }
-      drawAction(c,fx!,a,b,ms)
+      drawAction(c,fx!,a,group==='rattle'?a:b,ms)
     }
     paint(fx.ms*.53)
     button.onclick=()=>{
@@ -85,7 +85,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       function tick(now:number){
         if(!canvas.isConnected||!canvas.getClientRects().length)return
         const ms=Math.max(0,now-start)
-        if(!sounded&&ms>=(group==='heal'?0:fx!.ms)){abilityTone(fx!.sound);sounded=true}
+        if(!sounded&&ms>=(group==='damage'||group==='freeze'?fx!.ms:0)){abilityTone(fx!.sound);sounded=true}
         paint(ms)
         if(ms<fx!.ms+400)frame=requestAnimationFrame(tick)
       }

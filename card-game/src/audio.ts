@@ -297,13 +297,16 @@ export function chipKnock(){
 export function abilityTone(sound:import('./domain/actionFx.ts').ActionFx['sound']){
   if(sound==='off'||!audio||!bus)return
   const ctx=audio
-  const notes={fire:[165,88,311],ice:[1320,2093,3136],heal:[523,659,784]}[sound]
+  const notes={fire:[165,88,311],ice:[1320,2093,3136],heal:[523,659,784],
+    lightning:[1760,371,90],buff:[392,494,587,784],debuff:[392,311,233,147],
+    shield:[587,1174,1760],destroy:[130,65,49],rattle:[220,233,110]}[sound]
+  const chord=sound==='heal'||sound==='buff'||sound==='debuff'||sound==='rattle'
   notes.forEach((hz,i)=>{
-    const t=ctx.currentTime+i*(sound==='heal'?.083:.012)
+    const t=ctx.currentTime+i*(chord?.083:.012)
     const osc=ctx.createOscillator()
-    osc.type=sound==='fire'?'triangle':'sine'
+    osc.type=sound==='fire'||sound==='lightning'||sound==='destroy'?'triangle':'sine'
     osc.frequency.setValueAtTime(hz,t)
-    osc.frequency.exponentialRampToValueAtTime(hz*(sound==='fire'?.18:sound==='ice'?.96:1.02),t+.22)
-    envelope(ctx,bus!,t,osc,osc,(sound==='fire'?.21:.084)/(i+1),.008,sound==='heal'?.48:.29)
+    osc.frequency.exponentialRampToValueAtTime(hz*(sound==='fire'||sound==='destroy'?.18:sound==='lightning'?.08:sound==='ice'?.96:1.02),t+.22)
+    envelope(ctx,bus!,t,osc,osc,(sound==='fire'?.21:.084)/(i+1),.008,chord?.48:.29)
   })
 }

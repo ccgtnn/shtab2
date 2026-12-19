@@ -73,7 +73,10 @@ export class Reactions {
             if(anchor!==undefined)anchors.set(source,anchor)
             break
           }
-          case 'armor':grantArmor(g,name,ally,step.amount);break
+          case 'armor':
+            grantArmor(g,name,ally,step.amount)
+            if(step.fx)arena.onAbility?.(step.fx,source,owner)
+            break
           case 'heal':
             if(typeof step.amount==='number'){
               const healed=arena.healHero(owner,step.amount)
@@ -84,6 +87,7 @@ export class Reactions {
           case 'attack':
             if(step.duration==='turn')states.boost(source,step.amount)
             else states.grant(source,{attackBonus:(states.get(source).attackBonus??0)+step.amount})
+            if(step.fx)arena.onAbility?.(step.fx,source,source)
             g.cries.gain={to:source,amount:step.amount,kind:'buff',age:0}
             g.history.step(name+' · атака +'+step.amount)
             break
@@ -91,11 +95,13 @@ export class Reactions {
             if(subject!==undefined&&restored>0){
               const amount=step.amount*restored
               grow(g,subject,amount)
+              if(step.fx)arena.onAbility?.(step.fx,source,subject)
               g.history.step(name+' · здоровье +'+amount)
             }
             break
           case 'growth':
             grow(g,source,step.amount)
+            if(step.fx)arena.onAbility?.(step.fx,source,source)
             g.history.step(name+' · здоровье +'+step.amount)
             break
           case 'mend':{

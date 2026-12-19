@@ -1,3 +1,4 @@
+import {compileRattle} from '../domain/effects/creature.ts'
 import {applyActionDefaults,families,validActionFx,type ActionDefaults} from '../domain/actionFx.ts'
 export const actionKey='voidbreakers.action.defaults.1'
 export function readActions():ActionDefaults{
@@ -29,7 +30,13 @@ export function battleCards(cards:Card[]){
   const actions=readActions()
   return cards.map(card=>{
     const next=withDefaults(card,defaults)
-    if(next.recipe&&Object.keys(actions).length)next.recipe=applyActionDefaults(next.recipe,actions)
+    if(next.recipe&&Object.keys(actions).length){
+      next.recipe=applyActionDefaults(next.recipe,actions)
+      if(actions.rattle&&next.kind==='creature'){
+        const rattle=compileRattle(next.recipe)
+        if(rattle)next.abilities={...next.abilities,rattle}
+      }
+    }
     return next
   })
 }

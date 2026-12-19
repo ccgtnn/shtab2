@@ -14,7 +14,7 @@ export function destroyPool(g:Board,step:Destroy,source:number){
   })
 }
 
-export function resolveDestroy(g:Match,step:Destroy,source:number,to?:number){
+export function resolveDestroy(g:Match,step:Destroy&import('../domain/actionFx.ts').Decorated,source:number,to?:number){
   // A chosen target was validated before payment and before the source's auras appeared.
   let ids=step.target==='chosenUnit'?(to===undefined?[]:[to]):destroyPool(g,step,source)
   if(!ids.length){
@@ -22,5 +22,7 @@ export function resolveDestroy(g:Match,step:Destroy,source:number,to?:number){
     return
   }
   if(step.target==='randomUnit')ids=[ids[Math.floor(g.random()*ids.length)]]
+  const fx=step.fx
+  if(fx)ids.forEach((id,i)=>g.arena.onAbility?.(fx,source,id,i>0))
   g.cries.destroy(g,ids,g.arena.hero(source))
 }

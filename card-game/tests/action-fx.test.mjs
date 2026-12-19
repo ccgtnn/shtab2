@@ -31,10 +31,10 @@ test('Action effects reject unsafe colors, malformed duration, sound and unrelat
     assert.ok(!validActionFx({...preset('heal'),...item}))
   }
   const r=patch(42).recipe
-  r.effects[0].steps=[{action:'armor',target:'ownHero',amount:3,fx:preset('ice')}]
+  r.effects[0].steps=[{action:'draw',target:'deck',amount:3,fx:preset('ice')}]
   assert.ok(!validRecipe(r))
 })
-for(const visual of ['fire','ice'])test('Damage occurs at configured contact · '+visual,()=>{
+for(const visual of ['fire','ice','lightning'])test('Damage occurs at configured contact · '+visual,()=>{
   const edit=patch(42)
   edit.recipe.effects[0].steps[0].fx={...preset(visual),ms:1180}
   const g=arena(edit),a=g.arena,to=a.enemyHero,hp=a.shown[to]
@@ -78,4 +78,77 @@ test('Custom mass freeze lands on all eligible enemies at the same moment',()=>{
   assert.ok(ids.every(id=>!g.states.get(id).freeze))
   g.advance(1)
   assert.ok(ids.every(id=>g.states.get(id).freeze))
+})
+
+import {Aftermath,impactAt} from '../src/arena/aftermath.ts'
+import {applyCreatureRecipe} from '../src/domain/effects/creature.ts'
+import {battleCards,actionKey} from '../src/workshop/fxDefaults.ts'
+
+for(const visual of ['buff','debuff','shield','destroy','rattle','lightning']){
+  test('Editor accepts preset · '+visual,()=>assert.ok(validActionFx(preset(visual))))
+}
+for(const [visual,attack] of [['buff',2],['debuff',-1]])test('Filtered group · '+visual,()=>{
+  const e=patch(42)
+  e.recipe.effects[0].steps=[{action:'groupStats',target:'allUnits',duration:'board',attack,health:0,filter:{side:'enemy',health:'any'}}]
+  e.recipe=applyActionDefaults(e.recipe,{buff:preset('buff'),debuff:preset('debuff')})
+  const g=arena(e),events=[],ids=g.arena.row(1)
+  g.arena.onAbility=(fx,_,id,quiet)=>events.push([fx.visual,id,!!quiet])
+  assert.ok(g.cast(1))
+  assert.deepEqual(events,ids.map((id,i)=>[visual,id,i>0]))
+})
+test('Shield accompanies armor only when the sequence grants it',()=>{
+  const e=patch(42)
+  e.recipe.effects[0].steps=[{action:'sequence',target:'free',steps:[{op:'armor',amount:3,fx:preset('shield')}]}]
+  const g=arena(e),events=[],hero=g.arena.ownHero
+  const before=g.states.get(hero).armor??0
+  g.arena.onAbility=(fx,_,to)=>events.push([fx.visual,to])
+  assert.ok(g.cast(1))
+  assert.deepEqual(events,[['shield',hero]])
+  assert.equal(g.states.get(hero).armor,before+3)
+})
+test('Destroy announces only the chosen victim',()=>{
+  const e=patch(42)
+  e.recipe.effects[0].steps=[{action:'destroy',target:'chosenUnit',fx:preset('destroy')}]
+  const g=arena(e),events=[],to=g.arena.row(1)[0]
+  g.arena.onAbility=(fx,_,id)=>events.push([fx.visual,id])
+  assert.ok(g.cast(1,to))
+  assert.deepEqual(events,[['destroy',to]])
+  assert.equal(g.arena.shown[to],0)
+})
+test('Death action defaults propagate into compiled abilities without changing the printed card',()=>{
+  const recipe={version:3,keywords:[],auras:[],effects:[{when:'death',steps:[{action:'armor',target:'ownHero',amount:2}]}]}
+  const card={kind:'creature',recipe}
+  applyCreatureRecipe(card,recipe)
+  const stored=globalThis.localStorage
+  let copy
+  try{
+    globalThis.localStorage={getItem:k=>k===actionKey?JSON.stringify({rattle:preset('rattle'),shield:preset('shield')}):null}
+    ;[copy]=battleCards([card])
+  }finally{globalThis.localStorage=stored}
+  assert.ok(validRecipe(copy.recipe))
+  assert.equal(card.abilities.rattle.fx,undefined)
+  assert.equal(copy.abilities.rattle.fx.visual,'rattle')
+  const g=arena(patch(42)),a=g.arena,rows=[a.row(0),a.row(1)],to=rows[0][0],events=[]
+  g.states.grant(to,{rattle:copy.abilities.rattle})
+  a.onAbility=(fx,from,id)=>events.push([fx.visual,from,id])
+  a.destroy(to)
+  const wave=new Aftermath(g,rows)
+  wave.advance(g,impactAt-1)
+  assert.deepEqual(events,[])
+  wave.advance(g,1)
+  assert.deepEqual(events,[['rattle',to,to]])
+})
+test('All 94 prototypes accept shared effects and retain their original rules',()=>{
+  const defaults={damage:preset('lightning'),freeze:preset('ice'),heal:preset('heal'),buff:preset('buff'),
+    debuff:preset('debuff'),shield:preset('shield'),destroy:preset('destroy'),rattle:preset('rattle')}
+  assert.equal(cards.length,94)
+  for(const card of cards){
+    const edit=structuredClone(prototypeFor(card))
+    const original=edit.recipe
+    edit.recipe=applyActionDefaults(original,defaults)
+    assert.ok(validRecipe(edit.recipe),card.name)
+    assert.deepEqual(JSON.parse(JSON.stringify(edit.recipe,(key,value)=>key==='fx'?undefined:value)),original,card.name)
+    const loaded=editedCard(id,readEdits(JSON.stringify({version:2,cards:{[id]:edit}})))
+    assert.deepEqual(loaded?.recipe,edit.recipe,card.name)
+  }
 })
