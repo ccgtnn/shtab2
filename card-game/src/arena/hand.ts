@@ -122,7 +122,9 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   }
   const conditional=new Map<Card,number>()
   let previous:Match['hand']|undefined
-  function layout(b:Board){
+  let concealed=false
+  function layout(b:Board,hide=false){
+    concealed=hide
     reset()
     board=b
     message('')
@@ -134,6 +136,12 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     conditional.clear()
+    if(concealed){
+      // Summon animations need the shared face, but no private hand canvases enter the DOM.
+      for(const item of cards)art.handSurface(item)
+      root.replaceChildren()
+      return
+    }
     const firstPrice=match.arena.row(0).some(id=>{
       const r=match.arena.card(id)?.recipe
       return r?.version===3&&r.firstPrice
@@ -145,6 +153,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))
   }
   function paint(dt:number){
+    if(concealed){dirty=false;motion.advance(dt);return motion.active}
     if(left>0&&(left-=dt)<=0)notice.hidden=true
     const bonus=motion.previews.size?match.spellPower:0
     if(lastDiscount!==match.arena.spellDiscount){dirty=true;lastDiscount=match.arena.spellDiscount}

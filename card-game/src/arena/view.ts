@@ -1,4 +1,5 @@
 import type {DeckLook} from '../shared/deckLook.ts'
+import type {opponent} from './pve.ts'
 import {weaponHud} from './hud.ts'
 import {choiceDialog} from './choiceDialog.ts'
 import {burnMarkers} from './burning.ts'
@@ -21,7 +22,7 @@ import {furniture,rivalHand,emblem} from './hud.ts'
 import type {Art} from './assets.ts'
 import type {Board,Options,Device} from './layout.ts'
 
-export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void,looks:readonly DeckLook[]=[]){
+export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void,looks:readonly DeckLook[]=[],bot?:ReturnType<typeof opponent>){
   const c=canvas.getContext('2d')!
   const clock=frameClock()
   const effects=duelEffects(match,art.style.hero)
@@ -76,7 +77,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       furniture(p,b,side,art,match.hand.mana,player,player&&looks[player.seat]?.back)
     }
     inspect.layout(b)
-    hand.layout(b)
+    hand.layout(b,bot?.active())
     aim.layout(b)
     const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit))
     const {field,play}=match
@@ -104,8 +105,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         audio.flush(art.style.unit)
         if(match.guards.takeCue())audio.gain(art.style.hero)
       }
-      syncDecision()
-      aim.syncChoice()
+      if(!bot?.active()){
+        syncDecision()
+        aim.syncChoice()
+      }
       c.drawImage(layer,0,0)
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active
@@ -120,6 +123,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       c.restore()
       inspect.sync()
       guide(t,dt,dpr)
+      if(!paused&&bot?.tick(dt,b))motion=true
       running=motion
       return motion
     }

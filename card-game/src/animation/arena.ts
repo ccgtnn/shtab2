@@ -32,6 +32,23 @@ export class Arena {
     if(defense)defense.onAuraChange=()=>this.refreshAuras()
     this.reset(count)
   }
+  // Copy a settled board only. Animation tracks and callbacks belong to the new arena.
+  copyBoard(source:Arena){
+    this.count=source.count
+    this.reversed=source.reversed
+    this.rows=source.rows.map(row=>row.slice())
+    this.hp=source.shown.slice()
+    this.shown=source.shown.slice()
+    this.baseHP=source.baseHP.slice()
+    this.heroMax=[...source.heroMax]
+    this.powers=source.powers.slice()
+    this.discounts=source.discounts.slice()
+    this.spent=new Set(source.spent)
+    this.summoned=new Map(source.summoned)
+    this.borrowed=new Map(source.borrowed)
+    for(const [id,n] of source.healthBonus)this.healthBonus.set(id,n)
+    for(const [id,n] of source.healthCopies)this.healthCopies.set(id,n)
+  }
   reset(count=this.count,wounded:number[]=[]){
     this.reversed=false
     this.healthBonus.clear()

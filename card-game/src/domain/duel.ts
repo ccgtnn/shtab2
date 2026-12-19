@@ -27,6 +27,7 @@ export class Player {
       this.pile[j]=swap
     }
   }
+  maskPile(size:number,unknown:Card){this.pile=Array(size).fill(unknown)}
   // Top first, detached from the draw pile.
   deckSnapshot(){return this.pile.slice().reverse()}
   moveTopToBottom(){
