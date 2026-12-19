@@ -8,6 +8,9 @@ const section=process.argv[2]
 if(section==='menu'){
   const menu=readFileSync('index.html','utf8')
     .replace('href="arena/"','href="battle.html"')
+    .replace('href="arena/?mode=pve"','href="battle.html?mode=pve"')
+    .replace('href="arena/lab.html"','href="lab.html"')
+    .replace('href="sandbox/editor/"','href="editor.html"')
     .replace('href="collection/"','href="collection.html"')
     .replace('href="decks/"','href="decks.html"')
 

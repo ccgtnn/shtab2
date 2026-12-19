@@ -7,6 +7,13 @@ import type {Match} from './match.ts'
 export class PlayHistory {
   readonly entries:PlayedCard[]=[]
   private start=0
+  copyVisible(source:PlayHistory,owner:number){
+    source.entries.forEach((e,i)=>{
+      if(i===source.start)this.nextTurn()
+      if(!e.hidden||e.owner===owner)this.entries.push({...e})
+    })
+    if(source.start===source.entries.length)this.nextTurn()
+  }
   reset(){this.entries.length=0;this.start=0}
   nextTurn(){this.start=this.entries.length}
   has(g:Match,filter:PlayFilter,home=g.factionFor(true)){

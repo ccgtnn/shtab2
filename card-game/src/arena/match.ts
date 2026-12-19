@@ -1,3 +1,4 @@
+import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
 import {Secrets,secretStep} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
@@ -94,11 +95,14 @@ export class Match {
   get choosing(){return this.play.arrival?undefined:this.play.preview}
   duel?:Duel
   startDuel(first:readonly Card[],second:readonly Card[],shuffle=this.random,homes?:ConstructorParameters<typeof Duel>[3]){
+    this.prepareDuel(first,second,shuffle,homes)
+    this.beginTurn(this.duel!)
+  }
+  prepareDuel(first:readonly Card[],second:readonly Card[],shuffle:()=>number,homes?:ConstructorParameters<typeof Duel>[3]){
     this.clearSession()
     this.arena.setupRows(0,0,stats,30)
     this.duel=new Duel([first,second],shuffle,seat=>this.arena.discountFor(seat),homes)
     for(const player of this.duel.players)bindPrices(this,player.hand)
-    this.beginTurn(this.duel)
   }
   readonly decisions=new Decisions()
   get player(){return this.duel?.active??this.reserve}
@@ -138,7 +142,17 @@ export class Match {
     this.reactions.emit(this,'turnStart',side?this.arena.enemyHero:this.arena.ownHero)
   }
   readonly graveyard:GraveEntry[]=[]
+  powerHeal?:Healing
+  usePower(to=-1){
+    if(!powerTargets(this).includes(to))return false
+    this.finishTail()
+    if(!activatePower(this,to))return false
+    const power=heroPower(this.duel!.active.faction)!
+    if(power.kind==='damage')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
+    return true
+  }
   private clearSession(){
+    this.powerHeal=undefined
     this.gear=new BattleGear()
     this.decisions.clear()
     this.schoolPrices.clear()
@@ -303,6 +317,7 @@ export class Match {
   }
   advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void):boolean{
     if(this.arena.paused||this.decisions.pending)return false
+    if(this.powerHeal){heal?.(this.powerHeal);this.powerHeal=undefined}
     this.guards.advance(dt)
     for(const [id,age] of this.entrances){
       if(age+dt>=620||!this.arena.shown[id])this.entrances.delete(id)
@@ -414,14 +429,14 @@ export class Match {
     if(this.hand.cost(card)>this.hand.mana)return 'Недостаточно маны'
     return ''
   }
-  layout(w:number,h:number,s:Options){
+  layout(w:number,h:number,s:Options,activeTop=false){
     this.options=s
-    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],this.visibleHand.length,this.reflow,this.aftermath?.tokens)
+    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,this.reflow,this.aftermath?.tokens,activeTop)
     this.reflow=false
     this.frame={width:w,height:b.hand.field}
     this.fire.resize(this.arena,this.field.points,this.frame)
     Object.assign(this.cries.origin,{x:w/2,y:b.mid,r:b.hero*.7})
-    this.play.minY=b.mid
+    this.play.minY=activeTop?b.top:b.mid
     this.play.sync()
     return b
   }
@@ -435,7 +450,7 @@ export class Match {
     const before=this.hand.mana
     const drag=this.play.drag
     const defer=drag?.card.kind==='creature'&&cryTargets(this,drag.card).length>0
-    if(!drag||this.reason(drag.id)||p.y<b.mid||p.y>=b.hand.field||!this.play.drop(this.hand,p,defer)){
+    if(!drag||this.reason(drag.id)||(b.activeTop?p.y>=b.mid:p.y<b.mid)||p.y>=b.hand.field||!this.play.drop(this.hand,p,defer)){
       this.play.cancel()
       return false
     }
