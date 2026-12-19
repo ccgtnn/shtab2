@@ -1,3 +1,4 @@
+import {deckFlights} from './deckFlights.ts'
 import {cardExits} from './cardExits.ts'
 import {unitDrop} from '../animation/cardSummon.ts'
 import {PlayTrack} from '../animation/playFx.ts'
@@ -49,20 +50,23 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
-  const tracks:{owner:number,unit?:number,target?:number,enemy:number,track:PlayTrack,image:HTMLImageElement}[]=[]
+  const tracks:{owner:number,unit?:number,target?:number,enemy:number,pairedDrop:boolean,track:PlayTrack,image:HTMLImageElement}[]=[]
+  const flights=deckFlights(match,art)
   const exits=cardExits(match,art,looks)
   const drops=new Map<number,number>()
   match.plays.onPublicPlay=({owner,card,unit},target)=>{
     const sequence=card.profile?.playFx
     if(!sequence)return
     const steps=sequence.slice()
-    if(unit!==undefined&&unitDrop(steps[0])&&match.play.arrival?.variant==='G'){
+    const arrival=match.play.arrival
+    const pairedDrop=unit!==undefined&&unitDrop(steps[0])&&arrival?.variant==='G'
+    if(pairedDrop){
       // The summon already carries the portrait. Keep later steps on the original clock.
       const first=steps[0]
       const paired=card.profile?.summon?.visual==='G'&&card.profile.summon.sound!=='off'
-      steps[0]={...first,motion:'off',sound:paired&&first.sound==='knock'?'off':first.sound}
+      steps[0]={...first,ms:arrival.duration,motion:'off',sound:paired&&first.sound==='knock'?'off':first.sound}
     }
-    tracks.push({owner,unit,target,enemy:match.arena.enemyHero,
+    tracks.push({owner,unit,target,pairedDrop,enemy:match.arena.enemyHero,
       track:new PlayTrack(steps),image:art.thumbnail(card.art)})
   }
   match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
@@ -117,11 +121,13 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       // A turn can change between the last layout and its queued animation frame.
       if(bot&&b.activeTop!==bot.active()){update();return false}
       const dt=(t-lastTime)*1000
-      const passive=!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+      const passive=!flights.active&&!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
       lastTime=t
+      const entering=play.arriving,arrival=play.arrival
+      const elapsed=Math.max(0,arrival?.elapsed??0)
       if(dt>0&&!match.decisions.pending){
         field.advance(dt)
         if(play.arrival)summon.sound(play.arrival,dt)
@@ -146,14 +152,18 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       let motion=hand.paint(dt)||field.moving||play.active
       weaponHud(c,b,match,art)
       drops.clear()
-      const phases=tracks.map(({track,unit})=>{
-        const phase=advancePlay(track,dt)
+      const phases=tracks.map(({track,unit,pairedDrop})=>{
+        // Follow the portrait clock through the adjustable card hold and exit.
+        const delta=pairedDrop&&unit===entering&&arrival?arrival.elapsed-elapsed:dt
+        const phase=advancePlay(track,delta)
         if(unit!==undefined&&phase&&unitDrop(phase.step)){
           drops.set(unit,phase.progress)
         }
         return phase
       })
-      motion=fight(c,t,drops)||motion
+      flights.advance(match.decisions.pending?0:dt)
+      motion=fight(c,t,drops,flights.ids)||motion
+      motion=flights.paint(c,b,t,actors)||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
       for(let i=tracks.length-1;i>=0;i--){

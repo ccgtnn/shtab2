@@ -55,6 +55,9 @@ export class Match {
   readonly play=new ArenaSummon(this.arena,this.field,this.motion)
   gear=new BattleGear()
   readonly attacks=new AttackTurn()
+  deckInFlight?:()=>boolean
+  clearFlights?:()=>void
+  onDeckArrival?:(card:Creature,owner:number,id?:number)=>void
   readonly entrances=new Map<number,number>()
   readonly justSummoned=this.attacks.summoned
   hand=new Hand()
@@ -167,6 +170,7 @@ export class Match {
     this.duel=undefined
     this.enemyTurn=false
     this.history.clear()
+    this.clearFlights?.()
     this.entrances.clear()
     this.reactions.reset()
     this.guards.clear()
@@ -209,7 +213,7 @@ export class Match {
     this.castState=this.strike=undefined
   }
   get needsLayout(){return this.reflow||this.arena.closed}
-  get locked(){return this.resolving||this.reflow||this.field.moving||this.arena.closed}
+  get locked(){return this.resolving||this.reflow||this.field.moving||this.arena.closed||!!this.deckInFlight?.()}
   ids(side:0|1){
     if(this.aftermath?.revealing)return this.arena.row(side)
     const row=this.cries.death?.rows[side]??this.aftermath?.rows[side]??this.castState?.rows[side]??this.strike?.rows[side]??this.arena.row(side)

@@ -24,3 +24,16 @@ export function exitPose(mode:CardExit,from:Origin,to:Destination,progress:numbe
     edge:1-smooth((t-.12)/.79)
   }
 }
+
+export function holdTime(card:import('../domain/cards.ts').Card){
+  return card.profile?.cardExit==='off'?0:card.profile?.motion?.holdMs??0
+}
+// Stretch only the card phase. Keep contact, bounce and sound in the original phase coordinates.
+export function nextElapsed(a:import('./summon.ts').Arrival,dt:number){
+  const card=a.unit.card,ms=card.profile?.motion?.leaveMs
+  if(!ms||card.profile?.cardExit==='off')return a.elapsed+dt
+  const edge=exitDuration(a.variant,a.duration)
+  if(a.elapsed>=edge||a.elapsed+dt<=0)return a.elapsed+dt
+  const real=Math.max(0,a.elapsed)*ms/edge+dt+Math.min(0,a.elapsed)
+  return real<ms?real*edge/ms:edge+real-ms
+}

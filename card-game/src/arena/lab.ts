@@ -4,6 +4,7 @@ import {factionNames,type Faction} from '../domain/factions.ts'
 import {touchButton} from './touchButton.ts'
 import {deckPicker,type Pair} from './deckPicker.ts'
 import {shuffleSource} from '../release/duelDecks.ts'
+import {battleCards} from '../workshop/fxDefaults.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
@@ -134,7 +135,7 @@ function setup(){
 async function start(){
   const edits=trialEdits()
   const requested=new URLSearchParams(location.search).get('test')
-  const library=discoveryCatalog(edits)
+  const library=battleCards(discoveryCatalog(edits))
   const trial=trialCard(library,requested)
   const deck=arenaDeck(library,trial)
   if(trial?.kind==='spell'&&trial.recipe)deck.push({...trial})

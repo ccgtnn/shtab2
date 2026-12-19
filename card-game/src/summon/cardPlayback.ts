@@ -5,7 +5,7 @@ import {lightTexture} from '../scene/lightTexture.ts'
 import {SummonAudio} from './audio.ts'
 import type {Art,Effects} from './art.ts'
 import {drawExit} from '../scene/cardExit.ts'
-import {exitDuration} from '../animation/cardExit.ts'
+import {exitDuration,nextElapsed} from '../animation/cardExit.ts'
 import {chipArrival} from './chipArrival.ts'
 import {animations} from './scene.ts'
 
@@ -28,11 +28,18 @@ export function playback(images:Pictures){
   function sound(a:Arrival,dt:number){
     const plan={...summonPlan(a.unit.card.profile?.summon),variant:a.variant,duration:a.duration}
     if(plan.sound==='off')return
-    for(const event of cues(plan,a.elapsed,a.elapsed+dt))audio.cue(event,{...a,variant:plan.sound})
+    for(const event of cues(plan,Math.max(0,a.elapsed),nextElapsed(a,dt)))audio.cue(event,{...a,variant:plan.sound})
   }
   function draw(c:CanvasRenderingContext2D,a:Arrival,art:Art,unit?:()=>void){
     const {x,y}=a.unit.pose
     c.save()
+    if(a.elapsed<0){
+      const f=a.from
+      c.translate(f.x,f.y);c.rotate(f.angle)
+      c.drawImage(art.full,-f.width/2,-f.height/2,f.width,f.height)
+      c.restore()
+      return
+    }
     const mode=a.unit.card.profile?.cardExit
     if(mode&&mode!=='off'){
       const duration=exitDuration(a.variant,a.duration)

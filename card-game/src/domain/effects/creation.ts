@@ -10,14 +10,14 @@ type Stats={attack:number,health:number}
 export type Token=Stats&{name:string,art:string,cost:number,tribe?:Tribe,keywords:Trait[]}
 export type Grant={side:'ally'|'enemy',op:'min'|'max',hp:number,keyword:Trait}
 export type Creation={action:'create',amount:number,zone:'board'|'hand'}&(
-  {target:'free',token:Token,grant?:Grant}|{target:'free',grave:GraveFilter,stats?:Stats}|{target:'chosenUnit',filter?:Filter,stats?:Stats})
+  {target:'free',deck:true,zone:'board'}|{target:'free',token:Token,grant?:Grant}|{target:'free',grave:GraveFilter,stats?:Stats}|{target:'chosenUnit',filter?:Filter,stats?:Stats})
 export const tokenArt=Object.fromEntries(illustrations.filter(x=>x[2]==='minion').map(x=>[x[0],x[3]]))
 export const templates:Record<string,Token>={
   recruit:{name:'Новобранец',art:'02',cost:1,attack:1,health:1,keywords:[]},
   pirate:{name:'Пират Гончих',art:'06',cost:1,attack:1,health:1,keywords:['rush']},
   robot:{name:'Робот',art:'vb2-robot',cost:2,attack:2,health:2,keywords:[]}
 }
-export function newCreation():Creation{
+export function newCreation():Extract<Creation,{token:Token}>{
   return {action:'create',amount:1,target:'free',zone:'board',token:{...templates.recruit,keywords:[]}}
 }
 type Row=Record<string,unknown>
@@ -29,6 +29,7 @@ const trait=(x:unknown)=>typeof x==='string'&&Object.hasOwn(keywords,x)
 export function validCreation(s:Row){
   if(!number(s.amount,1,7)||s.zone!=='board'&&s.zone!=='hand')return false
   const base=['action','amount','zone','target']
+  if('deck' in s)return s.deck===true&&s.zone==='board'&&s.target==='free'&&only(s,[...base,'deck'])
   const grave=s.target==='free'&&'grave' in s
   if(grave||s.target==='chosenUnit')return only(s,[...base,grave?'grave':'filter','stats'])&&(!grave||validGrave(s.grave))&&
     (!('stats' in s)||row(s.stats)&&only(s.stats,['attack','health'])&&stats(s.stats))
@@ -55,6 +56,7 @@ export function tokenCard(t:Token,extra?:Trait):Creature{
   return {kind:'creature',token:true,name,art,attack,health,cost,tribe,abilities,description:''}
 }
 export function creationText(s:Creation){
+  if('deck' in s)return 'призовите из своей колоды '+(s.amount===1?'первое существо сверху':'первых существ сверху ×'+s.amount)+'. Если нет места, карта сгорает'
   const verb=s.zone==='board'?'призовите':'добавьте в руку'
   const copies=s.amount===1?'копию':s.amount<5?s.amount+' копии':s.amount+' копий'
   if(!('token' in s)){

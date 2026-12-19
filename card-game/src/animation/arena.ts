@@ -270,6 +270,11 @@ export class Arena {
     return this.place(card,row,next===undefined?row.length:row.indexOf(next),readyOnArrival)
   }
   // Dead units stay in the internal row as anchors until every trigger has resolved.
+  placeRight(side:0|1,card:Creature){
+    if(this.paused||this.closed||this.room(side)<=0)return
+    const row=this.rows[side]
+    return this.place(card,row,row.length,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
+  }
   spawnAfter(source:number,card:Creature){
     const side=this.friendly(source)?0:1,row=this.rows[side],index=row.indexOf(source)
     if(index<0||this.paused||this.closed||this.room(side)<=0)return

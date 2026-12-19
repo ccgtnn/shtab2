@@ -5,6 +5,7 @@ import {opponent} from './pve.ts'
 import {touchButton} from './touchButton.ts'
 import {deckPicker,type Pair} from './deckPicker.ts'
 import {shuffleSource} from '../release/duelDecks.ts'
+import {battleCards} from '../workshop/fxDefaults.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {loadEdits} from '../workshop/cardStore.ts'
 import {arenaDeck} from './catalog.ts'
@@ -52,7 +53,7 @@ function profile(d:Device){
 async function init(){
   const choose=pve?await modelPicker(lobby):undefined
   const edits=loadEdits()
-  const library=discoveryCatalog(edits),deck=arenaDeck(library)
+  const library=battleCards(discoveryCatalog(edits)),deck=arenaDeck(library)
   const art=await assets(deck,library)
   const match=new Match(deck,art.style.unit.lifeSpeed,library)
   const profiles={phone:profile('phone'),desktop:profile('desktop')}

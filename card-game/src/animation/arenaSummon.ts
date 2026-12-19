@@ -1,3 +1,4 @@
+import {nextElapsed,holdTime} from './cardExit.ts'
 import {entrancePlan} from './cardSummon.ts'
 import type {Hand,Card,Creature} from '../domain/cards.ts'
 import type {Point} from '../scene/aim.ts'
@@ -82,6 +83,7 @@ export class ArenaSummon extends CardCarry {
     this.field.points[id]=pose
     this.arriving=id
     this.arrival=arrival({card:from.card,pose},from,this.variantFor(from.card),entrancePlan(card).duration)
+    this.arrival.elapsed=-holdTime(from.card) || 0
     this.motion.consume(from.id)
     this.drag=undefined
     this.cancel()
@@ -91,7 +93,7 @@ export class ArenaSummon extends CardCarry {
     if(this.drag)this.clock+=dt/1000
     this.advanceCarry(dt)
     this.sync()
-    if(this.arrival&&(this.arrival.elapsed+=dt)>=this.arrival.duration){
+    if(this.arrival&&(this.arrival.elapsed=nextElapsed(this.arrival,dt))>=this.arrival.duration){
       this.arrival=this.arriving=undefined
     }
   }

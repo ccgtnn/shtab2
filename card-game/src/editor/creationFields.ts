@@ -19,13 +19,20 @@ function graveFields(ui:Controls,f:GraveFilter){
 
 export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>void,copy=true,death=false){
   const sources:Record<string,string>={free:'Настраиваемый токен',grave:'Кладбище · воскрешение'}
+  sources.deck='Из своей колоды'
   if(copy)sources.chosenUnit='Копия существа на поле'
-  ui.pick('Источник существа',sources,'grave' in s?'grave':s.target,v=>{
+  ui.pick('Источник существа',sources,'deck' in s?'deck':'grave' in s?'grave':s.target,v=>{
     const {amount,zone}=s
     const base={action:'create' as const,amount,zone,...('stats' in s?{stats:s.stats}:{})}
-    if(v==='grave')replace({...base,target:'free',grave:{side:'ally',order:'latest'}})
+    if(v==='deck')replace({action:'create',amount,zone:'board',target:'free',deck:true})
+    else if(v==='grave')replace({...base,target:'free',grave:{side:'ally',order:'latest'}})
     else replace(v==='free'?{...newCreation(),amount,zone}:{...base,target:'chosenUnit'})
   })
+  if('deck' in s){
+    ui.number('Количество',s.amount,n=>s.amount=n,1,7)
+    ui.note('Первое существо сверху уходит из колоды в правый край ряда без боевого клича. Если места нет, карта сгорает.')
+    return
+  }
   if(!death)ui.pick('Куда добавить',{board:'На своё поле',hand:'В свою руку'},s.zone,v=>s.zone=v as Creation['zone'])
   ui.number('grave' in s?'Количество копий':'Количество',s.amount,n=>s.amount=n,1,7)
   ui.note(s.zone==='board'?'До заполнения ряда. Боевой клич при призыве не срабатывает.':'В руку попадут только те карты, для которых есть место.')

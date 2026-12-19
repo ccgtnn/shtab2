@@ -200,3 +200,10 @@ body{margin:0}
 #editor #summonControls label[hidden]{display:none}
 #editor #fxExplanation{color:#d0def0;font-size:13px}
 #editor #exitRow select{width:100%}
+#editor #summonControls #fxTiming label{display:grid;grid-template-columns:88px minmax(0,1fr) 65px;align-items:center;gap:5px}
+#editor #fxTiming input{padding:0;height:29px;margin:0}
+#editor #fxTiming span{font:12px system-ui;text-align:right;font-variant-numeric:tabular-nums;color:#ffdfac}
+#editor #fxScopeNote{color:#90c7c0}
+#editor #fxReset{justify-self:end;padding:5px 10px;font-size:12px}
+#editor #fxReset:disabled{display:none}
+#editor #summonControls #burnRow:not([hidden]){display:flex;flex-direction:row;align-items:center}

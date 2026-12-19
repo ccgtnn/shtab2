@@ -107,7 +107,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
   const underlay=auraUnderlay(b,art)
-  return (c:Pen,t:number,drops?:ReadonlyMap<number,number>)=>{
+  return (c:Pen,t:number,drops?:ReadonlyMap<number,number>,flying?:ReadonlySet<number>)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
     const m=hit&&flight?.sample()
@@ -123,7 +123,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     let active=!!gain||!!death||!!match.aftermath||match.casting||!!hit||aim.selected!==undefined
     for(const id of ids){
       const state=match.states.get(id)
-      if(!arena.shown[id]||(!state.aura&&!state.auras?.length)||id===match.play.arriving)continue
+      if(flying?.has(id)||!arena.shown[id]||(!state.aura&&!state.auras?.length)||id===match.play.arriving)continue
       const p=field.points[id],pose=id===hit?.from?m?.attacker:id===hit?.to?m?.target:undefined
       underlay(c,id,t,p,pose,!!arena.card(id)?.legend,!!state.taunt)
       active=true
@@ -165,13 +165,14 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     for(const side of b.sides)if(side.side||hit?.from!==arena.ownHero)drawHero(side)
     function draw(id:number){
+      if(flying?.has(id))return
       const chain=match.aftermath?.deaths.get(id)
       const age=chain!==undefined?match.aftermath!.age-chain:death?.ids.includes(id)?death.age:m?.age??match.spells.contacts.get(id)?.age??-1
       const preview=match.play.preview?.source===id?match.play.preview.card:undefined
       const arrival=id===match.play.arriving?match.play.arrival:undefined
       if(arrival){
         const profile=arrival.unit.card.profile
-        if(profile?.summon?.visual!=='off')return
+        if(arrival.elapsed<0||profile?.summon?.visual!=='off')return
         if(profile.cardExit&&profile.cardExit!=='off'&&arrival.elapsed<exitDuration(arrival.variant,arrival.duration))return
       }
       if(age<0&&!arena.shown[id]&&!preview)return

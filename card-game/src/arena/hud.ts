@@ -90,20 +90,22 @@ function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageEle
   if(!weapon)label(c,0,26,'2',20,'white')
   c.restore()
 }
+export function deckPoint(b:Board,s:Board['sides'][number]){
+  const {w,hero,phone,flank,settings:o}=b
+  const d=Math.min(phone?w*.089:b.rail*.48,hero*.96)*o.deck/100
+  const dx=phone?w*(flank?.918:.082):w-b.rail*.5
+  return {x:fit(dx+w*o.deckX/100,d*.6+3,w-d*.6-3),y:fit(s.y+b.h*o.deckY/100,d*.75+9,b.h-d*.75-9),r:d/2}
+}
 export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number,player?:Player,cover?:Back){
-  const {x,y,side}=s,{w,hero,phone,flank}=b
-  const o=b.settings
-  const shiftX=(p:number,d:number,r:number)=>fit(p+w*d/100,r+3,w-r-3)
-  const shiftY=(p:number,d:number,r:number)=>fit(p+b.h*d/100,r+3,b.h-r-3)
+  const {side}=s,{phone}=b
   if(!player&&side){
     const p=heroSlot(b,s,'power')
     token(c,p.x,p.y,p.r,false,art.fire)
   }
   const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??Math.max(8,mana)
   drawMana(c,manaBox(b,s),mana,max,phone)
-  const d=Math.min(phone?w*.089:b.rail*.48,hero*.96)*o.deck/100
-  const dx=phone?w*(flank ? .918 : .082):w-b.rail*.5
-  c.save();c.translate(shiftX(dx,o.deckX,d*.6),shiftY(y,o.deckY,d*.75+6))
+  const deck=deckPoint(b,s),d=deck.r*2
+  c.save();c.translate(deck.x,deck.y)
   for(let i=3;i>=0;i--){
     c.save();c.translate(-i*.7,i*1.7);back(c,d,d*1.38,cover);c.restore()
   }

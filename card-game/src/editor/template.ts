@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.12.3</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.12.4</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
@@ -41,11 +41,17 @@ export const template=`
 <p id="summonNotice">При розыгрыше секрета исчезает рубашка карты. Одинаковая анимация сохраняет тайну.</p>
 <div id="summonControls">
 <label>Событие<select id="fxEvent"></select></label>
+<label>Настройки<select id="fxScope"><option value="card">Эта карта</option><option value="all">По умолчанию</option></select></label>
+<small id="fxScopeNote"></small>
 <small id="fxExplanation"></small>
+<label id="deckRow" hidden>Полёт<select id="deckMode"></select></label>
+<label id="burnRow" hidden>Полный ряд<input id="previewBurn" type="checkbox"></label>
 <label id="exitRow">Уход карты<select id="cardExit"></select></label>
 <div id="playFields" hidden></div>
 <label>Анимация<select id="summonVisual"></select></label>
 <label>Звук<select id="summonSound"></select></label>
+<div id="fxTiming"></div>
+<button id="fxReset">Вернуть общие</button>
 <small id="fxHint"></small>
 <canvas width="640" height="480" id="summonPreview" aria-label="Предпросмотр эффекта"></canvas>
 <button id="replaySummon"></button></div></div>

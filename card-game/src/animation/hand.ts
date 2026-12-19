@@ -2,7 +2,7 @@ import type {CardInstance} from '../domain/cards.ts'
 import {besideCursor,enlarged,slots,rowTransition,type Box,type HandArea} from './handLayout.ts'
 
 type Pose=Box & {alpha:number}
-type Flight={card:CardInstance,pose:Pose,from:Pose,to:Pose,age:number,duration:number,draw:boolean}
+type Flight={home?:Pose,card:CardInstance,pose:Pose,from:Pose,to:Pose,age:number,duration:number,draw:boolean}
 
 function flight(card:CardInstance,from:Pose,to:Pose,duration:number,delay=0,draw=false):Flight{
   return {card,pose:from,from,to,duration,age:-delay,draw}
@@ -90,6 +90,14 @@ export class HandMotion {
     return false
   }
   // Keep the slot as the return target while the card follows the pointer.
+  raiseTo(id:number,x:number,y:number){
+    const v=this.views.get(id)
+    if(!v)return
+    const duration=v.card.card.profile?.motion?.liftMs
+    if(!duration){this.dragTo(id,x,y);return}
+    const home=v.to
+    this.views.set(id,{...flight(v.card,v.pose,{...home,x,y},duration),home})
+  }
   dragTo(id:number,x:number,y:number){
     const v=this.views.get(id)
     if(!v)return
@@ -98,7 +106,7 @@ export class HandMotion {
   }
   returnToSlot(id:number){
     const v=this.views.get(id)
-    if(v)this.views.set(id,flight(v.card,v.pose,v.to,180))
+    if(v)this.views.set(id,flight(v.card,v.pose,v.home??v.to,180))
   }
   // Measured slots stay fixed on resize. Only newly dealt cards fly in.
   place(cards:readonly CardInstance[],area:HandArea,boxes:readonly Box[],reflow=false,drawFrom=cards.length){
@@ -174,7 +182,7 @@ export class HandMotion {
     if(!view)return
     const from=this.previews.get(id)?.pose??{...view.pose,alpha:0}
     const to={...this.target(this.area,view.to.x),alpha:1}
-    this.previews.set(id,anchor?flight(view.card,to,to,0):flight(view.card,fit(from,this.area),to,220))
+    this.previews.set(id,anchor?flight(view.card,to,to,0):flight(view.card,fit(from,this.area),to,view.card.card.profile?.motion?.liftMs??220))
   }
   get holding(){return !!this.hold}
   advance(dt:number){

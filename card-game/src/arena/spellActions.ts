@@ -37,7 +37,7 @@ export function blockedSpell(g:Match,id:number,s?:Step){
       if(!copyPool(g,s,true,{hand:id}).length)return 'Нет подходящих карт для копирования'
       break
     case 'create':
-      if(s.zone==='board'&&g.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
+      if(!('deck' in s)&&s.zone==='board'&&g.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
       if('grave' in s&&!g.graveyard.some(x=>qualifies(x,hero,s.grave)))return 'На кладбище нет подходящих существ'
       break
     case 'groupStats':

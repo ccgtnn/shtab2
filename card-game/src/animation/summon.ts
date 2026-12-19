@@ -61,8 +61,9 @@ export abstract class CardCarry {
         f.angle=mix(f.angle,Math.max(-.23,Math.min(.23,(dest.x-f.x)*.004)),1-Math.exp(-dt/65))
         f.x=mix(f.x,dest.x,t)
         f.y=mix(f.y,dest.y,t)
-        f.width=mix(f.width,w,t)
-        f.height=mix(f.height,this.drag?w*1.52:home.height,t)
+        const lift=this.drag?.card.profile?.motion?.liftMs
+        f.width=mix(f.width,w,lift?1-Math.exp(-dt*4/lift):t)
+        f.height=mix(f.height,this.drag?w*1.52:home.height,lift?1-Math.exp(-dt*4/lift):t)
         if(this.returning&&Math.hypot(home.x-f.x,home.y-f.y)<1)this.returning=undefined
       }
     }

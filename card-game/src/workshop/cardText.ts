@@ -8,6 +8,7 @@ import type {CreatureState} from '../domain/creatureStates.ts'
 
 function rattleAction(r:RattleAction):string{
   if(typeof r==='number')return 'нанесите '+r+' урона герою противника'
+  if(r.kind==='deckSummon')return describe({action:'create',target:'free',deck:true,zone:'board',amount:r.count})
   if(r.kind==='returnSelf')return 'верните его в руку игрока, который управлял им перед гибелью'
   if(r.kind==='conditional'){
     return presenceText(r.test)+', '+r.actions.map(rattleAction).join(', затем ')

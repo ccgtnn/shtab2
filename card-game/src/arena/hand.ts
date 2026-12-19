@@ -74,10 +74,11 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         const kind=match.hand.spell(id)
         const weapon=surfaces.get(id)?.instance.card.kind==='weapon'
         if(kind||weapon){
+          const first=spell!==id
           spell=id
           const slot=motion.views.get(id)!.to
           const origin={x:slot.x,y:board.hand.field+slot.height*.24}
-          motion.dragTo(id,origin.x,origin.y)
+          if(first)motion.raiseTo(id,origin.x,origin.y)
           const card=surfaces.get(id)?.instance.card
           if(!kind){
             aim.pointSpell(origin,local(e),'free')

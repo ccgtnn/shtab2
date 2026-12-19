@@ -1,5 +1,5 @@
 import {copyCards} from './cardCopy.ts'
-import {fallenCopy,placeCreated} from './creation.ts'
+import {fallenCopy,placeCreated,fromDeck} from './creation.ts'
 import {printedCreature,returnCard} from './handEffects.ts'
 import {hasSurvivor} from '../domain/effects/filters.ts'
 import {candidate} from './targets.ts'
@@ -11,7 +11,7 @@ import type {SimpleRattle} from '../domain/cards.ts'
 type Fallen={id:number,ally:boolean,slot:number}
 type MarkReward={kind:'markReward',owner:number,name:string,amount:number}
 type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>|MarkReward,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context=Pick<Match,'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'guards'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
+type Context=Pick<Match,'player'|'duel'|'onDeckArrival'|'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'guards'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -67,7 +67,7 @@ export class Aftermath {
         effect={kind:'summon',card,count:effect.step.amount}
       }
       const start=Math.max(earliest,(this.triggers.at(-1)?.start??-stagger)+stagger)
-      const places=typeof effect==='object'&&effect.kind==='summon'?Math.min(room,effect.count):0
+      const places=typeof effect==='object'&&(effect.kind==='summon'||effect.kind==='deckSummon')?Math.min(room,effect.count):0
       this.reserved[side]+=places
       room-=places
       this.triggers.push({...unit,effect,places,start,lane:0})
@@ -135,6 +135,11 @@ export class Aftermath {
     }
     if(typeof effect==='object'&&effect.kind==='draw'){
       ctx.drawCards(effect.step,ally,arena.card(id)?.name??'Предсмертный хрип')
+      return
+    }
+    if(typeof effect==='object'&&effect.kind==='deckSummon'){
+      this.reserved[ally?0:1]-=trigger.places
+      for(const unit of fromDeck(ctx,effect.count,ally,trigger.places))this.tokens.set(unit,id)
       return
     }
     if(typeof effect==='object'&&effect.kind==='summon'){

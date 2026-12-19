@@ -43,6 +43,14 @@ export class Player {
     this.pile[i]=card
     return true
   }
+  takeCreature(){
+    for(let i=this.pile.length-1;i>=0;i--){
+      const card=this.pile[i]
+      if(card.kind!=='creature')continue
+      this.pile.splice(i,1)
+      return card
+    }
+  }
   get remaining(){return this.pile.length}
   draw():Draw
   draw(step:DrawStep,used:Set<School>):Draw|'miss'

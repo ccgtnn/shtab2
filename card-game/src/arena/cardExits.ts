@@ -7,7 +7,7 @@ import type {Board} from './layout.ts'
 import type {Match} from './match.ts'
 import {secretStep} from './secrets.ts'
 
-type Exit={layer?:CanvasRenderingContext2D,from:Origin,age:number,mode:CardExit,image?:HTMLCanvasElement,cover?:Back}
+type Exit={layer?:CanvasRenderingContext2D,from:Origin,age:number,duration:number,mode:CardExit,image?:HTMLCanvasElement,cover?:Back}
 
 // Capture just the accepted instance, before hand layout recycles the DOM canvases.
 export function cardExits(match:Match,art:Art,looks:readonly DeckLook[]){
@@ -20,7 +20,8 @@ export function cardExits(match:Match,art:Art,looks:readonly DeckLook[]){
     if(mode==='off')return
     const seat=match.duel?.active.seat
     const from={...pose,width:pose.width*1.07,height:pose.height*1.12}
-    live.push({from,mode,age:0,image:secret?undefined:art.handSurface(item).source.mini,
+    const timing=secret?undefined:card.profile?.motion
+    live.push({from,mode,age:-(timing?.holdMs??0),duration:timing?.leaveMs??exitMs,image:secret?undefined:art.handSurface(item).source.mini,
       cover:seat===undefined?undefined:looks[seat]?.back})
   }
   // A small local canvas stays above the DOM hand while the other cards close the gap.
@@ -42,12 +43,12 @@ export function cardExits(match:Match,art:Art,looks:readonly DeckLook[]){
     for(let i=live.length-1;i>=0;i--){
       const e=live[i],f=e.from
       e.age+=dt
-      if(e.age>=exitMs){e.layer?.canvas.remove();live.splice(i,1);continue}
+      if(e.age>=e.duration){e.layer?.canvas.remove();live.splice(i,1);continue}
       const c=e.layer??=overlay(f)
       c.clearRect(-2*f.width,-2*f.height,4*f.width,4*f.height)
       const dx=(b.w*.5-f.x)*.09
       const to={x:Math.max(-f.width*.6,Math.min(f.width*.6,dx)),y:(b.activeTop?1:-1)*f.height*.76}
-      drawExit(c,e.mode,{...f,x:0,y:0},to,e.age/exitMs,e.image,e.cover)
+      drawExit(c,e.mode,{...f,x:0,y:0},to,Math.max(0,e.age)/e.duration,e.image,e.cover)
     }
     return live.length>0
   }
