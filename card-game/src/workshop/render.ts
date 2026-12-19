@@ -101,6 +101,35 @@ function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
 }
 
 // Caller sets the transform for a 300 × 456 body, with 24/48/24/24 bleed.
+// Reuse a tiny colour wash across hand thumbnails, without sampling pixels on the CPU.
+let wash:CanvasRenderingContext2D|undefined
+function handBackdrop(ctx:CanvasRenderingContext2D,art:CanvasImageSource,aw:number,ah:number,
+  x:number,w:number,end:number){
+  if(!wash){
+    const canvas=ctx.canvas.ownerDocument.createElement('canvas')
+    canvas.width=10;canvas.height=32
+    wash=canvas.getContext('2d')!
+  }
+  wash.clearRect(0,0,10,32)
+  wash.drawImage(art,0,ah*.72,aw,ah*.28,0,0,10,2)
+  const start=end-52
+  const shade=ctx.createLinearGradient(0,start,0,456)
+  shade.addColorStop(0,'rgba(7,22,28,0)')
+  shade.addColorStop(52/(456-start),'rgba(7,22,28,.25)')
+  shade.addColorStop(1,'rgba(7,22,28,.88)')
+  wash.drawImage(wash.canvas,0,0,10,2,0,2,10,30)
+  wash.globalCompositeOperation='destination-in'
+  const blend=wash.createLinearGradient(0,2,0,2+30*52/(456-start))
+  blend.addColorStop(0,'transparent')
+  blend.addColorStop(1,'black')
+  wash.fillStyle=blend
+  wash.fillRect(0,0,10,32)
+  wash.globalCompositeOperation='source-over'
+  ctx.drawImage(wash.canvas,0,2,10,30,x,start,w,456-start)
+  ctx.fillStyle=shade
+  ctx.fillRect(0,start,300,456-start)
+}
+
 export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLImageElement|HTMLCanvasElement,
   textures:Textures,pattern:HTMLCanvasElement|undefined,mini=false){
   ctx.save()
@@ -116,8 +145,8 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
   const ah='naturalHeight' in art?art.naturalHeight:art.height
   const {w,h,x,y}=cropBox(aw,ah,face.crop)
   ctx.drawImage(art,x,y,w,h)
-  if(y+h<450){
-    // Fade into the card backing before the image ends, including hand thumbnails.
+  if(mini&&y+h<450)handBackdrop(ctx,art,aw,ah,x,w,y+h)
+  else if(y+h<450){
     const end=y+h
     const fade=ctx.createLinearGradient(0,end-Math.min(84,h*.28),0,end)
     fade.addColorStop(0,'rgba(7,22,28,0)')

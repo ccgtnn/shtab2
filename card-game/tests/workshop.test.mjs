@@ -24,11 +24,16 @@ test('wraps Russian text without losing words',()=>{
 import { drawCard } from '../src/workshop/render.ts'
 
 test('full gallery and miniatures keep the correct layers and digits',()=>{
-  const art={naturalWidth:600,naturalHeight:800}
+  const art={naturalWidth:512,naturalHeight:512}
+  const wash={getContext:()=>({
+    canvas:wash,drawImage(){},clearRect(){},fillRect(){},
+    createLinearGradient:()=>({addColorStop(){}})
+  })}
   const textures=new Proxy({},{get:(_,key)=>key})
   for(const design of gallery) for(const mini of [false,true]){
     const images=[],text=[]
     const ctx=new Proxy({
+      canvas:{ownerDocument:{createElement:()=>wash}},
       drawImage:image=>images.push(image),
       fillText:s=>text.push(s),
       measureText:s=>({width:s.length*10}),
@@ -37,7 +42,7 @@ test('full gallery and miniatures keep the correct layers and digits',()=>{
     const creature=design.kind==='creature'
     drawCard(ctx,{...design,title:'Карта',description:'Текст',color:'#fff',cost:3,attack:2,health:5},
       art,textures,'pattern',mini)
-    assert.deepEqual(images,[art,design.legend?'gold':'silver',...creature?[]:['pattern'],
+    assert.deepEqual(images,[art,...mini?[wash]:[],design.legend?'gold':'silver',...creature?[]:['pattern'],
       ...design.legend?['legend']:[],'mana',...design.kind!=='spell'?['attack','health']:[]])
     assert.deepEqual(text.filter(s=>/^\d+$/.test(s)),design.kind!=='spell'?['3','2','5']:['3'])
     assert.equal(text.includes('КАРТА'),!mini)
