@@ -56,3 +56,25 @@ test('relayout clears pending hold and floating pose',()=>{
   assert.equal(hand.previews.size,0)
   assert.equal(hand.hit(b.cards[5].x,b.cards[5].y),6)
 })
+
+test('deal 872450 gives each copy its own surface, stable across reflows and handoffs',async()=>{
+  const {discoveryCatalog}=await import('../src/arena/discovery.ts')
+  const {releaseDecks,shuffleSource}=await import('../src/release/duelDecks.ts')
+  const {Duel}=await import('../src/domain/duel.ts')
+  const {instanceSurfaces}=await import('../src/arena/instanceSurfaces.ts')
+  const decks=releaseDecks(discoveryCatalog({}))
+  const cards=id=>decks.find(d=>d.id===id).cards
+  const duel=new Duel([cards('mammoths'),cards('ice')],shuffleSource('872450'),()=>0)
+  const hand=duel.rival.hand
+  duel.rival.draw()
+  const items=hand.cards
+  assert.equal(items.length,5)
+  assert.equal(items[2].card,items[4].card)
+  const surface=instanceSurfaces(card=>({card}))
+  const views=items.map(surface)
+  assert.equal(new Set(views).size,5)
+  assert.equal(views[2].card,items[2].card)
+  assert.notEqual(surface(duel.active.hand.cards[0]),views[0])
+  hand.remove(items[2].id)
+  assert.equal(surface(hand.cards[3]),views[4])
+})

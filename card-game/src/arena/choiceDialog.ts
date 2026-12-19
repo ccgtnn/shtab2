@@ -51,7 +51,7 @@ export function choiceDialog(g:Match,art:Art,update:()=>void){
       const button=document.createElement('button')
       button.setAttribute('aria-label',card.name)
       button.setAttribute('aria-pressed','false')
-      button.append(art.handSurface({...card}).preview())
+      button.append(art.choiceSurface(card).preview())
       button.onclick=()=>{
         list.children[selected]?.setAttribute('aria-pressed','false')
         selected=i
