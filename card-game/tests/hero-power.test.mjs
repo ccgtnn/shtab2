@@ -102,10 +102,29 @@ test('default weapon and power slots fit beside both portraits and clear mana',(
       for(const side of b.sides){
         const left=heroSlot(b,side,'weapon'),right=heroSlot(b,side,'power')
         const mana=manaBox(b,side)
-        assert.ok(left.x-left.r>mana.x+mana.width/2)
+        assert.ok(mana.x-mana.width/2>right.x+right.r)
+        assert.ok(side.side?mana.y<b.mid:mana.y>b.mid)
+        if(!side.side&&mana.y+mana.height/2>b.hand.field){
+          assert.ok(mana.x-mana.width/2>b.cards.at(-1).x+b.hand.width*.6)
+        }
         assert.ok(left.x+left.r<side.x-b.hero)
         assert.ok(right.x-right.r>side.x+b.hero)
         assert.ok(right.x+right.r<w)
+      }
+    }
+  }
+})
+
+test('mana clears powers and decks with a full hand in all three profiles',()=>{
+  for(const [w,h] of [[320,640],[390,844],[1024,768],[1366,768],[1896,932]]){
+    for(const kind of ['A','B','C']){
+      const b=board(w,h,{...read(null,device(w,h)),kind,hand:10})
+      for(const s of b.sides){
+        const m=manaBox(b,s),p=heroSlot(b,s,'power')
+        const deck=Math.min(b.phone?w*.089:b.rail*.48,b.hero*.96)*b.settings.deck/100
+        const x=b.phone?w*(b.flank ? .918 : .082):w-b.rail*.5
+        assert.ok(Math.abs(m.x-x)>m.width/2+deck*.52||Math.abs(m.y-s.y)>m.height/2+deck*.75+6)
+        assert.ok(Math.abs(m.x-p.x)>m.width/2+p.r||Math.abs(m.y-p.y)>m.height/2+p.r)
       }
     }
   }
