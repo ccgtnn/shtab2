@@ -1,21 +1,27 @@
 import type {Card} from '../domain/cards.ts'
-import {archetypes,factionNames,rarities} from '../domain/factions.ts'
+import {factionNames} from '../domain/factions.ts'
 import {checkDeck,copyLimit,deckSize,eligible,parseDecks,type DeckList,type Home} from '../domain/deckBuilder.ts'
 import type {DuelDeck} from '../release/duelDecks.ts'
 
-const storageKey='voidbreakers.decks.v1'
+import {readDecks,saveDecks} from '../shared/deckStore.ts'
+import {discoveryCatalog} from '../release/cardPool.ts'
+import {releaseDecks} from '../release/duelDecks.ts'
+import {loadEdits} from '../workshop/cardStore.ts'
+import {cardText} from '../workshop/cardText.ts'
+import {gallery} from '../shared/gallery.ts'
+
 const uid=()=>'custom-'+crypto.getRandomValues(new Uint32Array(4)).join('-')
 const order=(a:Card,b:Card)=>a.cost-b.cost||a.name.localeCompare(b.name,'ru')
-const types={creature:'Существо',weapon:'Оружие',spell:'Заклинание'}
+
 function node<K extends keyof HTMLElementTagNameMap>(tag:K,text:string){
   const el=document.createElement(tag)
   el.textContent=text
   return el
 }
 
-export function deckBuilder(library:readonly Card[],presets:DuelDeck[],refresh:(decks:DuelDeck[])=>void){
-  const dialog=document.querySelector<HTMLDialogElement>('#builder')!
-  const get=<T extends HTMLElement=HTMLElement>(id:string)=>dialog.querySelector<T>('#'+id)!
+export function deckBuilder(library:readonly Card[],presets:DuelDeck[]){
+  const root=document.querySelector<HTMLElement>('#builder')!
+  const get=<T extends HTMLElement=HTMLElement>(id:string)=>root.querySelector<T>('#'+id)!
   const select=(id:string)=>get<HTMLSelectElement>(id)
   const saved=select('savedDeck'),home=select('home'),cost=select('costFilter')
   const type=select('typeFilter'),side=select('sideFilter')
@@ -28,39 +34,18 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],refresh:(
   for(const f of homes)home.add(new Option(factionNames[f],f))
   for(let i=0;i<8;i++)cost.add(new Option(i===7?'7+':String(i),String(i)))
   let decks:DeckList[]=[],draft:DeckList,dirty=false,raw:string|null=null
-  function publish(){
-    const ready:DuelDeck[]=[]
-    for(const d of decks){
-      const result=checkDeck(d,library)
-      if(result.ready)ready.push({id:d.id,name:d.name,faction:d.faction,cards:result.cards})
-    }
-    refresh(ready)
-  }
-  function load(){
-    raw=localStorage.getItem(storageKey)
-    decks=parseDecks(raw??'[]')
-    publish()
-  }
-  try{load()}catch{refresh([])}
+  const galleryView=gallery(catalog)
   function commit(next:DeckList[]){
-    try{
-      if(localStorage.getItem(storageKey)!==raw){
-        message.textContent='Колоды изменены в другой вкладке. Экспортируйте правки и откройте конструктор заново.'
-        return false
-      }
-      const data=JSON.stringify(next)
-      localStorage.setItem(storageKey,data)
-      raw=data
-    }catch{
-      message.textContent='Нет доступа к хранилищу. Сохраните JSON через экспорт.'
+    try{raw=saveDecks(next,raw)}
+    catch(e){
+      message.textContent=e instanceof Error&&!(e instanceof DOMException)?e.message:'Ошибка сохранения. Экспортируйте колоду.'
       return false
     }
     decks=next
-    publish()
     return true
   }
   function page(review:boolean){
-    dialog.toggleAttribute('data-list',review)
+    root.toggleAttribute('data-list',review)
     get('browse').setAttribute('aria-pressed',String(!review))
     get('review').setAttribute('aria-pressed',String(review))
   }
@@ -83,41 +68,34 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],refresh:(
     const cards=library.filter(c=>eligible(c,draft.faction)&&
       (!cost.value||Math.min(c.cost,7)===Number(cost.value))&&(!type.value||c.kind===type.value)&&
       (!side.value||(side.value==='own'?c.faction===draft.faction:c.faction==='neutral'))&&
-      (c.name+' '+c.description).toLowerCase().includes(query)).sort(order)
-    function row(id:string,remove:boolean){
+      (c.name+' '+cardText(c,true)).toLowerCase().includes(query)).sort(order)
+    galleryView.show(cards,c=>{
+      const id=c.cardId!,n=counts.get(id)??0,limit=copyLimit(c)
+      const button=node('button',n+'/'+limit+(total<deckSize&&n<limit?'　＋':''))
+      button.disabled=total>=deckSize||n>=limit
+      button.setAttribute('aria-label','Добавить '+c.name)
+      button.onclick=()=>{
+        draft.ids.push(id)
+        dirty=true
+        render()
+      }
+      return button
+    })
+    function row(id:string){
       const c=pool.get(id),n=counts.get(id)??0
       const el=node('button',''),title=c?.name??id
       el.className='deck-row '+(c?.rarity??'')
-      el.setAttribute('aria-label',(remove?'Убрать ':'Добавить ')+title)
-      const body=node('span',title)
-      if(c&&!remove){
-        const stats=c.kind==='spell'?'':' '+c.attack+'/'+(c.kind==='weapon'?c.durability:c.health)
-        const origin=c.faction===draft.faction?archetypes[c.archetype??'shared']:'Нейтральная'
-        body.append(node('em',types[c.kind]+stats+' · '+origin+' · '+rarities[c.rarity??'common']))
-        if(c.description)body.append(node('i',c.description))
-      }
-      const limit=c?copyLimit(c):0
-      const blocked=!remove&&(n>=limit||total>=deckSize)
-      el.setAttribute('aria-disabled',String(blocked))
-      el.append(node('b',String(c?.cost??'?')),body,node('strong',remove?'×'+n+'　−':n+'/'+limit+(blocked?'':'　+')))
+      el.setAttribute('aria-label','Убрать '+title)
+      el.append(node('b',String(c?.cost??'?')),node('span',title),node('strong','×'+n+'　−'))
       el.onclick=()=>{
-        if(blocked){message.textContent=n>=limit?'Достигнут лимит копий':'В колоде уже 30 карт';return}
-        if(remove)draft.ids.splice(draft.ids.lastIndexOf(id),1)
-        else draft.ids.push(id)
+        draft.ids.splice(draft.ids.lastIndexOf(id),1)
         dirty=true
-        const focused=el.matches(':focus-visible')
         render()
-        if(focused){
-          const rows=(remove?list:catalog).querySelectorAll('button')
-          Array.from(rows).find(x=>x.getAttribute('aria-label')===el.getAttribute('aria-label'))?.focus()
-        }
       }
       return el
     }
-    catalog.replaceChildren(...cards.map(c=>row(c.cardId!,false)))
-    if(!cards.length)catalog.append(node('p','Ничего не найдено. Измените фильтры.'))
     const ids=[...counts.keys()].sort((a,b)=>(pool.get(a)?.cost??-1)-(pool.get(b)?.cost??-1))
-    list.replaceChildren(...ids.map(id=>row(id,true)))
+    list.replaceChildren(...ids.map(row))
     if(!ids.length)list.append(node('p','Выберите карты в каталоге. Нажмите на карту в составе, чтобы убрать одну копию.'))
   }
   function open(d?:DeckList,source=''){
@@ -138,18 +116,21 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],refresh:(
     render()
   }
   const discard=()=>!dirty||confirm('Закрыть без сохранения изменений?')
-  document.querySelector<HTMLButtonElement>('#buildDeck')!.onclick=()=>{
-    dialog.showModal()
+  {
     get<HTMLButtonElement>('saveDeck').hidden=false
-    try{load();open(decks[0])}
+    try{
+      const stored=readDecks()
+      raw=stored.raw;decks=stored.decks;open(decks[0])
+    }
     catch{
       open()
       message.textContent='Не удалось прочитать колоды. Доступен экспорт.'
       get<HTMLButtonElement>('saveDeck').hidden=true
     }
   }
-  dialog.oncancel=e=>{if(!discard())e.preventDefault()}
-  get('exitBuilder').onclick=()=>{if(discard())dialog.close()}
+  window.addEventListener('beforeunload',e=>{
+    if(dirty){e.preventDefault();e.returnValue=true}
+  })
   get('newDeck').onclick=()=>{if(discard())open()}
   get('browse').onclick=()=>page(false)
   get('review').onclick=()=>page(true)
@@ -181,7 +162,7 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],refresh:(
     }
     if(commit([item,...decks.filter(x=>x.id!==item.id)])){
       open(item)
-      message.textContent=item.ids.length===deckSize?'Сохранено · выберите колоду в настройках партии':'Черновик сохранён'
+      message.textContent=item.ids.length===deckSize?'Колода сохранена':'Черновик сохранён'
     }
   }
   get('deleteDeck').onclick=()=>{
@@ -211,3 +192,6 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],refresh:(
     }catch{message.textContent='Не удалось открыть файл колоды'}
   }
 }
+
+const pool=discoveryCatalog(loadEdits())
+deckBuilder(pool,releaseDecks(pool))

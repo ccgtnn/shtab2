@@ -1,4 +1,5 @@
-import {deckBuilder} from './deckBuilder.ts'
+import {playable,readDecks} from '../shared/deckStore.ts'
+import {parseDecks} from '../domain/deckBuilder.ts'
 import {duelDeck} from './catalog.ts'
 import {releaseDecks,type DuelDeck} from '../release/duelDecks.ts'
 import type {Match} from './match.ts'
@@ -35,7 +36,13 @@ export function deckPicker(panel:HTMLElement,match:Match,start:(selection:Pair)=
       }
     }
   }
-  deckBuilder(match.library,presets,custom=>{
+  const files=new Map<string,DuelDeck>()
+  const status=panel.querySelector<HTMLElement>('#fileStatus')!
+  function refresh(){
+    let custom:DuelDeck[]=[]
+    try{custom=playable(readDecks().decks,match.library)}
+    catch{status.textContent='Не удалось прочитать сохранённые колоды'}
+    custom.push(...files.values())
     const current=selects.map((s,i)=>s.value||ids[i])
     options=[...custom,...defaults]
     selects.forEach((select,i)=>{
@@ -60,7 +67,29 @@ export function deckPicker(panel:HTMLElement,match:Match,start:(selection:Pair)=
       select.onchange=show
     })
     show()
-  })
+  }
+  refresh()
+  window.addEventListener('storage',refresh)
+  window.addEventListener('pageshow',refresh)
+  if(location.protocol==='file:'){
+    panel.querySelector<HTMLElement>('#fileChoice')!.hidden=false
+    const input=panel.querySelector<HTMLInputElement>('#readyFile')!
+    input.onchange=async()=>{
+      const file=input.files?.[0]
+      input.value=''
+      if(!file)return
+      try{
+        if(file.size>65536)throw Error()
+        const lists=parseDecks(await file.text())
+        const [deck]=playable(lists,match.library)
+        if(lists.length!==1||!deck||!presets.some(p=>p.faction===deck.faction))throw Error()
+        const id='custom-file-'+files.size
+        files.set(id,{...deck,id,name:deck.name+' · файл '+(files.size+1)})
+        refresh()
+        status.textContent='Выберите «'+files.get(id)!.name+'» у нужного игрока'
+      }catch{status.textContent='Нужен JSON готовой колоды из 30 доступных карт'}
+    }
+  }
   code.oninput=()=>{code.value=code.value.replace(/\D/g,'').slice(0,9)}
   button.onclick=()=>{
     const decks:Pair['decks']=[selected(0),selected(1)]

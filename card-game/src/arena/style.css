@@ -1,4 +1,3 @@
-@import './deckBuilder.css';
 *{box-sizing:border-box}
 :root{color-scheme:dark;background:#080d1a;color:#ffdfac;font:15px Georgia,serif;--line:#a98554;--bg:#101629}
 body{margin:0;overflow:hidden}
@@ -74,7 +73,6 @@ button[id$="Demo"]{width:100%;margin-bottom:10px;color:#c3e7ff;border-color:#547
 .unitPreview{inset:0 auto auto 0;z-index:4;pointer-events:none;filter:drop-shadow(0 6px 10px #000d) drop-shadow(0 0 3px #ffe7ab99)}
 #notice.spellValue{transform:translate(-50%,-50%);padding:2px 5px;border-color:#6fd994;color:#adffbd;font:700 12px system-ui;background:#09261df7}
 #cancelCry{position:absolute;z-index:4;left:50%;bottom:6%;transform:translateX(-50%);white-space:nowrap;color:#dcf6ff;border:1px solid #80b6cf;background:#101d35f5;padding:9px 14px;border-radius:24px;font:14px system-ui}
-#openEditor{width:100%;margin:0 0 12px;background:linear-gradient(100deg,#493424,#242132);padding:11px}
 
 #duel,#pass button{width:100%;padding:12px;margin-bottom:10px;background:linear-gradient(#295168,#102938);border-color:#ecc680}
 #pass{text-align:center;padding:28px 18px}
@@ -101,3 +99,6 @@ body:has(#pass[open]) main{visibility:hidden}
 #info h2{margin:10px 0 2px;color:#ffdfac;font:15px Georgia,serif}
 #info h2:first-child{margin-top:0}
 #info p{padding:6px 0;margin:0;border-bottom:1px solid #d4dfee24}
+#mainMenu{color:#ffdfac;display:block;text-align:center;margin-bottom:14px}
+#panel #decks #fileChoice[hidden],#fileStatus:empty{display:none}
+#decks #readyFile{padding:7px}

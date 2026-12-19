@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e6c892;--line:#475977;background:#080e1b;color:#f6e3c3;font:14px system-ui}
+body{margin:0;background:radial-gradient(ellipse at top left,#1d334d,transparent 65%),#090f1d}
+main{width:min(1600px,100%);height:100dvh;display:flex;flex-direction:column;gap:14px;margin:auto;padding:20px 3vw}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #a1845459;padding-bottom:10px}
+small{font-size:10px;letter-spacing:.18em;color:var(--gold)}
+h1{margin:4px 0 0;font:28px Georgia,serif}
+.menu{color:#ffdc9f;text-decoration:none;white-space:nowrap;padding:9px;border:1px solid #97774b;border-radius:6px}
+button,select,input{font:inherit;cursor:pointer;border:1px solid var(--line);color:#eee3cf;border-radius:7px;background:#162439;padding:0 10px;min-width:0;height:38px}
+input{cursor:text}
+button:hover:not(:disabled),.menu:hover{border-color:var(--gold);background:#26364c}
+.gallery{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-content:start;gap:12px;overflow:auto;scrollbar-color:#536980 transparent;min-height:0;padding:0 6px 20px}
+.gallery article{min-width:0;text-align:center}
+.gallery .face,#builder .gallery .face,.card-detail .face{display:block;aspect-ratio:348/528;width:100%;height:auto;padding:0;background:none;border:0;color:var(--gold)}
+.gallery .face:hover{filter:brightness(1.12)}
+.face canvas{display:block;width:100%;height:auto}
+.card-detail{background:radial-gradient(ellipse at top,#30415d,#10172a 75%);text-align:center;border:1px solid #97774b;border-radius:14px;padding:12px 22px 18px;color:#efdcc0;width:min(490px,96vw);max-height:96dvh}
+.card-detail .face{margin:auto;width:min(100%,40dvh)}
+.card-detail::backdrop{background:#040814dd}
+.card-detail button{position:absolute;right:10px;top:10px;font-size:20px}
+.card-detail h2{font:23px Georgia,serif;margin:0 0 6px}
+.card-detail .info{font-size:13px;color:#9fd2de}
+.card-detail p{line-height:1.5;margin:8px 0}
+@media(max-width:700px){
+ main{padding:10px;gap:8px}
+ h1{font-size:21px}
+ header{padding-bottom:6px}
+ small{font-size:9px}
+ .gallery{grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:8px;padding-inline:0}
+ select,input{padding:0 5px;font-size:13px}
+}

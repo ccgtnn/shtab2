@@ -1,0 +1,16 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VoidBreakers II · Коллекция · 0.9.1</title>
+<link rel="stylesheet" href="../src/collection/style.css"></head>
+<body>
+<main><header><div><small>VOIDBREAKERS II　 /　 0.9.1</small><h1>Коллекция</h1></div>
+<a class="menu" href="../index.html">‹　Меню</a></header>
+<div class="filters"><input type="search" id="findCard" aria-label="Поиск карт" placeholder="Название или эффект">
+<div class="deck-filters">
+<select id="costFilter" aria-label="Мана"><option value="">Мана</option></select>
+<select id="typeFilter" aria-label="Тип карты"><option value="">Все типы</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option></select>
+<select id="factionFilter" aria-label="Фракция"><option value="">Все фракции</option></select>
+<select id="rarityFilter" aria-label="Редкость"><option value="">Любая редкость</option></select></div></div>
+<div class="summary"><span id="found" role="status"></span><button id="clear">Сбросить фильтры</button></div>
+<div id="cards" class="gallery"></div></main>
+<script type="module" src="../src/collection/main.ts"></script></body></html>

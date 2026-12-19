@@ -1,0 +1,12 @@
+@import '../shared/gallery.css';
+.filters,.deck-filters,.summary{display:flex;gap:10px;align-items:center}
+.filters input{flex:1}
+.deck-filters{flex:2}
+.deck-filters select{flex:1}
+.summary{justify-content:space-between;color:#b5dbe4}
+#clear{height:32px;background:none;border:none;color:#dbc394}
+@media(max-width:850px){
+ .filters{display:block}
+ .filters input{width:100%;margin-bottom:7px}
+ .deck-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+}

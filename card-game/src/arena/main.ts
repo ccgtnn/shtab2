@@ -234,11 +234,12 @@ async function start(){
     match.prepareReserve()
     seedCopyTrial(match,selected)
   }
-  get('openEditor').onclick=()=>window.open(editorUrl(),'_blank','noopener')
   draw=view(canvas,art,match,schedule)
   setup()
+  if(location.protocol==='file:'&&!location.pathname.endsWith('/battle.html'))get('mainMenu').remove()
   update()
   document.querySelector('output')!.hidden=true
+  if(location.hash==='#duel'){get('settings').click();get('decks').scrollIntoView({block:'nearest'})}
   new ResizeObserver(schedule).observe(canvas)
 }
 if(location.hash==='#editor')location.replace(editorUrl())
