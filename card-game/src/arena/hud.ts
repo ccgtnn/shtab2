@@ -1,4 +1,5 @@
-import {manaBox,rivalCards} from './heroHud.ts'
+import {heroPower,powerCost} from './heroPower.ts'
+import {manaBox,rivalCards,heroSlot} from './heroHud.ts'
 import type {Match} from './match.ts'
 import type {Player} from '../domain/duel.ts'
 import {line,ring,glow,back,compass} from '../shared/cardBack.ts'
@@ -68,18 +69,20 @@ function drawMana(c:Pen,box:ReturnType<typeof manaBox>,mana:number,max:number,ph
   }
   c.restore()
 }
-function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageElement){
+function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageElement,empty=false){
   c.save();c.translate(x,y);c.scale(r/32,r/32)
-  glow(c,0,0,44,weapon?'#86d7ff77':'#ffa74688')
+  if(!empty)glow(c,0,0,44,weapon?'#86d7ff77':'#ffa74688')
   c.fillStyle='#101932';c.beginPath();c.arc(0,0,32,0,Math.PI*2);c.fill()
   if(weapon){
     // A silver blade and a warm gilded crossguard.
+    if(empty)c.globalAlpha=.34
     c.rotate(.74)
     line(c,[0,-28,-7,-14,-5,9,5,9,7,-14,0,-28],'#c8ecff',1,true)
     line(c,[0,-26,5,-12,3,9,0,9],'#4d89be',1,true)
     line(c,[0,8,0,24],gold,5)
     line(c,[-15,6,-11,12,0,9,11,12,15,6],gold,4)
     c.rotate(-.74)
+    if(empty)c.globalAlpha=.65
   }else{
     c.save();c.clip();c.drawImage(fire,-35,-35,70,70);c.restore()
   }
@@ -91,11 +94,12 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   const {x,y,side}=s,{w,hero,phone,flank}=b
   const dir=flank&&!side?-1:1
   const o=b.settings
-  const scale=Math.min(w*.09,hero*.47,36)
   const shiftX=(p:number,d:number,r:number)=>fit(p+w*d/100,r+3,w-r-3)
   const shiftY=(p:number,d:number,r:number)=>fit(p+b.h*d/100,r+3,b.h-r-3)
-  const power=scale*o.power/100
-  if(!player)token(c,shiftX(x+1.51*hero,o.powerX,power),shiftY(y,o.powerY,power),power,false,art.fire)
+  if(!player){
+    const p=heroSlot(b,s,'power')
+    token(c,p.x,p.y,p.r,false,art.fire)
+  }
   const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??Math.max(8,mana)
   drawMana(c,manaBox(b,s),mana,max,phone)
   const d=Math.min(phone?w*.089:b.rail*.48,hero*.96)*o.deck/100
@@ -128,14 +132,13 @@ export function emblem(c:Pen,b:Board){
 
 // Durability can change on contact without rebuilding the static table.
 export function weaponHud(c:Pen,b:Board,g:Match,art:Art){
-  const o=b.settings
-  const r=Math.min(b.w*.09,b.hero*.47,36)*o.weapon/100
   for(const side of b.sides){
+    const player=side.side?g.duel?.rival:g.duel?.active
+    if(player)powerIcon(c,heroSlot(b,side,'power'),player,!side.side,art)
     const slot=g.gear.slot(g.gear.seat(g,!side.side))
-    if(!slot&&(side.side||g.duel))continue
-    const x=fit(side.x-1.51*b.hero+b.w*o.weaponX/100,r+3,b.w-r-3)
-    const y=fit(side.y+b.h*o.weaponY/100,r+3,b.h-r-3)
-    token(c,x,y,r,true,art.fire)
+    if(!slot&&side.side&&!g.duel)continue
+    const {x,y,r}=heroSlot(b,side,'weapon')
+    token(c,x,y,r,true,art.fire,!slot&&!!g.duel)
     if(slot){
       c.save()
       const size=Math.max(12,r*.82)
@@ -144,4 +147,40 @@ export function weaponHud(c:Pen,b:Board,g:Match,art:Art){
       c.restore()
     }
   }
+}
+
+function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:boolean,art:Art){
+  const power=heroPower(player.faction)
+  const ready=power&&active&&!player.powerUsed&&player.hand.mana>=powerCost
+  c.save()
+  c.translate(p.x,p.y)
+  c.scale(p.r/32,p.r/32)
+  const tint=power?.kind==='heal'?'#78ffce':power?.kind==='armor'?'#8dd6ff':'#ffc361'
+  if(ready)glow(c,0,0,50,tint+'bb')
+  c.fillStyle='#091327'
+  c.beginPath();c.arc(0,0,31,0,Math.PI*2);c.fill()
+  c.save()
+  c.clip()
+  if(!ready)c.globalAlpha=player.powerUsed ? .28 : .65
+  if(power?.kind==='damage')c.drawImage(art.fire,-34,-34,68,68)
+  else if(power?.kind==='armor'){
+    const outline=[0,-22,19,-15,16,4,10,13,0,20,-10,13,-16,4,-19,-15,0,-22]
+    line(c,outline,'#325485',1,true)
+    line(c,[0,-21,18,-14,14,5,0,19],'#81bef6',1,true)
+    line(c,outline,gold,3)
+    line(c,[0,-12,6,-3,0,9,-6,-3],'#fff3cc',1,true)
+  }else if(power?.kind==='heal'){
+    glow(c,0,0,32,'#00eaa8')
+    ring(c,18,tint,1.5)
+    line(c,[0,-16,0,14],'#dcfff1',9)
+    line(c,[-15,-1,15,-1],'#dcfff1',9)
+  }else compass(c,20,'#98a3b2')
+  c.restore()
+  ring(c,31,'#7a5335',4);ring(c,32,ready?'#ffe196':'#b19470',2)
+  ring(c,28,ready?tint:'#ffe7ad55')
+  if(power){
+    gem(c,0,26,13,!!ready)
+    label(c,0,26,player.powerUsed?'✓':String(powerCost),20,'white')
+  }
+  c.restore()
 }

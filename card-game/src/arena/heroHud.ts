@@ -25,3 +25,12 @@ export function rivalCards(b:Board,n:number){
     return {x:x+t*width*pitch,y:y-Math.abs(t)*width*.035,width,angle:-t*.051*o.tilt/100}
   })
 }
+
+export function heroSlot(b:Board,side:Board['sides'][number],kind:'weapon'|'power'){
+  const {w,h,hero,settings:o}=b
+  const r=Math.min(w*.09,hero*.47,36)*o[kind]/100
+  const dx=kind==='weapon'?-1:1
+  const x=side.x+dx*1.51*hero+w*(kind==='weapon'?o.weaponX:o.powerX)/100
+  const y=side.y+h*(kind==='weapon'?o.weaponY:o.powerY)/100
+  return {x:fit(x,r+3,w-r-3),y:fit(y,r+3,h-r-3),r}
+}

@@ -1,3 +1,4 @@
+import {powerInput} from './powerInput.ts'
 import {deckLook,type DeckLook} from '../shared/deckLook.ts'
 import {opponent} from './pve.ts'
 import {touchButton} from './touchButton.ts'
@@ -57,6 +58,7 @@ async function init(){
     const scene=match.layout(w,h,options)
     layoutHud(match,scene,options,pve)
     const automated=!!bot?.active()
+    powerUi(scene,automated)
     stage.classList.toggle('automated',automated)
     get('botMove').hidden=!automated||match.arena.closed
     get<HTMLButtonElement>('turn').disabled=automated&&!match.arena.finished
@@ -67,6 +69,7 @@ async function init(){
     if(!pending)pending=requestAnimationFrame(update)
   }
   const looks:DeckLook[]=[]
+  const powerUi=powerInput(match,stage,schedule)
   const bot=pve?opponent(match,schedule):undefined
   const draw=view(canvas,art,match,schedule,looks,bot)
   function handoff(){

@@ -1,3 +1,4 @@
+import {powerTargets} from '../arena/heroPower.ts'
 import {Match} from '../arena/match.ts'
 import {read,type Board} from '../arena/layout.ts'
 import {accepts,spellEligible,spellTarget} from '../arena/targets.ts'
@@ -5,7 +6,7 @@ import {cryTargets} from '../arena/battlecry.ts'
 import type {Card} from '../domain/cards.ts'
 import type {Offer} from '../arena/cardChoice.ts'
 
-export type Action={kind:'attack',id:number,to:number}|{kind:'cast',id:number,to:number}|
+export type Action={kind:'power',to:number}|{kind:'attack',id:number,to:number}|{kind:'cast',id:number,to:number}|
   {kind:'equip',id:number}|{kind:'summon',id:number,to:number,slot:number}
 const unknown:Card={kind:'creature',name:'?',art:'06',description:'',cost:100,health:1,attack:0}
 const options=read(null,'desktop')
@@ -25,6 +26,7 @@ export function observe(source:Match){
   d.turn=duel.turn
   for(const p of d.players){
     const original=duel.players[p.seat]
+    p.powerUsed=original.powerUsed
     p.maximum=original.maximum
     p.fatigue=original.fatigue
     p.maskPile(original.remaining,unknown)
@@ -68,11 +70,13 @@ export function actions(g:Match){
       for(const to of targets.length?targets:[-1])for(const slot of slots)result.push({kind:'summon',id,to,slot})
     }
   }
+  for(const to of powerTargets(g))result.push({kind:'power',to})
   return result
 }
 
 export function execute(g:Match,move:Action,b:Board){
   switch(move.kind){
+    case 'power':return g.usePower(move.to)
     case 'attack':return g.attack(move.id,move.to)
     case 'cast':return g.cast(move.id,move.to)
     case 'equip':return g.equip(move.id)

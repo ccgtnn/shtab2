@@ -1,3 +1,4 @@
+import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
 import {Secrets,secretStep} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
@@ -141,7 +142,17 @@ export class Match {
     this.reactions.emit(this,'turnStart',side?this.arena.enemyHero:this.arena.ownHero)
   }
   readonly graveyard:GraveEntry[]=[]
+  powerHeal?:Healing
+  usePower(to=-1){
+    if(!powerTargets(this).includes(to))return false
+    this.finishTail()
+    if(!activatePower(this,to))return false
+    const power=heroPower(this.duel!.active.faction)!
+    if(power.kind==='damage')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
+    return true
+  }
   private clearSession(){
+    this.powerHeal=undefined
     this.gear=new BattleGear()
     this.decisions.clear()
     this.schoolPrices.clear()
@@ -306,6 +317,7 @@ export class Match {
   }
   advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void):boolean{
     if(this.arena.paused||this.decisions.pending)return false
+    if(this.powerHeal){heal?.(this.powerHeal);this.powerHeal=undefined}
     this.guards.advance(dt)
     for(const [id,age] of this.entrances){
       if(age+dt>=620||!this.arena.shown[id])this.entrances.delete(id)

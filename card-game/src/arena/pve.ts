@@ -1,3 +1,4 @@
+import {heroPower} from './heroPower.ts'
 import {answer,execute,observe,type Action} from '../ai/simulator.ts'
 import {search} from '../ai/tactics.ts'
 import {secretStep} from './secrets.ts'
@@ -44,11 +45,11 @@ export function opponent(g:Match,update:()=>void){
     if(!result.done)return true
     thinking=undefined
     const move=result.value.steps[0]
-    const card=move&&move.kind!=='attack'?g.hand.cards.find(x=>x.id===move.id)?.card:undefined
+    const card=move&&move.kind!=='attack'&&move.kind!=='power'?g.hand.cards.find(x=>x.id===move.id)?.card:undefined
     if(move&&execute(g,move,b)){
       last=move
       delay=460
-      banner.textContent='ИИ · '+(card?(secretStep(card)?'Секрет':card.name):'Атака')
+      banner.textContent='ИИ · '+(move.kind==='power'?heroPower(g.duel!.active.faction)!.name:card?(secretStep(card)?'Секрет':card.name):'Атака')
     }else g.turn()
     update()
     return true
