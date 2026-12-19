@@ -5,12 +5,16 @@
 <body>
 <main><header><div><small>VOIDBREAKERS II　 /　 0.9.4</small><h1>Коллекция</h1></div>
 <a class="menu" href="../index.html">‹　Меню</a></header>
-<div class="filters"><input type="search" id="findCard" aria-label="Поиск карт" placeholder="Название или эффект">
-<div class="deck-filters">
-<select id="costFilter" aria-label="Мана"><option value="">Мана</option></select>
+<div class="filters">
+<div class="fields">
+<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+<input type="search" id="findCard" aria-label="Поиск карт" placeholder="Название или эффект"></label>
 <select id="typeFilter" aria-label="Тип карты"><option value="">Все типы</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option></select>
-<select id="factionFilter" aria-label="Фракция"><option value="">Все фракции</option></select>
-<select id="rarityFilter" aria-label="Редкость"><option value="">Любая редкость</option></select></div></div>
-<div class="summary"><span id="found" role="status"></span><button id="clear">Сбросить фильтры</button></div>
+</div>
+<div class="group faction" role="group" aria-label="Фракция"><span>Фракция</span><div id="factionFilter"></div></div>
+<div class="group cost" role="group" aria-label="Мана"><span>Мана</span><div id="costFilter"></div></div>
+<div class="group rarity" role="group" aria-label="Редкость"><span>Редкость</span><div id="rarityFilter"></div></div>
+</div>
+<div class="summary"><span id="found" role="status"></span><span id="selection"></span><button id="clear">Сбросить фильтры</button></div>
 <div id="cards" class="gallery"></div></main>
 <script type="module" src="../src/collection/main.ts"></script></body></html>
