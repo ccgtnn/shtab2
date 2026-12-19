@@ -15,3 +15,11 @@ assert.ok(Buffer.byteLength(lite)<10_000_000)
 assert.match(lite,/id="handLayer"/)
 assert.doesNotMatch(lite,/<(?:script|link) [^>]*(?:src|href)=/)
 assert.match(readFileSync('dist/revision.txt','utf8').trim(),/^[a-f0-9]{40}$/)
+
+// A missing menu destination must fail the preview before it reaches Pages.
+const menu=readFileSync('dist/index.html','utf8')
+for(const route of ['arena/#duel','collection/','decks/','sandbox/editor/']){
+  assert.ok(menu.includes('href="'+route+'"'),route)
+}
+assert.match(lite,/data:audio\/mpeg;base64,/)
+assert.match(lite,/data:image\/webp;base64,/)
