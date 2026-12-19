@@ -135,7 +135,6 @@ export const illustrations=[
   ['vb2-088', 'neutral', 'minion', 'Автономная фабрика'],
   ['vb2-090', 'neutral', 'minion', 'Древний левиафан'],
   ['vb2-robot', 'neutral', 'minion', 'Робот 2/2 · Автономная фабрика'],
-  ['vb2-line', 'neutral', 'minion', 'Автономная фабрика · Конвейер'],
 ] as const
 export const artIds=new Set<string>(illustrations.map(([id])=>id))
 export function releaseArt(id:string){
