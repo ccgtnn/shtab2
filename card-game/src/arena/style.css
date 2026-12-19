@@ -1,3 +1,4 @@
+@import './deckBuilder.css';
 *{box-sizing:border-box}
 :root{color-scheme:dark;background:#080d1a;color:#ffdfac;font:15px Georgia,serif;--line:#a98554;--bg:#101629}
 body{margin:0;overflow:hidden}
