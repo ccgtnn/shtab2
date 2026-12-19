@@ -1,3 +1,5 @@
+import {PlayTrack} from '../animation/playFx.ts'
+import {drawPlay} from '../scene/playFx.ts'
 import type {DeckLook} from '../shared/deckLook.ts'
 import type {opponent} from './pve.ts'
 import {weaponHud} from './hud.ts'
@@ -45,6 +47,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
+  const tracks:{owner:number,track:PlayTrack}[]=[]
+  match.plays.onPublicPlay=({owner,card})=>{
+    if(card.profile?.playFx)tracks.push({owner,track:new PlayTrack(card.profile.playFx)})
+  }
   match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
   match.spells.magic.onCue=cue=>mixer.cue(cue)
@@ -55,7 +61,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear()}
+    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();tracks.length=0}
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop);previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -97,7 +103,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       // A turn can change between the last layout and its queued animation frame.
       if(bot&&b.activeTop!==bot.active()){update();return false}
       const dt=(t-lastTime)*1000
-      const passive=!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+      const passive=!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
@@ -128,6 +134,11 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       motion=fight(c,t)||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
+      for(let i=tracks.length-1;i>=0;i--){
+        const {owner,track}=tracks[i]
+        if(drawPlay(c,track,dt,field.points[owner]))motion=true
+        else tracks.splice(i,1)
+      }
       const a=play.arrival
       if(a&&a.unit.card.profile?.summon?.visual!=='off')summon.draw(c,a,art.faces.get(a.unit.card)!)
       drawCarry(c,play,art)

@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.11.3</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.12.0</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
@@ -38,9 +38,10 @@ export const template=`
 <h3>Оформление</h3><div class="line"><div id="tints"><button id="autoTint" title="По фракции"><i id="classTint"></i>Авто</button></div><label class="check"><input id="goldCard" type="checkbox">Золото</label></div>
 </div>
 <div id="fxFields" hidden><h2>Анимации и звуки</h2>
-<p id="summonNotice">Эффекты доступны для существ и токенов.</p>
+<p id="summonNotice">Эффект розыгрыша отключён, чтобы не раскрывать секрет.</p>
 <div id="summonControls">
-<label>Событие<select id="fxEvent"><option value="summon">Призыв из руки</option><option value="deathFx">Гибель</option></select></label>
+<label>Событие<select id="fxEvent"><option value="summon">Призыв из руки</option><option value="deathFx">Гибель</option><option value="playFx">Розыгрыш</option></select></label>
+<div id="playFields" hidden></div>
 <label>Анимация<select id="summonVisual"></select></label>
 <label>Звук<select id="summonSound"></select></label>
 <small id="fxHint"></small>

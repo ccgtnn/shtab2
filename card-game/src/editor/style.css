@@ -195,3 +195,8 @@ body{margin:0}
 #editorHome{color:#ffe1a4;letter-spacing:normal;font:14px system-ui;text-decoration:none}
 #editorHome:hover{text-decoration:underline}
 #editor .head small{display:block}
+#editor #playFields:not([hidden]){display:grid;gap:8px;min-width:0}
+#editor #playFields>div{display:flex;flex-wrap:wrap;gap:5px}
+#editor #playFields button{padding:6px 9px;min-width:32px}
+#editor #playFields button[aria-pressed=true]{color:#10182b;background:#e5ca92}
+#editor #summonControls label[hidden]{display:none}

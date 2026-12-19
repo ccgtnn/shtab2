@@ -5,6 +5,7 @@ import type {Match} from './match.ts'
 
 // One log for the whole match. A cursor keeps turn checks local to the active turn.
 export class PlayHistory {
+  onPublicPlay?:(entry:PlayedCard)=>void
   readonly entries:PlayedCard[]=[]
   private start=0
   copyVisible(source:PlayHistory,owner:number){
@@ -28,6 +29,7 @@ export class PlayHistory {
     const entry:PlayedCard=unit===undefined?{owner,card}:{owner,card,unit}
     this.entries.push(entry)
     g.secrets.arm(entry)
+    if(!entry.hidden)this.onPublicPlay?.(entry)
     g.decisions.after(()=>{
       if(card.kind==='spell')g.reactions.emit(g,'spellCast',owner,undefined,card.school)
       g.reactions.emit(g,'cardPlayed',owner,unit,undefined,card)

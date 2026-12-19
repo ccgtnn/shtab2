@@ -1,3 +1,7 @@
+import {PlayTrack} from '../animation/playFx.ts'
+import {drawPlay} from '../scene/playFx.ts'
+import {playFields} from './playFields.ts'
+import {secretStep} from '../arena/secrets.ts'
 import {arrival} from '../animation/summon.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
 import {summonNames} from '../domain/summon.ts'
@@ -14,21 +18,22 @@ const options={
   summon:{visual:summonNames,sound:summonNames,label:'Призыв',hint:'«Авто» подбирает звук к анимации. Стандартный призыв беззвучный.'},
   deathFx:{visual:endings,sound:voices,label:'Гибель',hint:'Выбери анимацию для парного звука или назначь звук отдельно.'},
 }
-type Event=keyof typeof options
+type Event=keyof typeof options|'playFx'
 export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edit:Edit)=>void){
   const player=playback(art)
   const select=(id:string)=>el(id) as HTMLSelectElement
   const kind=select('fxEvent'),visual=select('summonVisual'),sound=select('summonSound')
   const canvas=el('summonPreview') as HTMLCanvasElement,c=canvas.getContext('2d')!
-  const button=el('replaySummon')
-  let current:Creature,event:Event='summon',frame=0,revision=0
+  const button=el('replaySummon') as HTMLButtonElement
+  const fields=playFields(el('playFields'),commit)
+  let current:Card,event:Event='summon',frame=0,revision=0
   function stop(){
     revision++
     cancelAnimationFrame(frame)
     player.stop()
     silence()
     c.clearRect(0,0,640,480)
-    button.textContent='▶　'+options[event].label
+    button.textContent='▶　'+(event==='playFx'?'Розыгрыш':options[event].label)
   }
   function choices(field:HTMLSelectElement,names:Record<string,string>,value?:string){
     field.replaceChildren(new Option(field===sound?'Авто':event==='summon'?'По умолчанию · A':'Как на арене',''))
@@ -62,10 +67,15 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     button.textContent='Загрузка…'
     try{
       if(event!=='summon')unlockImpact()
-      const audio=event==='summon'&&summonPlan(card.profile?.summon).sound!=='off'?player.prepare():undefined
+      const audio=event==='summon'&&card.kind==='creature'&&summonPlan(card.profile?.summon).sound!=='off'?player.prepare():undefined
       await Promise.all([art.thumbnail(card.art).decode(),audio])
       if(id!==revision)return
-      const render=event==='summon'?summon(card):combatPreview(c,art,card)
+      const track=new PlayTrack(card.profile?.playFx??[])
+      const render=event==='playFx'?(before:number,now:number)=>{
+        still(art.thumbnail(card.art))
+        return drawPlay(c,track,now-before,{x:320,y:260,r:92})
+      }:card.kind!=='creature'?undefined:event==='summon'?summon(card):combatPreview(c,art,card)
+      if(!render)return
       button.textContent='↻　Повторить'
       let last=performance.now(),elapsed=0
       function paint(now:number){
@@ -73,7 +83,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
         elapsed+=Math.min(80,Math.max(0,now-last))
         last=now
         c.clearRect(0,0,640,480)
-        if(render(before,elapsed))frame=requestAnimationFrame(paint)
+        if(render!(before,elapsed))frame=requestAnimationFrame(paint)
         else if(event==='deathFx')button.textContent='↻　Повторить гибель'
       }
       frame=requestAnimationFrame(paint)
@@ -81,19 +91,33 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   function show(card:Card){
-    const available=card.kind==='creature'
-    el('summonControls').hidden=!available
-    el('summonNotice').hidden=available
-    if(!available){stop();return}
     current=card
-    kind.options[0].disabled=!!card.token
-    if(card.token&&kind.value==='summon')kind.value='deathFx'
+    const creature=card.kind==='creature'
+    const secret=!!secretStep(card)
+    el('summonControls').hidden=secret
+    el('summonNotice').hidden=!secret
+    if(secret){stop();return}
+    kind.options[0].disabled=!creature||!!card.token
+    kind.options[1].disabled=!creature
+    kind.options[2].disabled=!!card.token
+    if(kind.selectedOptions[0]?.disabled)kind.value=creature?'deathFx':'playFx'
     event=kind.value as Event
     stop()
-    const id=revision,config=options[event],fx=card.profile?.[event]
-    choices(visual,config.visual,fx?.visual)
-    choices(sound,config.sound,fx?.sound)
-    el('fxHint').textContent=config.hint
+    const id=revision
+    visual.parentElement!.hidden=sound.parentElement!.hidden=event==='playFx'
+    el('playFields').hidden=event!=='playFx'
+    button.disabled=false
+    if(event==='playFx'){
+      const steps=card.profile?.playFx??[]
+      fields(steps)
+      button.disabled=!steps.length
+      el('fxHint').textContent='До 4 шагов вокруг героя при розыгрыше из руки. Основные эффекты карты сохраняются.'
+    }else if(card.kind==='creature'){
+      const config=options[event],fx=card.profile?.[event]
+      choices(visual,config.visual,fx?.visual)
+      choices(sound,config.sound,fx?.sound)
+      el('fxHint').textContent=config.hint
+    }
     const image=art.thumbnail(card.art)
     image.decode().then(()=>{if(id===revision)still(image)}).catch(()=>{})
   }
