@@ -55,17 +55,6 @@ jobs:
       - run: npm run bundle
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.scope.outputs.game == 'false'
         working-directory: card-game
-      - name: Build lightweight game preview
-        if: github.event_name == 'pull_request' && steps.scope.outputs.game == 'true'
-        working-directory: card-game
-        run: npm run standalone -- battle-lite
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && steps.scope.outputs.game == 'true'
-        with:
-          name: VoidBreakers-PR${{ github.event.number }}-${{ github.event.pull_request.head.sha }}-run${{ github.run_attempt }}
-          path: card-game/standalone/battle-lite.html
-          if-no-files-found: error
-          retention-days: 7
       - name: Assemble both applications
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |

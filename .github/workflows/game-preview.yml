@@ -28,8 +28,6 @@ jobs:
       - name: Build isolated preview paths
         run: |
           npm run bundle -- --base=/shtab2/card-game/preview/
-          npm run standalone -- battle-lite
-          cp standalone/battle-lite.html dist/Battle_Lite.html
           printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
           node scripts/check-preview.mjs
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,41 @@
+@import './style.css';
+#lobby{height:100dvh;overflow:auto;padding:28px 14px;background:
+ radial-gradient(ellipse at 18% 38%,#25364b99,transparent 55%),
+ radial-gradient(ellipse at 86% 45%,#482b4880,transparent 56%),#080e1c}
+#lobby:not([hidden]){display:flex;flex-direction:column}
+#lobby:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:radial-gradient(#ffdfab 1px,transparent 1.4px),radial-gradient(#bfe8ff 1px,transparent 1.3px);background-size:113px 179px,187px 137px;background-position:40px 72px,10px 37px}
+#lobby #decks{margin:auto;width:min(100%,748px);padding:0;border:0;background:none;text-align:center;position:relative}
+#lobby small{letter-spacing:.34em;color:#c9a979}
+#lobby h1{font:clamp(28px,4vw,42px) Georgia,serif;margin:10px 0 5px}
+#decks .intro{font:15px system-ui;color:#c1cde1;margin:0 0 30px}
+.players{display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);align-items:center;margin-bottom:20px}
+.players label{grid-template-columns:1fr;min-width:0;gap:9px;justify-items:center;position:relative;padding:25px 20px;border:1px solid #9a815f;border-radius:14px;box-shadow:inset 0 0 0 4px #0e1625,0 10px 28px #05071366;background:radial-gradient(ellipse at top,#28465a,#10192c 72%)}
+.players label:last-child{background:radial-gradient(ellipse at top,#533650,#15192c 72%)}
+.players canvas{position:static;width:118px;height:118px;max-width:100%;border-radius:50%;border:2px solid #fad291;box-shadow:0 0 0 4px #101726,0 0 0 5px #a18056,0 0 30px #efcc8f30;margin:5px 0 9px}
+.players span{color:#bcd2e8;font:12px system-ui;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.players strong{font:22px Georgia,serif;color:#ffe2ad}
+#decks .players select{height:44px;font-size:15px;background:#0a1423;color:#f0e4ce;margin-top:5px;border-color:#897761;padding-inline:10px}
+.versus{font-size:32px;color:#ddbd87}
+#decks details{max-width:490px;margin:auto;text-align:left;border-bottom:1px solid #b8a27d44}
+#decks summary{padding:11px 2px;color:#d5dbea;font-size:14px}
+#decks details label:not([hidden]){grid-template-columns:38% minmax(0,1fr);margin:6px 0 10px}
+#decks details label[hidden]{display:none}
+#decks #duel,#pause button,#confirmExit button{width:100%;padding:13px;font-size:17px;margin-top:12px}
+#decks #duel{max-width:360px;margin:24px auto 12px;font-size:19px}
+#decks #duel:disabled{opacity:.6;cursor:wait}
+#mainMenu{width:fit-content;margin:0 auto;text-decoration:none;padding:10px}
+#pause,#confirmExit{text-align:center;padding:22px}
+#resume,#stay{background:linear-gradient(#295168,#102938)}
+#pass small{overflow-wrap:anywhere}
+@media(max-width:650px){
+ #lobby{padding:16px 12px}
+ #decks .intro{font-size:13px;margin-bottom:15px}
+ .players{grid-template-columns:1fr;gap:12px;margin-bottom:8px}
+ .players label{grid-template-columns:76px minmax(0,1fr);padding:14px 12px;gap:4px 12px;justify-items:start}
+ .players canvas{grid-row:1/4;width:68px;height:68px;margin:auto}
+ .players strong{font-size:18px}
+ .players span{font-size:10px}
+ .versus{display:none}
+ #decks .players select{height:38px;padding-inline:4px;font-size:14px;margin-top:2px}
+ #decks #duel{margin:14px auto 4px}
+}

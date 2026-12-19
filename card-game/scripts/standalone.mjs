@@ -7,10 +7,10 @@ import { build } from 'vite'
 const section=process.argv[2]
 if(section==='menu'){
   const menu=readFileSync('index.html','utf8')
-    .replace('href="arena/#duel"','href="battle.html#duel"')
+    .replace('href="arena/"','href="battle.html"')
     .replace('href="collection/"','href="collection.html"')
     .replace('href="decks/"','href="decks.html"')
-    .replace('href="sandbox/editor/"','href="editor.html"')
+
   mkdirSync('standalone',{recursive:true})
   writeFileSync('standalone/menu.html',menu)
   process.exit(0)
@@ -19,8 +19,8 @@ const gallery=section==='collection'||section==='decks'
 const frost = process.argv[2] === 'frost'
 const ice = process.argv[2] === 'ice'
 const editor = process.argv[2] === 'editor'
-const lite=section==='battle-lite'
-const battle = lite || section === 'battle'
+const lab=section==='lab'
+const battle = lab || section === 'battle'
 const cards = process.argv[2] === 'cards'
 const summon = process.argv[2] === 'summon'
 const heroes = process.argv[2] === 'heroes'
@@ -58,29 +58,18 @@ const resources = {
     }
     if (!creatures && dir === 'art' && Object.keys(urls).filter(key => key.startsWith('art/cards/')).length !== 8)
       this.error('Неполный комплект текстур карт')
-    // Keep embedded keys for custom cards, but reuse a single placeholder.
-    // The full gallery remains available in the editor and the web build.
-    const omitted=[]
-    if(lite&&dir==='art'){
-      const keep=new Set(['warrior-04','priest-10','neutral-09'])
-      for(const key of Object.keys(urls)){
-        const id=key.match(/^art\/library\/(.*)\.webp$/)?.[1]
-        if(id&&!keep.has(id)){omitted.push(key);delete urls[key]}
-      }
-      if(!urls['art/lightning/lightning-orb.jpg'])this.error('Нет общей иллюстрации')
-    }
     const source = code.replace(/(?:import\.meta\.env\.BASE_URL|base)\s*\+\s*('[^']+'[^)\n;]*)/g,
       (match, path) => path.startsWith("'" + dir + "/") ? 'embedded[' + path + ']' : match)
     if (!Object.keys(urls).length || source === code) this.error('Проверь загрузку ' + dir)
     loaders.delete(id)
-    const fallback=omitted.length?'for(const key of '+JSON.stringify(omitted)+')embedded[key]=embedded["art/lightning/lightning-orb.jpg"];':''
-    return 'const embedded = ' + JSON.stringify(urls) + ';'+fallback+'\n' + source
+    return 'const embedded = ' + JSON.stringify(urls) + ';\n' + source
+
   },
 }
 
 // Используем вход и оба define микшеров из vite.config.ts. dist/ не затрагиваем.
 const { output } = await build({
-  mode: gallery ? section : editor ? 'editor' : battle ? 'battle' : creatures ? 'creatures' : heroes ? 'heroes' : summon ? 'summon' : cards ? 'cards' : 'arena',
+  mode: lab ? 'lab' : gallery ? section : editor ? 'editor' : battle ? 'battle' : creatures ? 'creatures' : heroes ? 'heroes' : summon ? 'summon' : cards ? 'cards' : 'arena',
   base: './',
   plugins: [resources],
   build: {
@@ -105,7 +94,6 @@ if (/<(?:script|link) [^>]*(?:src|href)=/.test(html) || !html.includes('<style>'
   throw new Error('Не удалось встроить ресурсы')
 mkdirSync('standalone', { recursive: true })
 if (summon && count !== 37) throw new Error('Неполный набор ресурсов призыва')
-if(lite&&Buffer.byteLength(html)>=10_000_000)throw Error('Облегчённый бой превышает лимит 10 МБ')
-const target = lite ? 'standalone/battle-lite.html' : gallery ? 'standalone/'+section+'.html' : editor ? 'standalone/editor.html' : frost ? 'standalone/frost.html' : ice ? 'standalone/ice.html' : battle ? 'standalone/battle.html' : creatures ? 'standalone/creatures.html' : heroes ? 'standalone/heroes.html' : summon ? 'standalone/summon.html' : cards ? 'standalone/cards.html' : 'standalone/index.html'
+const target = lab ? 'standalone/lab.html' : gallery ? 'standalone/'+section+'.html' : editor ? 'standalone/editor.html' : frost ? 'standalone/frost.html' : ice ? 'standalone/ice.html' : battle ? 'standalone/battle.html' : creatures ? 'standalone/creatures.html' : heroes ? 'standalone/heroes.html' : summon ? 'standalone/summon.html' : cards ? 'standalone/cards.html' : 'standalone/index.html'
 writeFileSync(target, html)
 console.log(target, Buffer.byteLength(html), 'байт, ресурсов', count)

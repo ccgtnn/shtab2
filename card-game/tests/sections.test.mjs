@@ -23,3 +23,12 @@ for(const section of ['arena','collection','decks']){
     }
   })
 }
+
+test('players start at deck selection and never import lab controls',()=>{
+  const game=readFileSync('arena/index.html','utf8')
+  assert.match(game,/id="lobby"/)
+  assert.doesNotMatch(game,/id="(controls|panel|variant|full|copy|restart|\w+Demo)"|Компоновка арены/)
+  for(const file of dependencies('arena/index.html'))assert.doesNotMatch(file,/\/(stateDemo|controls|lab)\.ts$/)
+  assert.doesNotMatch(readFileSync('index.html','utf8'),/sandbox|lab\.html|#duel/)
+  assert.match(readFileSync('arena/lab.html','utf8'),/id="controls"/)
+})

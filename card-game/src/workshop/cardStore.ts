@@ -16,7 +16,7 @@ export function loadEdits():Edits{
   }
 }
 const offline=location.protocol==='file:'
-function sibling(name:'Battle'|'Editor'){
+function sibling(name:'Lab'|'Editor'){
   const suffix=location.pathname.match(/(_V[0-9a-z]+)\.html$/i)?.[1]
   return suffix?name+suffix+'.html':name.toLowerCase()+'.html'
 }
@@ -24,7 +24,7 @@ export function editorUrl(){
   return offline?sibling('Editor'):import.meta.env.BASE_URL+'sandbox/editor/'
 }
 export function trialUrl(id:CardId,edits:Edits){
-  const url=new URL(offline?sibling('Battle'):import.meta.env.BASE_URL+'arena/',location.href)
+  const url=new URL(offline?sibling('Lab'):import.meta.env.BASE_URL+'arena/lab.html',location.href)
   url.searchParams.set('test',id)
   let snapshot=offline
   try{snapshot ||= encode(loadEdits())!==encode(edits)}catch{snapshot=true}
