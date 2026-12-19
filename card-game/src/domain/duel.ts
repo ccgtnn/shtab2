@@ -1,6 +1,6 @@
 import {qualifiesDraw} from './effects/drawSearch.ts'
 import type {DrawStep} from './effects/model.ts'
-import type {School} from './factions.ts'
+import type {School,Faction} from './factions.ts'
 import {deckFaction} from './effects/factionFilter.ts'
 import {Hand,type Card} from './cards.ts'
 
@@ -14,8 +14,8 @@ export class Player {
   maximum=0
   fatigue=0
   readonly seat:Seat
-  constructor(seat:Seat,cards:readonly Card[],random:()=>number,discount:()=>number,hand?:Hand){
-    this.faction=deckFaction(cards)
+  constructor(seat:Seat,cards:readonly Card[],random:()=>number,discount:()=>number,hand?:Hand,home?:Faction){
+    this.faction=home??deckFaction(cards)
     this.seat=seat
     this.hand=hand??new Hand(discount)
     if(!hand)this.hand.setMana(0)
@@ -70,8 +70,8 @@ export class Duel {
   turn=1
   get active(){return this.players[(this.turn-1)%2]}
   get rival(){return this.players[this.turn%2]}
-  constructor(decks:readonly [readonly Card[],readonly Card[]],random:()=>number,discount:(seat:Seat)=>number){
-    this.players=[new Player(0,decks[0],random,()=>discount(0)),new Player(1,decks[1],random,()=>discount(1))]
+  constructor(decks:readonly [readonly Card[],readonly Card[]],random:()=>number,discount:(seat:Seat)=>number,homes?:readonly (Faction|undefined)[]){
+    this.players=[new Player(0,decks[0],random,()=>discount(0),undefined,homes?.[0]),new Player(1,decks[1],random,()=>discount(1),undefined,homes?.[1])]
     for(const player of this.players){
       for(let i=0;i<3+player.seat&&player.remaining;i++)player.draw()
     }

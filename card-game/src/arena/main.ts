@@ -51,7 +51,7 @@ function update(){
   // Changing devices must never apply a new starting roster to a live battle.
   if(restart==='duel'){
     const [first,second]=pair.decks
-    match.startDuel(first.cards,second.cards,shuffleSource(pair.code))
+    match.startDuel(first.cards,second.cards,shuffleSource(pair.code),[first.faction,second.faction])
     handoff()
   }
   else if(restart==='demo')match.reset(4,10,s.foe)

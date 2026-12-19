@@ -93,10 +93,10 @@ export class Match {
   }
   get choosing(){return this.play.arrival?undefined:this.play.preview}
   duel?:Duel
-  startDuel(first:readonly Card[],second:readonly Card[],shuffle=this.random){
+  startDuel(first:readonly Card[],second:readonly Card[],shuffle=this.random,homes?:ConstructorParameters<typeof Duel>[3]){
     this.clearSession()
     this.arena.setupRows(0,0,stats,30)
-    this.duel=new Duel([first,second],shuffle,seat=>this.arena.discountFor(seat))
+    this.duel=new Duel([first,second],shuffle,seat=>this.arena.discountFor(seat),homes)
     for(const player of this.duel.players)bindPrices(this,player.hand)
     this.beginTurn(this.duel)
   }
