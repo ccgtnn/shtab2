@@ -55,3 +55,75 @@
  #builder h1{font-size:18px}
  #builder .menu{padding:5px 7px}
 }
+
+main[hidden]{display:none}
+#shelf{height:auto;min-height:100dvh;width:min(1350px,100%);padding-bottom:40px}
+#shelf header>div{margin-right:auto}
+.create,#applyLook{background:linear-gradient(#26506a,#10273c);border:1px solid #91b5be;color:#e7fbff;text-decoration:none;border-radius:6px;padding:9px 18px}
+.create:hover,#applyLook:hover{border-color:#ffe4ac;color:#ffe4ac}
+#groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+#groups>p{grid-column:1/-1}
+#groups section{display:flex;flex-direction:column;gap:16px;min-width:0}
+#shelf h2,#shelf h3{font:23px Georgia,serif;margin:0;color:#ffe4b6;text-align:center;overflow-wrap:anywhere}
+#groups h2{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:21px}
+#groups h2::before,#groups h2::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--tone),#edcf8a)}
+#groups h2::after{transform:rotate(180deg)}
+#groups article{
+  position:relative;overflow:hidden;border-radius:14px;border:1px solid #847455;
+  background:radial-gradient(ellipse at 50% 23%,color-mix(in srgb,var(--tone) 64%,transparent),transparent 72%),linear-gradient(120deg,#15273c,#090f20 72%);
+  box-shadow:0 7px 15px #0207154d,inset 0 0 0 4px #080c1780
+}
+#groups article::before{
+  content:'';position:absolute;inset:0;pointer-events:none;opacity:.6;
+  background:radial-gradient(circle at 17px 29px,#fff9 0 .65px,transparent 1px) 0 0/71px 83px,
+    radial-gradient(circle at 7px 13px,#ffdb9288 0 1px,transparent 1.3px) 0 0/113px 61px,
+    repeating-radial-gradient(circle at 50% 35%,transparent 0 108px,#ffdb9624 109px,transparent 110px 115px,#ffdb9626 116px,transparent 117px 154px);
+  mask-image:linear-gradient(black 40%,transparent 85%)
+}
+#groups article{display:flex;flex-direction:column}
+#groups a{display:block;flex:1;text-decoration:none;padding:10px 12px 12px}
+#shelf canvas{display:block;width:min(100%,clamp(235px,34vh,334px));margin:auto;filter:drop-shadow(0 6px 7px #020612aa)}
+#groups a:hover canvas{filter:brightness(1.15) drop-shadow(0 4px 10px var(--tone))}
+#groups a:focus-visible{outline-offset:-5px}
+#groups footer{margin:0 15px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #efd7a038;color:#afc9de;font-size:13px;padding:4px 0;gap:4px}
+#groups button{background:none;color:#f3ce91;padding:0 6px;border-color:transparent;font-size:14px}
+#groups button:hover{background:#eab56812;border-color:#b99963}
+#decorate{color:#f7e6c4;text-align:center;width:min(490px,96vw);max-height:95dvh;padding:20px;border:1px solid #ad8f60;border-radius:16px;background:radial-gradient(ellipse at top,#283f60,#0b1324 70%)}
+#decorate::backdrop{background:#010611cc}
+#decorate h2{margin:8px 20px}
+#closeLook{position:absolute;right:8px;top:8px;font-size:22px;background:none;border:none}
+#decorate canvas{width:min(100%,36dvh)}
+#decorate fieldset{border:none;border-top:1px solid #998561;padding:8px 0;margin:6px 0;min-width:0}
+#decorate legend{padding:0 12px;color:var(--gold);font:18px Georgia,serif}
+#decorate fieldset div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+#decorate fieldset button{font-size:13px;padding:0 8px}
+#decorate [aria-pressed=true]{color:#ffdfab;border-color:#f0c077;box-shadow:inset 0 0 14px #eaa34240;background:#392b25}
+#applyLook{width:100%;height:42px}
+@media(max-width:1000px){
+ #groups{gap:12px}
+ #groups footer{margin:0 9px;font-size:12px}
+ #groups button{padding:0;font-size:13px}
+ #groups h2{font-size:18px}
+}
+@media(max-width:780px){
+ #groups{grid-template-columns:1fr}
+ #groups section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #groups h2{grid-column:1/-1;margin:5px 0}
+ #groups a{padding:6px}
+ #groups h3{font-size:18px}
+ #groups footer{flex-direction:column;padding:6px 0 2px;gap:0}
+ #shelf header{flex-wrap:wrap}
+ #shelf .create{padding:9px;font-size:13px}
+ #shelf small{font-size:8px;letter-spacing:.08em}
+ #decorate{padding:14px 10px}
+}
+@media(max-width:420px){
+ #shelf header>div{flex:1}
+ #shelf header small{display:none}
+ #shelf header h1{font-size:18px}
+ #shelf header a{font-size:12px;padding:8px 5px}
+}
+@media(max-width:360px){
+ #shelf .create span{display:none}
+ #groups h3{font-size:16px}
+}

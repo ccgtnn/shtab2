@@ -1,3 +1,4 @@
+import {deckLook,type DeckLook} from '../shared/deckLook.ts'
 import {touchButton} from './touchButton.ts'
 import {deckPicker,type Pair} from './deckPicker.ts'
 import {shuffleSource} from '../release/duelDecks.ts'
@@ -48,7 +49,8 @@ async function init(){
   function schedule(){
     if(!pending)pending=requestAnimationFrame(update)
   }
-  const draw=view(canvas,art,match,schedule)
+  const looks:DeckLook[]=[]
+  const draw=view(canvas,art,match,schedule,looks)
   function handoff(){
     draw.pause(true)
     handoffText(pass,match,pair)
@@ -57,6 +59,8 @@ async function init(){
   function begin(selection:Pair){
     pair=selection
     const [a,b]=pair.decks
+    looks[0]=deckLook(a.id)
+    looks[1]=deckLook(b.id)
     match.startDuel(a.cards,b.cards,shuffleSource(pair.code),[a.faction,b.faction])
     lobby.hidden=true
     stage.hidden=false

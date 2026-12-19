@@ -1,3 +1,5 @@
+import {deckLook,saveLook} from '../shared/deckLook.ts'
+import {shelf} from './shelf.ts'
 import type {Card} from '../domain/cards.ts'
 import {factionNames} from '../domain/factions.ts'
 import {checkDeck,copyLimit,deckSize,eligible,parseDecks,type DeckList,type Home} from '../domain/deckBuilder.ts'
@@ -19,14 +21,14 @@ function node<K extends keyof HTMLElementTagNameMap>(tag:K,text:string){
   return el
 }
 
-export function deckBuilder(library:readonly Card[],presets:DuelDeck[]){
+export function deckBuilder(library:readonly Card[],presets:DuelDeck[],initial:string){
   const root=document.querySelector<HTMLElement>('#builder')!
   const get=<T extends HTMLElement=HTMLElement>(id:string)=>root.querySelector<T>('#'+id)!
   const select=(id:string)=>get<HTMLSelectElement>(id)
   const saved=select('savedDeck'),home=select('home'),cost=select('costFilter')
   const type=select('typeFilter'),side=select('sideFilter')
   const name=get<HTMLInputElement>('deckName'),search=get<HTMLInputElement>('findCard')
-  let selection=''
+  let selection='',lookSource=''
   const message=get('deckMessage'),catalog=get('catalogRows'),list=get('listRows')
   const pool=new Map(library.map(c=>[c.cardId,c]))
   const templates=presets.filter(d=>d.faction&&d.faction!=='neutral')
@@ -106,6 +108,7 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[]){
     for(const t of templates)saved.add(new Option('Шаблон · '+t.name,t.id))
     const existing=decks.some(x=>x.id===draft.id)
     selection=existing?draft.id:source
+    lookSource=selection
     saved.value=selection
     get<HTMLButtonElement>('deleteDeck').disabled=!existing
     name.value=draft.name
@@ -120,7 +123,7 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[]){
     get<HTMLButtonElement>('saveDeck').hidden=false
     try{
       const stored=readDecks()
-      raw=stored.raw;decks=stored.decks;open(decks[0])
+      raw=stored.raw;decks=stored.decks;choose(initial)
     }
     catch{
       open()
@@ -135,14 +138,18 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[]){
   get('browse').onclick=()=>page(false)
   get('review').onclick=()=>page(true)
   saved.onchange=()=>{
-    const id=saved.value
     if(!discard()){saved.value=selection;return}
+    choose(saved.value)
+  }
+  function choose(id:string){
     const t=templates.find(d=>d.id===id)
     if(t)open({id:uid(),name:t.name,faction:t.faction as Home,ids:t.cards.map(c=>c.cardId!)},id)
     else open(decks.find(d=>d.id===id))
   }
   get('copyDeck').onclick=()=>{
+    const source=lookSource
     open({...draft,id:uid(),name:draft.name.slice(0,51)+' · копия'})
+    lookSource=source
     dirty=true
   }
   home.onchange=()=>{
@@ -161,8 +168,13 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[]){
       message.textContent='Такое название уже есть';return
     }
     if(commit([item,...decks.filter(x=>x.id!==item.id)])){
+      const source=lookSource
       open(item)
       message.textContent=item.ids.length===deckSize?'Колода сохранена':'Черновик сохранён'
+      if(source&&source!==item.id){
+        try{saveLook(item.id,deckLook(source))}
+        catch{message.textContent+=' без украшений'}
+      }
     }
   }
   get('deleteDeck').onclick=()=>{
@@ -194,4 +206,11 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[]){
 }
 
 const pool=discoveryCatalog(loadEdits())
-deckBuilder(pool,releaseDecks(pool))
+const presets=releaseDecks(pool)
+const initial=new URLSearchParams(location.search).get('deck')
+if(initial){
+  document.querySelector<HTMLElement>('#shelf')!.hidden=true
+  document.querySelector<HTMLElement>('#builder')!.hidden=false
+  document.title=document.title.replace('Мои колоды','Конструктор колод')
+  deckBuilder(pool,presets,initial)
+}else shelf(pool,presets)
