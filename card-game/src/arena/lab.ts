@@ -198,7 +198,7 @@ async function start(){
   select.value=match.practiceHome
   select.onchange=()=>{if(!match.duel){match.practiceHome=select.value as Faction;schedule()}}
   setup()
-  if(location.protocol==='file:'&&!location.pathname.endsWith('/lab.html'))get('mainMenu').remove()
+  if(!document.documentElement.hasAttribute('data-suite')&&location.protocol==='file:'&&!location.pathname.endsWith('/lab.html'))get('mainMenu').remove()
   update()
   document.querySelector('output')!.hidden=true
   if(location.hash==='#duel'){get('settings').click();get('decks').scrollIntoView({block:'nearest'})}

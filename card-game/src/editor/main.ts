@@ -9,7 +9,7 @@ import {template} from './template.ts'
 import {colors} from '../workshop/render.ts'
 import {artPicker} from './artPicker.ts'
 import {cardArt,type CardArt} from '../workshop/cardArt.ts'
-import {key,loadEdits,trialUrl,encode as serialize} from '../workshop/cardStore.ts'
+import {suite,key,loadEdits,trialUrl,encode as serialize} from '../workshop/cardStore.ts'
 import {cardText} from '../arena/inspect.ts'
 import {releaseView} from './releaseView.ts'
 import {creation,freshId} from './create.ts'
@@ -26,6 +26,12 @@ function editor(art:CardArt,initial:Edits){
   root.id='editor'
   root.setAttribute('aria-label','Редактор карт')
   root.innerHTML=template
+  const home=root.querySelector<HTMLAnchorElement>('#editorHome')!
+  if(suite)home.href='?screen=menu'
+  else if(location.protocol==='file:'){
+    if(location.pathname.endsWith('/editor.html'))home.href='menu.html'
+    else home.remove()
+  }
   document.body.append(root)
   const el=(id:string)=>root.querySelector<HTMLElement>('#'+id)!
   const field=(id:string)=>el(id) as HTMLInputElement
@@ -183,7 +189,7 @@ function editor(art:CardArt,initial:Edits){
   }
   el('tryCard').onclick=()=>{
     window.open(trialUrl(current,localEdits(edits,current)),'_blank','noopener')
-    note(location.protocol==='file:'?'Для проверки оба HTML должны лежать рядом':'Бой открывается в новой вкладке')
+    note(!suite&&location.protocol==='file:'?'Для проверки оба HTML должны лежать рядом':'Бой открывается в новой вкладке')
   }
   el('exportEdits').onclick=()=>{
     const link=document.createElement('a')

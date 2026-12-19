@@ -16,8 +16,10 @@ export function loadEdits():Edits{
     return {}
   }
 }
-const offline=location.protocol==='file:'
+export const suite=document.documentElement.hasAttribute('data-suite')
+const offline=suite||location.protocol==='file:'
 function sibling(name:'Lab'|'Editor'){
+  if(suite)return '?screen='+name.toLowerCase()
   const suffix=location.pathname.match(/(_V[0-9a-z]+)\.html$/i)?.[1]
   return suffix?name+suffix+'.html':name.toLowerCase()+'.html'
 }

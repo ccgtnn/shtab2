@@ -94,6 +94,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     let lastTime=clock.seconds()
     let running=false,idle=false
     function paint(t:number){
+      // A turn can change between the last layout and its queued animation frame.
+      if(bot&&b.activeTop!==bot.active()){update();return false}
       const dt=(t-lastTime)*1000
       const passive=!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty

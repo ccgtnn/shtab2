@@ -25,14 +25,20 @@ const confirmExit=get<HTMLDialogElement>('confirmExit')
 const history=get<HTMLDialogElement>('info')
 const start=get<HTMLButtonElement>('duel')
 const home=get<HTMLAnchorElement>('mainMenu')
-const menuAvailable=location.protocol!=='file:'||location.pathname.endsWith('/battle.html')
+const menuAvailable=document.documentElement.hasAttribute('data-suite')||location.protocol!=='file:'||location.pathname.endsWith('/battle.html')
 if(!menuAvailable){home.remove();get('leave').hidden=true}
 
 const pve=new URLSearchParams(location.search).get('mode')==='pve'
+const switchMode=get<HTMLAnchorElement>('switchMode')
+const otherMode=new URL(location.href)
+if(pve)otherMode.searchParams.delete('mode')
+else otherMode.searchParams.set('mode','pve')
+switchMode.href=otherMode.href
 if(pve){
+  switchMode.textContent='Играть вдвоём на устройстве'
   document.title=document.title.replace('Локальная партия','Против ИИ')
   lobby.querySelector('h1')!.textContent='Против ИИ'
-  lobby.querySelector('.intro')!.textContent='Выберите обе колоды. Вы ходите первым.'
+  lobby.querySelector('.intro')!.textContent='Вы ходите первым. Ваш герой и рука всегда внизу.'
   const labels=lobby.querySelectorAll('.players span')
   labels[0].textContent='Вы'
   labels[1].textContent='Тактический ИИ'

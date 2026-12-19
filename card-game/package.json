@@ -11,6 +11,7 @@
     "ctx": "node scripts/context.mjs",
     "test:compact": "node scripts/test-compact.mjs",
     "standalone": "node scripts/standalone.mjs",
+    "suite": "node scripts/suite.mjs",
     "coverage": "node scripts/coverage.mjs"
   },
   "dependencies": {

@@ -49,3 +49,6 @@
   .automated #time{visibility:hidden}
   #botMove{left:33%;max-width:58%;font-size:13px;padding:6px 9px}
 }
+#decks .intro{margin-bottom:8px}
+#switchMode{display:inline-block;color:#a7e6ff;font:15px system-ui;padding:7px 14px;margin-bottom:14px;text-underline-offset:4px}
+#switchMode:hover,#switchMode:focus-visible{color:#ffe4ab}
