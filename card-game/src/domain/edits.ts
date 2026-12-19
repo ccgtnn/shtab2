@@ -3,7 +3,7 @@ import {supported,recipeText} from './effects/runtime.ts'
 import {materialNames,type BodyMaterial,validCombatFx} from './combatFx.ts'
 import {validSummon} from './summon.ts'
 import {applyRules,validRules,type Rules} from './abilityBuilder.ts'
-import {artIds} from './gallery.ts'
+import {artIds,releaseArt} from './gallery.ts'
 import {validCrop,type Crop} from './crop.ts'
 import {migrateIdentity} from './legacyIdentity.ts'
 import {archetypes,schools,factions,factionNames,rarities,identity,type Identity} from './factions.ts'
@@ -87,7 +87,7 @@ export function readEdits(text:string):Edits{
   return data.cards as Edits
 }
 export function portraitFor(id:CardId,edits:Edits,used:ReadonlyMap<string,CardId>){
-  const art=edits[id]?.art??edits[id]?.rules?.spell??(custom(id)?baseCard(id,edits):definitions[id]).art
+  const art=edits[id]?.art??releaseArt(id)??edits[id]?.rules?.spell??(custom(id)?baseCard(id,edits):definitions[id]).art
   return used.has(art)&&used.get(art)!==id?'placeholder':art
 }
 export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
@@ -134,6 +134,11 @@ export function owners(edits:Edits){
     const other=used.get(art)
     if(other)throw Error('Арт '+art+' уже закреплён за '+other+' · конфликт с '+id)
     used.set(art,id)
+  }
+  // Explicit choices take precedence over release defaults, including old saves.
+  for(const id of Object.keys(edits) as CardId[]){
+    const art=releaseArt(id)
+    if(art&&!edits[id]?.art&&!used.has(art))used.set(art,id)
   }
   return used
 }

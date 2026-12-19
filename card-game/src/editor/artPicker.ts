@@ -1,5 +1,5 @@
 import type {CardArt} from '../workshop/cardArt.ts'
-import {illustrations,suggestions} from '../domain/gallery.ts'
+import {illustrations,suggestions,artPath,releaseArt} from '../domain/gallery.ts'
 import {legacyHomes} from '../domain/legacyIdentity.ts'
 import {factionNames} from '../domain/factions.ts'
 import type {CardId} from '../domain/catalog.ts'
@@ -35,7 +35,11 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
     el('artMeta').textContent=item?[groupName(item[1]),typeName[item[2]],item[0]].join(' · '):'Измени запрос или фильтры'
     el('artOwner').textContent=item&&owner?'Владелец · '+ownerName(item[0]):
       item&&suggestions[current]===item[0]?'Рекомендуется для этой карты':''
-    if(item)el('artLarge').append(art.thumbnail(item[0]).cloneNode())
+    if(item){
+      const img=new Image()
+      img.src=import.meta.env.BASE_URL+'art/'+artPath(item[0],'large')
+      el('artLarge').append(img)
+    }
     for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(item?.[0]===b.dataset.art))
   }
   function draw(){
@@ -88,7 +92,7 @@ export function artPicker(art:CardArt,el:(id:string)=>HTMLElement,choose:(art?:s
     used=owners(edits)
     const assigned=edits[id]?.art
     el('artCount').textContent='Всего '+illustrations.length+' · Свободно '+(illustrations.length-used.size)+' · Занято '+used.size
-    el('currentArt').textContent=assigned?title(assigned):'По умолчанию'
+    el('currentArt').textContent=assigned?title(assigned):releaseArt(id)?title(editedCard(id,edits,used).art):'По умолчанию'
     el('freeArt').hidden=!assigned
   }
 }

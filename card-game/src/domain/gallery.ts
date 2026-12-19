@@ -96,9 +96,34 @@ export const illustrations=[
   ['priest-13', 'priest', 'spell', 'Очищающий залп'],
   ['priest-14', 'priest', 'minion', 'Архилитургист Валарис'],
   ['priest-15', 'priest', 'spell', 'Подчинение разлома'],
+  ['vb2-033', 'mage', 'spell', 'Детонация'],
+  ['vb2-034', 'mage', 'spell', 'Пламенный вихрь'],
+  ['vb2-037', 'mage', 'spell', 'Магический импульс'],
+  ['vb2-038', 'mage', 'minion', 'Библиотекарь Коллегии'],
+  ['vb2-039', 'mage', 'spell', 'Нестабильный портал'],
+  ['vb2-040', 'mage', 'spell', 'Синтез стихий'],
+  ['vb2-041', 'mage', 'spell', 'Магический разряд'],
+  ['vb2-042', 'mage', 'spell', 'Огненная сфера'],
+  ['vb2-043', 'mage', 'spell', 'Ледяное копьё'],
+  ['vb2-044', 'mage', 'spell', 'Падение кометы'],
+  ['vb2-045', 'priest', 'spell', 'Регенерация'],
+  ['vb2-046', 'priest', 'spell', 'Стимулятор роста'],
+  ['vb2-047', 'priest', 'spell', 'Инверсия'],
+  ['vb2-049', 'priest', 'spell', 'Ускоренный метаболизм'],
+  ['vb2-053', 'priest', 'spell', 'Чужая мысль'],
+  ['vb2-054', 'priest', 'minion', 'Архивариус памяти'],
+  ['vb2-055', 'priest', 'spell', 'Отражение'],
+  ['vb2-056', 'priest', 'spell', 'Глубокое сканирование'],
+  ['vb2-057', 'priest', 'spell', 'Псионическая связь'],
+  ['vb2-061', 'priest', 'spell', 'Ментальный щит'],
 ] as const
 export const artIds=new Set<string>(illustrations.map(([id])=>id))
-export function artPath(id:string){
+export function releaseArt(id:string){
+  const key='vb2-'+id.slice(-3)
+  return id.startsWith('VB-B2000')&&artIds.has(key)?key:undefined
+}
+export function artPath(id:string,size:'tokens'|'cards'|'large'='cards'){
+  if(id.startsWith('vb2-'))return size+'/'+id+'.webp'
   return (id.includes('-')?'library/':'')+id+'.webp'
 }
 
