@@ -1,44 +1,9 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Арена · 0.9.0</title>
+<title>VoidBreakers II · Арена · 0.9.1</title>
 <link rel="stylesheet" href="../src/arena/style.css"></head>
 <body>
-<dialog id="builder" aria-labelledby="builderTitle">
-<header><div><small>VOIDBREAKERS II　 /　 0.9.0</small><h1 id="builderTitle">Конструктор колод</h1></div>
-<button id="exitBuilder" aria-label="Закрыть конструктор">×</button></header>
-<div class="deck-tools">
-<select id="savedDeck" aria-label="Мои колоды и шаблоны"></select>
-<button id="newDeck">Новая</button><button id="copyDeck">Копия</button>
-<button id="deleteDeck">Удалить</button>
-</div>
-<div class="deck-fields">
-<input id="deckName" aria-label="Название колоды" maxlength="60" placeholder="Название колоды">
-<select id="home" aria-label="Фракция"></select>
-</div>
-<div class="deck-pages">
-<button id="browse" aria-pressed="true">Каталог</button><button id="review" aria-pressed="false">Состав</button>
-</div>
-<div class="deck-columns">
-<section class="deck-pool">
-<input type="search" id="findCard" aria-label="Поиск карт" placeholder="Название или эффект">
-<div class="deck-filters">
-<select id="costFilter" aria-label="Мана"><option value="">Мана</option></select>
-<select id="typeFilter" aria-label="Тип карты"><option value="">Все типы</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option></select>
-<select id="sideFilter" aria-label="Принадлежность"><option value="">Все карты</option><option value="own">Фракция</option><option value="neutral">Нейтральные</option></select>
-</div>
-<div id="catalogRows"></div>
-</section>
-<section class="deck-list">
-<div id="manaCurve" aria-label="Распределение по мане"></div>
-<div id="listRows"></div>
-</section>
-</div>
-<div class="deck-status"><strong id="deckCount"></strong><span id="deckMessage" role="status"></span></div>
-<div class="deck-actions">
-<button id="importDeck">Импорт</button><input type="file" id="deckFile" accept=".json" hidden>
-<button id="exportDeck">Экспорт</button><button id="saveDeck">Сохранить</button>
-</div>
-</dialog>
+
 <main>
 <canvas aria-label="Арена с двумя героями и отрядами"></canvas><div id="handLayer" aria-hidden="true"></div>
 <button id="settings" title="Настройка арены" aria-label="Настройка арены"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
@@ -49,19 +14,21 @@
 <div id="result" role="status" hidden></div>
 <div id="notice" role="status" hidden></div><output>Загрузка арены…</output>
 </main>
-<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.9.0</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
+<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.9.1</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
 <p id="device"></p><div id="modes"></div><p id="help"></p>
 <section id="decks">
 <h2>Двое за одним устройством</h2>
-<button id="buildDeck">Конструктор колод</button>
+
 <label>Игрок 1<select id="deck1"></select></label>
 <label>Игрок 2<select id="deck2"></select></label>
+<label id="fileChoice" hidden>Из файла<input type="file" id="readyFile" accept=".json"></label>
+<p id="fileStatus" role="status"></p>
 <details><summary>Составы колод</summary><div id="rosters"></div></details>
 <label>Раздача<input id="dealCode" inputmode="numeric" maxlength="9" placeholder="Случайная" aria-label="Код раздачи"></label>
 <p>Введите одинаковый код, чтобы повторить порядок карт.</p>
 <button id="duel">Начать партию</button>
 </section>
-<button id="openEditor">✦　Редактор карт</button>
+<a id="mainMenu" href="../index.html">‹　Главное меню</a>
 <button id="voidDemo">Ауры · Омбракс и Дирижёр</button>
 <button id="auraDemo">Ауры · соседи и Звери</button>
 <button id="tokenDemo">Предсмертные хрипы · призыв</button>

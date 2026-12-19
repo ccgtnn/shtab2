@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VoidBreakers II · Конструктор колод · 0.9.1</title>
+<link rel="stylesheet" href="../src/decks/style.css"></head>
+<body>
+<main id="builder"><header><div><small>VOIDBREAKERS II　 /　 0.9.1</small><h1>Конструктор колод</h1></div>
+<a class="menu" href="../index.html">‹　Меню</a></header>
+<div class="deck-tools">
+<select id="savedDeck" aria-label="Мои колоды и шаблоны"></select>
+<button id="newDeck">Новая</button><button id="copyDeck">Копия</button>
+<button id="deleteDeck">Удалить</button>
+</div>
+<div class="deck-fields">
+<input id="deckName" aria-label="Название колоды" maxlength="60" placeholder="Название колоды">
+<select id="home" aria-label="Фракция"></select>
+</div>
+<div class="deck-pages">
+<button id="browse" aria-pressed="true">Каталог</button><button id="review" aria-pressed="false">Состав</button>
+</div>
+<div class="deck-columns">
+<section class="deck-pool">
+<input type="search" id="findCard" aria-label="Поиск карт" placeholder="Название или эффект">
+<div class="deck-filters">
+<select id="costFilter" aria-label="Мана"><option value="">Мана</option></select>
+<select id="typeFilter" aria-label="Тип карты"><option value="">Все типы</option><option value="creature">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option></select>
+<select id="sideFilter" aria-label="Принадлежность"><option value="">Все карты</option><option value="own">Фракция</option><option value="neutral">Нейтральные</option></select>
+</div>
+<div id="catalogRows" class="gallery"></div>
+</section>
+<section class="deck-list">
+<div id="manaCurve" aria-label="Распределение по мане"></div>
+<div id="listRows"></div>
+</section>
+</div>
+<div class="deck-status"><strong id="deckCount"></strong><span id="deckMessage" role="status"></span></div>
+<div class="deck-actions">
+<button id="importDeck">Импорт</button><input type="file" id="deckFile" accept=".json" hidden>
+<button id="exportDeck">Экспорт</button><button id="saveDeck">Сохранить</button>
+</div>
+</main>
+<script type="module" src="../src/decks/main.ts"></script></body></html>
