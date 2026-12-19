@@ -89,7 +89,7 @@ async function init(){
   function begin(selection:Pair){
     pair=selection
     const [a,b]=pair.decks
-    bot?.setEvaluation(choose?.(b.id))
+    bot?.setEvaluation(choose?.(b))
     looks[0]=deckLook(a.id)
     looks[1]=deckLook(b.id)
     match.startDuel(a.cards,b.cards,shuffleSource(pair.code),[a.faction,b.faction])

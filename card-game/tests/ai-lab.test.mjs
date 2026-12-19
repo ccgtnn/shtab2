@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {profile} from '../src/ai/profile.ts'
 import {features,validate,predict,initial,schema} from '../src/ai/model.ts'
 import {train} from '../src/lab/train.ts'
 import {Match} from '../src/arena/match.ts'
@@ -11,11 +12,11 @@ import {game} from '../src/lab/series.ts'
 test('position encoder ignores enemy hand, opposing archetype, hidden piles and RNG',()=>{
  const cards=catalog(),g=new Match(cards)
  g.startDuel(cards,cards,()=>.5)
- const x=features(observe(g),'ice')
+ const x=features(observe(g),profile(cards))
  g.duel.rival.hand.cards[0].card=cards.at(-1)
  g.random=()=>{throw Error('future randomness')}
- assert.deepEqual(features(observe(g),'ice'),x)
- assert.notDeepEqual(features(observe(g),'memory'),x)
+ assert.deepEqual(features(observe(g),profile(cards)),x)
+ assert.notDeepEqual(features(observe(g),profile([])),x)
  assert.equal(x.length,schema.length)
  assert.ok(x.every(Number.isFinite))
 })

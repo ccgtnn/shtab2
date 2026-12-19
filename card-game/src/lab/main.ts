@@ -2,7 +2,7 @@ import {artUrl} from '../workshop/artUrl.ts'
 import {archive,empty,loadArchive,title,type Entry} from '../ai/archive.ts'
 import {validate} from '../ai/model.ts'
 import {artPath,artIds} from '../domain/gallery.ts'
-import {profiles,pairing} from './schedule.ts'
+import {deckProfiles} from './profileView.ts'
 import type {EventData,Job} from './worker.ts'
 import type {Frame} from './series.ts'
 
@@ -20,10 +20,7 @@ let frames:Frame[]=[],labels:string[]=[],timer=0,recording=''
 let saves=Promise.resolve()
 const chosen=(s:HTMLSelectElement)=>state.models.find(m=>m.id===s.value)
 const nextId=()=>1+Number(state.models.at(-1)?.id??0)
-for(const id of ['a','b']){
-  select(id).add(new Option('Ротация','-1'))
-  profiles.forEach(({name},i)=>select(id).add(new Option(name,String(i))))
-}
+const decks=deckProfiles(config,select('a'),select('b'))
 function controls(){
   const training=mode.value==='train'
   if(!frames.length&&!worker)preview()
@@ -93,7 +90,7 @@ function portrait(art:string|undefined,hp:number,attack?:number){
   return el
 }
 function preview(){
-  const pair=pairing(0,Math.max(1,Math.floor(number('seed')||1)),number('a'),number('b'))
+  const {pair,labels:profiles}=decks.show()
   for(const [i,key] of [pair.first,pair.second].entries()){
     const profile=profiles[key]
     const hero=document.createElement('div')
@@ -104,7 +101,7 @@ function preview(){
     get(i?'upper':'lower').replaceChildren(hero)
   }
 }
-config.oninput=()=>{if(!frames.length&&!worker)preview()}
+config.oninput=()=>{if(!frames.length&&!worker)preview();else decks.show()}
 function draw(index:number){
   const f=frames[index]
   if(!f)return
@@ -183,7 +180,7 @@ run.onclick=()=>{
   started=performance.now()
   completed=0
   say('Запуск симулятора…')
-  const job:Job={mode:mode.value==='train'?'train':'match',seed,count:number('count'),cycles:number('cycles'),
+  const job:Job={local:decks.local(),mode:mode.value==='train'?'train':'match',seed,count:number('count'),cycles:number('cycles'),
     budget:number('budget'),a:number('a'),b:number('b'),left:chosen(left),right:chosen(right),id:nextId()}
   worker=new Worker(new URL('./worker.ts',import.meta.url),{type:'module'})
   worker.onmessage=({data})=>receive(data)

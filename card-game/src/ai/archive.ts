@@ -1,4 +1,4 @@
-import {validate,type Model} from './model.ts'
+import {legacy,validate,type Model} from './model.ts'
 export type Report={label:string,opponent:string,w:number,l:number,d:number,byDeck:Record<string,number[]>,seed:number,budget:number,thinking:number,decisions:number}
 export type Entry={id:string,model:Model}
 export type Archive={models:Entry[],history:Report[],games:number,positions:number}
@@ -27,4 +27,4 @@ export async function loadArchive(){
   })
   return state
 }
-export const title=(entry?:Entry)=>entry?'Поколение '+entry.model.generation+' · '+entry.id:'Тактический ИИ'
+export const title=(entry?:Entry)=>entry?'Поколение '+entry.model.generation+' · '+entry.id+(entry.model.rules===legacy?' · прежняя схема':''):'Тактический ИИ'

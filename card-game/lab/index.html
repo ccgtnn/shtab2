@@ -4,7 +4,7 @@
 <title>VoidBreakers II · Лаборатория ИИ</title>
 <link rel="stylesheet" href="../src/lab/style.css">
 </head><body><main>
-<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.13.5</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.13.6</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
 <h1>Лаборатория ИИ</h1>
 <p hidden id="storage" role="alert">Хранилище недоступно. Экспортируйте модель до закрытия страницы.</p>
 <div class="metrics">
@@ -17,7 +17,9 @@
 <label>Режим<select id="mode"><option value="train">Самообучение</option><option value="match">Соревнование</option></select></label>
 <label><span id="role">Исходная модель</span><select id="left"></select></label>
 <label id="opponent" hidden>Соперник<select id="right"></select></label>
+<label class="local"><input id="local" type="checkbox"> Мои колоды и правки карт</label><div id="deckInfo"></div>
 <div class="pair"><label>Колода 1<select id="a"></select></label><label>Колода 2<select id="b"></select></label></div>
+<details id="analysis"><summary>Профили колод</summary><p>Первая пара серии. Числа показывают, сколько карт из 30 подходят под каждый признак. Дорогие карты стоят от 6 маны. Связки учитывают карты, которым помогает другая карта колоды.</p><div id="profiles"></div></details>
 <div class="pair"><label>Партий в серии<select id="count"><option>2</option><option>6</option><option>12</option><option>24</option><option>60</option></select></label>
 <label id="cyclesLabel">Поколений<select id="cycles"><option>1</option><option>3</option><option>10</option><option>30</option></select></label></div>
 <div class="pair"><label>Код раздачи<input id="seed" type="number" value="101" min="1" max="99999999"></label>

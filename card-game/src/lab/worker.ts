@@ -2,9 +2,10 @@ import {game,type Frame} from './series.ts'
 import {train} from './train.ts'
 import {initial,type Model,type Sample} from '../ai/model.ts'
 import {title,type Entry,type Report} from '../ai/archive.ts'
-import {profiles,pairing} from './schedule.ts'
+import {roster,standard,type Local} from './roster.ts'
+import {pairing} from './schedule.ts'
 
-export type Job={mode:'train'|'match',seed:number,count:number,budget:number,a:number,b:number,
+export type Job={local?:Local,mode:'train'|'match',seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
   |{kind:'save',model?:Entry,reports:Report[],games:number,positions:number}
@@ -14,17 +15,18 @@ let paused=false
 const yieldThread=()=>new Promise(resolve=>setTimeout(resolve,0))
 async function run(j:Job){
   let parent=j.left,seed=j.seed
-  const names=profiles.map(p=>p.name)
+  const data=j.local?roster(j.local):standard
+  const names=data.labels.map(p=>p.name)
   const memory:Sample[]=[]
   for(let cycle=0;cycle<j.cycles;cycle++){
     let games=0,positions=0
     const reports:Report[]=[]
     async function play(phase:string,left:Entry|undefined,right:Entry|undefined,count:number,learn=false){
-      const report:Report={label:title(left),opponent:title(right),w:0,l:0,d:0,byDeck:{},seed,budget:j.budget,thinking:0,decisions:0}
+      const report:Report={label:title(left)+(j.local?" · свои карты":""),opponent:title(right),w:0,l:0,d:0,byDeck:{},seed,budget:j.budget,thinking:0,decisions:0}
       for(let n=0;n<count;n++){
-        const pair=pairing(n,seed,j.a,j.b)
+        const pair=pairing(n,seed,j.a,j.b,names.length)
         const bots:(Model|null)[]=[left?.model??null,right?.model??null]
-        const it=game(pair,bots,j.budget)
+        const it=game(pair,bots,j.budget,data)
         const labels=[0,1].map(i=>names[i?pair.second:pair.first]+' · '+title(i===pair.seat?left:right))
         let last=-Infinity
         for(;;){

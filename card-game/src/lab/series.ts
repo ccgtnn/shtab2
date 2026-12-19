@@ -3,14 +3,13 @@ import {Match} from '../arena/match.ts'
 import {arenaDeck} from '../arena/catalog.ts'
 import {secretStep} from '../arena/secrets.ts'
 import {heroPower} from '../arena/heroPower.ts'
-import {discoveryCatalog} from '../release/cardPool.ts'
-import {releaseDecks,shuffleSource} from '../release/duelDecks.ts'
+import {standard} from './roster.ts'
+import {shuffleSource} from '../release/duelDecks.ts'
 import {layout,observe,execute,settle,type Action} from '../ai/simulator.ts'
 import {adjustment,features,type Model} from '../ai/model.ts'
 import {plan} from '../ai/tactics.ts'
 import {heroFace} from '../shared/heroFace.ts'
 
-const pool=discoveryCatalog({}),decks=releaseDecks(pool)
 function describe(g:Match,move?:Action){
   if(!move)return 'Конец хода'
   const name=(id:number)=>g.arena.card(id)?.name??'Герой'
@@ -30,9 +29,10 @@ function frame(g:Match,turn:number,seat:number,text:string){
   return {turn,seat,text,players}
 }
 export type Frame=ReturnType<typeof frame>
-export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget:number){
+export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget:number,{pool,decks,profiles}=standard){
+  const inputs=[profiles[pair.first],profiles[pair.second]]
   const order=[decks[pair.first],decks[pair.second]]
-  const score=order.map((d,i)=>adjustment(bots[i===pair.seat?0:1],d.id))
+  const score=order.map((d,i)=>adjustment(bots[i===pair.seat?0:1],d,inputs[i]))
   const g=new Match(arenaDeck(pool),100,pool)
   g.random=shuffleSource(String(pair.seed+21827))!
   g.startDuel(order[0].cards,order[1].cards,shuffleSource(String(pair.seed)),order.map(d=>d.faction))
@@ -49,7 +49,7 @@ export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget
     const line=plan(position,budget,g.secrets.count(a.enemyHero)>0,score[seat])
     if(seat===pair.seat){thinking+=performance.now()-start;decisions++}
     const move=line.steps[0],text=describe(g,move)
-    samples.push({x:features(position,order[seat].id),seat,y:.5})
+    samples.push({x:features(position,inputs[seat]),seat,y:.5})
     if(!move)moves=0
     if(!(move?execute(g,move,b):g.turn())||!settle(g,move))throw Error('Ошибка действия · '+pair.seed+' · '+turn+' · '+text)
     const shot=frame(g,turn,seat,text)

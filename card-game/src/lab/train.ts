@@ -1,10 +1,11 @@
 import * as tf from '@tensorflow/tfjs-core'
 import '@tensorflow/tfjs-backend-cpu'
-import {hidden,schema,validate,type Model,type Sample} from '../ai/model.ts'
+import {hidden,schema,validate,upgrade,type Model,type Sample} from '../ai/model.ts'
 
 // Full-batch gradient descent for binary cross-entropy. Last output weight is a bias.
 export async function train(parent:Model,samples:Sample[]){
   if(!samples.length)throw Error('Нет позиций для обучения')
+  parent=upgrade(parent)
   await tf.ready()
   const weights=tf.tidy(()=>{
     const x=tf.tensor2d(samples.map(s=>s.x)),y=tf.tensor2d(samples.map(s=>[s.y]))

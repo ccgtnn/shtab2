@@ -68,3 +68,14 @@ h2{font-size:18px}
 .row:has(.unit:nth-child(7)) .unit:nth-child(odd){transform:translateY(24%)}
 .line span{max-width:54%;text-align:right}
 }
+.local{display:flex;align-items:center;gap:8px;cursor:pointer}
+#local{width:17px;height:17px;margin:0}
+#deckInfo:not(:empty){font-size:13px;color:var(--aqua);margin-bottom:12px}
+#analysis{margin-bottom:8px}
+#analysis summary{color:var(--gold)}
+#profiles>div{padding:10px;background:#0c1627;border-radius:9px;margin-top:8px;overflow-wrap:anywhere}
+#profiles strong{display:block;color:var(--gold);margin-bottom:6px}
+#profiles>div>div{display:grid;grid-template-columns:108px 1fr 19px;gap:6px;align-items:center;color:#bed2e4;font-size:13px;line-height:1.7}
+#profiles meter{width:100%;min-width:0}
+#profiles meter::-webkit-meter-optimum-value{background:var(--aqua)}
+#profiles small{display:block;letter-spacing:normal;margin-top:6px;color:var(--aqua)}
