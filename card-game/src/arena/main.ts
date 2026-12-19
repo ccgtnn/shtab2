@@ -1,3 +1,4 @@
+import {modelPicker} from './modelPicker.ts'
 import {powerInput} from './powerInput.ts'
 import {deckLook,type DeckLook} from '../shared/deckLook.ts'
 import {opponent} from './pve.ts'
@@ -43,6 +44,7 @@ function profile(d:Device){
   catch{return read(null,d)}
 }
 async function init(){
+  const choose=pve?await modelPicker(lobby):undefined
   const edits=loadEdits()
   const deck=catalog(edits),library=discoveryCatalog(edits)
   const art=await assets(deck,library)
@@ -80,6 +82,7 @@ async function init(){
   function begin(selection:Pair){
     pair=selection
     const [a,b]=pair.decks
+    bot?.setEvaluation(choose?.(b.id))
     looks[0]=deckLook(a.id)
     looks[1]=deckLook(b.id)
     match.startDuel(a.cards,b.cards,shuffleSource(pair.code),[a.faction,b.faction])

@@ -26,8 +26,9 @@ export function evaluate(g:Match){
 }
 
 type Line={game:Match,steps:Action[],value:number,uncertain:boolean}
-export function* search(position:Match,budget=96,secretRisk=false){
-  const base=evaluate(position)
+export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
+  const scoreOf=(g:Match)=>evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
+  const base=scoreOf(position)
   let best:Line={game:position,steps:[],value:base,uncertain:false}
   let frontier=[best],visited=0
   // Search a bounded number of continuations. Always replan after a real move.
@@ -44,7 +45,7 @@ export function* search(position:Match,budget=96,secretRisk=false){
         let uncertain=line.uncertain
         game.random=()=>{uncertain=true;return .5}
         if(!execute(game,step,layout(game))||!settle(game,step))continue
-        const score=evaluate(game)
+        const score=scoreOf(game)
         const value=uncertain&&score===win?base+25:score
         const next={game,steps:[...line.steps,step],value,uncertain}
         if(value>best.value)best=next
@@ -59,8 +60,8 @@ export function* search(position:Match,budget=96,secretRisk=false){
 
 // Synchronous driver for headless simulations. The browser resumes the same
 // generator within its frame budget, so speed never changes the chosen move.
-export function plan(position:Match,budget=96,secretRisk=false){
-  const work=search(position,budget,secretRisk)
+export function plan(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
+  const work=search(position,budget,secretRisk,bonus)
   let result=work.next()
   while(!result.done)result=work.next()
   return result.value
