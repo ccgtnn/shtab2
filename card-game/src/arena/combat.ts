@@ -1,3 +1,4 @@
+import {chipPose} from '../animation/chip.ts'
 import type {duelEffects} from './duelEffects.ts'
 import {auraUnderlay} from './auraPaint.ts'
 import {scenario,type Frame} from '../animation/reaction.ts'
@@ -105,7 +106,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
   const underlay=auraUnderlay(b,art)
-  return (c:Pen,t:number)=>{
+  return (c:Pen,t:number,drops?:ReadonlyMap<number,number>)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
     const m=hit&&flight?.sample()
@@ -171,6 +172,13 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const pose=attacking?m?.attacker:hit?.to===id?m?.target:undefined
       const scale=p.r/173*(attacking&&m?m.attacker.scale:1)
       c.save();c.translate(pose?.x??p.x,pose?.y??p.y);c.rotate(pose?.angle??0);c.scale(scale,scale)
+      const drop=drops?.get(id)
+      if(drop!==undefined&&!pose&&arena.shown[id]&&age<0){
+        const {height,spin,scale,tilt}=chipPose(drop)
+        c.translate(-.08*173*height,-1.2*173*height)
+        c.rotate(spin)
+        c.scale(scale,scale*Math.cos(tilt))
+      }
       const ageCreated=match.entrances.get(id)
       const spawn=ageCreated===undefined?match.aftermath?.spawn(id):ageCreated/620
       if(spawn!==undefined&&spawn<1)active=true

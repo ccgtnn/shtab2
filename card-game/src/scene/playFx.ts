@@ -4,13 +4,15 @@ import {chipKnock,playAbsorb,playDeath,tokenArrival} from '../audio.ts'
 
 const colors={ice:'#68ddff',ember:'#ff6938',arcane:'#ca83ff',sun:'#ffce59',jade:'#4fffb8'}
 const tau=2*Math.PI
-export function drawPlay(c:CanvasRenderingContext2D,track:PlayTrack,dt:number,places:Places,image?:HTMLImageElement){
-  const phase=track.advance(dt,sound=>{
+export function advancePlay(track:PlayTrack,dt:number){
+  return track.advance(dt,sound=>{
     if(sound==='knock')chipKnock()
     if(sound==='rise')tokenArrival()
     if(sound==='absorb')playAbsorb(55)
     if(sound==='mist'||sound==='burn')playDeath(sound,false,400)
   })
+}
+export function drawPlay(c:CanvasRenderingContext2D,phase:ReturnType<typeof advancePlay>,places:Places,image?:HTMLImageElement,unit?:()=>void){
   if(!phase)return false
   const {step,progress:p}=phase
   if(step.motion==='off')return true
@@ -19,8 +21,8 @@ export function drawPlay(c:CanvasRenderingContext2D,track:PlayTrack,dt:number,pl
     if(image){
       c.save()
       c.translate(pose.x,pose.y)
-      c.globalAlpha*=Math.min(1,p*9,(1-p)*7)
-      chip(c,p,pose.r*.86,image,colors[step.tint])
+      c.globalAlpha*=Math.min(1,p*9,unit?1:(1-p)*7)
+      chip(c,p,pose.r,image,colors[step.tint],unit)
       c.restore()
     }
     return true

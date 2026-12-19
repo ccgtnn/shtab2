@@ -59,7 +59,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const creature=match.hand.creature(id)
       const summon=creature?.profile?.summon
       if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
-      if(creature?.battlecry||card?.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&(s.action==='destroy'||s.action==='freezeGroup'))))unlockImpact()
+      if(card?.profile?.playFx?.length||creature?.battlecry||card?.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&(s.action==='destroy'||s.action==='freezeGroup'))))unlockImpact()
       if(creature?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'if' in s||s.action==='damage')))void unlock()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()
       if(kind==='fireball'||kind==='meteor'){

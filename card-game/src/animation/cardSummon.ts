@@ -17,3 +17,16 @@ export function cues({variant,duration,sound}:Plan,before:number,now:number){
   if(crossed(contactTime({variant,duration})))events.push('impact')
   return events
 }
+
+// A drop onto the summoned slot is a single entrance, never a second portrait.
+export function unitDrop(step?:import('../domain/playFx.ts').PlayStep){
+  return step?.motion==='drop'&&(step.to==='unit'||(!step.from&&!step.to))
+}
+export function entrancePlan(card:import('../domain/cards.ts').Card){
+  const profile=card.profile
+  const first=profile?.playFx?.[0]
+  if(card.kind==='creature'&&first&&unitDrop(first)&&!profile?.summon?.visual){
+    return {...summonPlan({visual:'G',sound:profile?.summon?.sound??'off'}),duration:first.ms}
+  }
+  return summonPlan(profile?.summon)
+}

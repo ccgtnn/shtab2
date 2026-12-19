@@ -45,3 +45,26 @@ test('A directed chip uses the selected target and emits one knock at contact',(
   tick(1);tick(0);tick(217)
   assert.deepEqual(log,['knock'])
 })
+
+test('The falling portrait reaches the exact board size without undershooting',()=>{
+  for(let frame=0;frame<=100;frame++){
+    const p=chipPose(frame/100)
+    assert.ok(p.scale>=1&&p.scale*Math.cos(p.tilt)>=1-1e-8)
+  }
+  for(const t of [impact.G,1]){
+    const p=chipPose(t)
+    assert.equal(p.scale,1)
+    assert.ok(!p.height&&!p.tilt&&!p.spin)
+  }
+})
+test('A first drop to the unit uses the arrival slot and respects explicit summon settings',async()=>{
+  const {entrancePlan}=await import('../src/animation/cardSummon.ts')
+  const card={kind:'creature',profile:{playFx:[{motion:'drop',to:'unit',ms:600}]}}
+  assert.equal(entrancePlan(card).variant,'G')
+  assert.equal(entrancePlan(card).duration,600)
+  card.profile.playFx[0].to='enemy'
+  assert.equal(entrancePlan(card).variant,'A')
+  card.profile.summon={visual:'C'}
+  card.profile.playFx[0].to='unit'
+  assert.equal(entrancePlan(card).variant,'C')
+})

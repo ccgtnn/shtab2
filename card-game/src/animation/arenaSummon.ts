@@ -1,4 +1,4 @@
-import {summonPlan} from './cardSummon.ts'
+import {entrancePlan} from './cardSummon.ts'
 import type {Hand,Card,Creature} from '../domain/cards.ts'
 import type {Point} from '../scene/aim.ts'
 import type {Arena} from './arena.ts'
@@ -17,7 +17,7 @@ export class ArenaSummon extends CardCarry {
   arrival?:Arrival
   clock=0
   arriving?:number
-  variantFor:(card:Card)=>Variant=card=>summonPlan(card.profile?.summon).variant
+  variantFor:(card:Card)=>Variant=card=>entrancePlan(card).variant
   constructor(arena:Arena,field:Formation,motion:HandMotion){
     super()
     this.arena=arena
@@ -81,7 +81,7 @@ export class ArenaSummon extends CardCarry {
     }
     this.field.points[id]=pose
     this.arriving=id
-    this.arrival=arrival({card:from.card,pose},from,this.variantFor(from.card),summonPlan(card.profile?.summon).duration)
+    this.arrival=arrival({card:from.card,pose},from,this.variantFor(from.card),entrancePlan(card).duration)
     this.motion.consume(from.id)
     this.drag=undefined
     this.cancel()

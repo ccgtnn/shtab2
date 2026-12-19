@@ -4,7 +4,7 @@ import {face} from './effects.ts'
 import type {Stage,Pen} from './stage.ts'
 
 const tau=2*Math.PI
-export function chip(c:Pen,t:number,r:number,image:HTMLImageElement,color:string){
+export function chip(c:Pen,t:number,r:number,image:HTMLImageElement,color:string,unit?:()=>void){
   const {height,scale,tilt,spin,after}=chipPose(t)
   c.save()
   c.scale(r,r)
@@ -14,7 +14,7 @@ export function chip(c:Pen,t:number,r:number,image:HTMLImageElement,color:string
   const shadow=c.createRadialGradient(0,0,.4,0,0,1.32)
   shadow.addColorStop(0,'#000e')
   shadow.addColorStop(1,'#0000')
-  c.globalAlpha*=.94-.56*height
+  c.globalAlpha*=(.94-.56*height)*(1-after)
   c.fillStyle=shadow
   c.fillRect(-1.4,-1.4,2.8,2.8)
   c.restore()
@@ -31,46 +31,35 @@ export function chip(c:Pen,t:number,r:number,image:HTMLImageElement,color:string
     }
     c.restore()
   }
-  c.translate(-.18*height,-1.11*height)
+  c.translate(-.08*height,-1.2*height)
   c.rotate(spin)
   c.scale(scale,scale)
-  const depth=.065+.23*Math.abs(Math.sin(tilt)),flat=Math.cos(tilt)
-  const edge=c.createLinearGradient(-1,0,1,0)
-  ;['#372520','#e6c489','#76502b','#38241c','#ad8149','#fff0bc','#503827'].forEach((v,i)=>edge.addColorStop(i/6,v))
-  c.fillStyle=edge
-  c.beginPath()
-  c.ellipse(0,depth,1,flat,0,0,Math.PI)
-  c.ellipse(0,0,1,flat,0,Math.PI,tau)
-  c.closePath();c.fill()
-  c.scale(1,flat)
-  c.beginPath();c.arc(0,0,1,0,tau);c.fill()
-  c.save()
-  c.scale(1/100,1/100)
-  face(c,image,90,color)
-  c.restore()
-  const shine=c.createLinearGradient(-.4,-1,.6,.9)
-  shine.addColorStop(0,'#ffffffe0')
-  shine.addColorStop(.32,'#ffffff08')
-  shine.addColorStop(1,'#130e2744')
-  c.fillStyle=shine
-  c.beginPath();c.arc(0,0,.99,0,tau);c.fill()
+  c.scale(1,Math.cos(tilt))
+  if(unit){
+    // Use precisely the battle portrait, including the user's frame and stat badges.
+    c.scale(1/173,1/173)
+    unit()
+  }else{
+    c.scale(1/100,1/100)
+    face(c,image,90,color)
+  }
   c.restore()
 }
 
-export function chipArrival({c,a,t,art}:Stage){
+export function chipArrival({c,a,t,art}:Pick<Stage,'c'|'a'|'t'|'art'>,unit?:()=>void){
   const {x,y,r}=a.unit.pose
   const fly=smooth(t/.24),blend=smooth((t-.11)/.14)
   if(blend<1){
     const w=mix(a.from.width,2.42*r,fly)
     c.save()
-    c.translate(mix(a.from.x-x,-.18*r,fly),mix(a.from.y-y,-1.11*r,fly))
-    c.rotate(mix(a.from.angle,-.27,fly))
+    c.translate(mix(a.from.x-x,-.08*r,fly),mix(a.from.y-y,-1.2*r,fly))
+    c.rotate(mix(a.from.angle,-.11,fly))
     c.globalAlpha*=1-blend
     c.drawImage(art.full,-w/2,-w*.76,w,w*1.52)
     c.restore()
   }
   c.save()
   c.globalAlpha*=blend
-  chip(c,t,r,art.image,art.color)
+  chip(c,t,r,art.image,art.color,unit)
   c.restore()
 }

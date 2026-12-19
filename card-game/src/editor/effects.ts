@@ -1,5 +1,5 @@
 import {PlayTrack} from '../animation/playFx.ts'
-import {drawPlay} from '../scene/playFx.ts'
+import {advancePlay,drawPlay} from '../scene/playFx.ts'
 import {playFields} from './playFields.ts'
 import {secretStep} from '../arena/secrets.ts'
 import {arrival} from '../animation/summon.ts'
@@ -12,6 +12,8 @@ import {face} from '../summon/effects.ts'
 import {playback} from '../summon/cardPlayback.ts'
 import {silence,unlockImpact} from '../audio.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
+import {unitLayer} from './cropping.ts'
+import {layerCache} from '../scene/creature/cache.ts'
 import {combatPreview} from './combatPreview.ts'
 
 const options={
@@ -46,17 +48,24 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     const v=visual.value,s=sound.value
     commit({[event]:v||s?{...(v?{visual:v}:{}),...(s?{sound:s}:{})}:undefined})
   }
+  function stillAt(p:{x:number,y:number,r:number},image:HTMLImageElement){
+    c.save();c.translate(p.x,p.y);face(c,image,p.r,'#d6b574');c.restore()
+  }
   function still(image:HTMLImageElement){
-    c.save();c.translate(320,260);face(c,image,92,'#d6b574');c.restore()
+    stillAt({x:320,y:260,r:92},image)
   }
   function summon(card:Creature){
     const plan=summonPlan(card.profile?.summon),source=art.surfaceFor(card).source
     const pose={x:320,y:280,r:100}
+    const portrait=plan.variant==='G'?unitLayer(art,card,layerCache(),1):undefined
     const a=arrival({card,pose},{card,id:-1,x:320,y:292,width:176,height:268,angle:0},plan.variant,plan.duration)
     return (before:number,now:number)=>{
       player.sound(a,now-before)
       a.elapsed=now
-      if(plan.hidden||now>=a.duration)still(source.image)
+      if(portrait){
+        a.elapsed=Math.min(now,a.duration)
+        player.draw(c,a,source,()=>portrait(c,now/1000))
+      }else if(plan.hidden||now>=a.duration)still(source.image)
       else player.draw(c,a,source)
       return now<a.duration
     }
@@ -71,6 +80,9 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       await Promise.all([art.thumbnail(card.art).decode(),audio])
       if(id!==revision)return
       const track=new PlayTrack(card.profile?.playFx??[])
+      const layer=event==='playFx'&&card.kind==='creature'&&card.profile?.playFx?.some(s=>s.motion==='drop')
+        ?unitLayer(art,card,layerCache(),1):undefined
+      let rest:'hero'|'enemy'|'unit'|'target'='hero'
       const render=event==='playFx'?(before:number,now:number)=>{
         const image=art.thumbnail(card.art)
         const directed=card.profile?.playFx?.some(s=>(s.from??'hero')!=='hero'||(s.to??'hero')!=='hero')
@@ -82,8 +94,14 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
             c.strokeStyle='#adbfdf88';c.lineWidth=2;c.stroke()
           }
         }
-        c.save();c.translate(hero.x,hero.y);face(c,image,hero.r,'#d6b574');c.restore()
-        return drawPlay(c,track,now-before,places,image)
+        const phase=advancePlay(track,now-before)
+        if(phase?.step.motion==='drop')rest=phase.step.to??'hero'
+        else if(layer){
+          const point=places[rest]
+          c.save();c.translate(point.x,point.y);c.scale(point.r/173,point.r/173)
+          layer(c,now/1000);c.restore()
+        }else stillAt(hero,image)
+        return drawPlay(c,phase,places,image,layer?()=>layer(c,now/1000):undefined)
       }:card.kind!=='creature'?undefined:event==='summon'?summon(card):combatPreview(c,art,card)
       if(!render)return
       button.textContent='↻　Повторить'

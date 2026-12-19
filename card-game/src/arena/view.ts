@@ -1,5 +1,6 @@
+import {unitDrop} from '../animation/cardSummon.ts'
 import {PlayTrack} from '../animation/playFx.ts'
-import {drawPlay} from '../scene/playFx.ts'
+import {advancePlay,drawPlay} from '../scene/playFx.ts'
 import type {DeckLook} from '../shared/deckLook.ts'
 import type {opponent} from './pve.ts'
 import {weaponHud} from './hud.ts'
@@ -48,9 +49,19 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
   const tracks:{owner:number,unit?:number,target?:number,enemy:number,track:PlayTrack,image:HTMLImageElement}[]=[]
+  const drops=new Map<number,number>()
   match.plays.onPublicPlay=({owner,card,unit},target)=>{
-    if(card.profile?.playFx)tracks.push({owner,unit,target,enemy:match.arena.enemyHero,
-      track:new PlayTrack(card.profile.playFx),image:art.thumbnail(card.art)})
+    const sequence=card.profile?.playFx
+    if(!sequence)return
+    const steps=sequence.slice()
+    if(unit!==undefined&&unitDrop(steps[0])&&match.play.arrival?.variant==='G'){
+      // The summon already carries the portrait. Keep later steps on the original clock.
+      const first=steps[0]
+      const paired=card.profile?.summon?.visual==='G'&&card.profile.summon.sound!=='off'
+      steps[0]={...first,motion:'off',sound:paired&&first.sound==='knock'?'off':first.sound}
+    }
+    tracks.push({owner,unit,target,enemy:match.arena.enemyHero,
+      track:new PlayTrack(steps),image:art.thumbnail(card.art)})
   }
   match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
@@ -132,18 +143,36 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active
       weaponHud(c,b,match,art)
-      motion=fight(c,t)||motion
+      drops.clear()
+      const phases=tracks.map(({track,unit})=>{
+        const phase=advancePlay(track,dt)
+        if(unit!==undefined&&phase&&unitDrop(phase.step)){
+          drops.set(unit,phase.progress)
+        }
+        return phase
+      })
+      motion=fight(c,t,drops)||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
       for(let i=tracks.length-1;i>=0;i--){
-        const {owner,unit,target,enemy,track,image}=tracks[i]
+        const {owner,unit,target,enemy,image}=tracks[i]
+        if(unit!==undefined&&unitDrop(phases[i]?.step)){motion=true;continue}
         const points=field.points
         const places={hero:points[owner],enemy:points[enemy],unit:points[unit??-1],target:points[target??-1]}
-        if(drawPlay(c,track,dt,places,image))motion=true
+        if(drawPlay(c,phases[i],places,image))motion=true
         else tracks.splice(i,1)
       }
       const a=play.arrival
-      if(a&&a.unit.card.profile?.summon?.visual!=='off')summon.draw(c,a,art.faces.get(a.unit.card)!)
+      if(a&&a.unit.card.profile?.summon?.visual!=='off'){
+        const id=play.arriving!
+        summon.draw(c,a,art.faces.get(a.unit.card)!,()=>{
+          const preview=play.preview?.card
+          const effects=match.states.get(id)
+          const state=preview?'chosen':match.enemyTurn||effects.freeze?'normal':match.readiness(id)
+          const layer=actors.unit(match.arena,id,state,effects,t,false,a.unit.pose.r/173,undefined,preview)
+          layer(c,t,id)
+        })
+      }
       drawCarry(c,play,art)
       drawGap(c,play,art,play.clock)
       c.restore()
