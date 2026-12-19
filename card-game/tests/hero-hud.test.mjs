@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {board,read} from '../src/arena/layout.ts'
-import {heroFace,manaBox} from '../src/arena/heroHud.ts'
+import {heroFace,manaBox,rivalCards} from '../src/arena/heroHud.ts'
 import {releaseDecks} from '../src/release/duelDecks.ts'
 import {discoveryCatalog} from '../src/arena/discovery.ts'
 import {Match} from '../src/arena/match.ts'
@@ -29,6 +29,21 @@ test('mana stays inside the viewport, clear of hero, with room for ten crystals'
         assert.ok(x>=width/2&&x+width/2<=w&&y>=height/2&&y+height/2<=h)
         assert.ok(Math.abs(x-side.x)>width/2+b.hero)
         assert.ok(width>=70)
+      }
+    }
+  }
+})
+
+test('rival backs fit above the hero including rotated corners',()=>{
+  for(const [w,h] of [[320,568],[390,844],[844,390],[1024,768],[1366,768],[1920,1080]]){
+    for(const kind of ['A','B','C'])for(let n=0;n<=10;n++){
+      const b=board(w,h,{...read(null,w<h?'phone':'desktop'),kind})
+      const cards=rivalCards(b,n)
+      assert.equal(cards.length,n)
+      for(const {x,y,width,angle} of cards){
+        const dy=width*(.7*Math.cos(angle)+.5*Math.abs(Math.sin(angle)))
+        assert.ok(y-dy>=1&&y+dy<=b.sides[0].y-b.hero-1)
+        assert.ok(x>width&&x<w-width)
       }
     }
   }

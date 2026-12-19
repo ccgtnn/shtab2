@@ -98,3 +98,11 @@ test('last card leaves one empty row without moving the battlefield',()=>{
     for(const key of ['hand','mid','hero','sides'])assert.deepEqual(empty[key],one[key])
   }
 })
+
+test('desktop hand uses available width without resizing on draw',()=>{
+  for(const [w,h,min] of [[1366,768,107],[1920,1080,140]]){
+    const sizes=[1,4,10].map(hand=>board(w,h,{...read(null),hand}).hand.width)
+    assert.ok(sizes[0]>=min)
+    assert.equal(new Set(sizes).size,1)
+  }
+})

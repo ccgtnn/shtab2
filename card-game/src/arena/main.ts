@@ -88,6 +88,7 @@ function update(){
   place('log',phone?inset:rail*.5,phone?inset:mid,'history')
   place('time',phone?w*.30:w-rail*.5,phone?mid:mid-43,'timer')
   place('turn',phone?w*.81:w-rail*.5,mid,'endTurn')
+  get('variant').hidden=!!match.duel
   place('variant',phone?w*.108:rail*.5,phone?mid:mid+48,'switcher')
   get('variant').textContent=thin||rail<142?s.kind+' ↻':s.kind+' · '+presets[s.kind]+' ↻'
   get('variant').setAttribute('aria-label','Раскладка '+presets[s.kind]+'. Показать следующую')

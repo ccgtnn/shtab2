@@ -1,4 +1,4 @@
-import {manaBox} from './heroHud.ts'
+import {manaBox,rivalCards} from './heroHud.ts'
 import type {Match} from './match.ts'
 import type {Player} from '../domain/duel.ts'
 import {line,ring,glow,back,compass} from './table.ts'
@@ -103,20 +103,19 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   for(let i=3;i>=0;i--){
     c.save();c.translate(-i*.7,i*1.7);back(c,d,d*1.38);c.restore()
   }
-  label(c,0,0,player?String(player.remaining):side?'21':'19',Math.max(12,d*.41),'white')
+  const r=Math.max(10,d*.36)
+  const fill=c.createLinearGradient(0,-r,0,r)
+  fill.addColorStop(0,'#292944')
+  fill.addColorStop(1,'#080e20')
+  c.beginPath();c.arc(0,0,r,0,Math.PI*2)
+  c.fillStyle=fill;c.fill()
+  c.strokeStyle='#d8b779';c.lineWidth=Math.max(1,d*.024);c.stroke()
+  label(c,0,r*.06,player?String(player.remaining):side?'21':'19',r*1.09,'#fff3d6')
   c.restore()
 }
 export function rivalHand(c:Pen,b:Board,n:number){
-  const o=b.settings
-  const pitch=.59*o.fan/100
-  const width=Math.min(b.top*1.11,b.w*.53/Math.max(1,n*.59+.41))*o.cover/100
-  const half=(1+(n-1)*pitch)*width/2
-  const x=fit(b.w*(.5+o.coverX/100),Math.min(half,b.w/2),Math.max(b.w-half,b.w/2))
-  const y=Math.max(-width*.35,b.top*.13+b.h*o.coverY/100)
-  for(let i=0;i<n;i++){
-    const t=i-(n-1)/2
-    c.save();c.translate(x+t*width*pitch,y-Math.abs(t)*width*.035)
-    c.rotate(-t*.051*o.tilt/100);back(c,width,width*1.4);c.restore()
+  for(const {x,y,width,angle} of rivalCards(b,n)){
+    c.save();c.translate(x,y);c.rotate(angle);back(c,width,width*1.4);c.restore()
   }
 }
 export function emblem(c:Pen,b:Board){

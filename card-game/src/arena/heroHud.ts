@@ -23,3 +23,18 @@ export function manaBox(b:Board,s:Board['sides'][number]){
   return {width,height,x:fit(base+w*o.manaX/100,width/2+4,w-width/2-4),
     y:fit(s.y+h*o.manaY/100,height/2+4,h-height/2-4)}
 }
+
+// Fit the rotated corners and the curve of the fan into the top margin.
+// Phone profiles already include a one-percent vertical inset.
+export function rivalCards(b:Board,n:number){
+  const o=b.settings
+  const pitch=.68*o.fan/100
+  const width=Math.min((b.top-4)/1.85,b.w*.53/Math.max(1,1+(n-1)*pitch))*o.cover/100
+  const half=Math.min(b.w/2,(1+(n-1)*pitch)*width/2)
+  const x=fit(b.w*(.5+o.coverX/100),half,b.w-half)
+  const y=fit(b.top*.55+b.h*(o.coverY-(b.phone?1:0))/100,width*.7,b.h-width*.7)
+  return Array.from({length:n},(_,i)=>{
+    const t=i-(n-1)/2
+    return {x:x+t*width*pitch,y:y-Math.abs(t)*width*.035,width,angle:-t*.051*o.tilt/100}
+  })
+}
