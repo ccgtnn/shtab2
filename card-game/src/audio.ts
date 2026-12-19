@@ -281,3 +281,15 @@ export function playAbsorb(volume:number){
   note(0,782,745,.12,.095)
   note(.008,1280,1230,.055,.065)
 }
+
+// Short wooden contact with a brighter rim transient, routed through the shared mix.
+export function chipKnock(){
+  if(!audio||!bus||audio.state!=='running'||document.hidden)return
+  const now=audio.currentTime
+  for(const [hz,volume,length] of [[192,.24,.13],[510,.075,.07],[1380,.045,.024]]){
+    const tone=audio.createOscillator()
+    tone.frequency.setValueAtTime(hz,now)
+    tone.frequency.exponentialRampToValueAtTime(hz*.53,now+length)
+    envelope(audio,bus,now,tone,tone,volume,.002,length)
+  }
+}

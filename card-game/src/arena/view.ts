@@ -47,9 +47,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const guide=aimLayer(canvas,aim)
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
-  const tracks:{owner:number,track:PlayTrack}[]=[]
-  match.plays.onPublicPlay=({owner,card})=>{
-    if(card.profile?.playFx)tracks.push({owner,track:new PlayTrack(card.profile.playFx)})
+  const tracks:{owner:number,unit?:number,target?:number,enemy:number,track:PlayTrack,image:HTMLImageElement}[]=[]
+  match.plays.onPublicPlay=({owner,card,unit},target)=>{
+    if(card.profile?.playFx)tracks.push({owner,unit,target,enemy:match.arena.enemyHero,
+      track:new PlayTrack(card.profile.playFx),image:art.thumbnail(card.art)})
   }
   match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
@@ -135,8 +136,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
       for(let i=tracks.length-1;i>=0;i--){
-        const {owner,track}=tracks[i]
-        if(drawPlay(c,track,dt,field.points[owner]))motion=true
+        const {owner,unit,target,enemy,track,image}=tracks[i]
+        const points=field.points
+        const places={hero:points[owner],enemy:points[enemy],unit:points[unit??-1],target:points[target??-1]}
+        if(drawPlay(c,track,dt,places,image))motion=true
         else tracks.splice(i,1)
       }
       const a=play.arrival

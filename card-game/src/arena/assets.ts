@@ -132,6 +132,6 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
     return {hero,unit,venom,immunity}
   }
-  return {heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

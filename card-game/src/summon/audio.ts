@@ -93,6 +93,7 @@ export class SummonAudio {
       case 'shift':return this.play('kindle',.22,2,.14)
       case 'cancel':return this.play('rush',.25,.8,.42)
       case 'A':return this.play('flare',.38,1.3*rate,.82)
+      case 'G':return this.play('descent',.19,1.7*rate,seconds*.62)
       case 'B':return this.play('descent',.52,1.65*rate,.65)
       case 'C':return this.play('fracture',.55,1.4*rate,.72)
       case 'intro':{
@@ -115,6 +116,10 @@ export class SummonAudio {
         this.play('arc',.54,rate,seconds*.55)
         return this.play('crack',.65,rate,.31)
       case 'impact':
+        if(variant==='G'){
+          this.sweep(152,43,.16,.35)
+          return this.play('stones',.32,1.65*rate,.22)
+        }
         if(variant==='D'){
           this.sweep(128,32,.58,.45)
           this.play('boom',.75,.81*rate,1.9)

@@ -284,7 +284,7 @@ export class Match {
       const continuation=resolve()
       if(continuation)this.castState=continuation
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost,frost:!!this.arena.tracks[0]?.pulse?.frost}
-    this.plays.record(this,card)
+    this.plays.record(this,card,undefined,to)
     this.motion.consume(id)
     return true
   }
@@ -466,18 +466,18 @@ export class Match {
     }
     return true
   }
-  private register(id:number,card:Creature,cost:number){
+  private register(id:number,card:Creature,cost:number,target?:number){
     this.justSummoned.add(id)
     const abilities=card.abilities
     if(abilities)this.states.grant(id,abilities)
     this.syncSummoned()
     this.history.summon({name:card.name,cost})
     this.gear.enter(this,card)
-    this.plays.record(this,card,id)
+    this.plays.record(this,card,id,target)
   }
   chooseCry(to:number){
     const before=this.hand.mana
-    const result=this.cries.choose(this,to,(id,card)=>this.register(id,card,before-this.hand.mana))
+    const result=this.cries.choose(this,to,(id,card)=>this.register(id,card,before-this.hand.mana,to))
     if(typeof result==='object')this.castState=result
     return !!result
   }

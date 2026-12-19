@@ -1,3 +1,4 @@
+import {chipArrival} from './chipArrival'
 import type {Card} from '../domain/cards'
 import {impact,progress,type SummonTable,type Arrival} from '../animation/summon'
 import {face,halo,ring} from './effects'
@@ -13,7 +14,7 @@ import {rebirth} from './rebirth'
 import {storm} from './storm'
 import {fade,type Pen} from './stage'
 
-export const animations={A:materialize,B:heavy,C:rift,D:sky,E:gate,F:rebirth,M:storm}
+export const animations={A:materialize,B:heavy,C:rift,D:sky,E:gate,F:rebirth,M:storm,G:chipArrival}
 function badge(c:Pen,x:number,y:number,r:number,n:number,color:string){
   c.save()
   c.translate(x,y)
@@ -62,7 +63,7 @@ export function draw(c:Pen,table:SummonTable,assets:Awaited<ReturnType<typeof pr
   const t=a?progress(a):0
   const at=a?impact[a.variant]:1
   const u=a?(t-at)/(1-at):-1
-  const force=a?({A:0,B:1,C:0,D:1.65,E:.5,F:.42,M:.82})[a.variant]:0
+  const force=a?({A:0,B:1,C:0,D:1.65,E:.5,F:.42,M:.82,G:.65})[a.variant]:0
   const kick=u<0?0:force*(1-u)**2
   c.clearRect(0,0,w,h)
   c.save()

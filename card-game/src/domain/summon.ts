@@ -1,6 +1,6 @@
 export const summonNames={
   A:'Материализация',B:'Тяжёлое приземление',C:'Разлом',D:'Небесный удар',
-  E:'Врата Бездны',F:'Перерождение',M:'Грозовое воплощение',
+  E:'Врата Бездны',F:'Перерождение',M:'Грозовое воплощение',G:'Падение фишки',
 } as const
 export type SummonChoice=keyof typeof summonNames|'off'
 export type SummonProfile={visual?:SummonChoice,sound?:SummonChoice}

@@ -1,11 +1,12 @@
-import {PlayTrack} from '../animation/playFx.ts'
-import {playAbsorb,playDeath,tokenArrival} from '../audio.ts'
-import type {Circle} from './aim.ts'
+import {chip} from '../summon/chipArrival.ts'
+import {PlayTrack,playPose,type Places} from '../animation/playFx.ts'
+import {chipKnock,playAbsorb,playDeath,tokenArrival} from '../audio.ts'
 
 const colors={ice:'#68ddff',ember:'#ff6938',arcane:'#ca83ff',sun:'#ffce59',jade:'#4fffb8'}
 const tau=2*Math.PI
-export function drawPlay(c:CanvasRenderingContext2D,track:PlayTrack,dt:number,pose:Circle){
+export function drawPlay(c:CanvasRenderingContext2D,track:PlayTrack,dt:number,places:Places,image?:HTMLImageElement){
   const phase=track.advance(dt,sound=>{
+    if(sound==='knock')chipKnock()
     if(sound==='rise')tokenArrival()
     if(sound==='absorb')playAbsorb(55)
     if(sound==='mist'||sound==='burn')playDeath(sound,false,400)
@@ -13,6 +14,17 @@ export function drawPlay(c:CanvasRenderingContext2D,track:PlayTrack,dt:number,po
   if(!phase)return false
   const {step,progress:p}=phase
   if(step.motion==='off')return true
+  const pose=playPose(step,p,places)
+  if(step.motion==='drop'){
+    if(image){
+      c.save()
+      c.translate(pose.x,pose.y)
+      c.globalAlpha*=Math.min(1,p*9,(1-p)*7)
+      chip(c,p,pose.r*.86,image,colors[step.tint])
+      c.restore()
+    }
+    return true
+  }
   const nova=step.motion==='nova',seal=step.motion==='seal'
   const fade=Math.sin(Math.PI*p)
   const radius=nova?.68+1.1*(1-(1-p)**3):seal?1.1+.12*fade:1.65-.78*p

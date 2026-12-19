@@ -72,8 +72,18 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       if(id!==revision)return
       const track=new PlayTrack(card.profile?.playFx??[])
       const render=event==='playFx'?(before:number,now:number)=>{
-        still(art.thumbnail(card.art))
-        return drawPlay(c,track,now-before,{x:320,y:260,r:92})
+        const image=art.thumbnail(card.art)
+        const directed=card.profile?.playFx?.some(s=>(s.from??'hero')!=='hero'||(s.to??'hero')!=='hero')
+        const hero=directed?{x:320,y:370,r:53}:{x:320,y:260,r:92}
+        const places={hero,enemy:{x:320,y:112,r:46},unit:{x:167,y:257,r:48},target:{x:474,y:210,r:48}}
+        if(directed){
+          for(const point of Object.values(places)){
+            c.beginPath();c.arc(point.x,point.y,point.r,0,Math.PI*2)
+            c.strokeStyle='#adbfdf88';c.lineWidth=2;c.stroke()
+          }
+        }
+        c.save();c.translate(hero.x,hero.y);face(c,image,hero.r,'#d6b574');c.restore()
+        return drawPlay(c,track,now-before,places,image)
       }:card.kind!=='creature'?undefined:event==='summon'?summon(card):combatPreview(c,art,card)
       if(!render)return
       button.textContent='↻　Повторить'
@@ -111,7 +121,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       const steps=card.profile?.playFx??[]
       fields(steps)
       button.disabled=!steps.length
-      el('fxHint').textContent='До 4 шагов вокруг героя при розыгрыше из руки. Основные эффекты карты сохраняются.'
+      el('fxHint').textContent='До 4 шагов. Для полёта выбери разные точки. Если цели или существа нет, используется свой герой.'
     }else if(card.kind==='creature'){
       const config=options[event],fx=card.profile?.[event]
       choices(visual,config.visual,fx?.visual)

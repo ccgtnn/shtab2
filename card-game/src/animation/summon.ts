@@ -4,9 +4,9 @@ import {handArea,type Box} from './handLayout.ts'
 import type {Timeline} from './timeline.ts'
 import type {Circle,Point} from '../scene/aim.ts'
 
-export const variants=['A','B','C','D','E','F','M'] as const
+export const variants=['A','B','C','D','E','F','M','G'] as const
 export type Variant=typeof variants[number]
-export const impact={A:.72,B:.62,C:.78,D:.56,E:.71,F:.64,M:.69}
+export const impact={A:.72,B:.62,C:.78,D:.56,E:.71,F:.64,M:.69,G:.64}
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 export function smooth(t:number){
   const u=Math.min(1,Math.max(0,t))

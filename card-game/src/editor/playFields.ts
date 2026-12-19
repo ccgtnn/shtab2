@@ -1,4 +1,4 @@
-import {motions,tints,sounds,durations,maxSteps,type PlayStep} from '../domain/playFx.ts'
+import {anchors,motions,tints,sounds,durations,maxSteps,type PlayStep} from '../domain/playFx.ts'
 import type {Edit} from '../domain/edits.ts'
 
 export function playFields(root:HTMLElement,commit:(edit:Edit)=>void){
@@ -25,7 +25,7 @@ export function playFields(root:HTMLElement,commit:(edit:Edit)=>void){
     function playFieldsAt(i:number){
       index=i
       for(const [n,b] of Array.from(row.children).slice(0,steps.length).entries())b.setAttribute('aria-pressed',String(n===i))
-      for(const field of root.querySelectorAll('select'))field.value=String(steps[i][field.name as keyof PlayStep])
+      for(const field of root.querySelectorAll('select'))field.value=String(steps[i][field.name as keyof PlayStep]??'hero')
       left.disabled=i===0
       right.disabled=i===steps.length-1
     }
@@ -51,11 +51,13 @@ export function playFields(root:HTMLElement,commit:(edit:Edit)=>void){
       label.append(title,select)
       select.name=key
       for(const [id,name] of Object.entries(options))select.add(new Option(name,id))
-      select.value=String(steps[index][key])
+      select.value=String(steps[index][key]??'hero')
       select.onchange=()=>save(steps.map((s,i)=>i===index?{...s,[key]:key==='ms'?Number(select.value):select.value}:s))
       root.append(label)
     }
     field('motion','Анимация',motions)
+    field('from','Откуда',anchors)
+    field('to','Куда',anchors)
     field('tint','Свечение',tints)
     field('sound','Звук',sounds)
     field('ms','Длина',Object.fromEntries(durations.map(ms=>[ms,ms+' мс'])))

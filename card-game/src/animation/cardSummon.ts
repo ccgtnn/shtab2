@@ -3,7 +3,7 @@ import {contactTime,type Variant} from './summon.ts'
 
 export function summonPlan({visual,sound}:SummonProfile={}){
   const variant:Variant=visual&&visual!=='off'?visual:'A'
-  return {variant,duration:['A','B','C'].includes(variant)?620:1140,
+  return {variant,duration:variant==='G'?820:['A','B','C'].includes(variant)?620:1140,
     sound:sound??visual??'off',hidden:visual==='off'}
 }
 export type Plan=ReturnType<typeof summonPlan>

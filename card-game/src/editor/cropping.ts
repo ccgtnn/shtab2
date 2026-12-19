@@ -1,6 +1,6 @@
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
-import {centered,fitted,fittedZoom,maxCardZoom,type Crop} from '../domain/crop.ts'
+import {centered,zoomAtCenter,fitted,fittedZoom,maxCardZoom,type Crop} from '../domain/crop.ts'
 import type {Card,Creature} from '../domain/cards.ts'
 import type {Edit} from '../domain/edits.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
@@ -21,6 +21,7 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
   const fields=['zoom','panX','panY'] as const
   const range=(key:typeof fields[number])=>el(key) as HTMLInputElement
   let card:Card,mode:'crop'|'portrait'='crop',revision=0,frame=0
+  let anchor:Crop|undefined
   let values:Crop={...centered}
   function paint(){
     const image=art.thumbnail(card.art)
@@ -58,6 +59,7 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
   }
   function show(next:Card){
     revision++
+    anchor=undefined
     card=next
     if(card.kind!=='creature')mode='crop'
     el('fieldMode').hidden=card.kind!=='creature'
@@ -75,8 +77,11 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
   const save=()=>commit({[mode]:{...values}})
   for(const k of fields){
     range(k).oninput=()=>{
-      if(k==='zoom'&&mode==='crop')values.fit=true
-      values[k]=range(k).valueAsNumber
+      const image=art.thumbnail(card.art)
+      if(k==='zoom'&&mode==='crop'&&image.naturalWidth){
+        anchor??={...values}
+        values=zoomAtCenter(image.naturalWidth,image.naturalHeight,anchor,range(k).valueAsNumber)
+      }else values[k]=range(k).valueAsNumber
       refresh()
     }
     range(k).onchange=save

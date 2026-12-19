@@ -22,5 +22,17 @@ export function cropBox(aw:number,ah:number,{zoom,panX,panY,fit}=fitted){
   if(!fit)return {w,h,x:(300-w)*fx,y:(456-h)*fy}
   // Keep the whole illustration at 100%, then pan over the original image area.
   const extra=Math.max(0,h-fitScale(aw,ah)*ah)
-  return {w,h,x:150-w/2+Math.max(0,w-280)*panX/200,y:10-extra*fy}
+  return {w,h,x:150-w/2+Math.max(0,w-280)*panX/200,y:10-extra*(.5-panY/200)}
+}
+
+// Retain the image point under the centre of the fitted illustration.
+export function zoomAtCenter(aw:number,ah:number,start:Crop,zoom:number):Crop{
+  const old=cropBox(aw,ah,start),base=cropBox(aw,ah),next=cropBox(aw,ah,{...fitted,zoom})
+  function shift(origin:number,size:number,anchor:number,newSize:number,room:number){
+    if(room<=0)return 0
+    const offset=(.5-(anchor-origin)/size)*newSize
+    return Math.max(-100,Math.min(100,Math.round(200*offset/room)))
+  }
+  return {fit:true,zoom,panX:shift(old.x,old.w,150,next.w,next.w-280),
+    panY:shift(old.y,old.h,base.y+base.h/2,next.h,next.h-base.h)}
 }
