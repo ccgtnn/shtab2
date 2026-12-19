@@ -15,6 +15,7 @@ export function heroHit(target:'hero'|'creature',before:number,damage:Damage){
 // Stable seats survive board reversal. Never mutate the card shared by copies.
 export class Equipment {
   private slots=new Map<Seat,Slot>()
+  protected copySlots(source:Equipment){this.slots=new Map(source.slots)}
   slot(seat:Seat){return this.slots.get(seat)}
 
   private destroy(seat:Seat,reason:BreakReason):Broken|undefined{

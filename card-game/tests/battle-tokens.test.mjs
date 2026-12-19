@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../src/arena/match.ts'
 import {Aftermath} from '../src/arena/aftermath.ts'
-import {catalog} from '../src/arena/catalog.ts'
-import {tokenDemo} from '../src/arena/stateDemo.ts'
+import {catalog} from './legacyDeck.ts'
+import {tokenDemo} from './legacyDemos.ts'
 import {read} from '../src/arena/layout.ts'
 
 const deck=catalog()

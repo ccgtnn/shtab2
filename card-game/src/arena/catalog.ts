@@ -9,37 +9,20 @@ import {matches} from '../domain/effects/filters.ts'
 import {qualifies,type GraveEntry} from '../domain/effects/graveyard.ts'
 import {schools} from '../domain/factions.ts'
 import type {Card} from '../domain/cards.ts'
-import {deckIds,custom,type CardId,type DeckId} from '../domain/catalog.ts'
-import {editedCard,owners,type Edits} from '../domain/edits.ts'
+import {custom} from '../domain/catalog.ts'
+import {originals} from '../release/library.ts'
 
-// Keep the exact card objects registered with the renderer, once per built-in ID.
-export function duelDeck(cards:readonly Card[]){
-  const library=new Map(cards.map(card=>[card.cardId,card]))
-  return deckIds.map(id=>library.get(id)!)
+export function trialCard(pool:readonly Card[],id:string|null){
+  return id&&custom(id)?pool.find(c=>c.cardId===id):undefined
 }
 
-// Demo order and copy counts belong to the scenario, not the card library.
-const demo:readonly DeckId[]=[
-  'wanderer','steelGuard','fireball','voidHunter','spark','bolt','chain',
-  'judgment','meteor','tempest','silence','silence','silence','silence',
-  'ironWatch','gatekeeper','stoneGiant','spellStone','iceShard','eyra','healer',
-  'sergeant','giantHunter','harvestGolem','gateSentinel','riftPredator','risenScout','sporeResonator',
-  'packLeader','shellback','voidShard','ombrax','conductor',
-]
-
-export function catalog(edits:Edits={},trial?:CardId,requested?:string|null){
-  const used=owners(edits)
-  const deck=demo.map(id=>editedCard(id,edits,used))
-  if(trial&&custom(trial))deck.push(editedCard(trial,edits,used))
-  // A token trial must still work if its original summoner was redesigned.
-  if(trial&&requested&&requested!==trial&&edits[trial]?.rules){
-    const source=deck.find(c=>c.cardId===trial)
-    const r=source?.kind==='creature'&&source.abilities?.rattle
-    if(source?.kind==='creature'&&!(r&&typeof r==='object'&&r.kind==='summon'&&r.card.cardId===requested)){
-      const original=editedCard(trial,{...edits,[trial]:{...edits[trial],rules:undefined}},used)
-      if(original.kind==='creature')source.abilities={...source.abilities,rattle:original.abilities?.rattle}
-    }
-  }
+// A mixed opening hand for the free arena. Real duels use the two chosen decks.
+export function arenaDeck(pool:readonly Card[],trial?:Card){
+  const release=pool.filter(c=>c.cardId&&Object.hasOwn(originals,c.cardId)&&!c.token)
+  const opening=[1,3,4,21,29,41,45,57,65,76].map(n=>'VB-B2000'+String(n).padStart(3,'0'))
+  const first=opening.flatMap(id=>release.filter(c=>c.cardId===id))
+  const deck=[...first,...release.filter(c=>!first.includes(c))]
+  if(trial&&!deck.includes(trial))deck.push(trial)
   return deck
 }
 
@@ -75,9 +58,8 @@ export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[
     for(const c of preferred)if(!deck.includes(c))deck.push(c)
   }
   if(gearRules(selected.recipe).some(s=>s.kind==='scrap'||s.kind==='armed'||s.kind==='rally')){
-    const practice={...trainingWeapon}
-    deck.push(practice)
-    preferred.add(practice)
+    const practice=others.find(c=>c.kind==='weapon'&&c.cost+selected.cost<=10)
+    if(practice)preferred.add(practice)
   }
   let wound=false
   for(const e of selected.recipe?.effects??[]){
@@ -100,10 +82,11 @@ export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[
         }
       }
       if(s.action==='schoolPrice'){
-        const options=library.filter(c=>c.kind==='spell'&&(c.school??'none')===s.school).sort((a,b)=>a.cost-b.cost)
+        const options=library.filter(c=>c.cardId!==selected.cardId&&c.kind==='spell'&&(c.school??'none')===s.school).sort((a,b)=>a.cost-b.cost)
         const count=Math.min(4,s.count+1)
-        for(let i=0;i<count;i++){
-          const helper=options[i]?{...options[i]}:{...editedCard('spark',{}),school:s.school,name:'Учебная искра · '+schools[s.school]}
+        for(let i=0;options.length&&i<count;i++){
+          const source=options[i%options.length]
+          const helper={...source}
           preferred.add(helper)
           deck.push(helper)
         }
@@ -117,16 +100,15 @@ export function trialSupport(deck:Card[],selected:Card,library:readonly Card[]=[
     if(e.when==='allyHealed'||e.when==='allyFull'||e.steps.some(s=>'action' in s&&s.action==='mend'))wound=true
     if(e.when==='freezeEnemy'||e.when==='allyHealed'||e.when==='allyFull'){
       const kind=e.when==='freezeEnemy'?'freeze':'heal'
-      const helper=others.find(c=>c.kind==='creature'&&c.battlecry?.kind===kind)
+      const helper=others.find(c=>c.cost+selected.cost<=10&&(
+        c.kind==='creature'&&c.battlecry?.kind===kind||
+        c.recipe?.effects.some(e=>(e.when==='enter'||e.when==='play')&&e.steps.some(s=>
+          'if' in s?s.else.some(t=>'action' in t&&t.action===kind):
+          s.action===kind||kind==='heal'&&s.action==='sequence'&&s.steps.some(t=>t.op==='heal')))))
       if(helper)preferred.add(helper)
     }
     if(e.when==='spellCast'){
-      let spell=others.find(c=>c.kind==='spell'&&(!e.school||(c.school??'none')===e.school))
-      if(!spell&&e.school){
-        spell={...editedCard('spark',{},owners({})),school:e.school,name:'Учебная искра · '+schools[e.school]}
-        deck.push(spell)
-        others.push(spell)
-      }
+      const spell=others.find(c=>c.kind==='spell'&&(!e.school||(c.school??'none')===e.school))
       if(spell)preferred.add(spell)
     }
   }
@@ -161,13 +143,14 @@ export function trialTarget(g:Match,f?:Filter){
   })??row[1]
 }
 
-const trainingWeapon={kind:'weapon',cardId:'practice',art:'placeholder',name:'Учебный клинок',attack:2,durability:2,cost:1,description:''} as const
 export function seedEquipment(g:Match,selected:Card){
   const rules=gearRules(selected.recipe)
-  if(rules.some(s=>s.kind==='repair'||s.kind==='scrap'||s.kind==='rally')){
-    g.gear.equip(0,trainingWeapon)
+  const weapon=g.deck.find((c):c is Extract<Card,{kind:'weapon'}>=>c.kind==='weapon'&&c.durability>1)
+
+  if(weapon&&rules.some(s=>s.kind==='repair'||s.kind==='scrap'||s.kind==='rally')){
+    g.gear.equip(0,weapon)
     g.gear.change(0,-1)
   }
-  if(rules.some(s=>s.kind==='sabotage'))g.gear.equip(1,trainingWeapon)
+  if(weapon&&rules.some(s=>s.kind==='sabotage'))g.gear.equip(1,weapon)
   if(selected.kind==='weapon'&&rules.some(s=>s.kind==='excess'))g.arena.hurt(g.arena.row(1)[2],1)
 }

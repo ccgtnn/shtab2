@@ -1,3 +1,4 @@
+import {artUrl} from '../workshop/artUrl.ts'
 import {recipeText} from '../domain/effects/runtime.ts'
 import {tint} from '../domain/factions.ts'
 import {silenceArt} from './silenceArt.ts'
@@ -16,7 +17,7 @@ export function cardColor(card:Card){
 }
 function image(file:string){
   const img=new Image()
-  img.src=import.meta.env.BASE_URL+'art/'+file
+  img.src=artUrl(file)
   return img
 }
 export async function load(file:string){

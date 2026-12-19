@@ -1,11 +1,13 @@
+import {powerInput} from './powerInput.ts'
+import {heroPower} from './heroPower.ts'
+import {factionNames,type Faction} from '../domain/factions.ts'
 import {touchButton} from './touchButton.ts'
 import {deckPicker,type Pair} from './deckPicker.ts'
 import {shuffleSource} from '../release/duelDecks.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {seedCopyTrial} from './cardCopy.ts'
 import {trialEdits,editorUrl} from '../workshop/cardStore.ts'
-import {trialSource} from '../domain/edits.ts'
-import {seedEquipment,catalog,trialSupport,trialGraves,trialTarget} from './catalog.ts'
+import {seedEquipment,arenaDeck,trialCard,trialSupport,trialGraves,trialTarget} from './catalog.ts'
 import {demos} from './stateDemo.ts'
 import {Match} from './match.ts'
 import {controls} from './controls.ts'
@@ -26,6 +28,7 @@ let s:Options
 let scene:ReturnType<typeof board>
 let draw:ReturnType<typeof view>
 let match:Match
+let powerUi:ReturnType<typeof powerInput>
 let pair:Pair
 const pass=get<HTMLDialogElement>('pass')
 function handoff(){
@@ -63,6 +66,8 @@ function update(){
   get('help').textContent=notes[s.kind]+(phone?' · до 5 карт в ряду':'')
   for(const k of kinds)get(k).setAttribute('aria-pressed',String(k===s.kind))
   sync(profile)
+  get('practiceLabel').hidden=!!match.duel
+  powerUi(scene,false)
   draw(scene,s)
 }
 let pending=0
@@ -129,17 +134,15 @@ function setup(){
 async function start(){
   const edits=trialEdits()
   const requested=new URLSearchParams(location.search).get('test')
-  const source=requested?trialSource(requested,edits):undefined
-  const deck=catalog(edits,source,requested)
-  const trial=source&&deck.find(c=>c.cardId===source)
-  if(trial&&trial.kind==='spell'&&trial.recipe)deck.push({...trial})
   const library=discoveryCatalog(edits)
+  const trial=trialCard(library,requested)
+  const deck=arenaDeck(library,trial)
+  if(trial?.kind==='spell'&&trial.recipe)deck.push({...trial})
   const support=trial?trialSupport(deck,trial,library):undefined
   const art=await assets(deck,library)
   match=new Match(deck,art.style.unit.lifeSpeed,library)
-  if(requested){
-    const selected=deck.find(c=>c.cardId===source)
-    if(!selected)throw Error('Карта не найдена')
+  if(trial){
+    const selected=trial
     restart=undefined
     match.reset(2,0,4)
     seedEquipment(match,selected)
@@ -185,6 +188,15 @@ async function start(){
     seedCopyTrial(match,selected)
   }
   draw=view(canvas,art,match,schedule)
+  powerUi=powerInput(match,canvas.parentElement!,schedule)
+  const select=get<HTMLSelectElement>('practicePower')
+  for(const home of Object.keys(factionNames) as Faction[]){
+    const p=heroPower(home)
+    if(p)select.add(new Option(factionNames[home]+' · '+p.description,home))
+  }
+  if(trial?.faction&&heroPower(trial.faction))match.practiceHome=trial.faction
+  select.value=match.practiceHome
+  select.onchange=()=>{if(!match.duel){match.practiceHome=select.value as Faction;schedule()}}
   setup()
   if(location.protocol==='file:'&&!location.pathname.endsWith('/lab.html'))get('mainMenu').remove()
   update()

@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · 0.9.4</title>
+<title>VoidBreakers II · 0.11.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#ffdfab;background:radial-gradient(ellipse at 50% 35%,#17354a,transparent 48%),radial-gradient(at 80% 0,#31203c,transparent 55%),#080e1c;display:grid;place-items:center;min-height:100dvh;text-align:center;font:16px Georgia,serif}
@@ -17,11 +17,31 @@ nav a{display:flex;align-items:center;text-align:left;gap:18px;padding:16px 21px
 nav a:first-child{background:linear-gradient(115deg,#245469,#142839);border-color:#d5af74}
 nav span{color:#a7e1ea;width:24px;text-align:center;font-size:25px}
 nav a:hover,nav a:focus-visible{border-color:#ffe4ab;background:#254559}
+footer{position:absolute;left:0;bottom:0;display:flex;gap:9px;padding:0 0 max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+footer a{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 14px;color:#e9d4ae;font:14px system-ui;background:linear-gradient(140deg,#1a2b41,#0d1627);border:1px solid #827055;border-radius:7px}
+footer svg{width:19px;height:19px;fill:none;stroke:#a9dbe9;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+footer a:is(:hover,:focus-visible){background:#213e54;border-color:#f5d196}
+@media(max-height:710px),(max-width:800px){
+ body{grid-template-rows:1fr auto}
+ footer{position:static;justify-self:start;padding:10px 10px max(12px,env(safe-area-inset-bottom));gap:6px;flex-wrap:wrap}
+ footer a{font-size:13px;padding:8px;gap:5px}
+ main{padding:16px 10px}
+ nav{margin:22px auto 6px}
+ nav a{padding:12px 18px}
+ .seal{width:78px;height:78px;font-size:54px}
+ .seal:before,.seal:after{width:59px;height:59px}
+}
 </style></head>
-<body><main><div class="seal" aria-hidden="true">✧</div><h1>VOIDBREAKERS II</h1><small>ВЕРСИЯ 0.9.4</small>
+<body><main><div class="seal" aria-hidden="true">✧</div><h1>VOIDBREAKERS II</h1><small>ВЕРСИЯ 0.11.1</small>
 <nav aria-label="Главное меню">
+<a href="arena/?mode=pve"><span aria-hidden="true">✧</span>Против ИИ</a>
 <a href="arena/"><span aria-hidden="true">⚔</span>Локальная партия</a>
 <a href="collection/"><span aria-hidden="true">✥</span>Коллекция</a>
 <a href="decks/"><span aria-hidden="true">♧</span>Мои колоды</a>
 </nav>
-</main></body></html>
+</main>
+<footer aria-label="Инструменты разработки">
+<a href="sandbox/editor/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="14" height="20" rx="2"/><path d="M7 7h6M7 11h3M10 18l1-4 8-8 3 3-8 8zM17 8l3 3"/></svg>Редактор карт</a>
+<a href="arena/lab.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8M11 17h.5"/></svg>Тестовая арена</a>
+<a href="lab/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 18h16z"/><circle cx="12" cy="4" r="3"/><circle cx="4" cy="18" r="3"/><circle cx="20" cy="18" r="3"/></svg>Лаборатория ИИ</a>
+</footer></body></html>

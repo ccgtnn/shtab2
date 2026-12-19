@@ -63,7 +63,7 @@ test('invalid faction filters, history limits and catalog orders are rejected',(
   assert.ok(!validCopy({...step.copy,...patch}))
 })
 test('trial offers a playable helper without forging a past play',async()=>{
- const {trialSupport,catalog}=await import('../src/arena/catalog.ts')
+ const {trialSupport,catalog}=await import('./legacyDeck.ts')
  const deck=[...catalog(),orion]
  const helper=trialSupport(deck,orion).hand[0]
  assert.equal(helper.kind,'creature')

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {catalog,duelDeck} from '../src/arena/catalog.ts'
+import {catalog,duelDeck} from './legacyDeck.ts'
 import {Match} from '../src/arena/match.ts'
 import {read} from '../src/arena/layout.ts'
 
@@ -26,11 +26,11 @@ test('one of each playable definition, independent draw piles and mana',()=>{
   assert.equal(g.hand.cards.length,10)
   assert.equal(g.arena.shown[g.arena.ownHero],30)
 })
-for(const phone of [true,false])test('second player summons, attacks and returns board · '+(phone?'phone':'desktop'),()=>{
+for(const fixed of [false,true])for(const phone of [true,false])test((fixed?'PvE ':'local ')+'second player summons, attacks and returns board · '+(phone?'phone':'desktop'),()=>{
   const g=start(cards,Array(10).fill(unit)),a=g.arena
   const one=a.ownHero,two=a.enemyHero
   const layout=()=>{
-    const b=g.layout(phone?390:1366,phone?844:768,read(null,phone?'phone':'desktop'))
+    const b=g.layout(phone?390:1366,phone?844:768,read(null,phone?'phone':'desktop'),fixed&&g.duel.active.seat===1)
     g.motion.place(g.hand.cards,b.hand,b.cards)
     return b
   }
@@ -38,6 +38,10 @@ for(const phone of [true,false])test('second player summons, attacks and returns
   assert.ok(g.turn())
   assert.equal(a.ownHero,two)
   const b=layout(),p=g.field.expanded()[0]
+  assert.equal(p.y<b.mid,fixed)
+  assert.equal(g.field.points[two].y<b.mid,fixed)
+  assert.equal(g.field.points[one].y>b.mid,fixed)
+  assert.equal(b.cards.length,fixed?4:5)
   assert.equal(g.hand.cards.length,5)
   assert.ok(g.aim(1,p,phone,b)&&g.drop(p,b))
   const id=a.row(0)[0]
@@ -49,6 +53,7 @@ for(const phone of [true,false])test('second player summons, attacks and returns
   assert.ok(!g.attack(id,one))
   assert.ok(g.turn())
   layout()
+  assert.ok(g.field.points[id].y<g.field.points[one].y)
   assert.deepEqual(a.row(1),[id])
   assert.ok(!g.attack(id,two))
   assert.ok(g.turn())

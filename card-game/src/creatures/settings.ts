@@ -3,8 +3,8 @@ import {motifs,hues} from '../scene/creature/markArt.ts'
 import {stateNames} from '../scene/states/model.ts'
 import {marks} from '../scene/creature/marks.ts'
 export const flags=[...stateNames,...marks,'aura','windfury','dropPulse','cloak'] as const
-export const faces={'01':'Хранитель врат','02':'Ловчий Бездны','06':'Скиталец','08':'Каменный исполин',
-  '12':'Стальной страж','13':'Железный дозор','17':'Камень · 17'}
+export const faces={'01':'Отряд 01','02':'Отряд 02','06':'Отряд 06','08':'Отряд 08',
+  '12':'Отряд 12','13':'Отряд 13','17':'Отряд 17'}
 export const frames={A:'Арена',B:'Классическая',C:'Фэнтезийная',D:'VoidBreakers'}
 export const styles={A:'Круглые',B:'Объёмные',C:'Символы'}
 export const shapes={circle:'Круг',oval:'Овал',card:'Карта'}

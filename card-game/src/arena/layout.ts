@@ -11,7 +11,7 @@ function scaled(max:number,percent:number,limit:number){
   return percent<=100?base*percent/100:base+(max-base)*(percent-100)/(limit-100)
 }
 
-export function board(w:number,h:number,s:Options){
+export function board(w:number,h:number,s:Options,activeTop=false){
   const phone=device(w,h)==='phone',compact=s.kind==='C',flank=s.kind==='B'
   const rail=phone?0:Math.min(w*.145,h*.23)
   const area=handArea(w,h,phone,s.hand)
@@ -51,7 +51,9 @@ export function board(w:number,h:number,s:Options){
   const limit=Math.min(capacity/(2+2*offset),field/spanAtCapacity,h*.109,w*.15,135)
   const r=scaled(limit,s.unit,125)
   const sides=([1,0] as const).map(side=>{
-    const n=side?s.foe:s.ally,sign=side?-1:1
+    // Keep active-relative indices for commands and use screen coordinates for profiles.
+    const logical=activeTop?(side?0:1):side
+    const n=logical?s.foe:s.ally,sign=side?-1:1
     const shift=phone?w*.17:Math.max(0,Math.min(w*.17,w/2-rail-hero*3.95))
     const x=fit(w/2+(flank?sign*shift:0)+w*(side?s.enemyX:s.playerX)/100,hero,w-hero)
     const y=fit((side?top+hero+2:end-hero-2)+h*(side?s.enemyY:s.playerY)/100,hero+2,h-hero-2)
@@ -70,8 +72,9 @@ export function board(w:number,h:number,s:Options){
     const row=points.map((p,i)=>({
       x:rowX+(i-(n-1)/2)*spread,y:rowY+Math.sign(p.y-center)*r*zig,r
     }))
-    return {side,x,y,row}
+    return {side:logical,top:!!side,x,y,row}
   })
-  return {w,h,mid,hero,top,rail,phone,flank,compact,cards,hand,sides,settings:s}
+  if(activeTop)sides.reverse()
+  return {activeTop,w,h,mid,hero,top,rail,phone,flank,compact,cards,hand,sides,settings:s}
 }
 export type Board=ReturnType<typeof board>

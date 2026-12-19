@@ -11,6 +11,7 @@ export class Player {
   readonly faction:ReturnType<typeof deckFaction>
   readonly hand:Hand
   private pile:Card[]
+  powerUsed=false
   maximum=0
   fatigue=0
   readonly seat:Seat
@@ -27,6 +28,7 @@ export class Player {
       this.pile[j]=swap
     }
   }
+  maskPile(size:number,unknown:Card){this.pile=Array(size).fill(unknown)}
   // Top first, detached from the draw pile.
   deckSnapshot(){return this.pile.slice().reverse()}
   moveTopToBottom(){
@@ -58,6 +60,7 @@ export class Player {
     return this.hand.add(card,step?.target==='search'?step.delta:0)?'card':'burn'
   }
   begin(){
+    this.powerUsed=false
     this.maximum=Math.min(10,this.maximum+1)
     this.hand.setMana(this.maximum)
     return this.draw()

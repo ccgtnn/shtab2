@@ -29,6 +29,20 @@ test('players start at deck selection and never import lab controls',()=>{
   assert.match(game,/id="lobby"/)
   assert.doesNotMatch(game,/id="(controls|panel|variant|full|copy|restart|\w+Demo)"|Компоновка арены/)
   for(const file of dependencies('arena/index.html'))assert.doesNotMatch(file,/\/(stateDemo|controls|lab)\.ts$/)
-  assert.doesNotMatch(readFileSync('index.html','utf8'),/sandbox|lab\.html|#duel/)
+  const menu=readFileSync('index.html','utf8')
+  assert.doesNotMatch(menu.split('</main>')[0],/sandbox|lab\.html|#duel/)
+  const footer=menu.split('<footer')[1]
+  for(const route of ['sandbox/editor/','arena/lab.html']){
+    assert.ok(footer.includes('href="'+route+'"'))
+    assert.match(readFileSync(route.endsWith('/')?route+'index.html':route,'utf8'),/<script type="module"/)
+  }
   assert.match(readFileSync('arena/lab.html','utf8'),/id="controls"/)
+})
+
+test('AI lab has a separate entry and the arena never loads training or its UI',()=>{
+  const trainer=dependencies('lab/index.html')
+  assert.ok(trainer.has('src/lab/main.ts'))
+  for(const ref of trainer)assert.doesNotMatch(ref,/^src\/(arena|editor|collection|decks)\/main.ts$/)
+  for(const ref of dependencies('arena/index.html'))assert.doesNotMatch(ref,/^src\/lab\//)
+  assert.match(readFileSync('index.html','utf8'),/href="lab\/"/)
 })

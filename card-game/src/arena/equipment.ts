@@ -9,6 +9,10 @@ import {applyGroup} from './groupStats.ts'
 
 export class BattleGear extends Equipment{
   private bonuses:{seat:Seat,amount:number,ends:number}[]=[]
+  copyGear(source:BattleGear){
+    this.copySlots(source)
+    this.bonuses=source.bonuses.map(b=>({...b}))
+  }
   seat(g:Match,ally:boolean):Seat{
     const active=g.duel?.active.seat??0
     return ally?active:active===0?1:0

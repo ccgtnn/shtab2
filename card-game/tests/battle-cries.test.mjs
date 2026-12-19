@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../src/arena/match.ts'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 import {read} from '../src/arena/layout.ts'
-import {cryDemo} from '../src/arena/stateDemo.ts'
+import {cryDemo} from './legacyDemos.ts'
 
 function setup(index=0,phone=false,n=4,foe=7){
   const g=new Match(catalog())

@@ -45,7 +45,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     if(r&&typeof r==='object'&&r.kind==='summon')required.add(r.card.art)
   }
   await Promise.all([...required].map(id=>thumbnail(id).decode()))
-  const cards=deck.map(surfaceFor)
+  const cards=deck.slice(0,10).map(surfaceFor)
   const artwork=new WeakMap(cards.map(c=>[c.instance.card,c]))
   const facesByCard=new WeakMap(cards.map(c=>[c.instance.card,c.source]))
   const handSurface=instanceSurfaces(card=>{
@@ -70,7 +70,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
-  function portraits(looks:readonly DeckLook[]=[]){
+  function portraits(looks:readonly DeckLook[]=[],activeTop=false){
     const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
     function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0){
       const old=heroes.get(side),face=heroFace(player,side)
@@ -117,7 +117,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}
       }
       const appearance={...look,...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,
-        side:enemy?'enemy':'ally',hp,baseHP,attack,armor,legend,state,silence:silenced?style.silence:'off',
+        side:enemy!==activeTop?'enemy':'ally',hp,baseHP,attack,armor,legend,state,silence:silenced?style.silence:'off',
         taunt:taunt?'active':suppressed?'suppressed':'none',cloak,freeze,divine,barrier,poison,rattle:!!rattle,rebirth} as const
       const tint=poisoned&&look.poisonEffect==='A'?poisonFill(appearance,look):undefined
       // The top of the animated ready chevron reaches y=106 before the offset.

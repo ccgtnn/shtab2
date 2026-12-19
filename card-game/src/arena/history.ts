@@ -29,7 +29,9 @@ export class BattleHistory {
   step(text:string){this.events.push({kind:'step',text})}
   draw(name:string,ally:boolean,result:Draw|'miss',loss:number){this.events.push({kind:'draw',name,ally,result,loss})}
   turn(number:number,seat:number,draw:Draw,loss:number){
-    this.events.push({kind:'turn',number,seat,draw,loss})
+    const entry={kind:'turn' as const,number,seat,draw,loss}
+    this.events.push(entry)
+    return entry
   }
   cry(effect:'heal'|'boost'|'destroy',target:string,amount=0){
     this.events.push({kind:'cry',effect,target,amount})

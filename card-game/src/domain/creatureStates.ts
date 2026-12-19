@@ -17,6 +17,10 @@ export class CreatureStates {
   onDamage?:(id:number)=>void
   onAuraChange?:()=>void
   readonly protectedHeroes=new Set<number>()
+  copyBoard(source:CreatureStates){
+    this.units=new Map(source.units)
+    for(const id of source.protectedHeroes)this.protectedHeroes.add(id)
+  }
   get(id:number):CreatureState{
     const own=this.units.get(id)??normal
     return this.protectedHeroes.has(id)?{...own,barrier:true}:own

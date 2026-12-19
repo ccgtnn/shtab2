@@ -3,6 +3,7 @@ import { posix as path } from 'node:path'
 
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
+  lab: ['Лаборатория ИИ','lab/main','ai-lab','lab/* src/lab/* src/ai/*'],
   collection: ['Коллекция', 'collection/main', 'sections', 'collection/* src/collection/* src/shared/* src/release/cardPool.ts src/workshop/card*.ts'],
   decks: ['Конструктор колод', 'decks/main', 'sections', 'decks/* src/decks/* src/shared/* src/domain/deckBuilder.ts src/release/*.ts'],
   battle: ['Боевая арена', 'arena/main', 'battle-architecture arena standalone', 'src/arena/** arena/*'],

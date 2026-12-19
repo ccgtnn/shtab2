@@ -4,7 +4,7 @@ import {discoveryCatalog} from '../src/arena/discovery.ts'
 import {releaseDecks} from '../src/release/duelDecks.ts'
 import {checkDeck,parseDecks} from '../src/domain/deckBuilder.ts'
 import {Match} from '../src/arena/match.ts'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 const pool=discoveryCatalog({})
 const presets=releaseDecks(pool)
 const draft=d=>({id:'custom-1',name:d.name,faction:d.faction,ids:d.cards.map(c=>c.cardId)})

@@ -151,15 +151,16 @@ test('event schema rejects unsupported timing, scope and modifiers',()=>{
  assert.match(cardText(card(30)),/Огонь/)
 })
 
-import {catalog,trialSupport} from '../src/arena/catalog.ts'
+import {arenaDeck,trialSupport} from '../src/arena/catalog.ts'
+import {discoveryCatalog} from '../src/arena/discovery.ts'
 test('Trial helpers match the event and leave the ordinary deck intact',()=>{
- const deck=catalog(),size=deck.length
- assert.equal(trialSupport(deck,card(23)).hand[0].battlecry.kind,'freeze')
+ const deck=arenaDeck(discoveryCatalog({})),size=deck.length
+ assert.equal(trialSupport(deck,card(23)).hand[0].school,'ice')
  const heal=trialSupport(deck,card(50))
  assert.ok(heal.wound&&trialSupport(deck,card(48)).wound)
- assert.equal(heal.hand[0].battlecry.kind,'heal')
+ assert.ok(heal.hand[0].recipe.effects[0].steps[0].steps.some(s=>s.op==='heal'))
  const fire=trialSupport(deck,card(30)).hand[0]
  assert.equal(fire.school,'fire')
  assert.ok(deck.includes(fire))
- assert.equal(catalog().length,size)
+ assert.equal(deck.length,size)
 })

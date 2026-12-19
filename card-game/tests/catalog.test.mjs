@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {definitions,createCard,deckIds} from '../src/domain/catalog.ts'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 import {Hand} from '../src/domain/cards.ts'
 import {placementFor} from '../src/arena/appearance.ts'
 

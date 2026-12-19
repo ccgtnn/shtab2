@@ -32,6 +32,23 @@ export class Arena {
     if(defense)defense.onAuraChange=()=>this.refreshAuras()
     this.reset(count)
   }
+  // Copy a settled board only. Animation tracks and callbacks belong to the new arena.
+  copyBoard(source:Arena){
+    this.count=source.count
+    this.reversed=source.reversed
+    this.rows=source.rows.map(row=>row.slice())
+    this.hp=source.shown.slice()
+    this.shown=source.shown.slice()
+    this.baseHP=source.baseHP.slice()
+    this.heroMax=[...source.heroMax]
+    this.powers=source.powers.slice()
+    this.discounts=source.discounts.slice()
+    this.spent=new Set(source.spent)
+    this.summoned=new Map(source.summoned)
+    this.borrowed=new Set(source.borrowed)
+    for(const [id,n] of source.healthBonus)this.healthBonus.set(id,n)
+    for(const [id,n] of source.healthCopies)this.healthCopies.set(id,n)
+  }
   reset(count=this.count,wounded:number[]=[]){
     this.reversed=false
     this.healthBonus.clear()
@@ -160,7 +177,7 @@ export class Arena {
     this.spent.delete(id)
     this.healthBonus.delete(id)
     this.healthCopies.delete(id)
-    this.borrowed.delete(id)
+    this.forgetControl(id)
     this.summoned.delete(id)
     this.refreshAuras()
     return true
@@ -177,7 +194,7 @@ export class Arena {
     if(this.friendly(id))this.spent.add(id)
   }
   row(side:0|1){
-    return this.rows[side].filter(id=>this.shown[id]>0)
+    return this.rows[side].filter(id=>this.shown[id]>0&&(!side||!this.borrowed.has(id)))
   }
   friendly(id:number){return this.rows[0].includes(id)}
   hero(id:number){return id===this.enemyHero||id===this.ownHero}
@@ -201,22 +218,30 @@ export class Arena {
     return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
       total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }
-  // Temporary control reserves the original slot until the turn ends or the unit leaves play.
-  private borrowed=new Map<number,number>()
+  // A loan leaves an invisible anchor in the owner's raw row. Neighbor changes
+  // move the anchor naturally. Only the controller sees the unit in row().
+  private borrowed=new Set<number>()
   room(side:0|1){
-    let free=7-this.row(side).length
-    if(side===1)for(const id of this.borrowed.keys())if(this.shown[id])free--
-    return free
+    return 7-this.rows[side].filter(id=>this.shown[id]>0).length
   }
-  forgetControl(id:number){this.borrowed.delete(id)}
+  forgetControl(id:number){
+    if(!this.borrowed.delete(id))return
+    const index=this.rows[1].indexOf(id)
+    if(index>=0)this.rows[1].splice(index,1)
+  }
+  canTakeControl(id:number,side:0|1,reserved=0){
+    if(this.closed||!this.shown[id]||!this.row(side?0:1).includes(id))return false
+    // Reclaiming an outstanding loan needs no additional place.
+    return this.room(side)+(side&&this.borrowed.has(id)?1:0)>reserved
+  }
   takeControl(id:number,side:0|1,temporary=false,ready=false){
-    const from=this.rows[side?0:1],index=from.indexOf(id)
-    if(index<0||!this.shown[id]||this.closed||temporary&&side!==0||
-      this.room(side)+(this.borrowed.has(id)?1:0)<=0)return false
-    if(temporary)this.borrowed.set(id,index)
-    else this.borrowed.delete(id)
-    from.splice(index,1)
-    this.rows[side].push(id)
+    if(temporary&&side!==0||!this.canTakeControl(id,side))return false
+    const from=this.rows[side?0:1]
+    const reclaim=this.borrowed.has(id)
+    if(temporary)this.borrowed.add(id)
+    else from.splice(from.indexOf(id),1)
+    if(reclaim)this.borrowed.delete(id)
+    else this.rows[side].push(id)
     if(side===1||ready)this.spent.delete(id)
     else this.spent.add(id)
     this.refreshAuras()
@@ -224,15 +249,13 @@ export class Arena {
   }
   returnControl(){
     const returned:number[]=[]
-    for(const [id,index] of [...this.borrowed].reverse()){
-      const at=this.rows[0].indexOf(id)
-      if(at<0||!this.shown[id])continue
-      this.rows[0].splice(at,1)
-      this.rows[1].splice(index,0,id)
+    for(const id of this.borrowed){
+      if(!this.shown[id]){this.forgetControl(id);continue}
+      this.rows[0].splice(this.rows[0].indexOf(id),1)
+      this.borrowed.delete(id)
       this.spent.delete(id)
       returned.push(id)
     }
-    this.borrowed.clear()
     if(returned.length)this.refreshAuras()
     return returned
   }
@@ -290,8 +313,7 @@ export class Arena {
   }
   get closed(){return !this.hp[this.enemyHero] || !this.hp[this.ownHero]}
   canTarget(id:number){
-    return !this.paused && !this.closed &&
-      (this.rows[1].includes(id)||id===this.enemyHero) && this.ready(id)
+    return !this.paused&&!this.closed&&(id===this.enemyHero||this.row(1).includes(id))&&this.ready(id)
   }
   attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
     if((!this.friendly(from)&&from!==this.ownHero)||!this.ready(from)||!this.canTarget(to))return false

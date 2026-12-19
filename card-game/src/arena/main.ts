@@ -1,10 +1,13 @@
+import {modelPicker} from './modelPicker.ts'
+import {powerInput} from './powerInput.ts'
 import {deckLook,type DeckLook} from '../shared/deckLook.ts'
+import {opponent} from './pve.ts'
 import {touchButton} from './touchButton.ts'
 import {deckPicker,type Pair} from './deckPicker.ts'
 import {shuffleSource} from '../release/duelDecks.ts'
 import {discoveryCatalog} from './discovery.ts'
 import {loadEdits} from '../workshop/cardStore.ts'
-import {catalog} from './catalog.ts'
+import {arenaDeck} from './catalog.ts'
 import {Match} from './match.ts'
 import {assets} from './assets.ts'
 import {view} from './view.ts'
@@ -25,13 +28,25 @@ const home=get<HTMLAnchorElement>('mainMenu')
 const menuAvailable=location.protocol!=='file:'||location.pathname.endsWith('/battle.html')
 if(!menuAvailable){home.remove();get('leave').hidden=true}
 
+const pve=new URLSearchParams(location.search).get('mode')==='pve'
+if(pve){
+  document.title=document.title.replace('Локальная партия','Против ИИ')
+  lobby.querySelector('h1')!.textContent='Против ИИ'
+  lobby.querySelector('.intro')!.textContent='Выберите обе колоды. Вы ходите первым.'
+  const labels=lobby.querySelectorAll('.players span')
+  labels[0].textContent='Вы'
+  labels[1].textContent='Тактический ИИ'
+  get('deck1').setAttribute('aria-label','Ваша колода')
+  get('deck2').setAttribute('aria-label','Колода ИИ')
+}
 function profile(d:Device){
   try{return read(localStorage.getItem('voidbreakers.arena.layout.1.'+d),d)}
   catch{return read(null,d)}
 }
 async function init(){
+  const choose=pve?await modelPicker(lobby):undefined
   const edits=loadEdits()
-  const deck=catalog(edits),library=discoveryCatalog(edits)
+  const library=discoveryCatalog(edits),deck=arenaDeck(library)
   const art=await assets(deck,library)
   const match=new Match(deck,art.style.unit.lifeSpeed,library)
   const profiles={phone:profile('phone'),desktop:profile('desktop')}
@@ -42,15 +57,23 @@ async function init(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h||stage.hidden||!match.duel)return
     const options=profiles[device(w,h)]
-    const scene=match.layout(w,h,options)
-    layoutHud(match,scene,options)
+    const automated=!!bot?.active()
+    const scene=match.layout(w,h,options,automated)
+    layoutHud(match,scene,options,pve)
+    powerUi(scene,automated)
+    stage.classList.toggle('automated',automated)
+    get('botMove').hidden=!automated||match.arena.closed
+    get<HTMLButtonElement>('turn').disabled=automated&&!match.arena.finished
+    if(automated&&!match.arena.closed)get('turn').textContent='Ход ИИ'
     draw(scene,options)
   }
   function schedule(){
     if(!pending)pending=requestAnimationFrame(update)
   }
   const looks:DeckLook[]=[]
-  const draw=view(canvas,art,match,schedule,looks)
+  const powerUi=powerInput(match,stage,schedule)
+  const bot=pve?opponent(match,schedule):undefined
+  const draw=view(canvas,art,match,schedule,looks,bot)
   function handoff(){
     draw.pause(true)
     handoffText(pass,match,pair)
@@ -59,12 +82,14 @@ async function init(){
   function begin(selection:Pair){
     pair=selection
     const [a,b]=pair.decks
+    bot?.setEvaluation(choose?.(b.id))
     looks[0]=deckLook(a.id)
     looks[1]=deckLook(b.id)
     match.startDuel(a.cards,b.cards,shuffleSource(pair.code),[a.faction,b.faction])
     lobby.hidden=true
     stage.hidden=false
-    handoff()
+    if(pve){draw.connect();draw.pause(false)}
+    else handoff()
     schedule()
   }
   deckPicker(lobby,match,begin,(seat,choice)=>{
@@ -82,8 +107,8 @@ async function init(){
   get('turn').onclick=()=>{
     if(match.resolving)return
     if(match.arena.closed){begin(pair);return}
-    if(match.turn()){
-      if(!match.arena.closed)handoff()
+    if(!bot?.active()&&match.turn()){
+      if(!pve&&!match.arena.closed)handoff()
       schedule()
     }
   }

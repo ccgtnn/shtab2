@@ -5,7 +5,7 @@ import {heroFace,manaBox,rivalCards} from '../src/arena/heroHud.ts'
 import {releaseDecks} from '../src/release/duelDecks.ts'
 import {discoveryCatalog} from '../src/arena/discovery.ts'
 import {Match} from '../src/arena/match.ts'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 
 test('portrait follows deck faction for both seats, mirrors and handoffs',()=>{
   const decks=releaseDecks(discoveryCatalog({}))

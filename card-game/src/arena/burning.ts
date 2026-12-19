@@ -45,10 +45,10 @@ export function tickBurn(g:Match,side:0|1){
   if(!hits.length)return
   for(const {id,loss,burn} of hits){
     changeBurn(states,id,-1)
-    states.absorb(id,loss)
-    arena.hurt(id,loss.hp)
     const name=arena.card(id)?.name??(arena.hero(id)?'Герой':'Существо')
     g.history.step(name+' · горение '+burn+(factor>1?' ×'+factor:'')+' · урон '+loss.hp+(loss.armor?' · броня −'+loss.armor:''))
+    states.absorb(id,loss)
+    arena.hurt(id,loss.hp)
   }
   return rows
 }

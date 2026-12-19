@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readEdits,editedCard,searchCards,owners,trialSource,duplicate} from '../src/domain/edits.ts'
 import {factions,paths,tint} from '../src/domain/factions.ts'
-import {catalog} from '../src/arena/catalog.ts'
+import {catalog} from './legacyDeck.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
 const id='VB-00000001',copy='VB-00000002'
 test('nine factions own their archetypes and distinct automatic colors',()=>{
@@ -59,5 +59,5 @@ test('faction assignments and rarity also reach summoned units and every spell c
  const e=read({eyra:{faction:'neutral',job:'shared',rarity:'common',gold:true}})
  assert.equal(editedCard('eyra',e).legend,false)
  assert.equal(editedCard('eyra',e).profile.gold,true)
- assert.ok(searchCards({},'коллегия стихий','creature').includes('eyra'))
+ assert.deepEqual(searchCards({},'коллегия стихий','creature'),[])
 })

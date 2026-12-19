@@ -39,3 +39,13 @@
  #decks .players select{height:38px;padding-inline:4px;font-size:14px;margin-top:2px}
  #decks #duel{margin:14px auto 4px}
 }
+.automated #handLayer,.automated #cancelCry{display:none}
+.automated>canvas{pointer-events:none}
+#botMove{position:absolute;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:10px 20px;border-radius:24px;border:1px solid #bc9965;color:#ffe4ac;
+  font:15px system-ui;background:linear-gradient(#302341,#11182b);text-align:center;pointer-events:none}
+#turn:disabled{cursor:default;background:linear-gradient(#503151,#1a122a)}
+@media (orientation:portrait){
+  .automated #time{visibility:hidden}
+  #botMove{left:33%;max-width:58%;font-size:13px;padding:6px 9px}
+}

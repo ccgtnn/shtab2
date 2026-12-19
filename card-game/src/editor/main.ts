@@ -201,6 +201,10 @@ function editor(art:CardArt,initial:Edits){
     try{
       if(input.size>100000)throw Error()
       const next=readEdits(await input.text())
+      if(Object.keys(next).length&&!Object.keys(next).some(custom)){
+        note('В файле нет карт выпуска или авторских карт. Правки сохранены.')
+        return
+      }
       if(Object.keys(localEdits(edits)).length&&!confirm('Заменить все локальные правки данными из файла?'))return
       edits=library(next)
       select(custom(current)&&edits[current]?current:firstPrototype)
