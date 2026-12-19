@@ -15,7 +15,7 @@ export const tokenArt=Object.fromEntries(illustrations.filter(x=>x[2]==='minion'
 export const templates:Record<string,Token>={
   recruit:{name:'Новобранец',art:'02',cost:1,attack:1,health:1,keywords:[]},
   pirate:{name:'Пират Гончих',art:'06',cost:1,attack:1,health:1,keywords:['rush']},
-  robot:{name:'Робот',art:'neutral-09',cost:2,attack:2,health:2,keywords:[]}
+  robot:{name:'Робот',art:'vb2-robot',cost:2,attack:2,health:2,keywords:[]}
 }
 export function newCreation():Creation{
   return {action:'create',amount:1,target:'free',zone:'board',token:{...templates.recruit,keywords:[]}}

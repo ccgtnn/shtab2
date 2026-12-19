@@ -126,6 +126,16 @@ export const illustrations=[
   ['vb2-056', 'priest', 'spell', 'Глубокое сканирование'],
   ['vb2-057', 'priest', 'spell', 'Псионическая связь'],
   ['vb2-061', 'priest', 'spell', 'Ментальный щит'],
+  ['vb2-012', 'warrior', 'weapon', 'Тяжёлый резак'],
+  ['vb2-013', 'warrior', 'minion', 'Бронепехотинец'],
+  ['vb2-014', 'warrior', 'spell', 'Артподготовка'],
+  ['vb2-015', 'warrior', 'minion', 'Мобильный бастион'],
+  ['vb2-017', 'warrior', 'spell', 'Боевой контракт'],
+  ['vb2-087', 'neutral', 'minion', 'Титан пустошей'],
+  ['vb2-088', 'neutral', 'minion', 'Автономная фабрика'],
+  ['vb2-090', 'neutral', 'minion', 'Древний левиафан'],
+  ['vb2-robot', 'neutral', 'minion', 'Робот 2/2 · Автономная фабрика'],
+  ['vb2-line', 'neutral', 'minion', 'Автономная фабрика · Конвейер'],
 ] as const
 export const artIds=new Set<string>(illustrations.map(([id])=>id))
 export function releaseArt(id:string){

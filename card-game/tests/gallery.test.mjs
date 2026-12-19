@@ -6,8 +6,8 @@ import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
 import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
 import {cropBox} from '../src/domain/crop.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
-test('126 unique WebP illustrations include legacy IDs without aliases',()=>{
-  assert.equal(artIds.size,126)
+test('136 unique WebP illustrations include legacy IDs without aliases',()=>{
+  assert.equal(artIds.size,136)
   const hashes=new Set()
   for(const [id,,,name] of illustrations){
     const file=readFileSync('public/art/'+artPath(id))
@@ -15,7 +15,7 @@ test('126 unique WebP illustrations include legacy IDs without aliases',()=>{
     assert.ok(name)
     hashes.add(createHash('sha256').update(file).digest('hex'))
   }
-  assert.equal(hashes.size,126)
+  assert.equal(hashes.size,136)
   assert.equal(artPath('06'),'06.webp')
 })
 test('spells and creatures share the same exclusive art pool without changing their abilities',()=>{
@@ -64,7 +64,7 @@ test('release pictures follow stable IDs and respect local overrides',()=>{
   const edits=library({})
   assert.deepEqual(localEdits(edits),{})
   const used=owners(edits)
-  for(const [art,,,name] of illustrations.filter(([id])=>id.startsWith('vb2-'))){
+  for(const [art,,,name] of illustrations.filter(([id])=>/^vb2-[0-9]{3}$/.test(id))){
     const id='VB-B2000'+art.slice(-3)
     assert.equal(used.get(art),id)
     assert.equal(editedCard(id,edits).name,name)
@@ -77,4 +77,12 @@ test('release pictures follow stable IDs and respect local overrides',()=>{
   saved[id].art='06'
   assert.equal(editedCard(id,saved).art,'06')
   assert.ok(availableArt(saved,'eyra').includes('vb2-042'))
+})
+
+test('factory creates the bucket robot separately from its own illustration',()=>{
+  const factory=editedCard('VB-B2000088',library({}))
+  assert.equal(factory.art,'vb2-088')
+  const robot=factory.recipe.effects[0].steps[0].token
+  assert.deepEqual([robot.art,robot.attack,robot.health],['vb2-robot',2,2])
+  assert.ok(artIds.has(robot.art))
 })
