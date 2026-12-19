@@ -1,3 +1,5 @@
+import {extraStart} from '../animation/actionTiming.ts'
+import type {ActionFx} from '../domain/actionFx.ts'
 import {deathSource,drawAction} from '../scene/actionFx.ts'
 import {actionSound} from '../actionSound.ts'
 import {deckFlights} from './deckFlights.ts'
@@ -53,7 +55,17 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
   const tracks:{owner:number,unit?:number,target?:number,enemy:number,pairedDrop:boolean,track:PlayTrack,image:HTMLImageElement}[]=[]
-  const abilityEffects:{fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,elapsed:number,victim?:ReturnType<typeof deathSource>,anchor?:import('../scene/aim.ts').Circle}[]=[]
+  const abilityEffects:{fx:ActionFx,source:number,to:number,elapsed:number,extra?:boolean,quiet?:boolean,victim?:ReturnType<typeof deathSource>,anchor?:import('../scene/aim.ts').Circle}[]=[]
+  function second(fx:ActionFx,source:number,to:number,quiet=false,delay=0){
+    if(!fx.extra)return
+    const anchor=match.field.points[to]
+    abilityEffects.push({fx:fx.extra.effect,source,to,elapsed:-delay,extra:true,quiet,anchor:anchor&&{...anchor}})
+  }
+  function impactCue(hit:import('../animation/arena.ts').Hit,at:boolean){
+    audio.sound(hit,at)
+    const p=hit.pulse
+    if(at&&p?.fx?.extra?.at==='impact'&&p.storm)second(p.fx,p.storm.source,hit.to,!!p.index&&!p.fx.spread)
+  }
   match.arena.onAbility=(fx,source,to,quiet,destroy)=>{
     const point=match.field.points[to]
     let victim:ReturnType<typeof deathSource>|undefined
@@ -61,6 +73,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       const layer=actors.unit(match.arena,to,'normal',match.states.get(to),clock.seconds(),false,point.r/173)
       victim=deathSource(layer.base,(fx.variant??art.style.unit.deathStyle)==='B')
     }
+    second(fx,source,to,quiet,extraStart(fx))
     abilityEffects.push({fx,source,to,elapsed:0,victim,anchor:point&&{...point}})
     if(!quiet)actionSound(fx,art.style.unit)
   }
@@ -88,16 +101,22 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
   let last=''
   let session:Match['hand']|undefined
-  match.arena.onAbilityLaunch=fx=>actionSound(fx,art.style.unit,true)
+  match.arena.onAbilityLaunch=(fx,source,to,quiet)=>{
+    if(!quiet)actionSound(fx,art.style.unit,true)
+    if(fx.extra?.at==='start')second(fx,source,to,quiet)
+  }
   const launchIce=match.cries.ice.onLaunch
   match.cries.ice.onLaunch=shot=>{
-    if(shot.fx)match.arena.onAbilityLaunch?.(shot.fx)
+    if(shot.fx)match.arena.onAbilityLaunch?.(shot.fx,shot.from,shot.to,false)
     else launchIce?.(shot)
   }
   const contactIce=match.cries.ice.onContact
   match.cries.ice.onContact=id=>{
     const fx=match.cries.ice.shot?.fx
-    if(fx)actionSound(fx,art.style.unit)
+    if(fx){
+      actionSound(fx,art.style.unit)
+      if(fx.extra?.at==='impact')second(fx,match.cries.ice.shot!.from,id)
+    }
     else contactIce?.(id)
   }
   let previous:Device|undefined
@@ -161,7 +180,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         const contact=hit?t+(hit.times.contact-hit.elapsed-dt)/1000:t
         const revealing=match.aftermath?.revealing
         const handSize=match.hand.cards.length
-        const changed=match.advance(dt,audio.sound,audio.rattle,e=>heals.add(e,field.points,contact))
+        const changed=match.advance(dt,impactCue,audio.rattle,e=>heals.add(e,field.points,contact))
         if(!revealing&&match.aftermath?.revealing)tokenArrival()
         if(changed&&match.needsLayout||handSize!==match.hand.cards.length)update()
         audio.sync()
@@ -193,7 +212,11 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         const x=abilityEffects[i]
         const target=x.victim?x.anchor:field.points[x.to]??x.anchor
         if(target)drawAction(c,x.fx,field.points[x.source]??target,target,x.elapsed,art,x.victim,x)
-        if(!match.decisions.pending)x.elapsed+=dt
+        if(!match.decisions.pending){
+          const before=x.elapsed
+          x.elapsed+=dt
+          if(x.extra&&!x.quiet&&before<x.fx.ms&&x.elapsed>=x.fx.ms)actionSound(x.fx,art.style.unit)
+        }
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true
       }

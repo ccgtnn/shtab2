@@ -1,0 +1,76 @@
+import {layerCache} from '../scene/creature/cache.ts'
+import {surface} from '../scene/creature/render.ts'
+import {deathSource,drawAction} from '../scene/actionFx.ts'
+import {prepareSound,actionSound} from '../actionSound.ts'
+import {volley,extraStart,animationSpan} from '../animation/actionTiming.ts'
+import type {CardArt} from '../workshop/cardArt.ts'
+import type {ActionFx} from '../domain/actionFx.ts'
+
+export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,self:boolean,projectile:boolean){
+  const canvas=document.createElement('canvas'),button=document.createElement('button')
+  canvas.width=620;canvas.height=several?320:220
+  button.type='button';button.textContent='▶ Показать эффект'
+  body.append(canvas,button)
+  const c=canvas.getContext('2d')!,a=several?{x:310,y:244,r:65}:{x:101,y:143,r:68}
+  const row=several?[114,310,506].map(x=>({x,y:82,r:65})):[{x:507,y:109,r:77}]
+  const plan=volley(fx,a,self?[a]:row)
+  const end=Math.max(...plan.map(x=>x.start+animationSpan(x.fx)))
+  const backdrop=c.createRadialGradient(310,110,0,310,110,345)
+  backdrop.addColorStop(0,'#17243c');backdrop.addColorStop(1,'#070e1d')
+  const unit=art.style.unit,cache=layerCache()
+  const actors=[a,...row].map((p,i)=>{
+    const face=['06','12','02','13'][i]
+    const target=plan.find(x=>x.to===p)
+    const look={...unit,face,state:'normal',side:p===a?'ally':'enemy',hp:5,baseHP:5,attack:3,armor:0,
+      rattle:!!target&&fx.visual==='rattle',taunt:'none',rebirth:false,poison:false,legend:false} as const
+    const layer=surface(cache,art.pictures.get(face)!,look,.85)
+    const victim=target&&fx.visual==='destroy'?deathSource(layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
+    return {p,layer,target,victim}
+  })
+  function paint(ms:number){
+    c.fillStyle=backdrop;c.fillRect(0,0,620,canvas.height)
+    for(const {p,layer,target,victim} of actors){
+      if(victim&&target&&ms>=target.start)continue
+      c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
+      layer(c,ms/1000)
+      c.restore()
+    }
+    for(const x of plan){
+      const age=ms-x.start
+      const victim=actors.find(p=>p.target===x)?.victim
+      drawAction(c,x.fx,x.from,x.to,age,art,victim,x)
+      if(x.fx.extra)drawAction(c,x.fx.extra.effect,x.from,x.to,age-extraStart(x.fx),art,undefined,x)
+    }
+  }
+  const focus=plan.length>1&&fx.spread?plan[1]:plan[0]
+  const ms=focus.fx.ms
+  const sample=focus.start+(fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'?ms*.78:(ms+400)*.42)
+  paint(sample)
+  let generation=0,frame=0
+  function stop(){generation++;cancelAnimationFrame(frame)}
+  button.onclick=async()=>{
+    stop()
+    const token=generation
+    await Promise.all([prepareSound(fx),fx.extra&&prepareSound(fx.extra.effect)])
+    if(token!==generation||!canvas.isConnected||!canvas.getClientRects().length)return
+    const start=performance.now()
+    let before=-1
+    function tick(now:number){
+      if(token!==generation||!canvas.isConnected||!canvas.getClientRects().length)return
+      const ms=Math.max(0,now-start)
+      for(const x of plan){
+        if(x.start===0&&x!==plan[0])continue
+        const crosses=(at:number)=>before<at&&ms>=at
+        if(projectile&&crosses(x.start))actionSound(x.fx,unit,true)
+        if(crosses(x.start+(projectile?x.fx.ms:0)))actionSound(x.fx,unit)
+        const extra=x.fx.extra
+        if(extra&&crosses(x.start+extraStart(x.fx)+extra.effect.ms))actionSound(extra.effect,unit)
+      }
+      before=ms
+      paint(ms<end?ms:sample)
+      if(ms<end)frame=requestAnimationFrame(tick)
+    }
+    frame=requestAnimationFrame(tick)
+  }
+  return stop
+}

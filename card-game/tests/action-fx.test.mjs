@@ -174,3 +174,87 @@ test('Lightning visuals cannot change the recipient count or apply extra hits',(
     assert.equal(a.shown[to],hp-6)
   }
 })
+
+import {volley,extraStart,animationSpan} from '../src/animation/actionTiming.ts'
+const fxPair={...preset('fire'),extra:{at:'impact',effect:{...preset('shield'),ms:410,sound:'off'}}}
+test('Two visual layers keep legacy defaults and reject recursive or malformed settings',()=>{
+  assert.ok(validActionFx(fxPair))
+  assert.equal(extraStart(fxPair),700)
+  assert.equal(animationSpan(fxPair),1510)
+  assert.equal(extraStart({...fxPair,extra:{...fxPair.extra,at:'start'}}),0)
+  for(const extra of [null,{at:'other',effect:preset('heal')},{at:'start',effect:fxPair},{...fxPair.extra,bad:1}]){
+    assert.equal(validActionFx({...fxPair,extra}),false)
+  }
+  for(const spread of [{mode:'wave',ms:0},{mode:'chain',ms:249},{mode:'x',ms:400},{mode:'wave',ms:50.1}]){
+    assert.equal(validActionFx({...fxPair,spread}),false)
+  }
+})
+test('Wave and relay use supplied recipient order, preserve origin and never edit the authored flight',()=>{
+  const ids=[7,5,6]
+  const relay={...fxPair,spread:{mode:'chain',ms:260}}
+  const plan=volley(relay,9,ids)
+  assert.deepEqual(plan.map(x=>[x.from,x.to,x.start,x.fx.ms]),[[9,7,0,700],[7,5,700,260],[5,6,960,260]])
+  assert.equal(relay.ms,700)
+  assert.deepEqual(volley({...fxPair,spread:{mode:'wave',ms:80}},9,ids).map(x=>x.start),[0,80,160])
+  assert.deepEqual(volley(fxPair,9,ids).map(x=>x.start),[0,0,0])
+  assert.deepEqual(volley(relay,9,[]),[])
+})
+for(const [mode,ms] of [['wave',100],['chain',300]])test('Group freeze lands at each contact · '+mode,()=>{
+  const e=patch(42)
+  const fx={...fxPair,spread:{mode,ms}}
+  e.recipe.effects[0].steps=[{action:'freezeGroup',target:'free',scope:'units',fx}]
+  const g=arena(e),a=g.arena,ids=a.row(1),launched=[]
+  a.onAbilityLaunch=(_,from,to)=>launched.push([from,to])
+  assert.ok(g.cast(1))
+  assert.ok(ids.length>1)
+  const hp=ids.map(i=>a.shown[i])
+  g.advance(699)
+  assert.ok(ids.every(id=>!g.states.get(id).freeze))
+  g.advance(1)
+  assert.ok(g.states.get(ids[0]).freeze)
+  a.paused=true;g.advance(5000);a.paused=false
+  for(const id of ids.slice(1)){
+    g.advance(ms-1)
+    assert.ok(!g.states.get(id).freeze)
+    g.advance(1)
+    assert.ok(g.states.get(id).freeze)
+  }
+  assert.deepEqual(launched,ids.map((id,i)=>[mode==='chain'&&i?ids[i-1]:a.ownHero,id]))
+  assert.deepEqual(ids.map(i=>a.shown[i]),hp)
+})
+test('A second visual does not duplicate damage, including a large clock step',()=>{
+  const edit=patch(42)
+  edit.recipe.effects[0].steps[0].fx=fxPair
+  const g=arena(edit),a=g.arena,to=a.enemyHero,hp=a.shown[to]
+  assert.ok(g.cast(1,to))
+  g.advance(5000)
+  assert.equal(a.shown[to],hp-6)
+})
+test('Chained splash leaves a lethal first target and resolves equally at different frame rates',()=>{
+  const run=frames=>{
+    const edit=patch(44)
+    edit.recipe.effects[0].steps[0].fx={...preset('lightning'),spread:{mode:'chain',ms:270}}
+    const g=arena(edit),a=g.arena,ids=a.row(1),events=[]
+    a.onAbilityLaunch=(_,from,to)=>events.push(['start',from,to])
+    assert.ok(g.cast(1,ids[1]))
+    for(const dt of frames)g.advance(dt,(hit,impact)=>{if(impact)events.push(['hit',hit.to])})
+    assert.equal(a.shown[ids[1]],0)
+    assert.equal(events.filter(x=>x[0]==='hit').length,3)
+    assert.deepEqual(events.filter(x=>x[0]==='start').map(x=>x.slice(1)),[[a.ownHero,ids[1]],[ids[1],ids[0]],[ids[0],ids[2]]])
+    return [events,ids.map(i=>a.shown[i]),g.casting]
+  }
+  assert.deepEqual(run([2400]),run(Array(240).fill(10)))
+})
+test('Reset cancels pending launches and the next match has no leftover contacts',()=>{
+  const edit=patch(24)
+  edit.recipe.effects[0].steps[0].fx={...preset('ice'),spread:{mode:'wave',ms:500}}
+  const g=arena(edit),a=g.arena,launched=[]
+  a.onAbilityLaunch=(_,from,to)=>launched.push([from,to])
+  assert.ok(g.cast(1))
+  g.advance(200)
+  g.reset(4,2,7)
+  g.advance(5000)
+  assert.equal(launched.length,1)
+  assert.ok(a.row(1).every(i=>!g.states.get(i).freeze))
+  assert.ok(!g.casting)
+})

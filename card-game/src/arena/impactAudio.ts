@@ -28,7 +28,7 @@ export function impactAudio(arena:Arena,style:Settings){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
     cue=Math.max(cue,level)
     if(hit.pulse?.fx){
-      if(contact&&!hit.pulse.index)actionSound(hit.pulse.fx,style)
+      if(contact&&(!hit.pulse.index||hit.pulse.fx.spread))actionSound(hit.pulse.fx,style)
       return
     }
     if(hit.pulse?.frost)return

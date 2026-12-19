@@ -15,7 +15,11 @@ export const variants={
   rattle:{A:'Череп',B:'Надгробие',C:'Песочные часы'},
   heal:{},debuff:{}
 }
-export type ActionFx={variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones}
+export type LayerFx={variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones}
+export type ActionFx=LayerFx&{
+  extra?:{at:'start'|'impact',effect:LayerFx}
+  spread?:{mode:'wave'|'chain',ms:number}
+}
 export type Decorated={fx?:ActionFx}
 export type ActionDefaults=Partial<Record<Family,ActionFx>>
 export function family(op:string,step?:Decorated):Family|undefined{
@@ -37,12 +41,22 @@ export function preset(visual:ActionFx['visual']):ActionFx{
   return {visual,color:{fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound:visual}
 }
-export function validActionFx(v:unknown):v is ActionFx{
+function validLayer(v:unknown):v is LayerFx{
   if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==('variant' in v?5:4))return false
   const f=v as ActionFx
   return typeof f.visual==='string'&&Object.hasOwn(visuals,f.visual)&&
     (!('variant' in f)||typeof f.variant==='string'&&Object.hasOwn(variants[f.visual],f.variant))&&typeof f.sound==='string'&&Object.hasOwn(tones,f.sound)&&
     typeof f.color==='string'&&/^#[0-9a-f]{6}$/i.test(f.color)&&Number.isInteger(f.ms)&&f.ms>=250&&f.ms<=1800
+}
+export function validActionFx(v:unknown):v is ActionFx{
+  if(!v||typeof v!=='object'||Array.isArray(v))return false
+  const {extra,spread,...layer}=v as ActionFx
+  if('extra' in v&&(!extra||typeof extra!=='object'||Array.isArray(extra)||Object.keys(extra).length!==2||
+    !['start','impact'].includes(extra.at)||!validLayer(extra.effect)))return false
+  if('spread' in v&&(!spread||typeof spread!=='object'||Array.isArray(spread)||Object.keys(spread).length!==2||
+    !['wave','chain'].includes(spread.mode)||!Number.isInteger(spread.ms)||
+    spread.ms<(spread.mode==='chain'?250:50)||spread.ms>(spread.mode==='chain'?800:500)))return false
+  return validLayer(layer)
 }
 export function applyActionDefaults(recipe:import('./effects/model.ts').Recipe,defaults:ActionDefaults){
   const result:typeof recipe=JSON.parse(JSON.stringify(recipe))
@@ -56,7 +70,7 @@ export function applyActionDefaults(recipe:import('./effects/model.ts').Recipe,d
   }
   function assign(s:Decorated,key:string){
     const group=family(key,s)
-    if(group&&defaults[group]&&!s.fx)s.fx={...defaults[group]}
+    if(group&&defaults[group]&&!s.fx)s.fx=JSON.parse(JSON.stringify(defaults[group]))
   }
   for(const e of result.effects){
     if(e.when==='death')for(const step of e.steps)assign(step,'death')

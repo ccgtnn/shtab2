@@ -66,7 +66,13 @@ export class BattleSpells {
     const {arena,fire,magic,chains,contacts}=this
     const dtBefore=dt
     while(dt>0){
-      const step=chains.boundary(magic.boundary(fire.boundary(dt,arena),arena))
+      let step=chains.boundary(magic.boundary(fire.boundary(dt,arena),arena))
+      // Even a long frame must process launches and contacts in chronological order.
+      for(const hit of arena.tracks){
+        if(!hit.pulse?.fx?.spread)continue
+        if(hit.elapsed<0)step=Math.min(step,-hit.elapsed)
+        else if(hit.elapsed<hit.times.contact)step=Math.min(step,hit.times.contact-hit.elapsed)
+      }
       for(const effect of contacts.values())effect.age+=step
       for(const hit of arena.advance(step)){
         contacts.set(hit.to,{hit,age:hit.elapsed-hit.times.contact})

@@ -13,7 +13,8 @@ import {fit,type Board} from './layout.ts'
 
 function usesFire(step:import('../domain/effects/model.ts').Step):boolean{
   if('if' in step)return step.then.some(usesFire)||step.else.some(usesFire)
-  return step.action==='sequence'?step.steps.some(op=>op.fx?.sound==='fire'):step.fx?.sound==='fire'
+  const fire=({fx}:import('../domain/actionFx.ts').Decorated)=>fx?.sound==='fire'||fx?.extra?.effect.sound==='fire'
+  return step.action==='sequence'?step.steps.some(fire):fire(step)
 }
 
 export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>,prepareSummon:()=>Promise<void>){

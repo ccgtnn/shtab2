@@ -16,7 +16,7 @@ export type Pulse={
 export type Demo='single'|'triple'|'sequence'|'seven'
 export type Hit = {direct?:Damage,reply?:Damage,pulse?:Pulse,material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
 export class Arena {
-  onAbilityLaunch?:(fx:import('../domain/actionFx.ts').ActionFx)=>void
+  onAbilityLaunch?:(fx:import('../domain/actionFx.ts').ActionFx,from:number,to:number,quiet:boolean)=>void
   onAbility?:(fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,quiet?:boolean,victim?:boolean)=>void
   paused=false
   count=0
@@ -373,6 +373,8 @@ export class Arena {
     for(const track of this.tracks){
       const before=track.elapsed
       track.elapsed+=dt
+      const p=track.pulse
+      if(before<0&&track.elapsed>=0&&p?.fx&&p.storm)this.onAbilityLaunch?.(p.fx,p.storm.source,track.to,false)
       const {contact}=track.times
       if(!track.pulse && before<track.params.windup && track.elapsed>=track.params.windup && track.elapsed<contact)
         onDash?.(track)

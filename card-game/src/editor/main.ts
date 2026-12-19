@@ -38,7 +38,9 @@ function editor(art:CardArt,initial:Edits){
   const el=(id:string)=>root.querySelector<HTMLElement>('#'+id)!
   const field=(id:string)=>el(id) as HTMLInputElement
   let edits=library(initial)
-  let current:CardId=firstPrototype
+  const params=new URLSearchParams(location.search)
+  const requested=params.get('card')??''
+  let current:CardId=custom(requested)&&edits[requested]?requested:firstPrototype
   const name=field('cardName'),cost=field('costCard'),attack=field('attackCard'),health=field('healthCard')
   const gold=field('goldCard')
   const note=(message:string)=>el('feedback').textContent=message
@@ -222,6 +224,18 @@ function editor(art:CardArt,initial:Edits){
   root.showModal()
   show()
   el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  if(current===requested&&params.get('panel')==='animation'){
+    el('abilityTab').click()
+    const panel=el('recipeFields')
+    const page=panel.querySelector('article:not([hidden])')??panel
+    const box=page.querySelector<HTMLDetailsElement>('.actionFx')
+    if(box){
+      for(let node:HTMLElement|null=box;node;node=node.parentElement){
+        if(node instanceof HTMLDetailsElement)node.open=true
+      }
+      requestAnimationFrame(()=>box.scrollIntoView({block:'center'}))
+    }
+  }
 }
 cardArt().then(art=>{
   editor(art,loadEdits())

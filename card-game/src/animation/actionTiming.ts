@@ -1,0 +1,15 @@
+import type {ActionFx} from '../domain/actionFx.ts'
+
+export const extraStart=(fx:ActionFx)=>fx.extra?.at==='impact'?fx.ms:0
+export const animationSpan=(fx:ActionFx)=>Math.max(fx.ms,extraStart(fx)+(fx.extra?.effect.ms??0))+400
+
+// Recipients have already passed the rules' filters. Never sort or roll targets here.
+export function volley<T>(fx:ActionFx,source:T,ids:readonly T[]){
+  const spread=fx.spread
+  return ids.map((to,i)=>{
+    if(i&&spread?.mode==='chain'){
+      return {from:ids[i-1],to,start:fx.ms+(i-1)*spread.ms,fx:{...fx,ms:spread.ms}}
+    }
+    return {from:source,to,start:i*(spread?.ms??0),fx}
+  })
+}

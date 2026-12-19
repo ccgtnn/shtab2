@@ -1,10 +1,6 @@
-import {families,family,preset,variants,visuals,tones,type ActionFx,type Decorated} from '../domain/actionFx.ts'
+import {families,family,preset,variants,visuals,tones,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
 import {actionKey,readActions} from '../workshop/fxDefaults.ts'
-import {layerCache} from '../scene/creature/cache.ts'
-import {surface} from '../scene/creature/render.ts'
-import {deathSource,drawAction} from '../scene/actionFx.ts'
-import {prepareSound,actionSound} from '../actionSound.ts'
-
+import {previewAction} from './actionPreview.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
 let art:CardArt
 export function setActionArt(value:CardArt){art=value}
@@ -16,9 +12,13 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
   box.className='actionFx'
   box.append(title,body)
   parent.append(box)
-  let shared=false,frame=0
+  let shared=false,stop=()=>{}
+  const projectile=group==='damage'||group==='freeze'
+  const multi=['splash','area','freezeGroup','armorVolley'].includes(key)||
+    key==='damage'&&('target' in step&&['enemyUnits','allOthers'].includes(String(step.target))||
+      'scope' in step&&(step.scope==='neighbors'||step.scope==='enemies'))
   const render=()=>{
-    cancelAnimationFrame(frame)
+    stop()
     const defaults=readActions(),base=defaults[group],own=shared?base:step.fx
     const fx=own??base
     title.textContent='Анимация · '+(fx?visuals[fx.visual]:'Стандарт')+(!shared&&!own?' · общая':'')
@@ -27,6 +27,14 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       const label=document.createElement('label')
       field.setAttribute('aria-label',name)
       label.append(name,field);body.append(label)
+    }
+    function slider(name:string,n:number,min:number,max:number,set:(ms:number)=>void){
+      const field=document.createElement('input'),value=document.createElement('output')
+      field.type='range';field.min=String(min);field.max=String(max);field.step='10';field.value=String(n)
+      const show=()=>value.textContent=field.value+' мс'
+      show();field.oninput=show
+      field.onchange=()=>set(field.valueAsNumber)
+      row(name,field);field.after(value)
     }
     function select(name:string,options:Record<string,string>,value:string,change:(v:string)=>void){
       const input=document.createElement('select')
@@ -51,81 +59,61 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     }
     select('Настройки анимации',{step:'Это действие',all:'По умолчанию · '+families[group!]},shared?'all':'step',v=>{shared=v==='all';render()})
     const note=document.createElement('p')
-    note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Влияет только на изображение и звук. Правила действия сохраняются.'
+    note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Эффекты не добавляют урон и не меняют выбор целей.'
     body.append(note)
     select('Анимация действия',{'':shared?'Стандарт игры':'Общая · '+(base?visuals[base.visual]:'Стандарт'),...visuals},own?.visual??'',
-      v=>change(v?preset(v as ActionFx['visual']):undefined))
+      v=>change(v?{...preset(v as ActionFx['visual']),...(fx?.spread?{spread:fx.spread}:{}),...(fx?.extra?{extra:fx.extra}:{})}:undefined))
     if(!fx)return
-    const choices=variants[fx.visual]
-    if(Object.keys(choices).length){
-      const label=['rattle','shield','destroy'].includes(fx.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
-      select('Вариант эффекта',{'':label,...choices},fx.variant??'',variant=>{
+    function layerFields(layer:LayerFx,second:boolean,update:(value:LayerFx)=>void){
+      const choices=variants[layer.visual]
+      if(Object.keys(choices).length){
+        const label=['rattle','shield','destroy'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
+        select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
+          const next={...layer}
+          if(variant)next.variant=variant
+          else delete next.variant
+          update(next)
+        })
+      }
+      const color=document.createElement('input')
+      color.type='color';color.value=layer.color
+      color.onchange=()=>update({...layer,color:color.value})
+      row(second?'Цвет второго эффекта':'Цвет',color)
+      slider(second?'Длительность второго эффекта':'Длительность',layer.ms,250,1800,ms=>update({...layer,ms}))
+      select(second?'Звук второго эффекта':'Звук действия',tones,layer.sound,s=>update({...layer,sound:s as ActionFx['sound']}))
+    }
+    layerFields(fx,false,change)
+    const several=multi||shared&&projectile
+    if(several){
+      select('По целям',{all:'Одновременно',wave:'Волна',chain:'Цепь'},fx.spread?.mode??'all',mode=>{
         const next={...fx}
-        if(variant)next.variant=variant
-        else delete next.variant
+        if(mode==='wave'||mode==='chain')next.spread={mode,ms:mode==='chain'?300:120}
+        else delete next.spread
         change(next)
       })
+      const spread=fx.spread
+      if(spread){
+        const chain=spread.mode==='chain'
+        slider(chain?'Перелёт между целями':'Интервал запуска',spread.ms,chain?250:50,chain?800:500,
+          ms=>change({...fx,spread:{...spread,ms}}))
+        body.append(chain?'После попадания следующая цель получает снаряд от предыдущей.':'Снаряды вылетают из источника по очереди.')
+      }
     }
-    const color=document.createElement('input')
-    color.type='color';color.value=fx.color
-    color.onchange=()=>change({...fx,color:color.value})
-    row('Цвет',color)
-    const slider=document.createElement('input'),value=document.createElement('output')
-    slider.type='range';slider.min='250';slider.max='1800';slider.step='10';slider.value=String(fx.ms)
-    const show=()=>value.textContent=slider.value+' мс'
-    show();slider.oninput=show
-    slider.onchange=()=>change({...fx,ms:slider.valueAsNumber})
-    row('Длительность',slider);slider.after(value)
-    select('Звук действия',tones,fx.sound,s=>change({...fx,sound:s as ActionFx['sound']}))
-    const canvas=document.createElement('canvas'),button=document.createElement('button')
-    canvas.width=620;canvas.height=220
-    button.type='button';button.textContent='▶ Показать эффект'
-    body.append(canvas,button)
-    const c=canvas.getContext('2d')!,a={x:101,y:143,r:68},b={x:507,y:109,r:77}
-    const target=group==='rattle'?a:b
-    const backdrop=c.createRadialGradient(310,110,0,310,110,345)
-    backdrop.addColorStop(0,'#17243c');backdrop.addColorStop(1,'#070e1d')
-    const unit=art.style.unit,cache=layerCache()
-    const actors=[a,b].map(p=>{
-      const face=p===a?'06':'12'
-      const look={...unit,face,state:'normal',side:p===a?'ally':'enemy',hp:5,baseHP:5,attack:3,armor:0,
-        rattle:p===target&&fx!.visual==='rattle',taunt:'none',rebirth:false,poison:false,legend:false} as const
-      return {p,layer:surface(cache,art.pictures.get(face)!,look,.85)}
+    select('Второй эффект',{'':'Нет',...visuals},fx.extra?.effect.visual??'',v=>{
+      const next={...fx}
+      if(v)next.extra={at:fx.extra?.at??'impact',effect:{...preset(v as ActionFx['visual']),sound:'off'}}
+      else delete next.extra
+      change(next)
     })
-    const victim=fx.visual==='destroy'?deathSource(actors.find(x=>x.p===target)!.layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
-    function paint(ms:number){
-      c.fillStyle=backdrop;c.fillRect(0,0,620,220)
-      for(const {p,layer} of actors){
-        if(victim&&p===target)continue
-        c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
-        layer(c,ms/1000)
-        c.restore()
-      }
-      drawAction(c,fx!,a,target,ms,art,victim)
+    const extra=fx.extra
+    if(extra){
+      select('Начало второго эффекта',{start:'Одновременно с первым',impact:projectile?'При попадании':'После основного движения'},extra.at,
+        at=>change({...fx,extra:{...extra,at:at as 'start'|'impact'}}))
+      layerFields(extra.effect,true,effect=>change({...fx,extra:{...extra,effect}}))
     }
-    const sample=fx.visual==='lightning'?fx.ms+85:fx.visual==='fire'||fx.visual==='ice'?fx.ms*.78:(fx.ms+400)*.42
-    paint(sample)
-    let generation=0
-    button.onclick=async()=>{
-      cancelAnimationFrame(frame)
-      const token=++generation
-      await prepareSound(fx!)
-      if(token!==generation||!canvas.isConnected||!box.open)return
-      if(group==='damage'||group==='freeze')actionSound(fx!,art.style.unit,true)
-      const start=performance.now()
-      let sounded=false
-      function tick(now:number){
-        if(!canvas.isConnected||!canvas.getClientRects().length)return
-        const ms=Math.max(0,now-start)
-        if(!sounded&&ms>=(group==='damage'||group==='freeze'?fx!.ms:0)){actionSound(fx!,art.style.unit);sounded=true}
-        paint(ms)
-        if(ms<fx!.ms+400)frame=requestAnimationFrame(tick)
-        else paint(sample)
-      }
-      frame=requestAnimationFrame(tick)
-    }
+    stop=previewAction(body,art,fx,several,group==='rattle',projectile)
   }
-  box.ontoggle=()=>{if(box.open)render();else cancelAnimationFrame(frame)}
+  box.ontoggle=()=>{if(box.open)render();else stop()}
   const current=step.fx??readActions()[group]
   title.textContent='Анимация · '+(current?visuals[current.visual]:'Стандарт')+(step.fx?'':' · общая')
 }
