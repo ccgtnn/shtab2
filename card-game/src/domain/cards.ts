@@ -14,6 +14,7 @@ export type UnitAbilities=AttackAbilities & {ward?:boolean,taunt?:boolean,divine
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura,auras?:readonly Aura[]}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'
 export type CardProfile={
+  cardExit?:import('./cardExit.ts').CardExit
   playFx?:import("./playFx.ts").PlayStep[]
   deathFx?:import('./combatFx.ts').DeathFx
   summon?:import('./summon.ts').SummonProfile

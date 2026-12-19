@@ -33,7 +33,7 @@ export function wave(c:Pen,r:number,u:number,color:string,power:number){
   c.restore()
 }
 export function ingress({c,a,t,art}:Stage,color:string){
-  if(t>=.26)return
+  if(t>=.26||a.unit.card.profile?.cardExit)return
   const {x,y,r}=a.unit.pose
   const f=a.from,k=fade(t,0,.26)
   const w=mix(f.width,r*.4,k)

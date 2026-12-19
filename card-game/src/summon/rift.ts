@@ -53,7 +53,7 @@ export function rift(s:Stage){
   c.save()
   c.translate((from.x-x)*(1-fly),mix(from.y-y,-r*.9,fly))
   c.rotate(from.angle*(1-fly))
-  if(morph<1){
+  if(morph<1&&!a.unit.card.profile?.cardExit){
     c.globalAlpha=1-morph
     if(morph>0)fracture(c,art,width,morph,strength)
     else c.drawImage(art.full,-width/2,-width*.76,width,width*1.52)

@@ -4,6 +4,8 @@ import {progress,type Arrival} from '../animation/summon.ts'
 import {lightTexture} from '../scene/lightTexture.ts'
 import {SummonAudio} from './audio.ts'
 import type {Art,Effects} from './art.ts'
+import {drawExit} from '../scene/cardExit.ts'
+import {exitDuration} from '../animation/cardExit.ts'
 import {chipArrival} from './chipArrival.ts'
 import {animations} from './scene.ts'
 
@@ -31,6 +33,12 @@ export function playback(images:Pictures){
   function draw(c:CanvasRenderingContext2D,a:Arrival,art:Art,unit?:()=>void){
     const {x,y}=a.unit.pose
     c.save()
+    const mode=a.unit.card.profile?.cardExit
+    if(mode&&mode!=='off'){
+      const duration=exitDuration(a.variant,a.duration)
+      if(a.elapsed<duration)drawExit(c,mode,a.from,{x,y:y-a.unit.pose.r*.86},a.elapsed/duration,art.full)
+    }
+    if(a.unit.card.profile?.summon?.visual==='off'){c.restore();return}
     c.translate(x,y)
     if(a.variant==='G')chipArrival({c,a,t:progress(a),art},unit)
     else animations[a.variant]({c,a,t:progress(a),art,get fx(){return effects()},strength:1})

@@ -198,3 +198,5 @@ body{margin:0}
 #editor #playFields button{padding:6px 9px;min-width:32px}
 #editor #playFields button[aria-pressed=true]{color:#10182b;background:#e5ca92}
 #editor #summonControls label[hidden]{display:none}
+#editor #fxExplanation{color:#d0def0;font-size:13px}
+#editor #exitRow select{width:100%}

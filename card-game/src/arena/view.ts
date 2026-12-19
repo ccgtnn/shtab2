@@ -1,3 +1,4 @@
+import {cardExits} from './cardExits.ts'
 import {unitDrop} from '../animation/cardSummon.ts'
 import {PlayTrack} from '../animation/playFx.ts'
 import {advancePlay,drawPlay} from '../scene/playFx.ts'
@@ -49,6 +50,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
   const tracks:{owner:number,unit?:number,target?:number,enemy:number,track:PlayTrack,image:HTMLImageElement}[]=[]
+  const exits=cardExits(match,art,looks)
   const drops=new Map<number,number>()
   match.plays.onPublicPlay=({owner,card,unit},target)=>{
     const sequence=card.profile?.playFx
@@ -73,7 +75,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();tracks.length=0}
+    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();exits.clear();tracks.length=0}
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop);previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -115,7 +117,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       // A turn can change between the last layout and its queued animation frame.
       if(bot&&b.activeTop!==bot.active()){update();return false}
       const dt=(t-lastTime)*1000
-      const passive=!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+      const passive=!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
@@ -163,7 +165,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         else tracks.splice(i,1)
       }
       const a=play.arrival
-      if(a&&a.unit.card.profile?.summon?.visual!=='off'){
+      if(a){
         const id=play.arriving!
         summon.draw(c,a,art.faces.get(a.unit.card)!,()=>{
           const preview=play.preview?.card
@@ -173,6 +175,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
           layer(c,t,id)
         })
       }
+      motion=exits.paint(b,dt)||motion
       drawCarry(c,play,art)
       drawGap(c,play,art,play.clock)
       c.restore()

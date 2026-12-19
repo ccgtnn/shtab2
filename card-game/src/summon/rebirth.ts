@@ -17,7 +17,7 @@ export function rebirth({c,a,t,art,fx,strength}:Stage){
     for(let i=0;i<=36;i++)c.lineTo(w*(i/36-.5),line+w*.047*Math.sin(i*12.71+t*67))
     c.lineTo(w/2,-h/2)
     c.clip()
-    c.drawImage(a.intro?art.gold:art.full,-w/2,-h/2,w,h)
+    if(!a.unit.card.profile?.cardExit)c.drawImage(a.intro?art.gold:art.full,-w/2,-h/2,w,h)
     c.restore()
     const hot=fade(t,.04,.14)*(1-fade(t,.44,.52))
     light(c,fx.trail,0,line,w*1.6,w*.72,hot*strength)

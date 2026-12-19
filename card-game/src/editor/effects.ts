@@ -1,3 +1,7 @@
+import {exitNames,validCardExit} from '../domain/cardExit.ts'
+import {exitDuration,exitMs} from '../animation/cardExit.ts'
+import {drawExit} from '../scene/cardExit.ts'
+import {entrancePlan} from '../animation/cardSummon.ts'
 import {PlayTrack} from '../animation/playFx.ts'
 import {advancePlay,drawPlay} from '../scene/playFx.ts'
 import {playFields} from './playFields.ts'
@@ -20,22 +24,25 @@ const options={
   summon:{visual:summonNames,sound:summonNames,label:'Призыв',hint:'«Авто» подбирает звук к анимации. Стандартный призыв беззвучный.'},
   deathFx:{visual:endings,sound:voices,label:'Гибель',hint:'Выбери анимацию для парного звука или назначь звук отдельно.'},
 }
-type Event=keyof typeof options|'playFx'
+const events={release:'Розыгрыш',summon:'Призыв существа',playFx:'Эффекты на поле',deathFx:'Гибель'}
+type Event=keyof typeof events
 export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edit:Edit)=>void){
   const player=playback(art)
   const select=(id:string)=>el(id) as HTMLSelectElement
   const kind=select('fxEvent'),visual=select('summonVisual'),sound=select('summonSound')
+  const exit=select('cardExit')
+  exit.onchange=()=>commit({cardExit:validCardExit(exit.value)?exit.value:undefined})
   const canvas=el('summonPreview') as HTMLCanvasElement,c=canvas.getContext('2d')!
   const button=el('replaySummon') as HTMLButtonElement
   const fields=playFields(el('playFields'),commit)
-  let current:Card,event:Event='summon',frame=0,revision=0
+  let current:Card,event:Event='release',frame=0,revision=0
   function stop(){
     revision++
     cancelAnimationFrame(frame)
     player.stop()
     silence()
     c.clearRect(0,0,640,480)
-    button.textContent='▶　'+(event==='playFx'?'Розыгрыш':options[event].label)
+    button.textContent='▶　'+(event==='release'?'Показать розыгрыш':event==='playFx'?'Показать цепочку':events[event])
   }
   function choices(field:HTMLSelectElement,names:Record<string,string>,value?:string){
     field.replaceChildren(new Option(field===sound?'Авто':event==='summon'?'По умолчанию · A':'Как на арене',''))
@@ -55,19 +62,39 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     stillAt({x:320,y:260,r:92},image)
   }
   function summon(card:Creature){
-    const plan=summonPlan(card.profile?.summon),source=art.surfaceFor(card).source
+    const plan=entrancePlan(card),source=art.surfaceFor(card).source
     const pose={x:320,y:280,r:100}
-    const portrait=plan.variant==='G'?unitLayer(art,card,layerCache(),1):undefined
+    const portrait=plan.variant==='G'||plan.hidden?unitLayer(art,card,layerCache(),1):undefined
     const a=arrival({card,pose},{card,id:-1,x:320,y:292,width:176,height:268,angle:0},plan.variant,plan.duration)
     return (before:number,now:number)=>{
       player.sound(a,now-before)
       a.elapsed=now
-      if(portrait){
+      if(plan.hidden&&portrait&&(!card.profile?.cardExit||card.profile.cardExit==='off'||now>=exitDuration(plan.variant,plan.duration))){
+        c.save();c.translate(pose.x,pose.y);c.scale(pose.r/173,pose.r/173)
+        portrait(c,now/1000);c.restore()
+      }else if(portrait){
         a.elapsed=Math.min(now,a.duration)
         player.draw(c,a,source,()=>portrait(c,now/1000))
-      }else if(plan.hidden||now>=a.duration)still(source.image)
+      }else if(now>=a.duration)still(source.image)
       else player.draw(c,a,source)
       return now<a.duration
+    }
+  }
+  function release(card:Card){
+    const source=art.surfaceFor(card).source
+    const enter=card.kind==='creature'?summon(card):undefined
+    const mode=card.profile?.cardExit??(card.kind==='weapon'?'fold':'embers')
+    const lift=240
+    return (before:number,now:number)=>{
+      if(now<lift){
+        const k=1-(1-now/lift)**3,w=115+61*k,h=w*1.52
+        c.drawImage(source.full,320-w/2,452-160*k-h/2,w,h)
+        return true
+      }
+      const elapsed=now-lift
+      if(enter)return enter(Math.max(0,before-lift),elapsed)
+      drawExit(c,mode,{x:320,y:292,width:176,height:268},{x:320,y:185},elapsed/exitMs,source.full)
+      return elapsed<exitMs
     }
   }
   button.onclick=async()=>{
@@ -76,14 +103,14 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     button.textContent='Загрузка…'
     try{
       if(event!=='summon')unlockImpact()
-      const audio=event==='summon'&&card.kind==='creature'&&summonPlan(card.profile?.summon).sound!=='off'?player.prepare():undefined
+      const audio=(event==='summon'||event==='release')&&card.kind==='creature'&&summonPlan(card.profile?.summon).sound!=='off'?player.prepare():undefined
       await Promise.all([art.thumbnail(card.art).decode(),audio])
       if(id!==revision)return
       const track=new PlayTrack(card.profile?.playFx??[])
       const layer=event==='playFx'&&card.kind==='creature'&&card.profile?.playFx?.some(s=>s.motion==='drop')
         ?unitLayer(art,card,layerCache(),1):undefined
       let rest:'hero'|'enemy'|'unit'|'target'='hero'
-      const render=event==='playFx'?(before:number,now:number)=>{
+      const render=event==='release'?release(card):event==='playFx'?(before:number,now:number)=>{
         const image=art.thumbnail(card.art)
         const directed=card.profile?.playFx?.some(s=>(s.from??'hero')!=='hero'||(s.to??'hero')!=='hero')
         const hero=directed?{x:320,y:370,r:53}:{x:320,y:260,r:92}
@@ -125,17 +152,34 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     el('summonControls').hidden=secret
     el('summonNotice').hidden=!secret
     if(secret){stop();return}
-    kind.options[0].disabled=!creature||!!card.token
-    kind.options[1].disabled=!creature
-    kind.options[2].disabled=!!card.token
-    if(kind.selectedOptions[0]?.disabled)kind.value=creature?'deathFx':'playFx'
+    const previous=kind.value
+    kind.replaceChildren()
+    for(const [id,title] of Object.entries(events)){
+      if((id==='deathFx'||id==='summon')&&!creature)continue
+      if(card.token&&id!=='deathFx')continue
+      kind.add(new Option(title,id))
+    }
+    if(Array.from(kind.options).some(o=>o.value===previous))kind.value=previous
     event=kind.value as Event
     stop()
     const id=revision
-    visual.parentElement!.hidden=sound.parentElement!.hidden=event==='playFx'
+    visual.parentElement!.hidden=sound.parentElement!.hidden=event==='playFx'||event==='release'
+    el('exitRow').hidden=event!=='release'
+    el('fxExplanation').textContent={
+      release:'Как карта исчезает из руки, когда ты отпускаешь её на поле.',
+      summon:'Как отряд появляется в выбранном месте на столе.',
+      playFx:'Дополнительные эффекты на герое, отряде или выбранной цели.',
+      deathFx:'Что происходит с отрядом при гибели.'
+    }[event]
     el('playFields').hidden=event!=='playFx'
     button.disabled=false
-    if(event==='playFx'){
+    if(event==='release'){
+      const auto=creature?'Вместе с призывом':card.kind==='weapon'?'Сжатие':'Искры'
+      exit.replaceChildren(new Option('Авто · '+auto,''))
+      for(const [value,title] of Object.entries(exitNames))exit.add(new Option(title,value))
+      exit.value=card.profile?.cardExit??''
+      el('fxHint').textContent=creature?'В просмотре видно и появление отряда. Его анимацию и звук меняй в «Призыве существа».':'Дополнительную анимацию и звук можно задать в «Эффектах на поле».'
+    }else if(event==='playFx'){
       const steps=card.profile?.playFx??[]
       fields(steps)
       button.disabled=!steps.length
@@ -147,7 +191,11 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       el('fxHint').textContent=config.hint
     }
     const image=art.thumbnail(card.art)
-    image.decode().then(()=>{if(id===revision)still(image)}).catch(()=>{})
+    image.decode().then(()=>{
+      if(id!==revision)return
+      if(event==='release')c.drawImage(art.surfaceFor(card).source.full,202,61,236,358)
+      else still(image)
+    }).catch(()=>{})
   }
   return {stop,show}
 }

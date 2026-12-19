@@ -49,7 +49,7 @@ export function chip(c:Pen,t:number,r:number,image:HTMLImageElement,color:string
 export function chipArrival({c,a,t,art}:Pick<Stage,'c'|'a'|'t'|'art'>,unit?:()=>void){
   const {x,y,r}=a.unit.pose
   const fly=smooth(t/.24),blend=smooth((t-.11)/.14)
-  if(blend<1){
+  if(blend<1&&!a.unit.card.profile?.cardExit){
     const w=mix(a.from.width,2.42*r,fly)
     c.save()
     c.translate(mix(a.from.x-x,-.08*r,fly),mix(a.from.y-y,-1.2*r,fly))

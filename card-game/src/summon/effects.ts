@@ -92,7 +92,7 @@ export function morphCard(s:Omit<Stage,'fx'>,offset:number,size:number,fall:numb
     c.globalAlpha=Math.min(1,morph*3)
     face(c,art.image,mix(width/2,r*.9,fall),art.color,mix(1.52,1,morph),mix(.08,1,morph))
   }
-  if(morph<1){
+  if(morph<1&&!a.unit.card.profile?.cardExit){
     c.globalAlpha=1-morph
     c.drawImage(art.full,-width/2,-width*.76,width,width*1.52)
   }

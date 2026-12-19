@@ -58,9 +58,11 @@ export class HandMotion {
     this.lifted=id
   }
   get raised(){return this.lifted}
+  onConsume?:(item:CardInstance,origin:Pose)=>void
   consume(id:number){
     const v=this.views.get(id)
     if(!v)return
+    this.onConsume?.(v.card,{...v.pose})
     this.bursts.push({pose:v.pose,age:0})
     if(this.focused===id||this.hold?.id===id)this.inspect()
     this.views.delete(id)

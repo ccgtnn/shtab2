@@ -1,3 +1,4 @@
+import {validCardExit} from './cardExit.ts'
 import {validPlayFx} from './playFx.ts'
 import {applyCreatureRecipe} from './effects/creature.ts'
 import {supported,recipeText} from './effects/runtime.ts'
@@ -12,7 +13,7 @@ import {createCard,definitions,custom,type Builtin,type CardId} from './catalog.
 import type {Card,CardProfile} from './cards.ts'
 
 export const portraits=['06','12','02','13','01','08','17'] as const
-export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'|'playFx'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,durability?:number,template?:Builtin|'blank'|'weapon',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
+export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'|'playFx'|'cardExit'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,durability?:number,template?:Builtin|'blank'|'weapon',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
 export type Edits=Partial<Record<CardId,Edit>>
 export function allIds(edits:Edits):CardId[]{
   return Object.keys(edits).filter(custom)
@@ -31,6 +32,7 @@ export function duplicate(id:CardId,edits:Edits):Edit{
   const template=custom(id)?edits[id]!.template:id
   return {template,...(c.recipe?{recipe:JSON.parse(JSON.stringify(c.recipe)) as NonNullable<Card["recipe"]>}:{}),releaseId:edits[id]?.releaseId,
     ...(c.kind==='creature'&&c.material?{material:c.material}:{}),
+    ...(c.profile?.cardExit?{cardExit:c.profile.cardExit}:{}),
     ...(c.profile?.playFx?{playFx:c.profile.playFx.map(s=>({...s}))}:{}),
     ...(c.profile?.deathFx?{deathFx:{...c.profile.deathFx}}:{}),
     ...(c.profile?.summon?{summon:{...c.profile.summon}}:{}),...(edits[id]?.rules?{rules:{...edits[id]!.rules}}:{}),name:c.name.slice(0,39).trimEnd()+' · копия',cost:c.cost,
@@ -52,6 +54,7 @@ function valid(card:Card,key:string,value:unknown){
     case 'attack':case 'health':case 'durability':return (card.kind==='creature'&&key!=='durability'||card.kind==='weapon'&&key!=='health')&&typeof value==='number'&&Number.isInteger(value)&&value>=(key==='attack'?0:1)&&value<=99
     case 'art':return typeof value==='string'&&artIds.has(value)
     case 'material':return card.kind==='creature'&&typeof value==='string'&&Object.hasOwn(materialNames,value)
+    case 'cardExit':return !card.token&&validCardExit(value)
     case 'playFx':return !card.token&&validPlayFx(value)
     case 'strikeFx':case 'deathFx':return card.kind==='creature'&&validCombatFx(key,value)
     case 'summon':return card.kind==='creature'&&!card.token&&validSummon(value)
@@ -94,7 +97,7 @@ export function portraitFor(id:CardId,edits:Edits,used:ReadonlyMap<string,CardId
 }
 export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
   const card=baseCard(id,edits)
-  const {color,gold,template,crop,portrait,rules,summon,deathFx,playFx,...fields}=edits[id]??{}
+  const {color,gold,template,crop,portrait,rules,summon,deathFx,playFx,cardExit,...fields}=edits[id]??{}
   const meta=identity(id,card.kind==='creature'&&!!card.legend,fields)
   Object.assign(card,fields,meta)
   if(card.kind==='creature')card.legend=meta.rarity==='legendary'
@@ -104,7 +107,8 @@ export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
     card.description=recipeText(card.recipe)
   }
   card.art=portraitFor(id,edits,used)
-  if(color!==undefined||gold!==undefined||crop||portrait||summon||deathFx||playFx)card.profile={color:'Бирюзовый',...card.profile,
+  if(color!==undefined||gold!==undefined||crop||portrait||summon||deathFx||playFx||cardExit)card.profile={color:'Бирюзовый',...card.profile,
+    ...(cardExit?{cardExit}:{}),
     ...(playFx?{playFx:playFx.map(s=>({...s}))}:{}),
     ...(deathFx?{deathFx:{...deathFx}}:{}),
     ...(summon?{summon:{...summon}}:{}),...(crop?{crop:{...crop}}:{}),...(portrait?{portrait:{...portrait}}:{}),
