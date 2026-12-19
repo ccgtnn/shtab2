@@ -1,12 +1,16 @@
+import {tradeRisk} from './trades.ts'
 import type {Match} from '../arena/match.ts'
 import {heroPower,powerCost} from '../arena/heroPower.ts'
 import {observe,settle,type Action} from './simulator.ts'
 
 // Only count direct attacks. The caller passes a settled position for the acting seat.
 export function direct(g:Match){
+  return margin(g,false)>=0
+}
+function margin(g:Match,ignoreGuards:boolean){
   const a=g.arena,target=a.enemyHero
   const hits:number[]=[]
-  if(g.states.allows(target,a.row(1),true)){
+  if(g.states.allows(target,a.row(1),!ignoreGuards)){
     for(const id of [...a.row(0),a.ownHero]){
       const s=a.effective(id)
       if(!g.canAttack(id)||g.attacks.unitsOnly(id,s))continue
@@ -17,9 +21,9 @@ export function direct(g:Match){
   const p=heroPower(g.powerFaction)
   if(p?.kind==='damage'&&!g.player?.powerUsed&&g.hand.mana>=powerCost&&g.states.allows(target,[],false))hits.push(p.amount)
   const defense=g.states.get(target)
-  if(defense.barrier||defense.damageGuard)return false
+  if(defense.barrier||defense.damageGuard)return -Infinity
   const shield=defense.divine&&hits.length?Math.min(...hits):0
-  return hits.reduce((n,x)=>n+x,0)-shield>=a.shown[target]+(defense.armor??0)
+  return hits.reduce((n,x)=>n+x,0)-shield-a.shown[target]-(defense.armor??0)
 }
 
 // Charge for spending versatile removal on a healthy hero, never for clearing a unit.
@@ -46,6 +50,7 @@ export function forecast(g:Match,material:(position:Match)=>number){
   if(!next.turn()||next.locked&&!settle(next))return material(g)
   // Turn triggers can involve unknown draws and random effects. Never certify a win here.
   if(next.arena.finished)return -Math.sign(material(next))*5000
-  const position=-material(next)+g.hand.mana*.04+2*g.secrets.count(g.arena.ownHero)
-  return position-(direct(next)?1000:0)
+  const initial=material(next)
+  const position=-initial+g.hand.mana*.04+2*g.secrets.count(g.arena.ownHero)
+  return position-(direct(next)?1000:tradeRisk(next,initial,material,margin))
 }

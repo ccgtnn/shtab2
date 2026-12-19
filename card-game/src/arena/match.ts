@@ -439,7 +439,10 @@ export class Match {
   }
   layout(w:number,h:number,s:Options,activeTop=false){
     this.options=s
-    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,this.reflow,this.aftermath?.tokens,activeTop)
+    // A loan may return just before start-of-turn burn. Keep the death snapshot
+    // stationary until settle() requests reflow against the surviving rows.
+    const move=this.reflow&&(!this.aftermath||this.aftermath.revealing)
+    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,move,this.aftermath?.tokens,activeTop)
     this.reflow=false
     this.frame={width:w,height:b.hand.field}
     this.fire.resize(this.arena,this.field.points,this.frame)

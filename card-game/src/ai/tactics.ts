@@ -1,3 +1,4 @@
+import {unitValue} from './unitValue.ts'
 import {direct,forecast,spent} from './forecast.ts'
 import type {Match} from '../arena/match.ts'
 import {actions,execute,layout,observe,settle,type Action} from './simulator.ts'
@@ -15,12 +16,7 @@ export function evaluate(g:Match){
     const gear=g.gear.slot(p.seat)
     let score=life*.75+Math.min(life,12)*.75+p.hand.cards.length*1.25
     if(gear)score+=gear.weapon.attack*(.5+.55*gear.remaining)
-    for(const id of a.row(side)){
-      const s=a.effective(id)
-      const power=a.power(id)*(s.windfury?1.7:1)
-      score+=power*(s.freeze ? .65 : 1.45)+a.shown[id]*.92+(s.armor??0)*.7+
-        (s.divine?2:0)+(s.taunt?1:0)+(s.poison?2:0)+(s.rebirth?2:0)+(s.lifesteal?1:0)
-    }
+    for(const id of a.row(side))score+=unitValue(g,id)
     return score
   }
   return value(0)-value(1)

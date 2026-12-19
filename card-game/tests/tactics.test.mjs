@@ -1,21 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Match} from '../src/arena/match.ts'
+import {game,position,recipe,unit} from './tacticsFixture.mjs'
 import {observe,actions,layout,execute,settle} from '../src/ai/simulator.ts'
 import {plan,evaluate} from '../src/ai/tactics.ts'
 import {direct,forecast} from '../src/ai/forecast.ts'
-import {discoveryCatalog} from '../src/release/cardPool.ts'
-import {releaseDecks,shuffleSource} from '../src/release/duelDecks.ts'
 
-const pool=discoveryCatalog({}),decks=releaseDecks(pool)
-const unit=(attack,health)=>({kind:'creature',cost:1,attack,health,name:'Отряд',art:'06',description:''})
-function game(){
-  const g=new Match([],100,pool)
-  g.startDuel(decks[0].cards,decks[2].cards,shuffleSource('91'),['legions','college'])
-  g.hand.setMana(0)
-  layout(g)
-  return g
-}
 test('lethal through a guard uses the small attacker first, preserving the finishing blow',()=>{
   const g=game(),a=g.arena
   const guard=a.insert(unit(1,2),0,true)
@@ -93,17 +82,6 @@ test('an unrevealed secret prevents a guaranteed win claim',()=>{
   assert.equal(line.lethal,false)
   assert.equal(line.steps[0].to,g.arena.enemyHero)
 })
-
-function position(foes,life,mana=0){
-  const g=game(),a=g.arena
-  for(const [attack,hp] of foes)a.insert(unit(attack,hp),a.row(0).length,true)
-  g.turn()
-  while(g.hand.cards.length)g.hand.remove()
-  g.hand.setMana(mana)
-  a.hurtHero(a.ownHero,30-life)
-  return g
-}
-const recipe=n=>pool.find(c=>c.cardId==='VB-B2000'+String(n).padStart(3,'0'))
 
 test('seven against seven: finish by attacking the hero before exploring 49 trades',()=>{
   const g=position(Array(7).fill([1,3]),30),a=g.arena
