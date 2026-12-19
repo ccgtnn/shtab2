@@ -429,14 +429,14 @@ export class Match {
     if(this.hand.cost(card)>this.hand.mana)return 'Недостаточно маны'
     return ''
   }
-  layout(w:number,h:number,s:Options){
+  layout(w:number,h:number,s:Options,activeTop=false){
     this.options=s
-    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],this.visibleHand.length,this.reflow,this.aftermath?.tokens)
+    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,this.reflow,this.aftermath?.tokens,activeTop)
     this.reflow=false
     this.frame={width:w,height:b.hand.field}
     this.fire.resize(this.arena,this.field.points,this.frame)
     Object.assign(this.cries.origin,{x:w/2,y:b.mid,r:b.hero*.7})
-    this.play.minY=b.mid
+    this.play.minY=activeTop?b.top:b.mid
     this.play.sync()
     return b
   }
@@ -450,7 +450,7 @@ export class Match {
     const before=this.hand.mana
     const drag=this.play.drag
     const defer=drag?.card.kind==='creature'&&cryTargets(this,drag.card).length>0
-    if(!drag||this.reason(drag.id)||p.y<b.mid||p.y>=b.hand.field||!this.play.drop(this.hand,p,defer)){
+    if(!drag||this.reason(drag.id)||(b.activeTop?p.y>=b.mid:p.y<b.mid)||p.y>=b.hand.field||!this.play.drop(this.hand,p,defer)){
       this.play.cancel()
       return false
     }

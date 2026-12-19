@@ -8,16 +8,16 @@ export function manaBox(b:Board,s:Board['sides'][number]){
   // immediately inside the deck, clear of both the cards and the hero.
   const last=b.cards.at(-1)
   const free=!last||last.x+b.hand.width*.6+size+28<w
-  const corner=!phone&&!s.side&&free
+  const corner=!phone&&!s.top&&free
   const deck=Math.min(b.rail*.48,hero*.96)*o.deck/100
   const inset=phone?5:corner?14:Math.max(64,b.rail/2+deck*.6+12)
   const power=heroSlot(b,s,'power')
   const space=w-inset-power.x-power.r-8
-  const width=Math.min(w-8,size,!phone&&!s.side&&!corner&&b.flank?Math.max(90,space):w)
+  const width=Math.min(w-8,size,!phone&&!s.top&&!corner&&b.flank?Math.max(90,space):w)
   const height=width*(phone?.69:.44)
   // The staggered phone profile keeps the open side of each off-centre hero.
-  const x=phone&&b.flank?s.x+(s.side?1:-1)*w*.344:w-inset-width/2
-  const y=phone?s.y:s.side?height/2+12:corner?h-height/2-14:s.y
+  const x=phone&&b.flank?s.x+(s.top?1:-1)*w*.344:w-inset-width/2
+  const y=phone?s.y:s.top?height/2+12:corner?h-height/2-14:s.y
   return {width,height,x:fit(x+w*o.manaX/100,width/2+4,w-width/2-4),
     y:fit(y+h*o.manaY/100,height/2+4,h-height/2-4)}
 }

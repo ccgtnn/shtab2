@@ -22,7 +22,7 @@ export function opponent(g:Match,update:()=>void){
       last=undefined
       thinking=undefined
       delay=660
-      banner.textContent='Ход ИИ · соперник снизу'
+      banner.textContent='Обдумывает ход…'
     }
     if(g.decisions.pending){
       const offer=g.decisions.pending

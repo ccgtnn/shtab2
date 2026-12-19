@@ -55,9 +55,9 @@ async function init(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h||stage.hidden||!match.duel)return
     const options=profiles[device(w,h)]
-    const scene=match.layout(w,h,options)
-    layoutHud(match,scene,options,pve)
     const automated=!!bot?.active()
+    const scene=match.layout(w,h,options,automated)
+    layoutHud(match,scene,options,pve)
     powerUi(scene,automated)
     stage.classList.toggle('automated',automated)
     get('botMove').hidden=!automated||match.arena.closed

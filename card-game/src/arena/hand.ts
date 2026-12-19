@@ -1,3 +1,4 @@
+import {rivalCards} from './heroHud.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
 import {fireAudio,unlockImpact,unlock} from '../audio.ts'
 import {spellCommand} from './recipe.ts'
@@ -132,7 +133,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     const deal=match.duel&&previous!==match.hand
       ?match.duel.turn<=2?0:cards.length-Number(match.duel.draw==='card'):cards.length
     previous=match.hand
-    motion.place(cards,b.hand,b.cards,!!(play.arrival||match.casting)&&motion.views.size===cards.length,deal)
+    const boxes=hide?rivalCards(b,cards.length).map(p=>({...p,height:p.width*1.4})):b.cards
+    motion.place(cards,b.hand,boxes,!!(play.arrival||match.casting)&&motion.views.size===cards.length,deal)
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     conditional.clear()

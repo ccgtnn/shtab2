@@ -63,5 +63,6 @@ export function layoutHud(match:Match,scene:Board,s:Options,pve=false){
   place('log',phone?inset:rail*.5,phone?inset:mid,'history')
   place('time',phone?w*.30:w-rail*.5,phone?mid:mid-43,'timer')
   place('turn',phone?w*.81:w-rail*.5,mid,'endTurn')
+  if(scene.activeTop)get('botMove').style.top=mid+'px'
   return {place,thin}
 }
