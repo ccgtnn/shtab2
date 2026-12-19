@@ -14,7 +14,7 @@ assert.match(readFileSync('dist/revision.txt','utf8').trim(),/^[a-f0-9]{40}$/)
 
 // A missing menu destination must fail the preview before it reaches Pages.
 const menu=readFileSync('dist/index.html','utf8')
-for(const route of ['arena/','lab/','collection/','decks/']){
+for(const route of ['arena/?mode=pve','arena/','sandbox/editor/','arena/lab.html','lab/','collection/','decks/']){
   assert.ok(menu.includes('href="'+route+'"'),route)
 }
 assert.match(readFileSync('dist/arena/index.html','utf8'),/id="lobby"/)
