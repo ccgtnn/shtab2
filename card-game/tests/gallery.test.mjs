@@ -6,8 +6,8 @@ import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
 import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
 import {cropBox} from '../src/domain/crop.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
-test('165 unique WebP illustrations include legacy IDs without aliases',()=>{
-  assert.equal(artIds.size,165)
+test('191 unique WebP illustrations include legacy IDs without aliases',()=>{
+  assert.equal(artIds.size,191)
   const hashes=new Set()
   for(const [id,,,name] of illustrations){
     const file=readFileSync('public/art/'+artPath(id))
@@ -15,7 +15,7 @@ test('165 unique WebP illustrations include legacy IDs without aliases',()=>{
     assert.ok(name)
     hashes.add(createHash('sha256').update(file).digest('hex'))
   }
-  assert.equal(hashes.size,165)
+  assert.equal(hashes.size,191)
   assert.equal(artPath('06'),'06.webp')
 })
 test('spells and creatures share the same exclusive art pool without changing their abilities',()=>{
@@ -85,4 +85,9 @@ test('factory creates the bucket robot separately from its own illustration',()=
   const robot=factory.recipe.effects[0].steps[0].token
   assert.deepEqual([robot.art,robot.attack,robot.health],['vb2-robot',2,2])
   assert.ok(artIds.has(robot.art))
+})
+
+test('medbot token art stays separate from collectible cards',()=>{
+  assert.ok(artIds.has('vb2-medbot'))
+  assert.ok(!owners(library({})).has('vb2-medbot'))
 })
