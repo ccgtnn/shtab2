@@ -1,0 +1,22 @@
+import type {Player} from '../domain/duel.ts'
+export const crops={
+  'warrior-04':[.5,.30,.74],
+  'priest-10':[.50,.30,.72]
+} as const
+export function heroFace(player:Pick<Player,'seat'|'faction'>|undefined,side:number){
+  switch(player?.faction){
+    case 'legions':return 'warrior-04'
+    case 'arcanum':return 'priest-10'
+    case 'college':return 'serafina'
+    default:return (player?.seat??side)?'irga':'serafina'
+  }
+}
+
+export function cropFace(image:HTMLImageElement,key:string){
+  if(!Object.hasOwn(crops,key))return image
+  const [cx,cy,scale]=crops[key as keyof typeof crops]
+  const face=document.createElement('canvas')
+  const size=face.width=face.height=Math.round(image.width*scale)
+  face.getContext('2d')!.drawImage(image,cx*image.width-size/2,cy*image.height-size/2,size,size,0,0,size,size)
+  return face
+}

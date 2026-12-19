@@ -7,7 +7,7 @@ import type {Match} from './match.ts'
 export type Pair={decks:[DuelDeck,DuelDeck],code:string}
 const key='voidbreakers.duel.presets.1'
 
-export function deckPicker(panel:HTMLElement,match:Match,start:(selection:Pair)=>void){
+export function deckPicker(panel:HTMLElement,match:Match,start:(selection:Pair)=>void,display?:(seat:0|1,deck:DuelDeck)=>void){
   const presets=releaseDecks(match.library)
   const defaults:DuelDeck[]=[...presets,{id:'classic',name:'Классика · исходная колода',cards:duelDeck(match.deck)}]
   let options=defaults
@@ -23,8 +23,9 @@ export function deckPicker(panel:HTMLElement,match:Match,start:(selection:Pair)=
   function selected(i:number){return options.find(d=>d.id===selects[i].value)!}
   function show(){
     rosters.replaceChildren()
-    for(const i of [0,1]){
+    for(const i of [0,1] as const){
       const deck=selected(i)
+      display?.(i,deck)
       const title=document.createElement('strong')
       title.textContent=(i+1)+' · '+deck.name+' · '+deck.cards.length
       rosters.append(title)

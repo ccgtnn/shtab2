@@ -1,30 +1,7 @@
 import type {Board} from './layout.ts'
+import {line,ring,glow,compass} from '../shared/cardBack.ts'
 type Pen=CanvasRenderingContext2D
 const tau=Math.PI*2
-export function line(c:Pen,points:number[],ink:string,width=1,fill=false){
-  c.beginPath()
-  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
-  if(fill){c.fillStyle=ink;c.fill()}
-  else{c.strokeStyle=ink;c.lineWidth=width;c.stroke()}
-}
-export function ring(c:Pen,r:number,ink:string,width=1){
-  c.beginPath();c.arc(0,0,r,0,tau);c.strokeStyle=ink;c.lineWidth=width;c.stroke()
-}
-export function glow(c:Pen,x:number,y:number,r:number,ink:string){
-  const g=c.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,ink);g.addColorStop(1,'transparent')
-  c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
-}
-export function compass(c:Pen,r:number,ink:string){
-  c.save()
-  for(let i=0;i<8;i++){
-    const h=r*(i%2?.54:1)
-    line(c,[0,-h,-r*.14,0,0,r*.08,r*.14,0,0,-h],ink,1,true)
-    line(c,[0,-h,0,0,r*.14,0,0,-h],'#4d2b4566',1,true)
-    c.rotate(tau/8)
-  }
-  c.restore()
-}
 export function table(c:Pen,b:Board){
   const {w,h,mid}=b
   const r=Math.min(w*.465,h*.423)
@@ -80,20 +57,4 @@ export function table(c:Pen,b:Board){
   c.save();c.translate(m,mid);glow(c,0,0,37,'#e4964340')
   ring(c,13,'#b3a16e');compass(c,22,'#ffe1a0');c.restore()
   for(const x of [6,w-6])line(c,[x,0,x,h],'#cdad703d')
-}
-export function back(c:Pen,w:number,h:number){
-  c.save();c.scale(w/70,h/100)
-  const g=c.createLinearGradient(-34,-50,34,50)
-  ;['#553051','#151533','#263254'].forEach((ink,i)=>g.addColorStop(i/2,ink))
-  c.fillStyle=g;c.beginPath();c.roundRect(-34,-49,68,98,6);c.fill()
-  c.lineWidth=2;c.strokeStyle='#ccaf73';c.stroke()
-  for(const i of [1,-1]){
-    c.save();c.scale(1,i)
-    line(c,[-30,0,-30,-44,30,-44,30,0],'#c6976a')
-    line(c,[-28,-32,-15,-42,0,-31,15,-42,28,-32,0,-5,-28,-32],'#aa775a')
-    line(c,[0,-40,-24,0,0,40,24,0,0,-40],'#9a7284')
-    c.restore()
-  }
-  ring(c,20,'#f8cd87');ring(c,16,'#bf906b');compass(c,26,'#f5d593')
-  glow(c,0,0,10,'#ffffff');c.restore()
 }

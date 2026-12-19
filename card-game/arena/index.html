@@ -1,53 +1,43 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Арена · 0.9.3</title>
-<link rel="stylesheet" href="../src/arena/style.css"></head>
+<title>VoidBreakers II · Локальная партия · 0.9.4</title>
+<link rel="stylesheet" href="../src/arena/game.css"></head>
 <body>
 
-<main>
+<main hidden>
 <canvas aria-label="Арена с двумя героями и отрядами"></canvas><div id="handLayer" aria-hidden="true"></div>
-<button id="settings" title="Настройка арены" aria-label="Настройка арены"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
+<button id="settings" title="Меню партии" aria-label="Меню партии"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
 <button id="log" aria-label="История ходов" title="История ходов"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a9 9 0 1 1 1 9M12 6v6l4 2"/></svg></button>
-<button id="variant" title="Следующая компоновка"></button>
-<button id="turn">Конец хода</button><span id="time">01:12</span>
+<button id="turn">Конец хода</button><span id="time"></span>
 <button id="cancelCry" hidden>Выбери цель　·　Отмена ×</button>
 <div id="result" role="status" hidden></div>
 <div id="notice" role="status" hidden></div><output>Загрузка арены…</output>
 </main>
-<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.9.3</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
-<p id="device"></p><div id="modes"></div><p id="help"></p>
-<section id="decks">
-<h2>Двое за одним устройством</h2>
-
-<label>Игрок 1<select id="deck1"></select></label>
-<label>Игрок 2<select id="deck2"></select></label>
-<label id="fileChoice" hidden>Из файла<input type="file" id="readyFile" accept=".json"></label>
-<p id="fileStatus" role="status"></p>
+<section id="lobby">
+<div id="decks">
+<small>VOIDBREAKERS II</small>
+<h1>Локальная партия</h1>
+<p class="intro">Играйте по очереди на одном устройстве</p>
+<div class="players">
+<label><canvas width="256" height="256" aria-hidden="true"></canvas><span>Игрок 1</span><strong></strong><select id="deck1" aria-label="Колода игрока 1"></select></label>
+<div class="versus" aria-hidden="true">✧</div>
+<label><canvas width="256" height="256" aria-hidden="true"></canvas><span>Игрок 2</span><strong></strong><select id="deck2" aria-label="Колода игрока 2"></select></label>
+</div>
 <details><summary>Составы колод</summary><div id="rosters"></div></details>
-<label>Раздача<input id="dealCode" inputmode="numeric" maxlength="9" placeholder="Случайная" aria-label="Код раздачи"></label>
-<p>Введите одинаковый код, чтобы повторить порядок карт.</p>
-<button id="duel">Начать партию</button>
-</section>
+<details><summary>Параметры раздачи</summary>
+<label>Код раздачи<input id="dealCode" inputmode="numeric" maxlength="9" placeholder="Случайная"></label>
+<p>Одинаковый код повторяет порядок карт в тех же колодах.</p>
+<label id="fileChoice" hidden>Колода из файла<input type="file" id="readyFile" accept=".json"></label>
+<p id="fileStatus" role="status"></p></details>
+<button id="duel" disabled>Загрузка…</button>
 <a id="mainMenu" href="../index.html">‹　Главное меню</a>
-<button id="voidDemo">Ауры · Омбракс и Дирижёр</button>
-<button id="auraDemo">Ауры · соседи и Звери</button>
-<button id="tokenDemo">Предсмертные хрипы · призыв</button>
-<button id="utilityDemo">Боевые кличи · Лекарь, Сержант, Охотник</button>
-<button id="cryDemo">Боевые кличи · новый бой</button>
-<button id="powerDemo">Урон от заклинаний · новый бой</button>
-<button id="lifeDemo">Похищение жизни · новый бой</button>
-<button id="attackDemo">Рывок, натиск и неистовство ветра</button>
-<button id="stateDemo">Демо состояний · новый бой</button>
-<button id="protectionDemo">Демо защиты · новый бой</button>
-<button id="poisonDemo">Броня и яд · новый бой</button>
-<button id="aftermathDemo">Хрип и перерождение · новый бой</button>
-<button id="silenceDemo">Немота · новый бой</button>
-<select id="group" aria-label="Раздел настройки"></select>
-<div id="controls"></div>
-<button id="groupReset">Сбросить раздел</button>
-<button id="restart">Заново · 4 союзника · 6 маны</button><footer><button id="full">Полное поле</button><button id="reset">Сбросить всё</button><button id="copy">Копировать JSON</button></footer>
-<textarea hidden readonly></textarea>
-</dialog>
+</div></section>
+<dialog id="pause"><h1>Меню партии</h1>
+<button id="resume">Продолжить</button>
+<button id="changeDecks">Выбрать колоды</button>
+<button id="leave">Главное меню</button></dialog>
+<dialog id="confirmExit"><h1>Завершить партию?</h1><p>Вернуться к этой партии будет нельзя.</p>
+<button id="stay">Вернуться в игру</button><button id="exit">Завершить партию</button></dialog>
 <dialog id="pass"><small>VOIDBREAKERS II　 /　 ЛОКАЛЬНАЯ ПАРТИЯ</small><h1></h1><p></p><button>Показать руку</button></dialog>
 <dialog id="info"><button class="close" aria-label="Закрыть">×</button><h1></h1><div></div></dialog>
 <script type="module" src="../src/arena/main.ts"></script></body></html>

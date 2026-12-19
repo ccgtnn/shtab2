@@ -1,7 +1,8 @@
 import {manaBox,rivalCards} from './heroHud.ts'
 import type {Match} from './match.ts'
 import type {Player} from '../domain/duel.ts'
-import {line,ring,glow,back,compass} from './table.ts'
+import {line,ring,glow,back,compass} from '../shared/cardBack.ts'
+import type {Back} from '../shared/deckLook.ts'
 import {fit,type Board} from './layout.ts'
 import type {Art} from './assets.ts'
 type Pen=CanvasRenderingContext2D
@@ -86,7 +87,7 @@ function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageEle
   if(!weapon)label(c,0,26,'2',20,'white')
   c.restore()
 }
-export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number,player?:Player){
+export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaining:number,player?:Player,cover?:Back){
   const {x,y,side}=s,{w,hero,phone,flank}=b
   const dir=flank&&!side?-1:1
   const o=b.settings
@@ -101,7 +102,7 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   const dx=phone?(dir===1?w*.918:w*.082):w-b.rail*.5
   c.save();c.translate(shiftX(dx,o.deckX,d*.6),shiftY(y,o.deckY,d*.75+6))
   for(let i=3;i>=0;i--){
-    c.save();c.translate(-i*.7,i*1.7);back(c,d,d*1.38);c.restore()
+    c.save();c.translate(-i*.7,i*1.7);back(c,d,d*1.38,cover);c.restore()
   }
   const r=Math.max(10,d*.36)
   const fill=c.createLinearGradient(0,-r,0,r)
@@ -113,9 +114,9 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   label(c,0,r*.06,player?String(player.remaining):side?'21':'19',r*1.09,'#fff3d6')
   c.restore()
 }
-export function rivalHand(c:Pen,b:Board,n:number){
+export function rivalHand(c:Pen,b:Board,n:number,cover?:Back){
   for(const {x,y,width,angle} of rivalCards(b,n)){
-    c.save();c.translate(x,y);c.rotate(angle);back(c,width,width*1.4);c.restore()
+    c.save();c.translate(x,y);c.rotate(angle);back(c,width,width*1.4,cover);c.restore()
   }
 }
 export function emblem(c:Pen,b:Board){

@@ -1,5 +1,6 @@
 import {instanceSurfaces} from './instanceSurfaces.ts'
-import {heroFace,crops} from './heroHud.ts'
+import {heroFrame,type DeckLook} from '../shared/deckLook.ts'
+import {heroFace,crops,cropFace} from '../shared/heroFace.ts'
 import type {Player} from '../domain/duel.ts'
 import {windLayer} from '../scene/creature/wind.ts'
 import {windPreset} from '../scene/creature/windPreset.ts'
@@ -28,13 +29,10 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=await cardArt()
   await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
   const heroImages=new Map<string,HTMLImageElement|HTMLCanvasElement>(pictures)
-  await Promise.all(Object.entries(crops).map(async ([key,[cx,cy,scale]])=>{
+  await Promise.all(Object.keys(crops).map(async key=>{
     const image=thumbnail(key)
     await image.decode()
-    const face=document.createElement('canvas')
-    const size=face.width=face.height=Math.round(image.width*scale)
-    face.getContext('2d')!.drawImage(image,cx*image.width-size/2,cy*image.height-size/2,size,size,0,0,size,size)
-    heroImages.set(key,face)
+    heroImages.set(key,cropFace(image,key))
   }))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
   const required=new Set<string>()
@@ -72,16 +70,17 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
-  function portraits(){
-    const heroes=new Map<number,{face:string,secrets:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
+  function portraits(looks:readonly DeckLook[]=[]){
+    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
     function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0){
       const old=heroes.get(side),face=heroFace(player,side)
-      if(old?.hp===hp&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets)return old.canvas
+      const frame=player?looks[player.seat]?.frame:undefined
+      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets)return old.canvas
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=520
       const pen=canvas.getContext('2d')!
       pen.translate(260,260);pen.scale(1.35,1.35)
-      const look={...style.hero,freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
+      const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
       const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
       overlay?.setTransform(pen.getTransform())
       drawHero(pen,heroImages.get(face)!,look,overlay)
@@ -90,7 +89,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         pen.resetTransform()
         pen.drawImage(overlay.canvas,0,0)
       }
-      heroes.set(side,{face,secrets,hp,baseHP,armor,attack,freeze,canvas})
+      heroes.set(side,{frame,face,secrets,hp,baseHP,armor,attack,freeze,canvas})
       return canvas
     }
     const cache=layerCache()
@@ -133,6 +132,6 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
     return {hero,unit,venom,immunity}
   }
-  return {cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

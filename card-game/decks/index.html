@@ -1,10 +1,24 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Конструктор колод · 0.9.3</title>
+<title>VoidBreakers II · Мои колоды · 0.9.4</title>
 <link rel="stylesheet" href="../src/decks/style.css"></head>
 <body>
-<main id="builder"><header><div><small>VOIDBREAKERS II　 /　 0.9.3</small><h1>Конструктор колод</h1></div>
+<main id="shelf">
+<header><div><small>VOIDBREAKERS II　 /　 0.9.4</small><h1>Мои колоды</h1></div>
+<a class="create" href="?deck=new">＋ Новая<span> колода</span></a>
 <a class="menu" href="../index.html">‹　Меню</a></header>
+<div id="groups"></div>
+<dialog id="decorate" aria-labelledby="lookName">
+<button id="closeLook" aria-label="Закрыть">×</button>
+<small>УКРАШЕНИЯ</small><h2 id="lookName"></h2>
+<div id="sample"></div>
+<fieldset><legend>Рубашка</legend><div id="backs"></div></fieldset>
+<fieldset><legend>Рамка героя</legend><div id="frames"></div></fieldset>
+<div id="lookError" role="status"></div>
+<button id="applyLook">Сохранить</button>
+</dialog></main>
+<main id="builder" hidden><header><div><small>VOIDBREAKERS II　 /　 0.9.4</small><h1>Конструктор колод</h1></div>
+<a class="menu" href="?">‹　Колоды</a></header>
 <div class="deck-tools">
 <select id="savedDeck" aria-label="Мои колоды и шаблоны"></select>
 <button id="newDeck">Новая</button><button id="copyDeck">Копия</button>
