@@ -116,6 +116,15 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
   const ah='naturalHeight' in art?art.naturalHeight:art.height
   const {w,h,x,y}=cropBox(aw,ah,face.crop)
   ctx.drawImage(art,x,y,w,h)
+  if(y+h<450){
+    // Fade into the card backing before the image ends, including hand thumbnails.
+    const end=y+h
+    const fade=ctx.createLinearGradient(0,end-Math.min(84,h*.28),0,end)
+    fade.addColorStop(0,'rgba(7,22,28,0)')
+    fade.addColorStop(1,'#07161c')
+    ctx.fillStyle=fade
+    ctx.fillRect(0,0,300,456)
+  }
   if(!mini){
     const shade=ctx.createLinearGradient(0,166,0,456)
     shade.addColorStop(0,'rgba(0,12,17,0)')

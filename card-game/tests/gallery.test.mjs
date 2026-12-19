@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
 import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
-import {cropBox} from '../src/domain/crop.ts'
+import {cropBox,fittedZoom} from '../src/domain/crop.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
 test('192 unique WebP illustrations include legacy IDs without aliases',()=>{
   assert.equal(artIds.size,192)
@@ -36,13 +36,13 @@ test('two independent crops are validated and reach nested tokens',()=>{
  for(const bad of [{...crop,zoom:99},{...crop,panX:101},{...crop,attack:3},{},null])
    assert.throws(()=>read({eyra:{crop:bad}}))
 })
-test('card crops cover every edge at extreme offsets and preserve the original framing by default',()=>{
+test('legacy crops keep their original scale and offsets',()=>{
  for(const [aw,ah] of [[600,804],[800,400],[400,1000]])for(const zoom of [100,175,220])
  for(const panX of [-100,100])for(const panY of [-100,100]){
   const {x,y,w,h}=cropBox(aw,ah,{zoom,panX,panY})
   assert.ok(x<=1e-8&&y<=1e-8&&w+x>=299.999&&h+y>=455.999)
  }
- const {x,y,w,h}=cropBox(600,804)
+ const {x,y,w,h}=cropBox(600,804,{zoom:100,panX:0,panY:0})
  assert.equal(x,(300-w)/2)
  assert.equal(y,(456-h)*.35)
 })
@@ -91,4 +91,30 @@ test('medbot token art stays separate from collectible cards',()=>{
   assert.ok(artIds.has('vb2-medbot'))
   assert.equal(editedCard('VB-B2000068',library({})).art,'vb2-068')
   assert.ok(!owners(library({})).has('vb2-medbot'))
+})
+
+test('a square illustration fits inside the upper frame without losing either side',()=>{
+ assert.deepEqual(cropBox(512,512),{x:10,y:10,w:280,h:280})
+ for(const [aw,ah] of [[512,512],[600,804],[800,400],[400,1000]]){
+  const {x,y,w,h}=cropBox(aw,ah)
+  assert.ok(x>=9.999&&y>=10&&x+w<=290.001&&y+h<=446.001)
+  assert.ok(Math.abs(w/h-aw/ah)<1e-8)
+ }
+})
+test('zoom and pan keep the visible square covered at every extreme',()=>{
+ for(const zoom of [100,101,163,220,360])for(const panX of [-100,0,100])for(const panY of [-100,0,100]){
+  const {x,y,w,h}=cropBox(512,512,{zoom,panX,panY,fit:true})
+  assert.ok(x<=10.001&&y<=10.001&&x+w>=289.999&&y+h>=289.999)
+  assert.equal(w,h)
+ }
+})
+test('new framing round trips separately from field portraits and old manual crops',()=>{
+ const crop={fit:true,zoom:360,panX:15,panY:-17}
+ assert.deepEqual(editedCard('eyra',read({eyra:{crop}})).profile.crop,crop)
+ for(const bad of [{...crop,zoom:361},{...crop,fit:false},{...crop,extra:1}])
+  assert.throws(()=>read({eyra:{crop:bad}}))
+ assert.throws(()=>read({eyra:{portrait:{...crop,zoom:100}}}))
+ const old={zoom:100,panX:0,panY:0}
+ assert.equal(fittedZoom(512,512,old),163)
+ assert.deepEqual(cropBox(512,512,old),{x:-78,y:0,w:456,h:456})
 })

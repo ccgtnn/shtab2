@@ -54,7 +54,7 @@ function valid(card:Card,key:string,value:unknown){
     case 'summon':return card.kind==='creature'&&!card.token&&validSummon(value)
     case 'recipe':return supported(card,value)
     case 'rules':return validRules(card,value)
-    case 'crop':return validCrop(value)
+    case 'crop':return validCrop(value,true)
     case 'portrait':return card.kind==='creature'&&validCrop(value)
     case 'color':return value==='Бирюзовый'||value==='Багровый'||value==='Фиолетовый'
     case 'gold':return typeof value==='boolean'

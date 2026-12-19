@@ -1,6 +1,6 @@
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
-import {centered,type Crop} from '../domain/crop.ts'
+import {centered,fitted,fittedZoom,maxCardZoom,type Crop} from '../domain/crop.ts'
 import type {Card,Creature} from '../domain/cards.ts'
 import type {Edit} from '../domain/edits.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
@@ -19,7 +19,7 @@ export function unitLayer(art:CardArt,card:Creature,cache:ReturnType<typeof laye
 export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:Edit)=>void){
   const target=el('artboard'),cache=layerCache()
   const fields=['zoom','panX','panY'] as const
-  const range=(key:keyof Crop)=>el(key) as HTMLInputElement
+  const range=(key:typeof fields[number])=>el(key) as HTMLInputElement
   let card:Card,mode:'crop'|'portrait'='crop',revision=0,frame=0
   let values:Crop={...centered}
   function paint(){
@@ -40,6 +40,11 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
       cache.prune()
       target.replaceChildren(canvas)
     }else{
+      if(!values.fit){
+        const zoom=fittedZoom(image.naturalWidth,image.naturalHeight,values)
+        range('zoom').value=String(zoom)
+        el('zoomValue').textContent=zoom+'%'
+      }
       const profile={color:card.profile?.color??'Бирюзовый',...card.profile,crop:values}
       target.replaceChildren(art.surfaceFor({...card,profile}).preview())
     }
@@ -58,8 +63,10 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
     el('fieldMode').hidden=card.kind!=='creature'
     el('fieldMode').setAttribute('aria-pressed',String(mode==='portrait'))
     el('cardMode').setAttribute('aria-pressed',String(mode==='crop'))
+    range('zoom').max=mode==='crop'?String(maxCardZoom):'220'
+    range('zoom').title=mode==='crop'?'100% — иллюстрация целиком':'Масштаб портрета'
     const {zoom,panX,panY}=art.style.unit
-    values=mode==='crop'?{...centered,...card.profile?.crop}:{zoom,panX,panY,...card.profile?.portrait}
+    values=mode==='crop'?{...(card.profile?.crop??fitted)}:{zoom,panX,panY,...card.profile?.portrait}
     refresh()
   }
   el('cardMode').onclick=()=>{mode='crop';show(card)}
@@ -67,7 +74,11 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
   el('resetCrop').onclick=()=>commit({[mode]:undefined})
   const save=()=>commit({[mode]:{...values}})
   for(const k of fields){
-    range(k).oninput=()=>{values[k]=range(k).valueAsNumber;refresh()}
+    range(k).oninput=()=>{
+      if(k==='zoom'&&mode==='crop')values.fit=true
+      values[k]=range(k).valueAsNumber
+      refresh()
+    }
     range(k).onchange=save
   }
   let drag:{x:number,y:number,start:Crop}|undefined
