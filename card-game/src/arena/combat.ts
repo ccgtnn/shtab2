@@ -134,8 +134,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const r=b.hero,x=pivot?.x??side.x,y=pivot?.y??side.y
       const heroId=enemy?arena.enemyHero:arena.ownHero
       const state=match.states.get(heroId)
-      const seat=enemy?match.duel?.rival.seat:match.duel?.active.seat
-      const portrait=actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,seat,arena.power(heroId),match.secrets.count(heroId))
+      const player=enemy?match.duel?.rival:match.duel?.active
+      const portrait=actors.hero(side.side,arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId))
       if(!enemy&&match.canAttack(heroId)){
         c.save()
         c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'

@@ -53,7 +53,7 @@ function facets(c:Context,w:number,palette:string[]){
   }
 }
 
-function glass(c:Context,w:number,image:HTMLImageElement){
+function glass(c:Context,w:number,image:HTMLImageElement|HTMLCanvasElement){
   // The two bevels refract the portrait edge in opposite directions.
   for(const sign of [-1,1]){
     c.save()
@@ -143,7 +143,7 @@ function heavens(c:Context,w:number){
 }
 
 const finishes={C1:glass,C2:energy,C3:obsidian,C4:heavens}
-export function finish(c:Context,kind:Finish,w:number,image:HTMLImageElement){
+export function finish(c:Context,kind:Finish,w:number,image:HTMLImageElement|HTMLCanvasElement){
   c.save()
   band(c,w)
   finishes[kind](c,w,image)

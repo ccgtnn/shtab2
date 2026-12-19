@@ -87,7 +87,7 @@ function describe(event:Event){
   if(event.kind==='step')return event.text
   if(event.kind==='draw')return event.name+' · '+(event.ally?'':'соперник · ')+
     (event.result==='card'?'добор +1':event.result==='burn'?'карта сгорела':event.result==='miss'?'нет подходящей карты':'усталость −'+event.loss)
-  if(event.kind==='turn')return 'Ход '+event.number+' · '+(event.seat?'Ирга':'Серафина')+
+  if(event.kind==='turn')return 'Ход '+event.number+' · Игрок '+(event.seat+1)+
     (event.draw==='burn'?' · рука полна, карта сгорела':event.draw==='fatigue'?' · усталость −'+event.loss:'')
   if(event.kind==='cry'){
     const result=event.effect==='destroy'?'уничтожение':event.effect==='boost'?'+'+event.amount+' к атаке до конца хода':

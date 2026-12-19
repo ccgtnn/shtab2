@@ -1,3 +1,4 @@
+import {manaBox} from './heroHud.ts'
 import type {Match} from './match.ts'
 import type {Player} from '../domain/duel.ts'
 import {line,ring,glow,back,compass} from './table.ts'
@@ -20,6 +21,50 @@ function gem(c:Pen,x:number,y:number,r:number,on:boolean){
     line(c,[0,-10,8,0,0,3],'#30cbff',1,true)
   }
   line(c,[0,-11,8,0,0,11,-8,0,0,-11],on?'#b8faff':'#547088',1.1)
+  c.restore()
+}
+function drawMana(c:Pen,box:ReturnType<typeof manaBox>,mana:number,max:number,phone:boolean){
+  const {x,y,width,height}=box
+  c.save()
+  c.translate(x,y)
+  const unit=width/(phone?94:152)
+  c.scale(unit,unit)
+  const w=width/unit/2,h=height/unit/2
+  const plate=[-w+11,-h,w-11,-h,w,-h+11,w,h-11,w-11,h,-w+11,h,-w,h-11,-w,-h+11,-w+11,-h]
+  const bg=c.createLinearGradient(0,-h,0,h)
+  bg.addColorStop(0,'#183655ed');bg.addColorStop(.55,'#0a192ff5');bg.addColorStop(1,'#060e20ed')
+  line(c,plate,'#658eb6',1)
+  c.fillStyle=bg;c.fill()
+  for(const side of [-1,1]){
+    line(c,[side*(w-19),-h,side*(w-11),-h,side*w,-h+11,side*w,-h+16],'#e8cf93',1.4)
+  }
+  const top=phone?-12:-10
+  const size=phone?21:27
+  const gx=phone?-30:-43
+  if(mana)glow(c,gx,top,phone?19:26,'#1ebaffaa')
+  gem(c,gx,top,phone?9:13,mana>0)
+  const left=String(mana),right=String(max)
+  const measure=(text:string,n:number)=>{
+    c.font='bold '+n+'px Georgia,serif'
+    return c.measureText(text).width
+  }
+  const small=phone?15:20,gap=phone?13:18
+  const a=measure(left,size),b=measure(right,small)
+  const slash=(phone?10:14)+(a-b)/2
+  label(c,slash-gap/2-a/2,top,left,size,mana?'#f0fcff':'#93abc2')
+  line(c,[slash-3,top+size*.36,slash+3,top-size*.36],'#719ab9',1.4)
+  label(c,slash+gap/2+b/2,top+1,right,small,'#9dc9e9')
+  const step=phone?7.9:13.3
+  for(let i=0;i<10;i++){
+    const px=(i-4.5)*step+(i<5?-1.5:1.5)
+    if(i>=max){
+      const r=phone?1.35:2
+      line(c,[px,16-r,px+r,16,px,16+r,px-r,16],'#506582',1,true)
+      continue
+    }
+    if(i<mana)glow(c,px,16,step,'#008cfa80')
+    gem(c,px,16,phone?3.55:5.5,i<mana)
+  }
   c.restore()
 }
 function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageElement){
@@ -50,15 +95,8 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   const shiftY=(p:number,d:number,r:number)=>fit(p+b.h*d/100,r+3,b.h-r-3)
   const power=scale*o.power/100
   if(!player)token(c,shiftX(x+1.51*hero,o.powerX,power),shiftY(y,o.powerY,power),power,false,art.fire)
-  const baseX=phone?(flank?x+dir*w*.344:w*.121):x-hero*2.95
-
-  const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??8
-  const n=Math.min(10,w*.017,hero*.19)*o.mana/100
-  const manaX=shiftX(baseX,o.manaX,n*4),manaY=shiftY(y,o.manaY,n*2)
-  glow(c,manaX,manaY,5*n,'#007ad655')
-  gem(c,manaX-2.35*n,manaY-.65*n,n*1.35,true)
-  label(c,manaX+.86*n,manaY-.55*n,mana+'/'+max,Math.max(9,n*2.1),'#d3f6ff')
-  for(let i=0;i<max;i++)gem(c,manaX+(i-(max-1)/2)*n*Math.min(.93,7.5/max),manaY+1.5*n,n*.46,i<mana)
+  const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??Math.max(8,mana)
+  drawMana(c,manaBox(b,s),mana,max,phone)
   const d=Math.min(phone?w*.089:b.rail*.48,hero*.96)*o.deck/100
   const dx=phone?(dir===1?w*.918:w*.082):w-b.rail*.5
   c.save();c.translate(shiftX(dx,o.deckX,d*.6),shiftY(y,o.deckY,d*.75+6))
@@ -67,9 +105,6 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   }
   label(c,0,0,player?String(player.remaining):side?'21':'19',Math.max(12,d*.41),'white')
   c.restore()
-  if(!phone){
-    label(c,x+2.95*hero,y,(player?.seat??side)?'Ирга':'Серафина',Math.min(18,hero*.34),side?'#ffb5ad':'#98f2f3')
-  }
 }
 export function rivalHand(c:Pen,b:Board,n:number){
   const o=b.settings
