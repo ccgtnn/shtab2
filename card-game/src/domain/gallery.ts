@@ -164,6 +164,7 @@ export const illustrations=[
   ['vb2-087', 'neutral', 'minion', 'Титан пустошей'],
   ['vb2-088', 'neutral', 'minion', 'Автономная фабрика'],
   ['vb2-090', 'neutral', 'minion', 'Древний левиафан'],
+  ['vb2-068', 'neutral', 'minion', 'Карманный медбот'],
   ['vb2-medbot', 'neutral', 'minion', 'Медбот · токен'],
   ['vb2-001', 'warrior', 'minion', 'Новобранец Гончих'],
   ['vb2-003', 'warrior', 'weapon', 'Штурмовой клинок'],
