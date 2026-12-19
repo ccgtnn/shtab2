@@ -1,6 +1,6 @@
 import {rivalCards} from './heroHud.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
-import {fireAudio,unlockImpact,unlock} from '../audio.ts'
+import {fireAudio,unlockImpact,unlock,prepareFire} from '../audio.ts'
 import {spellCommand} from './recipe.ts'
 import {spellDamage} from './spells.ts'
 import {spellTarget} from './targets.ts'
@@ -10,6 +10,11 @@ import {handInput} from '../handInput.ts'
 import type {Card} from '../domain/cards.ts'
 import type {Art} from './assets.ts'
 import {fit,type Board} from './layout.ts'
+
+function usesFire(step:import('../domain/effects/model.ts').Step):boolean{
+  if('if' in step)return step.then.some(usesFire)||step.else.some(usesFire)
+  return step.action==='sequence'?step.steps.some(op=>op.fx?.sound==='fire'):step.fx?.sound==='fire'
+}
 
 export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>,prepareSummon:()=>Promise<void>){
   const root=document.getElementById('handLayer')!
@@ -57,6 +62,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const kind=match.hand.spell(id)
       const card=surfaces.get(id)?.instance.card
       const creature=match.hand.creature(id)
+      if(card?.recipe?.effects.some(e=>e.steps.some(usesFire)))void prepareFire()
       const summon=creature?.profile?.summon
       if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
       if(card?.profile?.playFx?.length||creature?.battlecry||card?.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&(s.action==='destroy'||s.action==='freezeGroup'))))unlockImpact()

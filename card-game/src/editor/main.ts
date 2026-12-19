@@ -8,6 +8,7 @@ import {catalogView} from './catalogView.ts'
 import {template} from './template.ts'
 import {colors} from '../workshop/render.ts'
 import {artPicker} from './artPicker.ts'
+import {setActionArt} from './actionFields.ts'
 import {cardArt,type CardArt} from '../workshop/cardArt.ts'
 import {suite,key,loadEdits,trialUrl,encode as serialize} from '../workshop/cardStore.ts'
 import {cardText} from '../arena/inspect.ts'
@@ -22,6 +23,7 @@ import './catalog.css'
 import './builder.css'
 
 function editor(art:CardArt,initial:Edits){
+  setActionArt(art)
   const root=document.createElement('dialog')
   root.id='editor'
   root.setAttribute('aria-label','Редактор карт')

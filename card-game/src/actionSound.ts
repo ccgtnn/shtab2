@@ -1,0 +1,44 @@
+import {abilityTone,fireAudio,mixer,playDeath,prepareFire,unlock,unlockImpact} from './audio.ts'
+import {isIce} from './animation/ice.ts'
+import type {Strike} from './animation/magic.ts'
+import {iceCue} from './frost/audio.ts'
+import {ArmorAudio} from './armorAudio.ts'
+import bank from './heroes/armor.mp3?inline'
+import type {Settings} from './creatures/settings.ts'
+import type {ActionFx} from './domain/actionFx.ts'
+
+const armor=new ArmorAudio(bank)
+export function prepareSound(fx:ActionFx){
+  if(fx.sound==='fire')return prepareFire()
+  if(fx.sound==='lightning')return unlock()
+  if(fx.sound!=='off')unlockImpact()
+}
+
+export function actionSound(fx:ActionFx,unit:Settings,launch=false){
+  const variant=fx.sound===fx.visual?fx.variant:undefined
+  if(fx.sound==='off')return
+  if(fx.sound==='ice')return iceCue(variant&&isIce(variant)?variant:'shard',launch?'cast':'hit',fx.ms)
+  if(fx.sound==='fire'){
+    const shot={id:-1,kind:variant==='meteor'?'meteor' as const:'fireball' as const}
+    fireAudio.cue(shot,launch?'start':'contact',1)
+    if(launch)fireAudio.cue(shot,'rush',1)
+    return
+  }
+  if(fx.sound==='lightning'){
+    if(launch){
+      if(variant!=='spark')mixer.cue(variant==='judgment'?'charge':'shortCharge')
+    }else mixer.contact(variant==='chain'?undefined:(variant??'bolt') as Strike,0)
+    return
+  }
+  if(launch)return
+  if(fx.sound==='destroy'){
+    const style=variant??unit.deathStyle
+    return playDeath(style==='A'?'break':style==='B'?'mist':'burn',false,fx.ms+400)
+  }
+  if(fx.sound==='shield'){
+    const out=unlockImpact()
+    if(out)void armor.play(out,'guard',unit).catch(()=>{})
+    return
+  }
+  abilityTone(fx.sound)
+}

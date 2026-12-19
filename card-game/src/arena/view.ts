@@ -1,5 +1,5 @@
-import {drawAction} from '../scene/actionFx.ts'
-import {abilityTone} from '../audio.ts'
+import {deathSource,drawAction} from '../scene/actionFx.ts'
+import {actionSound} from '../actionSound.ts'
 import {deckFlights} from './deckFlights.ts'
 import {cardExits} from './cardExits.ts'
 import {unitDrop} from '../animation/cardSummon.ts'
@@ -13,7 +13,7 @@ import {burnMarkers} from './burning.ts'
 import {duelEffects} from './duelEffects.ts'
 import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
-import {fireAudio,mixer,pauseAudio,tokenArrival} from '../audio.ts'
+import {fireAudio,prepareFire,mixer,pauseAudio,tokenArrival} from '../audio.ts'
 import {impactAudio} from './impactAudio.ts'
 import {inspection} from './inspect.ts'
 import {aimLayer} from './aimLayer.ts'
@@ -33,7 +33,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const c=canvas.getContext('2d')!
   const clock=frameClock()
   const effects=duelEffects(match,art.style.hero)
-  const audio=impactAudio(match.arena)
+  const audio=impactAudio(match.arena,art.style.unit)
   const summon=playback(art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
@@ -53,11 +53,16 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
   const tracks:{owner:number,unit?:number,target?:number,enemy:number,pairedDrop:boolean,track:PlayTrack,image:HTMLImageElement}[]=[]
-  const abilityEffects:{fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,elapsed:number,anchor?:import('../scene/aim.ts').Circle}[]=[]
-  match.arena.onAbility=(fx,source,to,quiet)=>{
+  const abilityEffects:{fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,elapsed:number,victim?:ReturnType<typeof deathSource>,anchor?:import('../scene/aim.ts').Circle}[]=[]
+  match.arena.onAbility=(fx,source,to,quiet,destroy)=>{
     const point=match.field.points[to]
-    abilityEffects.push({fx,source,to,elapsed:0,anchor:point&&{...point}})
-    if(!quiet)abilityTone(fx.sound)
+    let victim:ReturnType<typeof deathSource>|undefined
+    if(destroy&&fx.visual==='destroy'&&point){
+      const layer=actors.unit(match.arena,to,'normal',match.states.get(to),clock.seconds(),false,point.r/173)
+      victim=deathSource(layer.base,(fx.variant??art.style.unit.deathStyle)==='B')
+    }
+    abilityEffects.push({fx,source,to,elapsed:0,victim,anchor:point&&{...point}})
+    if(!quiet)actionSound(fx,art.style.unit)
   }
   const flights=deckFlights(match,art)
   const exits=cardExits(match,art,looks)
@@ -77,16 +82,22 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     tracks.push({owner,unit,target,pairedDrop,enemy:match.arena.enemyHero,
       track:new PlayTrack(steps),image:art.thumbnail(card.art)})
   }
-  match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
+  match.cries.onDestroy=id=>audio.death(id,art.style.unit,true,!!match.cries.death?.fx)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
   match.spells.magic.onCue=cue=>mixer.cue(cue)
   match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
   let last=''
   let session:Match['hand']|undefined
+  match.arena.onAbilityLaunch=fx=>actionSound(fx,art.style.unit,true)
+  const launchIce=match.cries.ice.onLaunch
+  match.cries.ice.onLaunch=shot=>{
+    if(shot.fx)match.arena.onAbilityLaunch?.(shot.fx)
+    else launchIce?.(shot)
+  }
   const contactIce=match.cries.ice.onContact
   match.cries.ice.onContact=id=>{
     const fx=match.cries.ice.shot?.fx
-    if(fx)abilityTone(fx.sound)
+    if(fx)actionSound(fx,art.style.unit)
     else contactIce?.(id)
   }
   let previous:Device|undefined
@@ -155,7 +166,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(changed&&match.needsLayout||handSize!==match.hand.cards.length)update()
         audio.sync()
         audio.flush(art.style.unit)
-        if(match.guards.takeCue())audio.gain(art.style.hero)
+        if(match.guards.takeCue()&&!abilityEffects.some(x=>!x.elapsed&&match.arena.hero(x.to)&&x.fx.sound==='shield'))audio.gain(art.style.hero)
       }
       if(!bot?.active()){
         syncDecision()
@@ -180,8 +191,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       motion=flights.paint(c,b,t,actors)||motion
       for(let i=abilityEffects.length-1;i>=0;i--){
         const x=abilityEffects[i]
-        const target=field.points[x.to]??x.anchor
-        if(target)drawAction(c,x.fx,field.points[x.source]??target,target,x.elapsed)
+        const target=x.victim?x.anchor:field.points[x.to]??x.anchor
+        if(target)drawAction(c,x.fx,field.points[x.source]??target,target,x.elapsed,art,x.victim,x)
         if(!match.decisions.pending)x.elapsed+=dt
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true
@@ -222,5 +233,5 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     paint(clock.seconds())
     if(!paused)resume()
   }
-  return Object.assign(redraw,{pause,connect:effects.connect})
+  return Object.assign(redraw,{pause,connect(){effects.connect();void prepareFire()}})
 }

@@ -23,6 +23,6 @@ export function resolveDestroy(g:Match,step:Destroy&import('../domain/actionFx.t
   }
   if(step.target==='randomUnit')ids=[ids[Math.floor(g.random()*ids.length)]]
   const fx=step.fx
-  if(fx)ids.forEach((id,i)=>g.arena.onAbility?.(fx,source,id,i>0))
-  g.cries.destroy(g,ids,g.arena.hero(source))
+  if(fx)ids.forEach((id,i)=>g.arena.onAbility?.(fx,source,id,i>0,true))
+  g.cries.destroy(g,ids,g.arena.hero(source),fx)
 }

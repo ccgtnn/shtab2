@@ -128,9 +128,9 @@ const automatic:Record<Automatic['kind'],(cries:Battlecries,g:Context,id:number,
 
 export class Battlecries {
   gain?:{to:number,kind:'buff'|'heal',amount:number,age:number}
-  death?:{ids:number[],rows:number[][],age:number}
-  destroy(g:Context,ids:number[],spell=false){
-    this.death={ids,rows:[g.arena.row(0),g.arena.row(1)],age:0}
+  death?:{ids:number[],rows:number[][],age:number,fx?:import('../domain/actionFx.ts').ActionFx}
+  destroy(g:Context,ids:number[],spell=false,fx?:import('../domain/actionFx.ts').ActionFx){
+    this.death={ids,...(fx?{fx}:{}),rows:[g.arena.row(0),g.arena.row(1)],age:0}
     for(const id of ids){
       if(spell)g.history.step('Заклинание · '+label(g,id)+' · уничтожение')
       else g.history.cry('destroy',label(g,id))

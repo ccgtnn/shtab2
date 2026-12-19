@@ -1,11 +1,21 @@
 export const visuals={fire:'Огненный шар',ice:'Ледяной снаряд',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
-export const tones={fire:'Вспышка',ice:'Звон льда',heal:'Перезвон',
-  lightning:'Разряд',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Звон щита',destroy:'Раскол',rattle:'Эхо хрипа',off:'Без звука'}
+export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
+  lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
 export const families={damage:'Урон',freeze:'Заморозка',heal:'Лечение',buff:'Усиление',debuff:'Ослабление',
   shield:'Броня и защита',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export type Family=keyof typeof families
-export type ActionFx={visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones}
+export const variants={
+  fire:{fireball:'Огненный шар',meteor:'Метеорит'},
+  ice:{shard:'Ледяной осколок',stream:'Поток инея',snow:'Поток снега'},
+  lightning:{bolt:'Молния',chain:'Цепная молния · звено',tempest:'Гроза · удар',judgment:'Кара небесная',spark:'Электрический разряд'},
+  buff:{buff:'Получение атаки',boost:'Усиление здоровья',guard:'Получение брони'},
+  shield:{A:'Классика',B:'Стекло',C:'Магия'},
+  destroy:{A:'Раскол',B:'Воронка',C:'Пепел'},
+  rattle:{A:'Череп',B:'Надгробие',C:'Песочные часы'},
+  heal:{},debuff:{}
+}
+export type ActionFx={variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones}
 export type Decorated={fx?:ActionFx}
 export type ActionDefaults=Partial<Record<Family,ActionFx>>
 export function family(op:string,step?:Decorated):Family|undefined{
@@ -28,9 +38,10 @@ export function preset(visual:ActionFx['visual']):ActionFx{
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound:visual}
 }
 export function validActionFx(v:unknown):v is ActionFx{
-  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==4)return false
+  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==('variant' in v?5:4))return false
   const f=v as ActionFx
-  return typeof f.visual==='string'&&Object.hasOwn(visuals,f.visual)&&typeof f.sound==='string'&&Object.hasOwn(tones,f.sound)&&
+  return typeof f.visual==='string'&&Object.hasOwn(visuals,f.visual)&&
+    (!('variant' in f)||typeof f.variant==='string'&&Object.hasOwn(variants[f.visual],f.variant))&&typeof f.sound==='string'&&Object.hasOwn(tones,f.sound)&&
     typeof f.color==='string'&&/^#[0-9a-f]{6}$/i.test(f.color)&&Number.isInteger(f.ms)&&f.ms>=250&&f.ms<=1800
 }
 export function applyActionDefaults(recipe:import('./effects/model.ts').Recipe,defaults:ActionDefaults){

@@ -1,4 +1,4 @@
-import {abilityTone} from '../audio.ts'
+import {actionSound} from '../actionSound.ts'
 import {contactSound,materialFor} from '../animation/material.ts'
 import {deathPlan} from '../animation/cardCombat.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -15,7 +15,7 @@ function strength(loss?:Damage){
 }
 
 // A reciprocal strike or a whole row of simultaneous impacts shares one armor cue.
-export function impactAudio(arena:Arena){
+export function impactAudio(arena:Arena,style:Settings){
   const armor=new ArmorAudio(bank)
   const guard=new ArmorAudio(bank)
   function gain(settings:Pick<Settings,'armorVolume'|'guardVoice'|'breakVoice'>){
@@ -28,7 +28,7 @@ export function impactAudio(arena:Arena){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
     cue=Math.max(cue,level)
     if(hit.pulse?.fx){
-      if(contact&&!hit.pulse.index)abilityTone(hit.pulse.fx.sound)
+      if(contact&&!hit.pulse.index)actionSound(hit.pulse.fx,style)
       return
     }
     if(hit.pulse?.frost)return
@@ -54,9 +54,10 @@ export function impactAudio(arena:Arena){
   }
   // Preserve the cue across resizes. Rebirth re-arms the same slot.
   const played=new Set<number>()
-  function death(id:number,settings:Settings,destroy=false){
+  function death(id:number,settings:Settings,destroy=false,quiet=false){
     if(played.has(id))return
     played.add(id)
+    if(quiet)return
     const {sound}=deathPlan(arena.card(id)?.profile?.deathFx,settings.deathStyle,destroy)
     if(sound!=='off')playDeath(sound,false,500)
   }

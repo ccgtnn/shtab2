@@ -1,7 +1,13 @@
-import {families,family,preset,visuals,tones,type ActionFx,type Decorated} from '../domain/actionFx.ts'
+import {families,family,preset,variants,visuals,tones,type ActionFx,type Decorated} from '../domain/actionFx.ts'
 import {actionKey,readActions} from '../workshop/fxDefaults.ts'
-import {drawAction} from '../scene/actionFx.ts'
-import {abilityTone,unlockImpact} from '../audio.ts'
+import {layerCache} from '../scene/creature/cache.ts'
+import {surface} from '../scene/creature/render.ts'
+import {deathSource,drawAction} from '../scene/actionFx.ts'
+import {prepareSound,actionSound} from '../actionSound.ts'
+
+import type {CardArt} from '../workshop/cardArt.ts'
+let art:CardArt
+export function setActionArt(value:CardArt){art=value}
 
 export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:()=>void){
   const group=family(key,step)
@@ -50,6 +56,16 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     select('Анимация действия',{'':shared?'Стандарт игры':'Общая · '+(base?visuals[base.visual]:'Стандарт'),...visuals},own?.visual??'',
       v=>change(v?preset(v as ActionFx['visual']):undefined))
     if(!fx)return
+    const choices=variants[fx.visual]
+    if(Object.keys(choices).length){
+      const label=['rattle','shield','destroy'].includes(fx.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
+      select('Вариант эффекта',{'':label,...choices},fx.variant??'',variant=>{
+        const next={...fx}
+        if(variant)next.variant=variant
+        else delete next.variant
+        change(next)
+      })
+    }
     const color=document.createElement('input')
     color.type='color';color.value=fx.color
     color.onchange=()=>change({...fx,color:color.value})
@@ -65,29 +81,46 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     canvas.width=620;canvas.height=220
     button.type='button';button.textContent='▶ Показать эффект'
     body.append(canvas,button)
-    const c=canvas.getContext('2d')!,a={x:95,y:135,r:49},b={x:511,y:102,r:55}
+    const c=canvas.getContext('2d')!,a={x:101,y:143,r:68},b={x:507,y:109,r:77}
+    const target=group==='rattle'?a:b
+    const backdrop=c.createRadialGradient(310,110,0,310,110,345)
+    backdrop.addColorStop(0,'#17243c');backdrop.addColorStop(1,'#070e1d')
+    const unit=art.style.unit,cache=layerCache()
+    const actors=[a,b].map(p=>{
+      const face=p===a?'06':'12'
+      const look={...unit,face,state:'normal',side:p===a?'ally':'enemy',hp:5,baseHP:5,attack:3,armor:0,
+        rattle:p===target&&fx!.visual==='rattle',taunt:'none',rebirth:false,poison:false,legend:false} as const
+      return {p,layer:surface(cache,art.pictures.get(face)!,look,.85)}
+    })
+    const victim=fx.visual==='destroy'?deathSource(actors.find(x=>x.p===target)!.layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
     function paint(ms:number){
-      c.clearRect(0,0,620,220)
-      for(const p of [a,b]){
-        c.fillStyle='#182c40';c.strokeStyle='#9d8458';c.lineWidth=3
-        c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill();c.stroke()
-        c.fillStyle='#ebdbbc';c.font='18px system-ui';c.textAlign='center'
-        c.fillText(p===a?'Источник':'Цель',p.x,p.y+6)
+      c.fillStyle=backdrop;c.fillRect(0,0,620,220)
+      for(const {p,layer} of actors){
+        if(victim&&p===target)continue
+        c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
+        layer(c,ms/1000)
+        c.restore()
       }
-      drawAction(c,fx!,a,group==='rattle'?a:b,ms)
+      drawAction(c,fx!,a,target,ms,art,victim)
     }
-    paint(fx.ms*.53)
-    button.onclick=()=>{
+    const sample=fx.visual==='lightning'?fx.ms+85:fx.visual==='fire'||fx.visual==='ice'?fx.ms*.78:(fx.ms+400)*.42
+    paint(sample)
+    let generation=0
+    button.onclick=async()=>{
       cancelAnimationFrame(frame)
-      unlockImpact()
+      const token=++generation
+      await prepareSound(fx!)
+      if(token!==generation||!canvas.isConnected||!box.open)return
+      if(group==='damage'||group==='freeze')actionSound(fx!,art.style.unit,true)
       const start=performance.now()
       let sounded=false
       function tick(now:number){
         if(!canvas.isConnected||!canvas.getClientRects().length)return
         const ms=Math.max(0,now-start)
-        if(!sounded&&ms>=(group==='damage'||group==='freeze'?fx!.ms:0)){abilityTone(fx!.sound);sounded=true}
+        if(!sounded&&ms>=(group==='damage'||group==='freeze'?fx!.ms:0)){actionSound(fx!,art.style.unit);sounded=true}
         paint(ms)
         if(ms<fx!.ms+400)frame=requestAnimationFrame(tick)
+        else paint(sample)
       }
       frame=requestAnimationFrame(tick)
     }

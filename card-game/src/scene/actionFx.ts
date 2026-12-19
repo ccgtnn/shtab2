@@ -1,59 +1,142 @@
-import {glyph} from './abilityGlyphs.ts'
-import type {ActionFx} from '../domain/actionFx.ts'
+import {preset,type ActionFx} from '../domain/actionFx.ts'
 import type {Circle} from './aim.ts'
+import type {CardArt} from '../workshop/cardArt.ts'
+import {projectileFx} from '../arena/fireball.ts'
+import {drawArc} from '../arena/lightning.ts'
+import {projectile,fireTiming} from '../animation/firePath.ts'
+import {sky,type Strike} from '../animation/magic.ts'
+import {lifetime} from '../animation/thunder.ts'
+import {gather,isIce} from '../animation/ice.ts'
+import {drawIce} from './ice.ts'
+import {scenario,type Style} from '../animation/reaction.ts'
+import {reactionLight} from './reaction.ts'
+import {sphereMotion} from './creature/sphere.ts'
+import {divine} from './states/divine.ts'
+import {stamp} from './states/shared.ts'
+import {rattleLayer} from './creature/rattle.ts'
+import {layerCache} from './creature/cache.ts'
+import {places} from './creature/marks.ts'
+import {cutFrame,deathEffect,type Fragments} from './matchDeath.ts'
 
-export function drawAction(c:CanvasRenderingContext2D,fx:ActionFx,a:Circle,b:Circle,elapsed:number){
-  if(!a||!b||elapsed<0||elapsed>=fx.ms+400)return
-  const t=Math.min(1,elapsed/fx.ms),end=Math.max(0,(elapsed-fx.ms)/400)
-  const r=b.r,ice=fx.visual==='ice',color=fx.color
-  c.save()
+type Art=Pick<CardArt,'fire'|'trail'|'rock'|'burst'|'flash'|'ring'|'orb'|'style'|'clouds'>
+type Pen=CanvasRenderingContext2D
+const cache=layerCache()
+const pulses=new WeakMap<Art,Map<Style,ReturnType<typeof rattleLayer>>>()
+function style(value:string|undefined,fallback:Style){
+  return value==='A'||value==='B'||value==='C'?value:fallback
+}
+
+// Freeze the victim's portrait before the arena frees its slot.
+export function deathSource(paint:(c:Pen)=>void,pull=false){
+  const base=document.createElement('canvas')
+  base.width=base.height=448
+  const c=base.getContext('2d')!
+  c.translate(224,224)
+  paint(c)
+  let pieces:Fragments|undefined
+  return {base,live:base,fragments:()=>pieces??=cutFrame(base,pull)}
+}
+// A cosmetic shatter on a non-lethal action uses a copy and leaves the unit intact.
+const echoes=new WeakMap<object,ReturnType<typeof deathSource>>()
+function portraitEcho(c:Pen,b:Circle,key:object,pull:boolean){
+  if(!echoes.has(key)){
+    const m=c.getTransform(),r=b.r*m.a
+    echoes.set(key,deathSource(p=>{
+      p.beginPath();p.arc(0,0,136,0,Math.PI*2);p.clip()
+      p.drawImage(c.canvas,b.x*m.a+m.e-r,b.y*m.d+m.f-r,r*2,r*2,-173,-173,346,346)
+    },pull))
+  }
+  return echoes.get(key)!
+}
+function hue(color:string){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
+  return Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b)
+}
+function fire(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
+  const kind=fx.variant==='meteor'?'meteor':'fireball',timing=fireTiming[kind]
+  const time=elapsed/fx.ms*(timing.charge+timing.flight)
+  const u=Math.min(1,Math.max(0,(time-timing.charge)/timing.flight))
+  const matrix=c.getTransform()
+  const frame={width:c.canvas.width/(matrix.a||1),height:c.canvas.height/(matrix.d||1)}
+  const scene={own:a,enemy:b,target:b,frame,hero:true}
+  const side=b.x>frame.width/2?-1:1
+  const at=(t:number)=>projectile(kind,side,t,scene)
+  const trail:Circle[]=[]
+  for(let ms=0;ms<u*timing.flight;ms+=20)trail.push(at(ms/timing.flight))
+  const age=Math.max(0,elapsed-fx.ms)*timing.tail/400
+  projectileFx(c,{kind,head:at(u),trail,charge:Math.min(timing.charge,time),age,
+    hit:u>0?{elapsed:u*timing.flight}:undefined,impact:elapsed>=fx.ms},a,b,art)
+}
+function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
+  const spell=fx.variant==='chain'?undefined:(fx.variant??'bolt') as Strike
+  const age=elapsed-fx.ms,t=Math.min(1,elapsed/fx.ms)
   c.globalCompositeOperation='lighter'
-  function light(x:number,y:number,size:number,alpha:number){
-    const g=c.createRadialGradient(x,y,0,x,y,size)
-    g.addColorStop(0,'#fffde7');g.addColorStop(.24,color);g.addColorStop(1,color+'00')
-    c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-size,y-size,size*2,size*2)
-  }
-  function ring(size:number,alpha:number){
-    c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=r*.048
-    c.beginPath();c.arc(b.x,b.y,size,0,Math.PI*2);c.stroke()
-  }
-  if(fx.visual!=='fire'&&fx.visual!=='ice'&&fx.visual!=='heal'){
-    glyph(c,fx,a,b,t,end)
-  }else if(fx.visual==='heal'){
-    const opacity=(1-end)*Math.min(1,t*6)
-    light(b.x,b.y,1.55*r,.37*opacity)
-    ring(r*(.75+.18*t),opacity*.77)
-    for(let i=0;i<15;i++){
-      const f=(t*.94+i*.618)%1,x=b.x+Math.sin(i*7.3)*r*.86,y=b.y+r*(1.05-2.3*f)
-      const k=opacity*Math.sin(Math.PI*f),s=r*(i%3?.056:.12)
-      light(x,y,2*s,k)
-      c.fillStyle=color;c.fillRect(x-s,y-s*.21,s*2,s*.42);c.fillRect(x-s*.21,y-s,s*.42,s*2)
+  if(age<0){
+    if(spell==='tempest'){
+      c.globalAlpha=t
+      c.drawImage(art.clouds[0],b.x-b.r*2,Math.max(0,b.y-b.r*2.4),b.r*4,b.r*1.5)
+    }else if(spell!=='spark'){
+      const p=spell==='judgment'?sky(b,spell,0):a
+      const r=p.r*(.15+t)*(spell==='judgment'?1.65:1)
+      c.drawImage(art.orb,p.x-r,p.y-r,2*r,2*r)
     }
-  }else if(t<1){
-    const dx=b.x-a.x,dy=b.y-a.y
-    const path=(u:number)=>({x:a.x+dx*u+dy*.4*u*(1-u),y:a.y+dy*u-dx*.4*u*(1-u)})
-    for(let i=24;i>=0;i--){
-      const u=t-i*.013
-      if(u<0)continue
-      const p=path(u),k=1-i/25
-      light(p.x,p.y,r*(.09+.34*k),.12+.22*k)
-      if(i%2===0)light(p.x+Math.sin(i*32+t*13)*r*.28,p.y+Math.cos(i+t*21)*r*.22,r*.07,k)
+  }
+  drawArc(c,art,a,b,spell,age<0?age:age*lifetime(0,spell)/400,elapsed,fx.ms)
+}
+
+export function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,victim?:ReturnType<typeof deathSource>,instance:object=fx){
+  if(!a||!b||elapsed<0||elapsed>=fx.ms+400)return
+  const unit=art.style.unit,variant=fx.variant
+  const t=elapsed/(fx.ms+400)
+  const original=preset(fx.visual).color
+  const from=a.x===b.x&&a.y===b.y?{...a,y:a.y-2.5*a.r}:a
+  c.save()
+  if(fx.color!==original)c.filter='hue-rotate('+(hue(fx.color)-hue(original))+'rad)'
+  switch(fx.visual){
+    case 'fire':fire(c,art,from,b,fx,elapsed);break
+    case 'ice':
+      drawIce(c,{variant:variant&&isIce(variant)?variant:'shard',from:0,to:1,
+        elapsed,power:1,flight:fx.ms-gather},from,b)
+      break
+    case 'lightning':storm(c,art,from,b,fx,elapsed);break
+    case 'shield':{
+      const shell=divine[style(variant,unit.divineStyle)]
+      const size=b.r*unit.divineSize/10000,time=elapsed*.001*unit.divineSpeed/100
+      const level=Math.min(1,t*4,(1-t)*4)
+      c.translate(b.x,b.y);c.scale(size,size)
+      c.globalAlpha=unit.divinePower/100
+      sphereMotion(c,unit,time,level)
+      shell.paint(c,stamp(shell),time,level,0,unit)
+      break
     }
-    const p=path(t)
-    light(p.x,p.y,r*.76,.65)
-    c.translate(p.x,p.y);c.rotate(Math.atan2(dy-dx*.4*(1-2*t),dx+dy*.4*(1-2*t)))
-    if(ice){
-      for(const side of [-1,1]){
-        c.fillStyle=side===1?color:'#ecffff';c.globalAlpha=.92
-        c.beginPath();c.moveTo(-.48*r,0);c.lineTo(-.15*r,side*.19*r);c.lineTo(.53*r,0);c.fill()
+    case 'rattle':{
+      const icon=style(variant,unit.rattleIcon)
+      if(!pulses.has(art))pulses.set(art,new Map())
+      const map=pulses.get(art)!
+      if(!map.has(icon)){
+        const s={...unit,rattle:true,rattleIcon:icon}
+        const origin=places(s).find(p=>p.key==='rattle')!
+        map.set(icon,rattleLayer(cache,s,origin,2))
       }
-    }else light(0,0,r*.38,1)
-  }else{
-    light(b.x,b.y,r*(1+end),1-end)
-    ring((.25+end)*r,1-end)
-    for(let i=0;i<24;i++){
-      const angle=i*2.4,d=r*(.2+end*(.8+i%5*.29))
-      light(b.x+Math.cos(angle)*d,b.y+Math.sin(angle)*d,r*.12,1-end)
+      c.translate(b.x,b.y);c.scale(b.r/173,b.r/173)
+      map.get(icon)!(c,t)
+      break
+    }
+    case 'destroy':{
+      const kind=style(variant,unit.deathStyle)
+      const source=victim??portraitEcho(c,b,instance,kind==='B')
+      const scale=b.r/173
+      c.translate(b.x,b.y);c.scale(scale,scale)
+      deathEffect(c,source,kind,t,unit.reactionPower/100,Math.round(24*unit.reactionPower/100))
+      break
+    }
+    default:{
+      const reaction=fx.visual==='heal'?'heal':variant==='boost'||variant==='guard'?variant:'buff'
+      const plan=scenario({hp:1,maxHP:2,armor:0,attack:1,amount:1,hitStyle:unit.hitStyle,reactionSpeed:100,reaction})
+      c.filter='none'
+      if(fx.visual==='debuff'){c.translate(0,2*b.y);c.scale(1,-1)}
+      reactionLight(c,{...plan,stats:plan.after,contact:false,running:true,age:t*750},b.x,b.y,b.r,unit.reactionPower,
+        fx.visual==='debuff'||fx.color!==original?fx.color:undefined)
     }
   }
   c.restore()

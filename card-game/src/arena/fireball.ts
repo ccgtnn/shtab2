@@ -4,7 +4,8 @@ import type {Circle} from '../scene/aim.ts'
 import type {Art} from './assets.ts'
 
 // Canvas pass for the same sampled path and light textures used in the impact lab.
-export function projectileFx(c:CanvasRenderingContext2D,s:Shot,own:Circle,target:Circle,art:Art){
+export function projectileFx(c:CanvasRenderingContext2D,s:Pick<Shot,'kind'|'head'|'age'|'trail'|'charge'>&{hit?:{elapsed:number},impact?:unknown},
+  own:Circle,target:Circle,art:Pick<Art,'fire'|'rock'|'trail'|'burst'|'ring'>){
   const timing=fireTiming[s.kind]
   const meteor=s.kind==='meteor'
   if(meteor&&!s.hit){

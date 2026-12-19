@@ -3,7 +3,7 @@ import type {Style} from '../../animation/reaction.ts'
 import type {surface} from './render.ts'
 
 // Only the face and rim fracture. The live overlays fade before separation.
-export function demise(layer:ReturnType<typeof surface>,style:Style,power:number){
+export function demise(layer:ReturnType<typeof surface>,style:Style,power:number,pulse=true){
   const base=document.createElement('canvas')
   base.width=base.height=896
   const pen=base.getContext('2d')!
@@ -26,6 +26,6 @@ export function demise(layer:ReturnType<typeof surface>,style:Style,power:number
     c.save()
     deathEffect(c,art,style,t,power/100,Math.round(24*power/100))
     c.restore()
-    layer.pulse?.(c,t)
+    if(pulse)layer.pulse?.(c,t)
   }
 }

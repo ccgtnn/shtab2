@@ -152,3 +152,25 @@ test('All 94 prototypes accept shared effects and retain their original rules',(
     assert.deepEqual(loaded?.recipe,edit.recipe,card.name)
   }
 })
+test('Sandbox variants round trip, old profiles still work and foreign variants fail',()=>{
+  for(const [visual,variant] of Object.entries({fire:'meteor',ice:'stream',lightning:'judgment',shield:'C',rattle:'B',destroy:'C',buff:'boost'})){
+    const fx=preset(visual)
+    assert.ok(validActionFx(fx))
+    assert.ok(validActionFx({...fx,variant}))
+    for(const bad of ['__proto__','fake',null,3])assert.ok(!validActionFx({...fx,variant:bad}))
+  }
+  assert.ok(!validActionFx({...preset('ice'),variant:'meteor'}))
+})
+test('Lightning visuals cannot change the recipient count or apply extra hits',()=>{
+  for(const variant of ['bolt','chain','tempest','judgment','spark']){
+    const e=patch(42)
+    e.recipe.effects[0].steps[0].fx={...preset('lightning'),variant,ms:250}
+    const g=arena(e),a=g.arena,to=a.enemyHero,hp=a.shown[to]
+    assert.ok(g.cast(1,to))
+    assert.equal(a.tracks.length,1)
+    g.advance(249)
+    assert.equal(a.shown[to],hp)
+    g.advance(1)
+    assert.equal(a.shown[to],hp-6)
+  }
+})

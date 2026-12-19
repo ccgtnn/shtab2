@@ -41,13 +41,13 @@ function sparks(c:Context,n:number,r:number,age:number,color:string,arena=false)
 }
 
 // Draw before status icons and the stats layer.
-export function reactionLight(c:Context,f:Frame,x:number,y:number,r:number,power:number){
+export function reactionLight(c:Context,f:Frame,x:number,y:number,r:number,power:number,tint?:string){
   const {age,damage,hitStyle,params,before,after}=f
   if(age<0||age>850)return
   const heavy=hitStyle==='C',arena=hitStyle==='A'
   const guarded=damage&&before.hp===after.hp&&before.armor>0
-  const color=guarded?'#c6ebff':damage?'#ff5248':
-    (f.reaction==='heal'||f.reaction==='boost')?'#4affb4':f.reaction==='buff'?'#ff9a26':'#b0e4ff'
+  const color=tint??(guarded?'#c6ebff':damage?'#ff5248':
+    (f.reaction==='heal'||f.reaction==='boost')?'#4affb4':f.reaction==='buff'?'#ff9a26':'#b0e4ff')
   c.save()
   c.translate(x,y)
   c.globalAlpha=power/100

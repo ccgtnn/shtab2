@@ -16,7 +16,8 @@ export type Pulse={
 export type Demo='single'|'triple'|'sequence'|'seven'
 export type Hit = {direct?:Damage,reply?:Damage,pulse?:Pulse,material:Material,counter:number,from:number,to:number,elapsed:number,params:Impact,times:ReturnType<typeof timing>}
 export class Arena {
-  onAbility?:(fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,quiet?:boolean)=>void
+  onAbilityLaunch?:(fx:import('../domain/actionFx.ts').ActionFx)=>void
+  onAbility?:(fx:import('../domain/actionFx.ts').ActionFx,source:number,to:number,quiet?:boolean,victim?:boolean)=>void
   paused=false
   count=0
   tracks:Hit[]=[]

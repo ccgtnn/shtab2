@@ -26,6 +26,7 @@ export function launchHits(g:Pick<Board,'arena'|'field'>,source:number,ids:numbe
   const {arena}=g
   const origin=g.field.points[source]??g.field.points[arena.ownHero]
   if(ids.some(id=>arena.busy(id)||id!==arena.ownHero&&!arena.friendly(id)&&!arena.canTarget(id)))return false
+  if(fx&&ids.length)arena.onAbilityLaunch?.(fx)
   ids.forEach((to,index)=>arena.pulse(to,{...(fx?{fx}:{}),...(frost?{frost}:{}),kind:frost?'wave':'bolt',friendlySpell:arena.friendly(to)||to===arena.ownHero,chain:0,index,
     neighbors:[],origin,damage:typeof damage==='number'?damage:damage(to),storm:{source,power:1,spell:'spark',count:ids.length}},
     {...presets.medium,dash:fx?.ms??220}))
