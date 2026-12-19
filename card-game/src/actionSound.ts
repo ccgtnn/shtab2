@@ -1,4 +1,5 @@
-import {abilityTone,fireAudio,mixer,playDeath,prepareFire,unlock,unlockImpact} from './audio.ts'
+import {ending,pairedVoice} from './domain/combatFx.ts'
+import {abilityTone,fireAudio,mixer,playEnding,prepareFire,unlock,unlockImpact} from './audio.ts'
 import {isIce} from './animation/ice.ts'
 import type {Strike} from './animation/magic.ts'
 import {iceCue} from './frost/audio.ts'
@@ -32,8 +33,8 @@ export function actionSound(fx:ActionFx,unit:Settings,launch=false){
   }
   if(launch)return
   if(fx.sound==='destroy'){
-    const style=variant??unit.deathStyle
-    return playDeath(style==='A'?'break':style==='B'?'mist':'burn',false,fx.ms+400)
+    const style=ending(variant,unit.deathStyle)
+    return playEnding(pairedVoice(style),fx.ms+400)
   }
   if(fx.sound==='shield'){
     const out=unlockImpact()

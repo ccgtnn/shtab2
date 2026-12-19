@@ -3,7 +3,7 @@ import {contactSound,materialFor} from '../animation/material.ts'
 import {deathPlan} from '../animation/cardCombat.ts'
 import type {Arena} from '../animation/arena.ts'
 import {presets} from '../animation/presets.ts'
-import {play,playDeath,playAbsorb,unlockImpact} from '../audio.ts'
+import {play,playEnding,playAbsorb,unlockImpact} from '../audio.ts'
 import {ArmorAudio} from '../armorAudio.ts'
 import bank from '../heroes/armor.mp3?inline'
 import type {Hit} from '../animation/arena.ts'
@@ -59,7 +59,7 @@ export function impactAudio(arena:Arena,style:Settings){
     played.add(id)
     if(quiet)return
     const {sound}=deathPlan(arena.card(id)?.profile?.deathFx,settings.deathStyle,destroy)
-    if(sound!=='off')playDeath(sound,false,500)
+    if(sound!=='off')playEnding(sound,500)
   }
   function sync(){
     for(const id of played)if(arena.shown[id])played.delete(id)

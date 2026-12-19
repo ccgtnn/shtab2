@@ -1,3 +1,4 @@
+import {ending} from '../domain/combatFx.ts'
 import {preset,type ActionFx} from '../domain/actionFx.ts'
 import type {Circle} from './aim.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
@@ -123,7 +124,7 @@ export function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,ar
       break
     }
     case 'destroy':{
-      const kind=style(variant,unit.deathStyle)
+      const kind=ending(variant,unit.deathStyle)
       const source=victim??portraitEcho(c,b,instance,kind==='B')
       const scale=b.r/173
       c.translate(b.x,b.y);c.scale(scale,scale)

@@ -1,7 +1,6 @@
-import type {Texture} from 'pixi.js'
 import {clamp} from '../../animation/death.ts'
 import {bolt,charge,stripShift} from '../../animation/elements.ts'
-import {DeathView,portraitUV} from './view.ts'
+import {type Stage,portraitUV} from './stage.ts'
 
 const strips=Array.from({length:8},(_,i)=>i)
 const rest=new Float32Array(strips.flatMap(i=>{
@@ -11,22 +10,18 @@ const rest=new Float32Array(strips.flatMap(i=>{
 const uv=portraitUV(rest)
 const indices=new Uint32Array(strips.flatMap(i=>[0,1,2,0,2,3].map(n=>4*i+n)))
 
-export class Storm extends DeathView{
-  private vertices=rest.slice()
-  private image
-  constructor(texture:Texture){
-    super()
-    this.image=this.mesh(texture,this.vertices,uv,indices)
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear(),flash=charge(t),u=clamp((t-.56)/.44)
-    this.image.alpha=1-clamp((t-.49)/.16)
-    this.image.visible=t<.65
-    if(this.image.visible){
+export function Storm(stage:Stage){
+  const vertices=rest.slice()
+  const image=stage.mesh(vertices,uv,indices)
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear(),flash=charge(t),u=clamp((t-.56)/.44)
+    image.alpha=1-clamp((t-.49)/.16)
+    image.visible=t<.65
+    if(image.visible){
       for(const i of strips){
         const shift=stripShift(i,t)
-        for(let j=i*8;j<i*8+8;j+=2)this.vertices[j]=rest[j]+shift
+        for(let j=i*8;j<i*8+8;j+=2)vertices[j]=rest[j]+shift
       }
       const energy=clamp(t/.46)*(1-clamp((t-.53)/.12))
       for(let i=0;i<5;i++){

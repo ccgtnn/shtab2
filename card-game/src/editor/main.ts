@@ -224,6 +224,13 @@ function editor(art:CardArt,initial:Edits){
   root.showModal()
   show()
   el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  if(current===requested&&params.get('panel')==='death'&&editedCard(current,edits).kind==='creature'){
+    tab('fx')
+    const event=el('fxEvent') as HTMLSelectElement
+    event.value='deathFx'
+    event.dispatchEvent(new Event('change'))
+    if(matchMedia('(max-width:720px)').matches)requestAnimationFrame(()=>event.scrollIntoView({block:'start'}))
+  }
   if(current===requested&&params.get('panel')==='animation'){
     el('abilityTab').click()
     const panel=el('recipeFields')

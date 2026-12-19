@@ -1,7 +1,6 @@
-import type {Texture} from 'pixi.js'
 import {clamp} from '../../animation/death.ts'
 import {dust,split} from '../../animation/afterlife.ts'
-import {DeathView,portraitUV} from './view.ts'
+import {type Stage,portraitUV} from './stage.ts'
 
 const shapes=[-1,1].map(side=>{
   const vertices=new Float32Array([1,-1,-1,1,side,side])
@@ -9,21 +8,17 @@ const shapes=[-1,1].map(side=>{
   return {vertices,uv:portraitUV(vertices),side,indices}
 })
 
-export class Rift extends DeathView{
-  private halves
-  constructor(texture:Texture){
-    super()
-    this.halves=shapes.map(({vertices,uv,side,indices})=>{
-      const piece=this.mesh(texture,vertices,uv,indices)
-      piece.autoUpdate=false
-      return {piece,side}
-    })
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear()
+export function Rift(stage:Stage){
+  const halves=shapes.map(({vertices,uv,side,indices})=>{
+    const piece=stage.mesh(vertices,uv,indices)
+    piece.autoUpdate=false
+    return {piece,side}
+  })
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear()
     const sweep=clamp(t/.16)
-    for(const {piece,side} of this.halves){
+    for(const {piece,side} of halves){
       const {x,y,angle,alpha}=split(t,side)
       piece.position.set(x,y)
       piece.rotation=angle

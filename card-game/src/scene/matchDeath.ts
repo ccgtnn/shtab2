@@ -1,7 +1,8 @@
 import {halo,ring} from '../summon/effects.ts'
 import {fade,pulse,tau,type Pen} from '../summon/stage.ts'
 import {mote} from '../animation/death.ts'
-import type {Style} from '../animation/reaction.ts'
+import type {Ending} from '../domain/combatFx.ts'
+import {sandboxDeath} from './deaths/canvas.ts'
 import {sectors,trajectory,flakes,drift,dust} from './matchGeometry.ts'
 
 let masks:Path2D[]|undefined
@@ -106,7 +107,8 @@ function vortex(c:Pen,t:number,power:number){
   c.restore()
 }
 export function deathEffect(c:Pen,{base,live,fragments}:{base:HTMLCanvasElement,live:HTMLCanvasElement,fragments:()=>Fragments},
-  kind:Style,t:number,power:number,count:number){
+  kind:Ending,t:number,power:number,count:number){
+  if(kind!=='A'&&kind!=='B'&&kind!=='C')return sandboxDeath(c,base,kind,t,count)
   const pull=kind==='B',u=fade(t,.2,1)
   if(t<.2){
     c.save()

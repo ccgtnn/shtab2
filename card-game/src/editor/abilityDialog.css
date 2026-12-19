@@ -99,3 +99,6 @@
 #editor #abilityDialog #recipeFields .actionFx :is(input,select){flex:1 1 135px;min-width:0;max-width:100%}
 #editor #abilityDialog #recipeFields .actionFx input[type=color]{height:36px;padding:3px}
 #editor #abilityDialog #recipeFields .actionFx canvas{position:static;pointer-events:none;height:auto;display:block;width:100%;max-width:490px;margin:auto;background:radial-gradient(#17243c,#070e1d);border-radius:10px}
+@media(max-width:720px){
+  #editor #abilityDialog #recipeFields .actionFx select[aria-label^="Вариант"]{flex-basis:100%}
+}

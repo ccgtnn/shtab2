@@ -13,3 +13,6 @@ export function volley<T>(fx:ActionFx,source:T,ids:readonly T[]){
     return {from:source,to,start:i*(spread?.ms??0),fx}
   })
 }
+
+// A second destruction starts dissolving the portrait immediately, without a projectile flight.
+export const extraCue=(effect:ActionFx)=>effect.visual==='destroy'&&effect.sound==='destroy'?0:effect.ms

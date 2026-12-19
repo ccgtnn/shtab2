@@ -1,4 +1,4 @@
-import {extraStart} from '../animation/actionTiming.ts'
+import {extraStart,extraCue} from '../animation/actionTiming.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 import {deathSource,drawAction} from '../scene/actionFx.ts'
 import {actionSound} from '../actionSound.ts'
@@ -215,7 +215,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(!match.decisions.pending){
           const before=x.elapsed
           x.elapsed+=dt
-          if(x.extra&&!x.quiet&&before<x.fx.ms&&x.elapsed>=x.fx.ms)actionSound(x.fx,art.style.unit)
+          if(x.extra&&!x.quiet&&before<=extraCue(x.fx)&&x.elapsed>extraCue(x.fx))actionSound(x.fx,art.style.unit)
         }
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true

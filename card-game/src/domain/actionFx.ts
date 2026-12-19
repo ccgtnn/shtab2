@@ -1,3 +1,4 @@
+import {endings} from './combatFx.ts'
 export const visuals={fire:'Огненный шар',ice:'Ледяной снаряд',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
@@ -11,7 +12,7 @@ export const variants={
   lightning:{bolt:'Молния',chain:'Цепная молния · звено',tempest:'Гроза · удар',judgment:'Кара небесная',spark:'Электрический разряд'},
   buff:{buff:'Получение атаки',boost:'Усиление здоровья',guard:'Получение брони'},
   shield:{A:'Классика',B:'Стекло',C:'Магия'},
-  destroy:{A:'Раскол',B:'Воронка',C:'Пепел'},
+  destroy:endings,
   rattle:{A:'Череп',B:'Надгробие',C:'Песочные часы'},
   heal:{},debuff:{}
 }

@@ -1,28 +1,22 @@
-import type {Texture} from 'pixi.js'
 import {fracture,fragment,shards,mote,clamp} from '../../animation/death.ts'
-import {DeathView,portraitUV} from './view.ts'
+import {type Stage,portraitUV} from './stage.ts'
 
 const uv=portraitUV(shards.flatMap(s=>s.vertices))
 const indices=new Uint32Array(shards.flatMap((_,i)=>
   [3,4,5,3,5,0,3,0,1,3,1,2].map(n=>n+i*6)))
 
-export class Shatter extends DeathView{
-  private image
-  private vertices=new Float32Array(uv.length)
-  private pieces
-  constructor(texture:Texture){
-    super()
-    this.image=this.portrait(texture)
-    this.pieces=this.mesh(texture,this.vertices,uv,indices)
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear()
-    this.image.visible=t<.16
-    const mesh=this.pieces
-    mesh.visible=!this.image.visible
+export function Shatter(stage:Stage){
+  const vertices=new Float32Array(uv.length)
+  const image=stage.portrait()
+  const pieces=stage.mesh(vertices,uv,indices)
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear()
+    image.visible=t<.16
+    const mesh=pieces
+    mesh.visible=!image.visible
     if(mesh.visible){
-      fracture(this.vertices,t)
+      fracture(vertices,t)
       mesh.alpha=fragment(0,t).alpha
     }
     if(t<.26){

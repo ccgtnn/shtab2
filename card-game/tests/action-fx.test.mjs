@@ -258,3 +258,10 @@ test('Reset cancels pending launches and the next match has no leftover contacts
   assert.ok(a.row(1).every(i=>!g.states.get(i).freeze))
   assert.ok(!g.casting)
 })
+
+import {extraCue} from '../src/animation/actionTiming.ts'
+test('paired destruction sound starts with its second layer, projectile impacts keep the flight delay',()=>{
+  assert.equal(extraCue({...preset('destroy'),variant:'ice'}),0)
+  assert.equal(extraCue(preset('fire')),700)
+  assert.equal(extraCue({...preset('fire'),sound:'destroy'}),700)
+})

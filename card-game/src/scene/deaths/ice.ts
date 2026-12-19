@@ -1,7 +1,6 @@
-import type {Texture} from 'pixi.js'
 import {clamp} from '../../animation/death.ts'
 import {crystal,frost} from '../../animation/elements.ts'
-import {DeathView,portraitUV} from './view.ts'
+import {type Stage,portraitUV} from './stage.ts'
 
 // One textured mesh. The same vertices define the translucent crystal faces.
 const faces=Array.from({length:12},(_,i)=>{
@@ -12,19 +11,15 @@ const faces=Array.from({length:12},(_,i)=>{
 const uv=portraitUV(faces.flatMap(face=>face.points))
 const indices=Uint32Array.from({length:36},(_,i)=>i)
 
-export class Ice extends DeathView{
-  private vertices=new Float32Array(uv.length)
-  private shell
-  constructor(texture:Texture){
-    super()
-    this.shell=this.mesh(texture,this.vertices,uv,indices)
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear(),freeze=clamp(t/.34),u=clamp((t-.5)*2)
-    this.shell.tint=(Math.round(255-154*freeze)<<16)+(Math.round(255-34*freeze)<<8)+255
-    this.shell.alpha=1-u
-    const v=this.vertices
+export function Ice(stage:Stage){
+  const vertices=new Float32Array(uv.length)
+  const shell=stage.mesh(vertices,uv,indices)
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear(),freeze=clamp(t/.34),u=clamp((t-.5)*2)
+    shell.tint=(Math.round(255-154*freeze)<<16)+(Math.round(255-34*freeze)<<8)+255
+    shell.alpha=1-u
+    const v=vertices
     for(let i=0;i<faces.length;i++){
       const {points,x,y}=faces[i],pose=crystal(i,t)
       const c=Math.cos(pose.angle),s=Math.sin(pose.angle),j=i*6

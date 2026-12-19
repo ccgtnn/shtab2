@@ -1,23 +1,30 @@
 import {Container,Graphics,MeshSimple,Sprite,type Texture} from 'pixi.js'
+import type {Stage} from './stage.ts'
 
-// All effects borrow the original portrait. Local coordinates are in rim radii.
-export abstract class DeathView extends Container{
-  protected light=new Graphics()
+type Update=(t:number,count:number)=>void
+export class DeathView extends Container{
+  update:Update
   private meshes:MeshSimple[]=[]
   private images:Sprite[]=[]
-  protected portrait(texture:Texture){
-    const image=this.addChild(new Sprite(texture))
-    image.anchor.set(.5,152/320)
-    image.scale.set(1/140.5)
-    this.images.push(image)
-    return image
+  constructor(texture:Texture,create:(stage:Stage)=>Update){
+    super()
+    this.update=create({
+      graphics:()=>this.addChild(new Graphics()),
+      portrait:mask=>{
+        const image=this.addChild(new Sprite(texture))
+        image.anchor.set(.5,152/320)
+        image.scale.set(1/140.5)
+        if(mask instanceof Graphics)image.mask=mask
+        this.images.push(image)
+        return image
+      },
+      mesh:(vertices,uvs,indices)=>{
+        const mesh=this.addChild(new MeshSimple({texture,vertices,uvs,indices}))
+        this.meshes.push(mesh)
+        return mesh
+      }
+    })
   }
-  protected mesh(texture:Texture,vertices:Float32Array,uvs:Float32Array,indices:Uint32Array){
-    const mesh=this.addChild(new MeshSimple({texture,vertices,uvs,indices}))
-    this.meshes.push(mesh)
-    return mesh
-  }
-  abstract update(t:number,count:number):void
   dispose(){
     const owned=this.meshes.map(m=>m.geometry)
     for(const image of this.images)image.mask=null
@@ -26,8 +33,4 @@ export abstract class DeathView extends Container{
     this.meshes=[]
     this.images=[]
   }
-}
-
-export function portraitUV(vertices:ArrayLike<number>){
-  return Float32Array.from(vertices,(v,i)=>((i%2?152:160)+140.5*v)/320)
 }

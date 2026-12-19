@@ -1,25 +1,19 @@
-import type {Texture} from 'pixi.js'
 import {clamp} from '../../animation/death.ts'
 import {dust,ghost} from '../../animation/afterlife.ts'
-import {DeathView} from './view.ts'
+import {type Stage} from './stage.ts'
 
-export class Ascension extends DeathView{
-  private original
-  private spirit
-  constructor(texture:Texture){
-    super()
-    this.original=this.portrait(texture)
-    this.spirit=this.portrait(texture)
-    this.spirit.tint=0xffe7aa
-    this.spirit.blendMode='add'
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear(),pose=ghost(t)
-    this.original.alpha=pose.original
-    this.spirit.y=pose.y
-    this.spirit.alpha=pose.alpha
-    this.spirit.scale.set(pose.scale/140.5)
+export function Ascension(stage:Stage){
+  const original=stage.portrait()
+  const spirit=stage.portrait()
+  spirit.tint=0xffe7aa
+  spirit.blendMode='add'
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear(),pose=ghost(t)
+    original.alpha=pose.original
+    spirit.y=pose.y
+    spirit.alpha=pose.alpha
+    spirit.scale.set(pose.scale/140.5)
     const flash=Math.sin(Math.PI*clamp(t/.32))
     g.circle(0,0,1).fill({color:0xffde85,alpha:.49*flash})
     if(pose.alpha>0){

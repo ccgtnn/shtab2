@@ -1,26 +1,20 @@
-import {Graphics,type Texture} from 'pixi.js'
 import {clamp} from '../../animation/death.ts'
 import {contour} from '../../animation/elements.ts'
-import {DeathView} from './view.ts'
+import {type Stage} from './stage.ts'
 
-export class Shadow extends DeathView{
-  private image
-  private maskShape=new Graphics()
-  private darkness=this.addChild(new Graphics())
-  constructor(texture:Texture){
-    super()
-    this.image=this.portrait(texture)
-    this.image.mask=this.addChild(this.maskShape)
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear(),u=clamp((t-.68)/.22)
+export function Shadow(stage:Stage){
+  const maskShape=stage.graphics()
+  const darkness=stage.graphics()
+  const image=stage.portrait(maskShape)
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear(),u=clamp((t-.68)/.22)
     const radius=1-.98*u*u
-    this.darkness.clear().circle(0,0,radius).fill({color:0x090616,alpha:1-u*u})
-    this.image.visible=t<.71
-    if(this.image.visible){
+    darkness.clear().circle(0,0,radius).fill({color:0x090616,alpha:1-u*u})
+    image.visible=t<.71
+    if(image.visible){
       const edge=contour('shadow',t)
-      this.maskShape.clear().poly(edge).fill(0xffffff)
+      maskShape.clear().poly(edge).fill(0xffffff)
       const shade=clamp(t/.19)
       g.poly(edge).stroke({color:0x190e2d,width:.19,alpha:.53*shade})
       g.poly(edge).stroke({color:0x080411,width:.065,alpha:.88*shade})

@@ -1,22 +1,16 @@
-import {Graphics,type Texture} from 'pixi.js'
 import {clamp} from '../../animation/death.ts'
 import {contour,drop} from '../../animation/elements.ts'
-import {DeathView} from './view.ts'
+import {type Stage} from './stage.ts'
 
-export class BloodMist extends DeathView{
-  private image
-  private maskShape=new Graphics()
-  constructor(texture:Texture){
-    super()
-    this.image=this.portrait(texture)
-    this.image.mask=this.addChild(this.maskShape)
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear(),u=clamp((t-.28)/.72)
+export function BloodMist(stage:Stage){
+  const maskShape=stage.graphics()
+  const image=stage.portrait(maskShape)
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear(),u=clamp((t-.28)/.72)
     const pulse=Math.sin(Math.PI*clamp(t/.4))**2
-    this.image.alpha=1-clamp((t-.28)/.29)
-    this.maskShape.clear().poly(contour('blood',t)).fill(0xffffff)
+    image.alpha=1-clamp((t-.28)/.29)
+    maskShape.clear().poly(contour('blood',t)).fill(0xffffff)
     g.circle(0,0,1).fill({color:0xb00238,alpha:.66*pulse})
     const fog=clamp((t-.16)/.22)*(1-u*u)
     for(let i=0;i<9;i++){

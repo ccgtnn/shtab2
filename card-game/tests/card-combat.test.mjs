@@ -66,3 +66,20 @@ test('death keeps legacy defaults and resolves independent overrides',()=>{
  assert.deepEqual(deathPlan({visual:'off',sound:'burn'},'A'),{visual:'off',sound:'burn'})
  assert.equal(deathPlan({visual:'C',sound:'off'},'A',true).sound,'off')
 })
+
+import {kinds} from '../src/animation/death.ts'
+import {variants,preset,validActionFx} from '../src/domain/actionFx.ts'
+import {endings} from '../src/domain/combatFx.ts'
+
+test('every sandbox death survives card edits and both action layers with its paired voice',()=>{
+  assert.deepEqual(Object.keys(endings),['A','B','C',...kinds])
+  assert.deepEqual(variants.destroy,endings)
+  for(const kind of kinds){
+    const deathFx={visual:kind,sound:kind}
+    assert.deepEqual(readCards({eyra:{deathFx}}).eyra.deathFx,deathFx)
+    assert.equal(deathPlan({visual:kind},'A').sound,kind)
+    assert.equal(deathPlan({visual:kind,sound:'off'},'A').sound,'off')
+    const effect={...preset('destroy'),variant:kind}
+    assert.ok(validActionFx({...effect,extra:{at:'impact',effect}}))
+  }
+})

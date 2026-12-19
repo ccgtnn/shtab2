@@ -1,6 +1,6 @@
 import {FireAudio,type FireMix} from './fireAudio.ts'
 import {StormMixer,type Mix} from './stormMixer.ts'
-import type { DeathKind } from './animation/death'
+import {accentAt,type DeathKind} from './animation/death.ts'
 import type { Hit } from './animation/arena'
 
 declare const __FIRE_MIX__:FireMix
@@ -165,11 +165,18 @@ const endings={
   burn:{band:680,end:2900,length:.36,tones:[174],gain:.36},
   mist:{band:2400,end:4100,length:.27,tones:[831,1246,1661],gain:.09},
 }
-export function playDeath(kind:DeathKind,accent:boolean,duration:number){
+// Schedule both parts on the audio clock. The sandbox controls its own slow-motion accents.
+export function playEnding(kind:DeathKind,ms:number){
+  const duration=ms/1000
+  playDeath(kind,false,duration)
+  const accent=accentAt[kind]
+  if(accent!==undefined)playDeath(kind,true,duration,accent*duration)
+}
+export function playDeath(kind:DeathKind,accent:boolean,duration:number,delay=0){
   if(!audio||!bus||audio.state!=='running')return
   const ctx=audio,mix=bus,t=ctx.currentTime
   if(kind!=='break'&&kind!=='burn'&&kind!=='mist'){
-    resonances(ctx,mix,noiseBuffer(ctx),kind,accent,duration)
+    resonances(ctx,mix,noiseBuffer(ctx),kind,accent,duration,delay)
     return
   }
   const sound=endings[kind]
@@ -190,8 +197,8 @@ export function playDeath(kind:DeathKind,accent:boolean,duration:number){
 
 // The second accent is fired by the visual timeline, including after slow motion.
 function resonances(ctx:AudioContext,mix:AudioNode,buffer:AudioBuffer,
-  kind:Exclude<DeathKind,keyof typeof endings>,accent:boolean,duration:number){
-  const t=ctx.currentTime
+  kind:Exclude<DeathKind,keyof typeof endings>,accent:boolean,duration:number,delay=0){
+  const t=ctx.currentTime+delay
   function tone(hz:number,endHz:number,volume:number,peak:number,end:number,pan=0){
     const osc=ctx.createOscillator()
     osc.frequency.setValueAtTime(hz,t)

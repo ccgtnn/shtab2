@@ -1,19 +1,13 @@
-import {Graphics,type Texture} from 'pixi.js'
 import {burnLine,mote,clamp} from '../../animation/death.ts'
-import {DeathView} from './view.ts'
+import {type Stage} from './stage.ts'
 
-export class Burn extends DeathView{
-  private image
-  private stencil=new Graphics()
-  constructor(texture:Texture){
-    super()
-    this.image=this.portrait(texture)
-    this.image.mask=this.addChild(this.stencil)
-    this.addChild(this.light)
-  }
-  update(t:number,count:number){
-    const g=this.light.clear()
-    const mask=this.stencil.clear()
+export function Burn(stage:Stage){
+  const stencil=stage.graphics()
+  const image=stage.portrait(stencil)
+  const light=stage.graphics()
+  return (t:number,count:number)=>{
+    const g=light.clear()
+    const mask=stencil.clear()
     mask.moveTo(-1.05,-1.05)
     for(let j=0;j<=36;j++){
       const x=j/18-1,y=burnLine(x,t)
