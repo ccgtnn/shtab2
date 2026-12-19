@@ -6,8 +6,8 @@ import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
 import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
 import {cropBox} from '../src/domain/crop.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
-test('96 unique WebP illustrations include legacy IDs without aliases',()=>{
-  assert.equal(artIds.size,96)
+test('192 unique WebP illustrations include legacy IDs without aliases',()=>{
+  assert.equal(artIds.size,192)
   const hashes=new Set()
   for(const [id,,,name] of illustrations){
     const file=readFileSync('public/art/'+artPath(id))
@@ -15,7 +15,7 @@ test('96 unique WebP illustrations include legacy IDs without aliases',()=>{
     assert.ok(name)
     hashes.add(createHash('sha256').update(file).digest('hex'))
   }
-  assert.equal(hashes.size,96)
+  assert.equal(hashes.size,192)
   assert.equal(artPath('06'),'06.webp')
 })
 test('spells and creatures share the same exclusive art pool without changing their abilities',()=>{
@@ -56,4 +56,39 @@ test('recommended portraits are distinct and do not reserve art',()=>{
     assert.ok(definitions[id])
     assert.ok(availableArt({},id).includes(art))
   }
+})
+
+import {library,localEdits} from '../src/release/library.ts'
+import {owners} from '../src/domain/edits.ts'
+test('release pictures follow stable IDs and respect local overrides',()=>{
+  const edits=library({})
+  assert.deepEqual(localEdits(edits),{})
+  const used=owners(edits)
+  for(const [art,,,name] of illustrations.filter(([id])=>/^vb2-[0-9]{3}$/.test(id))){
+    const id='VB-B2000'+art.slice(-3)
+    assert.equal(used.get(art),id)
+    assert.equal(editedCard(id,edits).name,name)
+    assert.equal(editedCard(id,edits).art,art)
+    for(const size of ['tokens','large'])assert.equal(readFileSync('public/art/'+artPath(art,size)).toString('ascii',8,12),'WEBP')
+  }
+  const id='VB-B2000042'
+  const saved=library({[id]:{...edits[id],name:'Новая сфера'}})
+  assert.equal(editedCard(id,saved).art,'vb2-042')
+  saved[id].art='06'
+  assert.equal(editedCard(id,saved).art,'06')
+  assert.ok(availableArt(saved,'eyra').includes('vb2-042'))
+})
+
+test('factory creates the bucket robot separately from its own illustration',()=>{
+  const factory=editedCard('VB-B2000088',library({}))
+  assert.equal(factory.art,'vb2-088')
+  const robot=factory.recipe.effects[0].steps[0].token
+  assert.deepEqual([robot.art,robot.attack,robot.health],['vb2-robot',2,2])
+  assert.ok(artIds.has(robot.art))
+})
+
+test('medbot token art stays separate from collectible cards',()=>{
+  assert.ok(artIds.has('vb2-medbot'))
+  assert.equal(editedCard('VB-B2000068',library({})).art,'vb2-068')
+  assert.ok(!owners(library({})).has('vb2-medbot'))
 })
