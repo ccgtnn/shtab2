@@ -1,0 +1,40 @@
+name: VoidBreakers preview
+on:
+  push:
+    branches: ['preview/v*']
+    paths: ['card-game/**', '.github/workflows/game-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: voidbreakers-preview
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: card-game
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: card-game/package-lock.json
+      - run: npm ci
+      - run: npm run verify
+      - name: Build isolated preview paths
+        run: |
+          npm run bundle -- --base=/shtab2/card-game/preview/
+          npm run standalone -- battle-lite
+          cp standalone/battle-lite.html dist/Battle_Lite.html
+          printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
+          node scripts/check-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-preview
+          path: card-game/dist/
+          if-no-files-found: error
+          retention-days: 30

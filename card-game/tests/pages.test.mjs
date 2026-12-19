@@ -15,3 +15,14 @@ test('tracker worker bypasses the game and retains its own navigation fallback',
     assert.equal(caught,expected,path)
   }
 })
+
+test('the tracker leaves all preview entry points and assets to Pages',()=>{
+  const scope='https://example.org/shtab2/'
+  const handlers={}
+  const self={registration:{scope},addEventListener:(key,fn)=>{handlers[key]=fn}}
+  vm.runInNewContext(readFileSync(new URL('../../scripts/worker.js',import.meta.url),'utf8'),
+    {self,URL,release:'test',assets:['index.html'],caches:{open:async()=>({match:async()=>true})}})
+  for(const path of ['','arena/','decks/','collection/','assets/test.js']){
+    handlers.fetch({request:{url:scope+'card-game/preview/'+path,method:'GET',mode:'navigate'},respondWith(){assert.fail(path)}})
+  }
+})
