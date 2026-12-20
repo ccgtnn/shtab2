@@ -142,6 +142,15 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],initial:s
     choose(saved.value)
   }
   function choose(id:string){
+    if(id==='new'){
+      const card=pool.get(new URLSearchParams(location.search).get('card')??'')
+      const faction=card&&homes.find(f=>eligible(card,f))
+      if(card?.cardId&&faction){
+        open({id:uid(),name:'Новая колода',faction,ids:[card.cardId]})
+        dirty=true
+        return
+      }
+    }
     const t=templates.find(d=>d.id===id)
     if(t)open({id:uid(),name:t.name,faction:t.faction as Home,ids:t.cards.map(c=>c.cardId!)},id)
     else open(decks.find(d=>d.id===id))

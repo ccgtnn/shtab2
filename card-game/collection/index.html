@@ -1,9 +1,10 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Коллекция · 0.14.0</title>
+<title>VoidBreakers II · Коллекция · 0.14.1</title>
 <link rel="stylesheet" href="../src/collection/style.css"></head>
 <body>
-<main><header><div><small>VOIDBREAKERS II　 /　 0.14.0</small><h1>Коллекция</h1></div>
+<main><header><div><small>VOIDBREAKERS II　 /　 0.14.1</small><h1>Коллекция</h1></div>
+<div id="progress"><span id="setTitle">Первый выпуск</span><strong id="collected"></strong><progress id="meter" aria-label="Собрано карт" max="94" value="0"></progress></div>
 <a class="menu" href="../index.html">‹　Меню</a></header>
 <div class="filters">
 <div class="fields">
@@ -15,6 +16,9 @@
 <div class="group cost" role="group" aria-label="Мана"><span>Мана</span><div id="costFilter"></div></div>
 <div class="group rarity" role="group" aria-label="Редкость"><span>Редкость</span><div id="rarityFilter"></div></div>
 </div>
-<div class="summary"><span id="found" role="status"></span><span id="selection"></span><button id="clear">Сбросить фильтры</button></div>
+<div class="ownership" role="group" aria-label="Наличие карт">
+<button value="all" aria-pressed="true">Все</button><button value="owned">В наличии</button><button value="missing">Нет в коллекции</button><button value="new">Новые <span id="unread"></span></button>
+</div>
+<div class="summary"><span id="found" role="status"></span><label class="colorMode"><input type="checkbox" id="fullColor">В цвете</label><span id="selection"></span><button id="clear">Сбросить фильтры</button></div>
 <div id="cards" class="gallery"></div></main>
 <script type="module" src="../src/collection/main.ts"></script></body></html>

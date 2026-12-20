@@ -4,7 +4,7 @@ import {archetypes,factionNames,rarities} from '../domain/factions.ts'
 import {cardArt} from '../workshop/cardArt.ts'
 import {cardText} from '../workshop/cardText.ts'
 
-export function gallery(root:HTMLElement){
+export function gallery(root:HTMLElement,onInspect?:(card:Card,detail:HTMLDialogElement)=>void){
   const art=cardArt()
   const detail=document.createElement('dialog')
   detail.className='card-detail'
@@ -48,6 +48,7 @@ export function gallery(root:HTMLElement){
     const face=detail.querySelector('.face')!
     visible.add(face)
     detail.onclose=()=>{visible.delete(face);face.replaceChildren()}
+    onInspect?.(c,detail)
     detail.showModal()
     detail.scrollTop=0
     void paint(face,c)

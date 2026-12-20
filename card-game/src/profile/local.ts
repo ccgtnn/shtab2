@@ -26,6 +26,14 @@ export function localProfiles(open:()=>Disk):Profiles{
         return write({data,revision})
       })
     },
+    seen(id){
+      return locked(()=>{
+        const current=read()
+        if(!current.data.unseen.includes(id))return current
+        current.data.unseen=current.data.unseen.filter(key=>key!==id)
+        return write(current)
+      })
+    },
     async record(result){
       await locked(()=>{
         const current=read()
