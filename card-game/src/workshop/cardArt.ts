@@ -1,3 +1,4 @@
+import {flameArt} from '../scene/creature/rebirth.ts'
 import {artUrl} from '../workshop/artUrl.ts'
 import {recipeText} from '../domain/effects/runtime.ts'
 import {tint} from '../domain/factions.ts'
@@ -35,6 +36,7 @@ export async function cardArt(handText=false){
   ])
   const pictures=new Map<string,HTMLImageElement>(faces)
   pictures.set('placeholder',orb)
+  const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
   const clouds=cloudPlates()
   const style=mobileAppearance()
   const art={silence:orb,fireball:fire,spark:flash,chain:orb,meteor:rock,bolt:streak,judgment:ring,tempest:flash}
@@ -90,6 +92,6 @@ export async function cardArt(handText=false){
     return {instance,pricedMini:mini,get mini(){return mini()},preview,release,legend:face.legend,
       source:{get mini(){return mini(miniCost,miniBonus)},get full(){return preview(0,miniCost)},get gold(){return preview(0,miniCost)},color:face.color,image}}
   }
-  return {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}
+  return {flames,surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}
 }
 export type CardArt=Awaited<ReturnType<typeof cardArt>>

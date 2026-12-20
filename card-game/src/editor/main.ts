@@ -235,8 +235,10 @@ function editor(art:CardArt,initial:Edits){
     el('abilityTab').click()
     const panel=el('recipeFields')
     const page=panel.querySelector('article:not([hidden])')??panel
-    const box=page.querySelector<HTMLDetailsElement>('.actionFx')
+    const box=page.querySelector<HTMLDetailsElement>('.actionFx')??panel.querySelector<HTMLDetailsElement>('.actionFx')
     if(box){
+      const section=box.closest('article')
+      if(section?.hidden)panel.querySelector<HTMLButtonElement>('button[data-page="'+section.dataset.page+'"]')?.click()
       for(let node:HTMLElement|null=box;node;node=node.parentElement){
         if(node instanceof HTMLDetailsElement)node.open=true
       }

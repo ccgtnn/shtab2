@@ -1,3 +1,4 @@
+import {burnAction} from './burnSheet.ts'
 import {ending} from '../domain/combatFx.ts'
 import {preset,type ActionFx} from '../domain/actionFx.ts'
 import type {Circle} from './aim.ts'
@@ -19,7 +20,7 @@ import {layerCache} from './creature/cache.ts'
 import {places} from './creature/marks.ts'
 import {cutFrame,deathEffect,type Fragments} from './matchDeath.ts'
 
-type Art=Pick<CardArt,'fire'|'trail'|'rock'|'burst'|'flash'|'ring'|'orb'|'style'|'clouds'>
+type Art=Pick<CardArt,'flames'|'fire'|'trail'|'rock'|'burst'|'flash'|'ring'|'orb'|'style'|'clouds'>
 type Pen=CanvasRenderingContext2D
 const cache=layerCache()
 const pulses=new WeakMap<Art,Map<Style,ReturnType<typeof rattleLayer>>>()
@@ -94,6 +95,7 @@ export function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,ar
   c.save()
   if(fx.color!==original)c.filter='hue-rotate('+(hue(fx.color)-hue(original))+'rad)'
   switch(fx.visual){
+    case 'burn':burnAction(c,art,b,variant,t);break
     case 'fire':fire(c,art,from,b,fx,elapsed);break
     case 'ice':
       drawIce(c,{variant:variant&&isIce(variant)?variant:'shard',from:0,to:1,

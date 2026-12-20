@@ -1,12 +1,13 @@
 import {endings} from './combatFx.ts'
-export const visuals={fire:'Огненный шар',ice:'Ледяной снаряд',heal:'Лечение',
+export const visuals={fire:'Огненный шар',burn:'Горение',ice:'Ледяной снаряд',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
   lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
-export const families={damage:'Урон',freeze:'Заморозка',heal:'Лечение',buff:'Усиление',debuff:'Ослабление',
+export const families={burn:'Наложение горения',damage:'Урон',freeze:'Заморозка',heal:'Лечение',buff:'Усиление',debuff:'Ослабление',
   shield:'Броня и защита',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export type Family=keyof typeof families
 export const variants={
+  burn:{veil:'Завеса',embers:'Угли',crown:'Венец'},
   fire:{fireball:'Огненный шар',meteor:'Метеорит'},
   ice:{shard:'Ледяной осколок',stream:'Поток инея',snow:'Поток снега'},
   lightning:{bolt:'Молния',chain:'Цепная молния · звено',tempest:'Гроза · удар',judgment:'Кара небесная',spark:'Электрический разряд'},
@@ -25,6 +26,7 @@ export type Decorated={fx?:ActionFx}
 export type ActionDefaults=Partial<Record<Family,ActionFx>>
 export function family(op:string,step?:Decorated):Family|undefined{
   switch(op){
+    case 'burn':return 'burn'
     case 'death':return 'rattle'
     case 'destroy':return 'destroy'
     case 'armor':return 'shield'
@@ -39,8 +41,8 @@ export function family(op:string,step?:Decorated):Family|undefined{
   }
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
-  return {visual,color:{fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
-    lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound:visual}
+  return {visual,color:{burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
+    lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound:visual==='burn'?'fire':visual}
 }
 function validLayer(v:unknown):v is LayerFx{
   if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==('variant' in v?5:4))return false

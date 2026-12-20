@@ -139,7 +139,7 @@ test('Death action defaults propagate into compiled abilities without changing t
   assert.deepEqual(events,[['rattle',to,to]])
 })
 test('All 94 prototypes accept shared effects and retain their original rules',()=>{
-  const defaults={damage:preset('lightning'),freeze:preset('ice'),heal:preset('heal'),buff:preset('buff'),
+  const defaults={burn:preset('burn'),damage:preset('lightning'),freeze:preset('ice'),heal:preset('heal'),buff:preset('buff'),
     debuff:preset('debuff'),shield:preset('shield'),destroy:preset('destroy'),rattle:preset('rattle')}
   assert.equal(cards.length,94)
   for(const card of cards){
@@ -153,7 +153,7 @@ test('All 94 prototypes accept shared effects and retain their original rules',(
   }
 })
 test('Sandbox variants round trip, old profiles still work and foreign variants fail',()=>{
-  for(const [visual,variant] of Object.entries({fire:'meteor',ice:'stream',lightning:'judgment',shield:'C',rattle:'B',destroy:'C',buff:'boost'})){
+  for(const [visual,variant] of Object.entries({burn:'crown',fire:'meteor',ice:'stream',lightning:'judgment',shield:'C',rattle:'B',destroy:'C',buff:'boost'})){
     const fx=preset(visual)
     assert.ok(validActionFx(fx))
     assert.ok(validActionFx({...fx,variant}))
@@ -264,4 +264,48 @@ test('paired destruction sound starts with its second layer, projectile impacts 
   assert.equal(extraCue({...preset('destroy'),variant:'ice'}),0)
   assert.equal(extraCue(preset('fire')),700)
   assert.equal(extraCue({...preset('fire'),sound:'destroy'}),700)
+})
+
+test('burn action only lights changed targets, with a single audible cue per group',()=>{
+  const e=patch(34),fx={...preset('burn'),variant:'embers',extra:{at:'impact',effect:{...preset('burn'),variant:'veil',sound:'off'}}}
+  e.recipe=applyActionDefaults(e.recipe,{burn:fx})
+  const g=arena(e),a=g.arena,ids=a.row(1),events=[]
+  g.states.grant(ids[0],{barrier:true})
+  a.hurt(ids[1],a.shown[ids[1]]-1)
+  a.onAbility=(effect,source,to,quiet)=>events.push([effect,source,to,quiet])
+  assert.ok(g.cast(1))
+  assert.deepEqual(events,[])
+  g.advance(5000)
+  const live=a.row(1).filter(id=>id!==ids[0])
+  assert.ok(live.length>1)
+  assert.deepEqual(events,live.map((id,i)=>[fx,a.ownHero,id,i>0]))
+  assert.equal(g.states.get(ids[0]).burn??0,0)
+  for(const id of live)assert.equal(g.states.get(id).burn,1)
+})
+
+test('burn battlecry uses the summoned unit as source and respects explicit styling',()=>{
+  const e=patch(36),fx={...preset('burn'),variant:'crown',sound:'off'}
+  e.recipe.effects[0].steps[0].fx=fx
+  e.recipe=applyActionDefaults(e.recipe,{burn:preset('fire')})
+  const g=arena(e),a=g.arena,events=[]
+  const layout=()=>g.layout(390,844,read(null,'phone'))
+  const b=layout(),p=g.field.expanded()[0]
+  g.motion.place(g.hand.cards,b.hand,b.cards)
+  a.onAbility=(effect,source,to,quiet)=>events.push([effect,source,to,quiet])
+  assert.ok(g.aim(1,p,true,b)&&g.drop(p,b))
+  layout()
+  g.play.advance(5000)
+  g.advance(1)
+  const ids=[a.enemyHero,...a.row(1)]
+  assert.deepEqual(events,ids.map((id,i)=>[fx,a.row(0)[0],id,i>0]))
+  for(const id of ids)assert.equal(g.states.get(id).burn,2)
+})
+
+test('burn visual on a damage step never grants burning',()=>{
+  const e=patch(42)
+  e.recipe.effects[0].steps[0].fx=preset('burn')
+  const g=arena(e),to=g.arena.enemyHero
+  assert.ok(g.cast(1,to))
+  g.advance(5000)
+  assert.equal(g.states.get(to).burn??0,0)
 })

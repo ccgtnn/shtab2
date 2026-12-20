@@ -1,4 +1,4 @@
-import {heat} from '../creatures/burn/heat.ts'
+import {burnSheet as sheet} from '../scene/burnSheet.ts'
 import {beforeContact,veilContact,veilEnd,veilPower} from '../animation/burnVeil.ts'
 import {mark} from '../creatures/burn/marks.ts'
 import type {Circle} from '../scene/aim.ts'
@@ -8,25 +8,6 @@ import type {BurnHit} from './burning.ts'
 
 type Pen=CanvasRenderingContext2D
 type Hit=BurnHit&{hp:number,anchor?:Circle,painted?:boolean}
-
-// Share one workshop frame per phase, even when a spell ignites both rows.
-function sheet(art:Art){
-  const paint=heat()
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=320
-  const c=canvas.getContext('2d')!
-  c.setTransform(100,0,0,100,160,160)
-  let frame=-1
-  return (target:Pen,t:number,power:number)=>{
-    const index=Math.floor(t*30)
-    if(frame!==index){
-      frame=index
-      c.clearRect(-1.6,-1.6,3.2,3.2)
-      paint(c,2,t,power,art.flames().trail)
-    }
-    target.drawImage(canvas,-1.6,-1.6,3.2,3.2)
-  }
-}
 
 export function burnPaint(g:Match,art:Art){
   const live=new Map<number,Hit>()

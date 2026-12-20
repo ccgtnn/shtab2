@@ -50,7 +50,7 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
       }
       switch(op){
         case 'burn':case 'extinguish':
-          if(op==='burn')previous=applyBurn(g,recipients(),n)
+          if(op==='burn')previous=applyBurn(g,recipients(),n,fx)
           else for(const id of recipients())previous+=changeBurn(g.states,id,-n)
           history.step(name+' · горение '+(op==='burn'?'+':'−')+previous)
           break

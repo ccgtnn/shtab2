@@ -14,6 +14,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
   parent.append(box)
   let shared=false,stop=()=>{}
   const projectile=group==='damage'||group==='freeze'
+  const groupBurn=key==='burn'&&('target' in step||'scope' in step&&(step.scope==='neighbors'||step.scope==='enemies'))
   const multi=['splash','area','freezeGroup','armorVolley'].includes(key)||
     key==='damage'&&('target' in step&&['enemyUnits','allOthers'].includes(String(step.target))||
       'scope' in step&&(step.scope==='neighbors'||step.scope==='enemies'))
@@ -61,6 +62,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     const note=document.createElement('p')
     note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Эффекты не добавляют урон и не меняют выбор целей.'
     body.append(note)
+    if(group==='burn')body.append('Эффект появляется при добавлении уровней. В начале хода сохраняется «Завеса».')
     select('Анимация действия',{'':shared?'Стандарт игры':'Общая · '+(base?visuals[base.visual]:'Стандарт'),...visuals},own?.visual??'',
       v=>change(v?{...preset(v as ActionFx['visual']),...(fx?.spread?{spread:fx.spread}:{}),...(fx?.extra?{extra:fx.extra}:{})}:undefined))
     if(!fx)return
@@ -111,7 +113,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         at=>change({...fx,extra:{...extra,at:at as 'start'|'impact'}}))
       layerFields(extra.effect,true,effect=>change({...fx,extra:{...extra,effect}}))
     }
-    stop=previewAction(body,art,fx,several,group==='rattle',projectile)
+    stop=previewAction(body,art,fx,several||groupBurn,group==='rattle',projectile)
   }
   box.ontoggle=()=>{if(box.open)render();else stop()}
   const current=step.fx??readActions()[group]

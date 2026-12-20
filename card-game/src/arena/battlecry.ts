@@ -206,7 +206,7 @@ export class Battlecries {
           }else g.states.cleanse(to,cmd.part,g.arena.card(to)?.abilities)
           g.history.step(card.name+' · '+describe(cmd)+' · '+label(g,to))
         }
-        if(cmd.action==='burn')g.history.step(card.name+' · горение +'+burnGroup(g,cmd.target,cmd.amount))
+        if(cmd.action==='burn')g.history.step(card.name+' · горение +'+burnGroup(g,cmd.target,cmd.amount,cmd.fx,id))
         if(cmd.action==='draw')g.drawCards(cmd,true,card.name)
         if(cmd.action==='damage'){
           const cast=automaticHit(cmd)?areaHit(g,id,cmd):choice&&launchHits(g,id,[choice.to],cmd.amount,cmd.fx)

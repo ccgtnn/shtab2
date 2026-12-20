@@ -9,7 +9,6 @@ import type {Player} from '../domain/duel.ts'
 import {windLayer} from '../scene/creature/wind.ts'
 import {windPreset} from '../scene/creature/windPreset.ts'
 import {windChange} from './wind.ts'
-import {flameArt} from '../scene/creature/rebirth.ts'
 import {poisonFill,poisonLayer} from '../scene/creature/poison.ts'
 import type {Demos} from '../scene/states/model.ts'
 import type {CreatureState} from '../domain/creatureStates.ts'
@@ -32,9 +31,8 @@ import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
 export async function assets(deck:Card[],library:readonly Card[]=[]){
   const keys=['serafina','irga',...Object.keys(crops)]
   const [resources,loaded]=await Promise.all([cardArt(true),Promise.all(keys.map(portrait))])
-  const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=resources
+  const {flames,surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=resources
   const heroImages=new Map(keys.map((key,i)=>[key,loaded[i]]))
-  const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
   const loadArt=artLoader(resources,load)
   async function prepare(cards:readonly Card[],pool:readonly Card[],progress?:(done:number,total:number)=>void){
     await loadArt(duelArt(cards,pool),progress)
