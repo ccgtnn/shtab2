@@ -13,7 +13,8 @@ export const hints={
   turnStart:'После начала вашего хода и обычного добора карты.',
   turnEnd:'Перед передачей хода и снятием временных бонусов.',
   freezeEnemy:'Срабатывает при новой заморозке противника. Повторное наложение на уже замороженную цель не считается.',
-  cardPlayed:'После успешного розыгрыша из руки. Сам источник и призыв без розыгрыша не учитываются.',
+  secretTriggered:'Срабатывает при раскрытии собственного секрета.',
+  cardPlayed:'После успешного розыгрыша карты. Сам источник и призыв без розыгрыша не учитываются.',
   spellCast:'Срабатывает при успешном розыгрыше вашего заклинания выбранной школы.',
   allyHealed:'Любое союзное существо, включая источник, восстановило хотя бы 1 ОЗ. Учитывается только фактическое лечение.',
   allyFull:'Другое союзное существо восстановило хотя бы 1 ОЗ и достигло максимума здоровья.',
@@ -32,7 +33,8 @@ export function eventPicker(ui:Controls,r:CreatureRecipe){
     ui.choices('Добавить реакцию',events,'',key=>{
       const when=key as EventName
       ui.select(when+r.effects.filter(e=>e.when===when).length)
-      r.effects.push({when,...eventDefaults(when),steps:[when==='allyHealed'?{action:'healGrowth',target:'healedUnit',amount:1}:{action:'armor',target:'ownHero',amount:1}]})
+      r.effects.push({when,...eventDefaults(when),steps:[when==='secretTriggered'?{action:'retaliate',target:'randomEnemy',amount:1}:
+        when==='allyHealed'?{action:'healGrowth',target:'healedUnit',amount:1}:{action:'armor',target:'ownHero',amount:1}]})
     })
   })
 }

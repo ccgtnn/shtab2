@@ -264,6 +264,10 @@ export class Arena {
     const row=this.rows[0]
     return this.place(card,row,next===undefined?row.length:row.indexOf(next),readyOnArrival)
   }
+  spawnOpposite(card:Creature){
+    if(this.paused||this.closed||!this.room(1))return
+    return this.place(card,this.rows[1],this.rows[1].length,true)
+  }
   // Dead units stay in the internal row as anchors until every trigger has resolved.
   spawnAfter(source:number,card:Creature){
     const side=this.friendly(source)?0:1,row=this.rows[side],index=row.indexOf(source)
@@ -311,8 +315,9 @@ export class Arena {
     return !this.paused && !this.closed &&
       (this.rows[1].includes(id)||id===this.enemyHero) && this.ready(id)
   }
-  attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
-    if((!this.friendly(from)&&from!==this.ownHero)||!this.ready(from)||!this.canTarget(to))return false
+  attack(from:number,to:number,params:Impact=presets.medium,override?:Material,redirect=false){
+    const valid=redirect?!this.closed&&!this.paused&&to!==from&&this.row(0).includes(to)&&!this.busy(to):this.canTarget(to)
+    if((!this.friendly(from)&&from!==this.ownHero)||!this.ready(from)||!valid)return false
     const hero=to===this.enemyHero
     const damage=this.power(from),retaliation=hero?0:this.power(to)
     if(damage<=0)return false

@@ -195,14 +195,14 @@ export class Match {
   // Once every live actor is released, a new command may replace cosmetic tails.
   // Death and reflow still own the slots until the formation becomes stable.
   get resolving(){
-    if(this.decisions.pending||this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
+    if(this.secrets.pending||this.decisions.pending||this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
     const rows=this.castState?.rows??this.strike?.rows
     if(!rows)return false
     if(this.arena.closed||rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length))return true
     return this.spells.pending||this.arena.tracks.some(h=>h.elapsed<h.times.release)
   }
   private finishTail(){
-    if(!this.casting&&!this.strike)return
+    if(!this.casting&&!this.strike&&!this.arena.tracks.length)return
     this.cries.frost.reset()
     this.spells.clear()
     this.arena.tracks=[]
@@ -238,13 +238,14 @@ export class Match {
   attack(from:number,to:number,snapshot?:Snapshot){
     if(!this.canAttack(from)||!this.options||!accepts(this,'attack',to,from))return false
     this.finishTail()
-    this.strike=startStrike(this.arena,this.field.points,from,to,this.options,snapshot)
-    if(this.strike){
+    const target=this.secrets.intercept(this,from,to)
+    if(target!==undefined)this.strike=startStrike(this.arena,this.field.points,from,target,this.options,snapshot,target!==to)
+    if(target===undefined||this.strike){
       this.states.attack(from)
       this.attacks.record(from)
       this.syncAttack(from)
     }
-    return !!this.strike
+    return target===undefined||!!this.strike
   }
   equip(id:number){
     const card=this.hand.cards.find(item=>item.id===id)?.card
@@ -356,7 +357,10 @@ export class Match {
       }
       return done&&this.settle(cast.rows,this.spells.remainder,impact)
     }
-    if(!this.strike)return false
+    if(!this.strike){
+      if(this.secrets.pending&&!this.play.active&&!this.cries.pending)this.castState=this.secrets.next(this)
+      return this.reflow
+    }
     const strike=this.strike
     const {hit,rows}=strike
     const fromHP=this.arena.shown[hit.from],toHP=this.arena.shown[hit.to]
@@ -366,11 +370,11 @@ export class Match {
       const {ownHero,enemyHero}=this.arena
       if(hit.to===enemyHero&&hit.from!==ownHero&&contact.direct?.hp)
         this.reactions.emit(this,'hitHero',ownHero,hit.from)
-      if(hit.from===ownHero&&hit.to!==enemyHero&&contact.reply?.hp)
+      if(hit.from===ownHero&&hit.to!==enemyHero&&!this.arena.friendly(hit.to)&&contact.reply?.hp)
         this.reactions.emit(this,'hitHero',enemyHero,hit.to)
       if(hit.from!==ownHero&&hit.to!==enemyHero){
         if(toHP&&!this.arena.shown[hit.to])this.reactions.emit(this,'killUnit',ownHero,hit.from)
-        if(fromHP&&!this.arena.shown[hit.from])this.reactions.emit(this,'killUnit',enemyHero,hit.to)
+        if(fromHP&&!this.arena.shown[hit.from])this.reactions.emit(this,'killUnit',this.arena.friendly(hit.to)?ownHero:enemyHero,hit.to)
       }
       if(hit.from===this.arena.ownHero)this.gear.strike(this,contact,toHP)
       drain(this.arena,this.states,contact,fromHP,toHP,event=>{
@@ -423,7 +427,7 @@ export class Match {
   reason(id:number){
     if(this.decisions.pending)return 'Завершите выбор карты'
     const card=this.hand.cards.find(c=>c.id===id)?.card
-    if(this.aftermath)return 'Срабатывают способности'
+    if(this.secrets.pending||this.aftermath)return 'Срабатывают способности'
     if(this.cries.death)return 'Уничтожение существ'
     if(this.play.preview||this.cries.pending)return 'Боевой клич'
     if(this.arena.closed)return 'Бой завершён'

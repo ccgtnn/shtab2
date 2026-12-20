@@ -183,6 +183,18 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='playSecret')g.secrets.fromDeck(g)
+        if(cmd.action==='combo'){
+          const owner=g.arena.ownHero,count=g.plays.before(owner,id)
+          if(!count)continue
+          if(cmd.mode==='draw')g.drawCards({action:'draw',target:'deck',amount:cmd.amount},true,card.name)
+          else{
+            const n=cmd.amount*(cmd.mode==='perCard'?count:1)
+            g.states.modify([id],{action:'groupStats',target:'allUnits',attack:n,health:n,duration:'board'},owner)
+            this.gain={to:id,amount:n,kind:'buff',age:0}
+            g.history.step(card.name+' · +'+n+'/+'+n)
+          }
+        }
         if(cmd.action==='schoolPrice'){
           g.schoolPrices.add(g.arena.ownHero,cmd)
           g.history.step(card.name+' · '+describe(cmd))

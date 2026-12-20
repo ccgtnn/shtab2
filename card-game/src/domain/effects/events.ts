@@ -7,7 +7,7 @@ import type {Effect,Step,Trigger} from './model.ts'
 export const events={
   killUnit:'Уничтожение существа в бою',shieldLost:'Потеря божественного щита',hitHero:'Урон вражескому герою',
   turnStart:'Начало вашего хода',turnEnd:'Конец вашего хода',freezeEnemy:'Заморозка противника',
-  cardPlayed:'Розыгрыш карты',spellCast:'Розыгрыш заклинания',allyFull:'Полное исцеление союзника',
+  secretTriggered:'Срабатывание секрета',cardPlayed:'Розыгрыш карты',spellCast:'Розыгрыш заклинания',allyFull:'Полное исцеление союзника',
   allyHealed:'Исцеление союзника',allyDeath:'Гибель союзника',enemyDeath:'Гибель врага'
 }
 export type EventName=keyof typeof events
@@ -20,6 +20,7 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   const {armor,heal,attack,growth}=reactionActions
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
+  if(when==='secretTriggered')return {retaliate:'Урон случайному противнику',rearm:'Установить копию секрета'}
   if(when==='killUnit')return {...reactionActions,healSelf:'Исцелить источник'}
   if(when==='shieldLost')return {...reactionActions,restoreShield:'Вернуть потерянный щит'}
   if(when==='turnEnd')return {...reactionActions,create:'Создать существо'}
@@ -56,6 +57,7 @@ export function eventText(e:Effect){
     shieldLost:'Когда '+unit+' теряет божественный щит',hitHero:'Когда это существо наносит урон вражескому герою',
     turnStart:'В начале вашего хода',turnEnd:'В конце вашего хода',
     freezeEnemy:e.first?'При первой за ход заморозке противника':'Когда вы замораживаете противника',
+    secretTriggered:'После срабатывания вашего секрета',
     cardPlayed:'После розыгрыша вами '+playObject[e.played??'any'],
     spellCast:'При розыгрыше вами заклинания '+school,
     allyHealed:'После исцеления союзного существа',

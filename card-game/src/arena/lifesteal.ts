@@ -12,5 +12,5 @@ export function drain(arena:Arena,states:CreatureStates,hit:Hit,fromHP:number,to
     report({hero,amount,contact:hit.to})
   }
   apply(hit.from,hit.direct?.hp??0,toHP,arena.ownHero)
-  apply(hit.to,hit.reply?.hp??0,fromHP,arena.enemyHero)
+  apply(hit.to,hit.reply?.hp??0,fromHP,arena.friendly(hit.to)?arena.ownHero:arena.enemyHero)
 }

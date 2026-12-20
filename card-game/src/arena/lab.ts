@@ -167,7 +167,7 @@ async function start(){
     }
     if(filter?.health==='wounded')match.arena.hurt(id,1)
     if(selected.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='heal')))match.arena.hurtHero(match.arena.ownHero,15)
-    if(step&&'action' in step&&step.action==='secret'){
+    if(step&&'action' in step&&step.action==='secret'&&'threshold' in step){
       const hero=match.arena.ownHero
       match.states.grant(hero,{armor:0})
       match.arena.hurtHero(hero,Math.max(0,match.arena.shown[hero]-step.threshold-2))

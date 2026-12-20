@@ -15,7 +15,9 @@ const secondLists=[
   ['sun','machine',101,117,[65,71,72,73,81,84,88]],
   ['sun','fanatics',109,117,[68,69,77,80,83,87,92]],
   ['growth','expansion',121,137,[69,72,75,78,80,90,92]],
-  ['growth','swarm',129,137,[65,71,72,73,81,84,88]]
+  ['growth','swarm',129,137,[65,71,72,73,81,84,88]],
+  ['mirage','blades',141,157,[65,71,72,73,81,84,88]],
+  ['mirage','court',149,157,[68,69,77,80,83,87,92]]
 ] as const
 
 export type DuelDeck={id:string,name:string,faction?:Faction,cards:Card[]}

@@ -1,4 +1,5 @@
 import {combinedText,isCombined} from './combined.ts'
+import {trapText} from './secrets.ts'
 import {manaText} from './mana.ts'
 import {controlText} from './control.ts'
 import {frostText} from './frostGroup.ts'
@@ -68,6 +69,15 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(isCombined(s))return combinedText(s,bonus)
   if(s.action==='buffUnit')return 'дайте другому существу +'+s.amount+'/+'+s.amount+scope
   if(s.action==='mana')return manaText(s)
+  if(s.action==='combo'){
+    const stats='получает +'+s.amount+'/+'+s.amount
+    return s.mode==='perCard'?stats+' за каждую другую карту, разыгранную вами в этот ход':
+      'серия приёмов — '+(s.mode==='buff'?stats:drawText({action:'draw',target:'deck',amount:s.amount}))
+  }
+  if(s.action==='playSecret')return 'разыграйте случайный секрет из вашей колоды'
+  if(s.action==='rearm')return 'установите копию сработавшего секрета'
+  if(s.action==='retaliate')return 'нанесите '+s.amount+' урона случайному противнику'
+  if(s.action==='secret'&&'mode' in s)return trapText(s)
   if(s.action==='healSelf')return 'восстанавливает себе '+s.amount+' здоровья'
   if(s.action==='secret')return 'секрет. Если после получения урона у вашего героя осталось от 1 до '+s.threshold+' ОЗ, предотвратите весь последующий урон герою до конца хода'
   if(s.action==='restoreShield')return 'восстановите этому существу божественный щит'

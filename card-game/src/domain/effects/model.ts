@@ -13,6 +13,11 @@ export type DrawStep=
   | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
   | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | import('./secrets.ts').Trap
+  | {action:'combo',target:'self',mode:'buff'|'perCard'|'draw',amount:number}
+  | {action:'playSecret',target:'free',amount?:never}
+  | {action:'rearm',target:'free',amount?:never}
+  | {action:'retaliate',target:'randomEnemy',amount:number}
   | import('./combined.ts').Combined
   | {action:'buffUnit',target:'chosenUnit',amount:number,filter?:Filter}
   | import('./mana.ts').Mana

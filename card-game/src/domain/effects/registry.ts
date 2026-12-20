@@ -20,11 +20,11 @@ export function options(when:EventKey,last:boolean):Record<string,string>{
   if(when==='selfDamaged'||isEvent(when))return reactionOptions(when)
   const create='Создать существо'
   if(when==='death')return {mana:'Получить пустые кристаллы',grantShield:'Щит случайному союзному существу',control:controlLabel,copyCards:copyLabel,create,armor,heal,draw,returnSelf:'Вернуть это существо в руку',damage:'Урон случайному врагу'}
-  return {schoolPrice:schoolPriceLabel,copyCards:copyLabel,create,groupStats:groupLabel,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
+  return {combo:'Серия приёмов',playSecret:'Разыграть секрет из колоды',schoolPrice:schoolPriceLabel,copyCards:copyLabel,create,groupStats:groupLabel,...(last?actions:{armor,heal,draw,count}),burn:'Наложить горение'}
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return
-  if(s.action==='grantShield'||s.action==='restoreShield'||s.action==='control'||s.action==='freezeGroup'||s.action==='schoolPrice'||s.action==='chooseCard'||s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
+  if(s.action==='playSecret'||s.action==='rearm'||s.action==='grantShield'||s.action==='restoreShield'||s.action==='control'||s.action==='freezeGroup'||s.action==='schoolPrice'||s.action==='chooseCard'||s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
   return typeof s.amount!=='number'?'count':s.action==='heal'&&s.target==='chosenCharacter'?'targetHeal':s.action
 }
 export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){

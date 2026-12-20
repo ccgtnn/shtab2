@@ -71,6 +71,10 @@ export class Reactions {
         if(arena.closed)return
         if(!('action' in step))continue
         switch(step.action){
+          case 'rearm':
+            if(played)g.secrets.arm({owner,card:played})
+            break
+          case 'retaliate':g.secrets.retaliate(owner,source,name,step.amount);break
           case 'draw':g.drawCards(step,ally,name);break
           case 'restoreShield':
             if(subject!==undefined&&!states.get(subject).divine){

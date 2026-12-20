@@ -15,7 +15,8 @@ import {copyFields} from './copyFields.ts'
 import {groupLabel,newGroup} from '../domain/effects/groupStats.ts'
 import {groupFields} from './groupFields.ts'
 import {destroyTargets,type Destroy} from '../domain/effects/destroy.ts'
-import {newCreation} from '../domain/effects/creation.ts'
+import {traps} from '../domain/effects/secrets.ts'
+import {newCreation,templates} from '../domain/effects/creation.ts'
 import {creationFields} from './creationFields.ts'
 import {sequenceFields} from './sequenceFields.ts'
 import type {DrawStep,Step} from '../domain/effects/model.ts'
@@ -74,7 +75,7 @@ export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
   const mode='action' in s&&[...Object.keys(combined),'mana','secret','splash','armorVolley','markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',mana:'Мана и кристаллы',...combined,secret:'Секрет · защита героя',splash:'Урон противнику и соседям',armorVolley:'Два залпа с расходом брони',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',mana:'Мана и кристаллы',...combined,secret:'Секрет',splash:'Урон противнику и соседям',armorVolley:'Два залпа с расходом брони',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
     if(Object.hasOwn(combined,v)){steps[0]=initialCombined(v as keyof typeof combined);return}
     if(v==='mana'){steps[0]={action:'mana',target:'free',mode:'empty',amount:1};return}
@@ -116,6 +117,18 @@ export function spellMode(ui:Controls,steps:Step[]){
     return true
   }
   if('action' in s&&s.action==='secret'){
+    ui.pick('Вид секрета',traps,'mode' in s?s.mode:'guard',mode=>{
+      const base={action:'secret' as const,target:'free' as const}
+      if(mode==='return')steps[0]={...base,mode,delta:-2}
+      else if(mode==='ambush')steps[0]={...base,mode,template:'cobra'}
+      else if(mode==='copy'||mode==='redirect')steps[0]={...base,mode}
+      else steps[0]={...base,threshold:8}
+    })
+    if('mode' in s){
+      if(s.mode==='return')ui.number('Изменение цены',s.delta,n=>s.delta=n,-99,99)
+      if(s.mode==='ambush')ui.pick('Существо',Object.fromEntries(Object.entries(templates).map(([k,t])=>[k,t.name])),s.template,v=>s.template=v)
+      return true
+    }
     ui.number('Порог здоровья героя',s.threshold,n=>s.threshold=n)
     ui.note('Секрет раскрывается после несмертельного урона при остатке ОЗ не выше порога. До конца хода герой больше не получает урон.')
     return true

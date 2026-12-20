@@ -24,6 +24,7 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   const hero=g.arena.ownHero
   switch(s.action){
     case 'secret':return g.secrets.reason(hero,g.hand.cards.find(c=>c.id===id)!.card)
+    case 'weaponBuff':return g.gear.slot(g.gear.seat(g,true))?undefined:'Нет оружия'
     case 'damageSpawn':return g.arena.row(1).length?undefined:'Нет вражеских существ'
     case 'armorVolley':
       return g.arena.row(0).length||g.arena.row(1).length?undefined:'На поле нет существ'

@@ -18,6 +18,10 @@ export function resolveCombined(g:Match,s:Combined,card:Extract<Card,{kind:'spel
   const draw=(amount:number)=>g.drawCards({action:'draw',target:'deck',amount},true,name)
   const rows=[a.row(0),a.row(1)]
   switch(s.action){
+    case 'weaponBuff':
+      g.gear.sharpen(g.gear.seat(g,true),s.amount)
+      g.history.step(name+' · атака оружия +'+s.amount)
+      return
     case 'heroBoost':return boostHero(g,name,s.amount,s.armor)
     case 'drawByAttack':return draw(Math.min(s.amount,rows[0].filter(id=>a.power(id)===s.attack).length))
     case 'destroySpawn':{

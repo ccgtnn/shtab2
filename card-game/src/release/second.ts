@@ -1,3 +1,4 @@
+import {mirage} from './mirage.ts'
 import {growth} from './growth.ts'
 import {sun} from './sun.ts'
 import {secondCatalog} from '../domain/release2.ts'
@@ -30,7 +31,7 @@ export function compileSecond(entries:readonly Entry[]){
   return {edits,active}
 }
 
-export const second=compileSecond([...sun,...growth])
+export const second=compileSecond([...sun,...growth,...mirage])
 
 // Playable outside the deck. Keep their artwork accessible in the collection.
-export const activeExtras=new Set<string>(['vb2-sun-21','vb2-sun-22','vb2-sun-23','vb2-growth-21','vb2-growth-22','vb2-growth-23'])
+export const activeExtras=new Set<string>(['vb2-sun-21','vb2-sun-22','vb2-sun-23','vb2-growth-21','vb2-growth-22','vb2-growth-23','vb2-mirage-21','vb2-mirage-22','vb2-mirage-23','vb2-mirage-24'])

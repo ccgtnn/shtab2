@@ -41,6 +41,7 @@ export function observe(source:Match){
   g.attacks.copyTurn(source.attacks)
   g.plays.copyVisible(source.plays,g.arena.ownHero)
   for(const entry of g.played)if(entry.hidden)g.secrets.arm(entry)
+  g.secrets.copyOwn(source.secrets,g.arena.ownHero)
   g.graveyard.push(...source.graveyard.map(x=>({...x})))
   g.gear.copyGear(source.gear)
   g.reactions.copyCounters(source.reactions)

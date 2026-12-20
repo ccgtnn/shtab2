@@ -30,6 +30,9 @@ export class BattleGear extends Equipment{
   }
   play(g:Match,card:Extract<Card,{kind:'weapon'}>,cost:number){
     g.history.summon({name:card.name,cost})
+    this.wield(g,card)
+  }
+  wield(g:Match,card:import('../domain/effects/weapons.ts').Weapon){
     const broken=this.equip(this.seat(g,true),card)
     if(broken)this.onBreak(g,broken)
   }

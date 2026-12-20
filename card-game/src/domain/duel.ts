@@ -31,6 +31,10 @@ export class Player {
   maskPile(size:number,unknown:Card){this.pile=Array(size).fill(unknown)}
   // Top first, detached from the draw pile.
   deckSnapshot(){return this.pile.slice().reverse()}
+  takeRandom(eligible:(card:Card)=>boolean,random:()=>number){
+    const indices=this.pile.flatMap((card,i)=>eligible(card)?[i]:[])
+    if(indices.length)return this.pile.splice(indices[Math.floor(random()*indices.length)],1)[0]
+  }
   moveTopToBottom(){
     const top=this.pile.pop()
     if(top)this.pile.unshift(top)

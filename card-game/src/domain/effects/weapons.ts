@@ -33,6 +33,11 @@ export class Equipment {
     return broken
   }
 
+  sharpen(seat:Seat,amount:number){
+    const old=this.slot(seat)
+    if(old&&Number.isSafeInteger(amount)&&amount>0)
+      this.slots.set(seat,{...old,weapon:{...old.weapon,attack:old.weapon.attack+amount}})
+  }
   change(seat:Seat,delta:number){
     if(!Number.isSafeInteger(delta))throw new RangeError('Invalid durability change')
     const old=this.slot(seat)

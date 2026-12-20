@@ -2,11 +2,12 @@ import {templates} from './creation.ts'
 import {drawText} from './drawText.ts'
 
 export const combined={
-  drawByAttack:'Добор по атаке союзников',heroBoost:'Атака и броня героя',
+  weaponBuff:'Усилить оружие',drawByAttack:'Добор по атаке союзников',heroBoost:'Атака и броня героя',
   damageChoice:'Урон или урон с добором',damageSpawn:'Массовый урон и призыв за гибель',
   destroySpawn:'Уничтожение и призыв на стороне цели'
 }
 export type Combined=
+  | {action:'weaponBuff',target:'free',amount:number}
   | {action:'drawByAttack',target:'free',amount:number,attack:number}
   | {action:'heroBoost',target:'free',amount:number,armor:number}
   | {action:'damageChoice',target:'chosenUnit',amount:number,alternate:number,draw:number}
@@ -21,6 +22,7 @@ export function validCombined(s:Record<string,unknown>){
   if(!int(s.amount))return false
   const size=Object.keys(s).length
   if(s.action==='damageChoice')return s.target==='chosenUnit'&&size===5&&int(s.alternate)&&int(s.draw,1,10)
+  if(s.action==='weaponBuff')return size===3&&s.target==='free'
   if(size!==4)return false
   if(s.action==='drawByAttack')return s.target==='free'&&int(s.attack,0)&&int(s.amount,1,10)
   if(s.action==='heroBoost')return s.target==='free'&&int(s.armor)
@@ -30,6 +32,7 @@ export function validCombined(s:Record<string,unknown>){
 export function combinedText(s:Combined,bonus=0){
   switch(s.action){
     case 'drawByAttack':return 'возьмите по карте за каждое союзное существо с атакой '+s.attack+' (максимум '+s.amount+')'
+    case 'weaponBuff':return 'дайте вашему оружию +'+s.amount+' к атаке'
     case 'heroBoost':return 'ваш герой получает +'+s.amount+' к атаке до конца хода и '+s.armor+' ед. брони'
     case 'damageChoice':return 'выберите одно — нанесите существу '+(s.amount+bonus)+' урона или нанесите '+
       (s.alternate+bonus)+' урона и '+drawText({action:'draw',target:'deck',amount:s.draw})

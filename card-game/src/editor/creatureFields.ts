@@ -37,6 +37,9 @@ function make(key:string,when:Trigger,n=1):Step{
     case 'create':return newCreation()
     case 'copyStats':return {action:'copyStats',target:'chosenUnit',part:'both'}
     case 'cleanse':return {action:'cleanse',target:'chosenUnit',part:'all'}
+    case 'combo':return {action:'combo',target:'self',amount:n,mode:'buff'}
+    case 'playSecret':case 'rearm':return {action:key,target:'free'}
+    case 'retaliate':return {action:'retaliate',target:'randomEnemy',amount:n}
     case 'mana':return {action:'mana',target:'free',amount:Math.min(10,n),mode:'empty'}
     case 'healSelf':return {action:'healSelf',target:'self',amount:n}
     case 'grantShield':return {action:'grantShield',target:'randomAllyUnit'}
@@ -92,6 +95,12 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       filterFields(ui,s)
     }
     else if(s.action==='buffUnit'){ui.number('Атака и здоровье',s.amount,x=>s.amount=x);filterFields(ui,s)}
+    else if(s.action==='combo'){
+      ui.pick('За предыдущие карты',{buff:'Усиление',draw:'Добор',perCard:'Усиление за каждую карту'},s.mode,v=>s.mode=v as typeof s.mode)
+      ui.number(s.mode==='draw'?'Карт':'Атака и здоровье',s.amount,x=>s.amount=x)
+    }
+    else if(s.action==='retaliate')ui.number('Урон случайному противнику',s.amount,x=>s.amount=x)
+    else if(s.action==='rearm'||s.action==='playSecret')ui.note('Только если есть место и такой секрет ещё не активен.')
     else if(s.action==='mana')ui.number('Пустых кристаллов',s.amount,x=>s.amount=x,1,10)
     else if(s.action==='grantShield')ui.note('Щит получает одно случайное выжившее союзное существо.')
     else if(s.action==='restoreShield')ui.note('Щит возвращается существу, которое его потеряло.')

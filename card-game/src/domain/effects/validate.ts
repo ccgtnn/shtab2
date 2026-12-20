@@ -1,6 +1,7 @@
 import {bonusSpells} from './drawText.ts'
 import {validControl} from './control.ts'
 import {combined,validCombined} from './combined.ts'
+import {validTrap} from './secrets.ts'
 import {validMana} from './mana.ts'
 import {validSearch} from './drawSearch.ts'
 import {validFrost} from './frostGroup.ts'
@@ -50,6 +51,11 @@ function steps(items:unknown,depth=0):boolean{
     }
     if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return !depth&&validCombined(s)
     if(s.action==='buffUnit')return !depth&&s.target==='chosenUnit'&&amount(s.amount)&&exact(s,'action','target','amount',...extra)
+    if(s.action==='combo')return !depth&&s.target==='self'&&amount(s.amount)&&
+      (s.mode==='buff'||s.mode==='perCard'||s.mode==='draw')&&exact(s,'action','target','mode','amount')
+    if(s.action==='playSecret'||s.action==='rearm')return !depth&&s.target==='free'&&exact(s,'action','target')
+    if(s.action==='retaliate')return !depth&&s.target==='randomEnemy'&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='secret'&&'mode' in s)return !depth&&validTrap(s)
     if(s.action==='mana')return !depth&&validMana(s)
     if(s.action==='healSelf')return !depth&&s.target==='self'&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='secret')return !depth&&s.target==='free'&&amount(s.threshold)&&exact(s,'action','target','threshold')
@@ -151,7 +157,8 @@ export function validRecipe(v:unknown):v is Recipe{
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
         if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return e.when==='play'
-        if(s.action==='buffUnit')return e.when==='enter'&&v.version===3
+        if(s.action==='retaliate'||s.action==='rearm')return v.version===3&&e.when==='secretTriggered'
+        if(s.action==='combo'||s.action==='playSecret'||s.action==='buffUnit')return e.when==='enter'&&v.version===3
         if(s.action==='mana')return e.when==='play'||v.version===3&&e.when==='death'&&s.mode==='empty'
         if(s.action==='healSelf')return v.version===3&&e.when==='killUnit'
         if(s.action==='secret')return e.when==='play'&&v.version===2&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1&&exact(e,'when','steps')
