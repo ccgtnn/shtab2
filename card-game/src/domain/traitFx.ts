@@ -1,3 +1,7 @@
+export const sphereFields=[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
+    ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]] as const
+export const sphereStyles={A:'Классика',B:'Стекло',C:'Магия'}
+export const sphereMotions={classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'}
 export const knights={A:'Арка',B:'Шеврон',C:'Турнирный',D:'Лилия',E:'Капля',F:'Орден'}
 export const classic={T1:'Рыцарский',T2:'Бастион',T3:'Крылатый'}
 export const shields={...classic,...knights}
@@ -34,6 +38,7 @@ export function markFields<K extends string>(key:K){
 // Form controls and import validation share the same field ownership and limits.
 const [rattleSize,rattleY]=markFields('rattle')
 export const traitControls={
+  shield:{name:'сферы',fields:sphereFields,options:['divineMotion']},
   bleed:{name:'капли крови',fields:bleedFields,options:['dropMotion']},
   rattleMark:{name:'знака хрипа',fields:markFields('rattle'),options:['rattleColor','rattleStyle']},
   rattle:{name:'импульса хрипа',fields:[rattleSize,rattleY],options:['rattleColor']},
@@ -48,12 +53,12 @@ export const traitControls={
   cloak:{name:'маскировки',fields:workshopCloak,options:[]},
   barrier:{name:'рун',fields:[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],options:[]}
 } as const
-const choices={dropMotion:dropMotions,rattleColor:hues,rattleStyle:mounts,
+const choices={divineMotion:sphereMotions,dropMotion:dropMotions,rattleColor:hues,rattleStyle:mounts,
   lifestealColor:hues,lifestealStyle:mounts,rebirthColor:hues,rebirthStyle:mounts,
   finish:finishes,windColor:hues,windDirection:directions,auraColor:hues,poisonColor:hues,poisonStyle:mounts}
 type Control=typeof traitControls[keyof typeof traitControls]
 type NumericKey=Control['fields'][number][0]
-export type TraitOptions={dropPulse?:boolean}&Partial<Record<NumericKey,number>>&{
+export type TraitOptions={shatter?:boolean,dropPulse?:boolean}&Partial<Record<NumericKey,number>>&{
   [K in keyof typeof choices]?:keyof typeof choices[K]
 }
 
@@ -63,6 +68,7 @@ export function controlsFor(visual:string){
 export function validTraitOption(visual:string,key:string,value:unknown){
   const controls=controlsFor(visual)
   if(!controls)return false
+  if(key==='shatter')return visual==='shield'&&typeof value==='boolean'
   if(key==='dropPulse')return visual==='bleed'&&typeof value==='boolean'
   if(typeof value==='string')return controls.options.some(id=>key===id&&Object.hasOwn(choices[id],value))
   return typeof value==='number'&&Number.isInteger(value)&&controls.fields.some(

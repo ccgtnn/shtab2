@@ -22,8 +22,6 @@ import {drawIce} from './ice.ts'
 import {scenario,type Style} from '../animation/reaction.ts'
 import {reactionLight} from './reaction.ts'
 import {bindings} from './creature/silence.ts'
-import {sphereMotion} from './creature/sphere.ts'
-import {divine} from './states/divine.ts'
 import {stamp} from './states/shared.ts'
 import {layerCache} from './creature/cache.ts'
 import {cutFrame,deathEffect,type Fragments} from './matchDeath.ts'
@@ -205,16 +203,6 @@ function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,v
       c.scale(b.r/173,b.r/173)
       c.globalAlpha*=Math.min(1,t*5,(1-t)*4)
       map.get(icon)!(c,elapsed/1000,0)
-      break
-    }
-    case 'shield':{
-      const shell=divine[style(variant,unit.divineStyle)]
-      const size=b.r*unit.divineSize/10000,time=elapsed*.001*unit.divineSpeed/100
-      const level=Math.min(1,t*4,(1-t)*4)
-      c.translate(b.x,b.y);c.scale(size,size)
-      c.globalAlpha=unit.divinePower/100
-      sphereMotion(c,unit,time,level)
-      shell.paint(c,stamp(shell),time,level,0,unit)
       break
     }
     case 'destroy':{

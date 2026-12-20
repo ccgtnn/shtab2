@@ -9,10 +9,11 @@ import bank from './heroes/armor.mp3'
 import type {Settings} from './creatures/settings.ts'
 import type {ActionFx} from './domain/actionFx.ts'
 
-const armor=new ArmorAudio(bank)
+const primary=new ArmorAudio(bank),secondary=new ArmorAudio(bank)
 export function stopActionSound(){
   stopIceCue()
-  armor.stop(true)
+  primary.stop(true)
+  secondary.stop(true)
 }
 export function prepareSound(fx:ActionFx){
   if(fx.sound==='fire')return prepareFire()
@@ -20,7 +21,7 @@ export function prepareSound(fx:ActionFx){
   if(fx.sound!=='off')unlockImpact()
 }
 
-export function actionSound(fx:ActionFx,unit:Settings,launch=false){
+export function actionSound(fx:ActionFx,unit:Settings,launch=false,second=false){
   const variant=fx.sound===fx.visual?fx.variant:undefined
   if(fx.sound==='off')return
   if(fx.sound==='ice'&&fx.visual==='freeze'&&fx.variant&&isFrost(fx.variant))
@@ -43,9 +44,12 @@ export function actionSound(fx:ActionFx,unit:Settings,launch=false){
     const style=ending(variant,unit.deathStyle)
     return playEnding(pairedVoice(style),fx.ms+400)
   }
-  if(fx.sound==='shield'){
+  if(fx.sound==='fracture'||fx.sound==='shield'){
     const out=unlockImpact()
-    if(out)void armor.play(out,'guard',fx.guardVoice?{...unit,guardVoice:fx.guardVoice}:unit).catch(()=>{})
+    const armor=second?secondary:primary
+    const gain=fx.sound==='shield'
+    const key=gain?'guardVoice':'breakVoice'
+    if(out)void armor.play(out,gain?'guard':'break',fx[key]?{...unit,[key]:fx[key]}:unit).catch(()=>{})
     return
   }
   abilityTone(fx.sound)

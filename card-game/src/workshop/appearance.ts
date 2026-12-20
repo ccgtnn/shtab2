@@ -36,7 +36,7 @@ export function mobileAppearance(){
 
 export function traitProfile(style:ReturnType<typeof appearance>,legend:boolean){
   const tier=style.byRarity[legend?'legend':'normal']
-  return {...style.unit,...tier.taunts,...tier.windfury,...tier.rattle,legend}
+  return {...style.unit,...tier.divine,...tier.taunts,...tier.windfury,...tier.rattle,legend}
 }
 
 // Keep the editor sliders and the live layers on the same rarity profile.

@@ -1,4 +1,4 @@
-import {extraStart,extraCue} from '../animation/actionTiming.ts'
+import {extraStart,extraCue,primaryCue} from '../animation/actionTiming.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 import {deathSource,actionPainter} from '../scene/actionFx.ts'
 import {actionSound,stopActionSound} from '../actionSound.ts'
@@ -87,8 +87,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       victim=deathSource(layer.base,(fx.variant??art.style.unit.deathStyle)==='B')
     }
     second(fx,source,to,quiet,extraStart(fx))
-    abilityEffects.push({scope:effectScope(source,to),fx,source,to,elapsed:0,victim,anchor:point&&{...point}})
-    if(!quiet)actionSound(fx,art.style.unit)
+    abilityEffects.push({scope:effectScope(source,to),fx,source,to,elapsed:0,quiet,victim,anchor:point&&{...point}})
+    if(!quiet&&!primaryCue(fx))actionSound(fx,art.style.unit)
   }
   const flights=deckFlights(match,art)
   const exits=cardExits(match,art,looks)
@@ -251,7 +251,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(!match.decisions.pending){
           const before=x.elapsed
           x.elapsed+=dt
-          if(x.extra&&!x.quiet&&before<=extraCue(x.fx)&&x.elapsed>extraCue(x.fx))actionSound(x.fx,art.style.unit)
+          const cue=x.extra?extraCue(x.fx):primaryCue(x.fx)
+          if((x.extra||cue)&&!x.quiet&&before<=cue&&x.elapsed>cue)actionSound(x.fx,art.style.unit,false,x.extra)
         }
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true

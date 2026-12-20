@@ -107,6 +107,14 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         const {fields,options}=controls
         const unit=actionProfile(art.style,visual,false,innerWidth<innerHeight)
         const pulse=visual==='bleed'
+        if(visual==='shield'){
+          select('Исчезновение сферы'+(second?' второго эффекта':''),{fade:'Плавное',break:'Разрушение'},layer.shatter?'break':'fade',v=>{
+            const next={...layer}
+            if(v==='break')next.shatter=true
+            else delete next.shatter
+            update(next)
+          })
+        }
         if(pulse){
           select('Пульсация'+(second?' второго эффекта':''),{'':'По профилю мастерской',on:'Вкл.',off:'Выкл.'},
             layer.dropPulse===undefined?'':layer.dropPulse?'on':'off',v=>{
@@ -117,7 +125,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
             })
         }
         for(const key of options){
-          const name={dropMotion:'Движение капли',rattleColor:visual==='rattle'?'Цвет импульса':'Цвет знака',rattleStyle:'Оправа знака',
+          const name={divineMotion:'Движение сферы',dropMotion:'Движение капли',rattleColor:visual==='rattle'?'Цвет импульса':'Цвет знака',rattleStyle:'Оправа знака',
             lifestealColor:visual==='lifesteal'?'Цвет потока':'Цвет знака',rebirthColor:'Цвет знака',
             lifestealStyle:'Оправа знака',rebirthStyle:'Оправа знака',finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение',auraColor:'Цвет ауры',poisonColor:'Цвет яда',poisonStyle:'Оправа знака'}[key]
           select(name+(second?' второго эффекта':''),{'':'По профилю мастерской',...workshop[key]},layer[key]??'',v=>{
@@ -131,13 +139,14 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
           slider((key==='bleedRounds'?'Число на капле':label)+(second?' второго эффекта':''),layer[key]??unit[key],min,max,
             value=>update({...layer,[key]:value}),key==='bleedRounds'?'':key==='dropX'||key.endsWith('Y')?' ед.':'%')
         }
-        if(layer.dropPulse!==undefined||fields.some(([key])=>layer[key]!==undefined)||options.some(key=>layer[key]!==undefined)){
+        if(layer.shatter!==undefined||layer.dropPulse!==undefined||fields.some(([key])=>layer[key]!==undefined)||options.some(key=>layer[key]!==undefined)){
           const reset=document.createElement('button')
           reset.type='button'
           reset.textContent='Вернуть настройки '+controls.name+' из мастерской'
           reset.onclick=()=>{
             const next={...layer}
             if(pulse)delete next.dropPulse
+            if(visual==='shield')delete next.shatter
             for(const [key] of fields)delete next[key]
             for(const key of options)delete next[key]
             update(next)
@@ -153,13 +162,15 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       select(second?'Звук второго эффекта':'Звук действия',tones,layer.sound,s=>{
         const next={...layer,sound:s as LayerFx['sound']}
         delete next.guardVoice
+        delete next.breakVoice
         update(next)
       })
-      if(layer.sound==='shield'){
-        select(second?'Звучание брони второго эффекта':'Звучание брони',{'':'По профилю мастерской',...workshop.guardVoice},layer.guardVoice??'',v=>{
+      if(layer.sound==='shield'||layer.sound==='fracture'){
+        const voice=layer.sound==='shield'?'guardVoice':'breakVoice'
+        select(second?'Звучание брони второго эффекта':'Звучание брони',{'':'По профилю мастерской',...workshop[voice]},layer[voice]??'',v=>{
           const next={...layer}
-          if(v==='A'||v==='B'||v==='C')next.guardVoice=v
-          else delete next.guardVoice
+          if(v==='A'||v==='B'||v==='C')next[voice]=v
+          else delete next[voice]
           update(next)
         })
       }

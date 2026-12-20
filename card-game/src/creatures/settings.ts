@@ -1,4 +1,4 @@
-import {bleedFields,bleedStyles,dropMotions,lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
+import {sphereFields,sphereStyles,sphereMotions,bleedFields,bleedStyles,dropMotions,lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
 export {classic,knights,shields,finishes} from '../domain/traitFx.ts'
 import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
@@ -32,9 +32,9 @@ export const choices={
   poisonIcon:motifs.poison,rattleIcon:motifs.rattle,rebirthIcon:motifs.rebirth,
   poisonColor:hues,rattleColor:hues,rebirthColor:hues,
   poisonStyle:mount,rattleStyle:mount,rebirthStyle:mount,cloakStyle:cloakStyles, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
-  divineMotion:{classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'},
+  divineMotion:sphereMotions,
   dropMotion:dropMotions,
-  divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:bleedStyles}
+  divineStyle:sphereStyles,bleedStyle:bleedStyles}
 export const groups={
   'При размещении':[['placementSize','Размер эффекта',placementSizes.min,placementSizes.max],['placementPower','Яркость',10,100],['placementSpeed','Скорость',25,200]],
   'Реакции':[['amount','Величина',1,50],['reactionPower','Сила эффекта',0,100],['reactionShake','Встряска',0,100],['reactionSpeed','Скорость',25,200],['armorVolume','Звук брони',0,100]],
@@ -44,8 +44,7 @@ export const groups={
   'Похищение жизни':[...markFields('lifesteal'),...lifeFields],
   'Яд':[...markFields('poison'),...poisonFields],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
   'Маскировка':workshopCloak,
-  'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
-    ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]],
+  'Божественный щит':sphereFields,
   'Неуязвимость':[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],
   'Заморозка':[['freezePower','Плотность льда',0,100],['freezeSpeed','Темп мерцания',0,200]],
   'Капля крови':bleedFields,

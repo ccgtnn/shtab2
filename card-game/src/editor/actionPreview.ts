@@ -4,7 +4,7 @@ import {layerCache} from '../scene/creature/cache.ts'
 import {surface} from '../scene/creature/render.ts'
 import {deathSource,actionPainter} from '../scene/actionFx.ts'
 import {prepareSound,actionSound} from '../actionSound.ts'
-import {volley,extraStart,animationSpan,extraCue} from '../animation/actionTiming.ts'
+import {volley,extraStart,animationSpan,extraCue,primaryCue} from '../animation/actionTiming.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
 import type {ActionFx,Family} from '../domain/actionFx.ts'
 
@@ -84,9 +84,9 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
         if(x.start===0&&x!==plan[0])continue
         const crosses=(at:number)=>before<at&&ms>=at
         if(projectile&&crosses(x.start))actionSound(x.fx,unit,true)
-        if(crosses(x.start+(projectile?x.fx.ms:0)))actionSound(x.fx,unit)
+        if(crosses(x.start+primaryCue(x.fx,projectile)))actionSound(x.fx,unit)
         const extra=x.fx.extra
-        if(extra&&crosses(x.start+extraStart(x.fx)+extraCue(extra.effect)))actionSound(extra.effect,unit)
+        if(extra&&crosses(x.start+extraStart(x.fx)+extraCue(extra.effect)))actionSound(extra.effect,unit,false,true)
       }
       before=ms
       paint(ms<end?ms:sample)
