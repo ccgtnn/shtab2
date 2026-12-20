@@ -1,12 +1,10 @@
+import {traitProfile} from '../workshop/appearance.ts'
 import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
 import {lifeAction} from './creature/lifeFlow.ts'
 import {rebirthActionPhase,returnFire} from './creature/rebirth.ts'
 import {traitPainter,isFrontTrait} from './creature/traitAction.ts'
 import {cloakAction} from './creature/veil.ts'
-import {freeze} from './states/freeze.ts'
-import {barrier} from './states/barrier.ts'
-import {stateActionPhase} from './states/model.ts'
 import {burnAction} from './burnSheet.ts'
 import {ending} from '../domain/combatFx.ts'
 import {preset,type ActionFx} from '../domain/actionFx.ts'
@@ -19,21 +17,12 @@ import {sky,type Strike} from '../animation/magic.ts'
 import {lifetime} from '../animation/thunder.ts'
 import {gather,isIce} from '../animation/ice.ts'
 import {drawIce} from './ice.ts'
-import {scenario,type Style} from '../animation/reaction.ts'
+import {scenario} from '../animation/reaction.ts'
 import {reactionLight} from './reaction.ts'
-import {bindings} from './creature/silence.ts'
-import {stamp} from './states/shared.ts'
-import {layerCache} from './creature/cache.ts'
 import {cutFrame,deathEffect,type Fragments} from './matchDeath.ts'
 
 type Art=Pick<CardArt,'flames'|'fire'|'trail'|'rock'|'burst'|'flash'|'ring'|'orb'|'style'|'clouds'>
 type Pen=CanvasRenderingContext2D
-const cache=layerCache()
-const seals=new WeakMap<Art,Map<Style,ReturnType<typeof bindings>>>()
-function style(value:string|undefined,fallback:Style){
-  return value==='A'||value==='B'||value==='C'?value:fallback
-}
-
 // Freeze the victim's portrait before the arena frees its slot.
 export function deathSource(paint:(c:Pen)=>void,pull=false){
   const base=document.createElement('canvas')
@@ -101,6 +90,7 @@ function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
 export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(target:Circle)=>boolean=()=>false,
   traits:(target:Circle)=>{legend:boolean,guarded:boolean,returning?:boolean}=()=>({legend:false,guarded:false})){
   const trait=traitPainter(art.style)
+  const normal=traitProfile(art.style,false),gold=traitProfile(art.style,true)
   function paintTrait(c:Pen,fx:ActionFx,to:Circle,elapsed:number){
     c.save()
     tint(c,fx)
@@ -114,7 +104,7 @@ export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(targe
   function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
     if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
     if(fx.visual==='taunt'||fx.visual==='aura')return
-    if(isFrontTrait(fx.visual))return paintTrait(c,fx,to,elapsed)
+    if(isFrontTrait(fx.visual,fx.variant))return paintTrait(c,fx,to,elapsed)
     // A real return already paints the fire around the rising portrait.
     if(fx.visual==='rebirth'&&traits(to).returning)return
     if(fx.visual==='lifesteal'||fx.visual==='rebirth'){
@@ -140,7 +130,7 @@ export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(targe
     if(fx.visual==='cloak'){
       c.save()
       tint(c,fx)
-      cloakAction(c,background,to,art.style.unit,fx,elapsed,isHero(to))
+      cloakAction(c,background,to,traits(to).legend?gold:normal,fx,elapsed,isHero(to))
       c.restore()
       return
     }
@@ -168,24 +158,13 @@ function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,v
   switch(fx.visual){
     case 'burn':burnAction(c,art,b,variant,t);break
     case 'fire':fire(c,art,from,b,fx,elapsed);break
-    case 'barrier':case 'freeze':{
+    case 'freeze':{
       if(row&&variant&&isFrost(variant)){
         // Fit the workshop tail to the shared cosmetic window. No fullscreen
         // dimmer here: a chain may have several beams active in the same frame.
         const age=Math.max(0,elapsed-fx.ms)
         drawFrost(c,{...defaults(variant),flightMs:fx.ms,from,targets:row.map((_,i)=>i),
           elapsed:Math.min(elapsed,fx.ms)+age*frostTail/400},row,0,0,true)
-      }else{
-        const {level,burst}=stateActionPhase(elapsed,fx.ms)
-        const runes=fx.visual==='barrier'
-        const effect=runes?barrier:freeze
-        const power=runes?fx.barrierPower??unit.barrierPower:unit.freezePower
-        const speed=runes?fx.barrierSpeed??unit.barrierSpeed:unit.freezeSpeed
-        const scale=b.r/173*1.36
-        c.translate(b.x,b.y)
-        c.scale(scale*(unit.shape==='circle'?1:unit.ratio/100),scale)
-        c.globalAlpha*=power/100
-        effect.paint(c,stamp(effect),elapsed*.001*speed/100,level,burst,unit)
       }
       break
     }
@@ -194,17 +173,6 @@ function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,v
         elapsed,power:1,flight:fx.ms-gather},from,b)
       break
     case 'lightning':storm(c,art,from,b,fx,elapsed);break
-    case 'silence':{
-      const icon=style(variant,art.style.silence)
-      if(!seals.has(art))seals.set(art,new Map())
-      const map=seals.get(art)!
-      if(!map.has(icon))map.set(icon,bindings({...unit,silence:icon},cache.links(2)))
-      c.translate(b.x,b.y)
-      c.scale(b.r/173,b.r/173)
-      c.globalAlpha*=Math.min(1,t*5,(1-t)*4)
-      map.get(icon)!(c,elapsed/1000,0)
-      break
-    }
     case 'destroy':{
       const kind=ending(variant,unit.deathStyle)
       const source=victim??portraitEcho(c,b,instance,kind==='B')

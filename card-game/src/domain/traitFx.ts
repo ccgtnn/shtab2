@@ -1,3 +1,6 @@
+export const chainFields=[['chainSize','Размер звеньев',65,140],['chainY','Сдвиг по Y',-45,45],['chainLight','Свечение',0,100],['chainSpeed','Скорость',0,200]] as const
+export const iceFields=[['freezePower','Плотность льда',0,100],['freezeSpeed','Темп мерцания',0,200]] as const
+export const runeFields=[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]] as const
 export const sphereFields=[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
     ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]] as const
 export const sphereStyles={A:'Классика',B:'Стекло',C:'Магия'}
@@ -38,6 +41,8 @@ export function markFields<K extends string>(key:K){
 // Form controls and import validation share the same field ownership and limits.
 const [rattleSize,rattleY]=markFields('rattle')
 export const traitControls={
+  silence:{name:'цепей',fields:chainFields,options:[]},
+  freeze:{name:'ледяной корки',fields:iceFields,options:[]},
   shield:{name:'сферы',fields:sphereFields,options:['divineMotion']},
   bleed:{name:'капли крови',fields:bleedFields,options:['dropMotion']},
   rattleMark:{name:'знака хрипа',fields:markFields('rattle'),options:['rattleColor','rattleStyle']},
@@ -51,7 +56,7 @@ export const traitControls={
   rebirthMark:{name:'знака перерождения',fields:markFields('rebirth'),options:['rebirthColor','rebirthStyle']},
   poisonMark:{name:'знака яда',fields:markFields('poison'),options:['poisonColor','poisonStyle']},
   cloak:{name:'маскировки',fields:workshopCloak,options:[]},
-  barrier:{name:'рун',fields:[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],options:[]}
+  barrier:{name:'рун',fields:runeFields,options:[]}
 } as const
 const choices={divineMotion:sphereMotions,dropMotion:dropMotions,rattleColor:hues,rattleStyle:mounts,
   lifestealColor:hues,lifestealStyle:mounts,rebirthColor:hues,rebirthStyle:mounts,
@@ -62,11 +67,12 @@ export type TraitOptions={shatter?:boolean,dropPulse?:boolean}&Partial<Record<Nu
   [K in keyof typeof choices]?:keyof typeof choices[K]
 }
 
-export function controlsFor(visual:string){
+export function controlsFor(visual:string,variant?:string){
+  if(visual==='freeze'&&variant&&variant!=='shell')return
   if(Object.hasOwn(traitControls,visual))return traitControls[visual as keyof typeof traitControls]
 }
-export function validTraitOption(visual:string,key:string,value:unknown){
-  const controls=controlsFor(visual)
+export function validTraitOption(visual:string,key:string,value:unknown,variant?:string){
+  const controls=controlsFor(visual,variant)
   if(!controls)return false
   if(key==='shatter')return visual==='shield'&&typeof value==='boolean'
   if(key==='dropPulse')return visual==='bleed'&&typeof value==='boolean'

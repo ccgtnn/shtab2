@@ -2,10 +2,7 @@ import type {LayerFx} from '../../domain/actionFx.ts'
 import {actionProfile} from '../../workshop/appearance.ts'
 import type {Circle} from '../aim.ts'
 import {smooth} from '../../animation/summon.ts'
-import {sphereMotion} from './sphere.ts'
-import {divine} from '../states/divine.ts'
-import {stamp} from '../states/shared.ts'
-import {stateActionPhase} from '../states/model.ts'
+import {stateAction} from './stateAction.ts'
 import {guard,guardGlint} from './guard.ts'
 import {poisonActionPhase} from '../../animation/poison.ts'
 import {poisonFill,poisonLayer} from './poison.ts'
@@ -34,7 +31,9 @@ function markFor(visual:LayerFx['visual']){
     case 'rattle':case 'rattleMark':return 'rattle'
   }
 }
-export function isFrontTrait(visual:LayerFx['visual']){
+export function isFrontTrait(visual:LayerFx['visual'],variant?:string){
+  if(visual==='freeze')return !variant||variant==='shell'
+  if(visual==='silence'||visual==='barrier')return true
   return visual==='shield'||!!markFor(visual)||visual==='bleed'||visual==='windfury'||visual==='poison'
 }
 
@@ -43,20 +42,8 @@ function prepare(ctx:Pen,phone:boolean,style:Profile,fx:LayerFx,{legend,guarded}
   const unit={...actionProfile(style,fx.visual,legend,phone),...fx}
   if(hero)unit.shape='circle'
   const cache=layerCache()
-  if(fx.visual==='shield'){
-    const shell=divine[(fx.variant??unit.divineStyle) as typeof unit.divineStyle]
-    const layer=stamp(shell)
-    const size=(hero?136/.89:173)*unit.divineSize/10000
-    return (c:Pen,time:number)=>{
-      const elapsed=time*1000,t=elapsed/(fx.ms+400)
-      const {level,burst}=fx.shatter?stateActionPhase(elapsed,fx.ms):{level:Math.min(1,t*4,(1-t)*4),burst:0}
-      const clock=time*unit.divineSpeed/100
-      c.scale(size,size)
-      c.globalAlpha*=unit.divinePower/100
-      sphereMotion(c,unit,clock,level)
-      shell.paint(c,layer,clock,level,burst,unit)
-    }
-  }
+  if(fx.visual==='silence'||fx.visual==='shield'||fx.visual==='barrier'||fx.visual==='freeze')
+    return stateAction(unit,fx,hero,style.silence)
   if(fx.visual==='aura'){
     const auraStyle=(fx.variant??unit.auraStyle) as typeof unit.auraStyle
     const paint=auraPaint(ctx,{...unit,auraStyle,taunt:guarded?'active':'none'},320)

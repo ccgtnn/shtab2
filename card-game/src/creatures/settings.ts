@@ -1,4 +1,4 @@
-import {sphereFields,sphereStyles,sphereMotions,bleedFields,bleedStyles,dropMotions,lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
+import {chainFields,iceFields,runeFields,sphereFields,sphereStyles,sphereMotions,bleedFields,bleedStyles,dropMotions,lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
 export {classic,knights,shields,finishes} from '../domain/traitFx.ts'
 import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
@@ -45,10 +45,10 @@ export const groups={
   'Яд':[...markFields('poison'),...poisonFields],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
   'Маскировка':workshopCloak,
   'Божественный щит':sphereFields,
-  'Неуязвимость':[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],
-  'Заморозка':[['freezePower','Плотность льда',0,100],['freezeSpeed','Темп мерцания',0,200]],
+  'Неуязвимость':runeFields,
+  'Заморозка':iceFields,
   'Капля крови':bleedFields,
-  'Безмолвие':[['chainSize','Размер звеньев',65,140],['chainY','Сдвиг по Y',-45,45],['chainLight','Свечение',0,100],['chainSpeed','Скорость',0,200]],
+  'Безмолвие':chainFields,
   'Щит провокации':[...guardFields,['ghost','Видимость при безмолвии',0,60]],
   'Легендарное оформление':[
     ['goldWidth','Толщина золота',60,140],

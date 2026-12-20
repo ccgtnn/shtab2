@@ -107,9 +107,10 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       const key=[card?.cardId,face,hp,attack,enhanced,baseHP,state,legend,lifesteal,taunt,cloak,freeze,divine,barrier,armor,poison,poisoned,rattle,rebirth,boost,silenced,suppressed,left,scale<.3].join('/')
       const old=rendered.get(id)
       if(old?.key===key)return old.paint
+      const profile=legend?gold:normal
       const demos:Demos={...old?.demos}
       if(old&&!!old.effects.cloak!==cloak){
-        const from=veilPhase({cloak:!cloak,cloakSpeed:look.cloakSpeed},old.demos.cloak,now).level
+        const from=veilPhase({cloak:!cloak,cloakSpeed:profile.cloakSpeed},old.demos.cloak,now).level
         demos.cloak={start:now,action:cloak?'apply':'remove',from}
       }
       if(!freeze)delete demos.freeze
@@ -118,7 +119,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         if(effects[effect])delete demos[effect]
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}
       }
-      const appearance={...(legend?gold:normal),...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:(legend?gold:normal).rattleSize*boost,rebirthSize:look.rebirthSize*boost,
+      const appearance={...profile,...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:profile.rattleSize*boost,rebirthSize:look.rebirthSize*boost,
         side:enemy!==activeTop?'enemy':'ally',hp,baseHP,attack,armor,legend,state,silence:silenced?style.silence:'off',
         taunt:taunt?'active':suppressed?'suppressed':'none',cloak,freeze,divine,barrier,poison,rattle:!!rattle,rebirth} as const
       const tint=poisoned&&look.poisonEffect==='A'?poisonFill(appearance,look):undefined

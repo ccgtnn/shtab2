@@ -93,16 +93,20 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     function layerFields(layer:LayerFx,second:boolean,update:(value:LayerFx)=>void){
       const choices=variants[layer.visual]
       if(Object.keys(choices).length){
-        const label=['rattle','shield','destroy','silence'].includes(layer.visual)||!!controlsFor(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
+        const label=layer.visual!=='freeze'&&(layer.visual==='destroy'||!!controlsFor(layer.visual))?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
+          if(layer.visual==='freeze'&&variant&&variant!=='shell'){
+            delete next.freezePower
+            delete next.freezeSpeed
+          }
           if(variant)next.variant=variant
           else delete next.variant
           update(next)
         })
       }
       const visual=layer.visual
-      const controls=controlsFor(visual)
+      const controls=controlsFor(visual,layer.variant)
       if(controls){
         const {fields,options}=controls
         const unit=actionProfile(art.style,visual,false,innerWidth<innerHeight)

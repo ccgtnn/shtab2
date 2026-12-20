@@ -75,7 +75,7 @@ function validLayer(v:unknown):v is LayerFx{
   if(typeof f.visual!=='string'||!Object.hasOwn(visuals,f.visual))return false
   const standard=['visual','color','ms','sound','variant','guardVoice','breakVoice']
   for(const [key,value] of Object.entries(f)){
-    if(!standard.includes(key)&&!validTraitOption(f.visual,key,value))return false
+    if(!standard.includes(key)&&!validTraitOption(f.visual,key,value,f.variant))return false
   }
   if('breakVoice' in f&&(f.sound!=='fracture'||typeof f.breakVoice!=='string'||!['A','B','C'].includes(f.breakVoice)))return false
   if('guardVoice' in f&&(f.sound!=='shield'||typeof f.guardVoice!=='string'||!['A','B','C'].includes(f.guardVoice)))return false

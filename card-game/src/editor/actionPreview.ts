@@ -11,7 +11,7 @@ import type {ActionFx,Family} from '../domain/actionFx.ts'
 export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,group:Family,projectile:boolean){
   const solo=group==='secret',self=solo||group==='rattle'
   const canvas=document.createElement('canvas'),button=document.createElement('button')
-  const trait=(layer?:ActionFx)=>layer&&(isFrontTrait(layer.visual)||['taunt','aura','lifesteal','rebirth'].includes(layer.visual))
+  const trait=(layer?:ActionFx)=>layer&&(isFrontTrait(layer.visual,layer.variant)||['taunt','aura','lifesteal','rebirth'].includes(layer.visual))
   const wide=[fx,fx.extra?.effect].some(layer=>trait(layer)||layer?.visual==='freeze'&&layer.variant&&isFrost(layer.variant))
   const margin=[fx,fx.extra?.effect].some(layer=>layer?.visual==='aura')?72:wide?48:0
   canvas.width=620;canvas.height=(several?320:220)+2*margin
