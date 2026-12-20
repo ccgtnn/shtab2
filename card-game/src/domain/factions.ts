@@ -1,4 +1,4 @@
-export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',expansion:'Разрастание',swarm:'Споровый рой',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
+export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',blades:'Песчаные клинки',court:'Зеркальный двор',expansion:'Разрастание',swarm:'Споровый рой',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
 export const schools={none:'Без школы',fire:'Огонь',ice:'Лёд',water:'Вода',air:'Воздух'}
 export const factions={
   arcanum:{name:'Арканум',color:'#926BBB',paths:['genesis','memory']},
@@ -8,7 +8,7 @@ export const factions={
   cult:{name:'Культ Бездны',color:'#663A87',paths:[]},
   growth:{name:'Поросль',color:'#268456',paths:['expansion','swarm']},
   depths:{name:'Глубинники',color:'#B55C2C',paths:[]},
-  mirage:{name:'Мираж',color:'#157270',paths:[]},
+  mirage:{name:'Мираж',color:'#241E1A',paths:['blades','court']},
   flawless:{name:'Безупречные',color:'#329CCC',paths:[]}
 } as const satisfies Record<string,{name:string,color:string,paths:readonly (keyof typeof archetypes)[]}>
 export const rarities={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная'}

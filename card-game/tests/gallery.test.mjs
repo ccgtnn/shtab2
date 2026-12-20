@@ -6,8 +6,8 @@ import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
 import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
 import {cropBox} from '../src/domain/crop.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
-test('238 unique WebP illustrations include legacy IDs without aliases',()=>{
-  assert.equal(artIds.size,238)
+test('262 unique WebP illustrations include legacy IDs without aliases',()=>{
+  assert.equal(artIds.size,262)
   const hashes=new Set()
   for(const [id,,,name] of illustrations){
     const file=readFileSync('public/art/'+artPath(id))
@@ -15,7 +15,7 @@ test('238 unique WebP illustrations include legacy IDs without aliases',()=>{
     assert.ok(name)
     hashes.add(createHash('sha256').update(file).digest('hex'))
   }
-  assert.equal(hashes.size,238)
+  assert.equal(hashes.size,262)
   assert.equal(artPath('06'),'06.webp')
 })
 test('spells and creatures share the same exclusive art pool without changing their abilities',()=>{
@@ -95,10 +95,10 @@ test('medbot token art stays separate from collectible cards',()=>{
 
 import {upcoming} from '../src/domain/upcoming.ts'
 import {paths} from '../src/domain/factions.ts'
-test('sun and growth have complete preview sets and three art sizes',()=>{
-  for(const faction of ['sun','growth']){
+test('sun, growth and mirage have complete preview sets and three art sizes',()=>{
+  for(const faction of ['sun','growth','mirage']){
     const rows=upcoming.filter(r=>r[1]===faction)
-    assert.equal(rows.length,23)
+    assert.equal(rows.length,faction==='mirage'?24:23)
     for(const kind of ['hero','power','token'])assert.equal(rows.filter(r=>r[2]===kind).length,1)
     for(const [id,,,name,,,,,path] of rows){
       assert.ok(paths(faction)[path])
