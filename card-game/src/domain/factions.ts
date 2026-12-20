@@ -1,4 +1,4 @@
-export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',expansion:'Разрастание',swarm:'Споровый рой',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
+export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',expansion:'Разрастание',swarm:'Споровый рой',tamers:'Укротители',trophies:'Охотники за трофеями',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
 export const schools={none:'Без школы',fire:'Огонь',ice:'Лёд',water:'Вода',air:'Воздух'}
 export const factions={
   arcanum:{name:'Арканум',color:'#926BBB',paths:['genesis','memory']},
@@ -9,7 +9,7 @@ export const factions={
   growth:{name:'Поросль',color:'#268456',paths:['expansion','swarm']},
   depths:{name:'Глубинники',color:'#B55C2C',paths:[]},
   mirage:{name:'Мираж',color:'#157270',paths:[]},
-  flawless:{name:'Безупречные',color:'#329CCC',paths:[]}
+  flawless:{name:'Безупречные',color:'#329CCC',paths:['tamers','trophies']}
 } as const satisfies Record<string,{name:string,color:string,paths:readonly (keyof typeof archetypes)[]}>
 export const rarities={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная'}
 export type Faction='neutral'|keyof typeof factions

@@ -9,7 +9,7 @@ const pool=discoveryCatalog(loadEdits()).sort((a,b)=>a.cost-b.cost||a.name.local
 const view=gallery(document.querySelector('#cards')!)
 const search=document.querySelector<HTMLInputElement>('#findCard')!
 const type=document.querySelector<HTMLSelectElement>('#typeFilter')!
-const {faction,cost,rarity}=iconFilters([...pool,{faction:'sun'},{faction:'growth'}],render)
+const {faction,cost,rarity}=iconFilters([...pool,{faction:'sun'},{faction:'growth'},{faction:'flawless'}],render)
 function render(){
   const query=search.value.trim().toLowerCase()
   const cards=pool.filter(c=>(!faction.value||faction.value===c.faction)&&(!type.value||type.value===c.kind)&&
