@@ -66,7 +66,7 @@ main>canvas{touch-action:none;-webkit-touch-callout:none;user-select:none}
 #notice{position:absolute;z-index:3;top:8%;left:50%;transform:translateX(-50%);pointer-events:none;background:#0b1226f5;border:1px solid #b09357;border-radius:20px;padding:7px 13px;font:13px system-ui;white-space:nowrap;color:#ffe5b4}
 button[id$="Demo"]{width:100%;margin-bottom:10px;color:#c3e7ff;border-color:#54799b}
 #restart{display:block;width:100%;margin-top:10px;color:#afffeb;border-color:#408080}
-#handLayer .playable{filter:drop-shadow(0 0 2px #59ffab) drop-shadow(0 0 3px #36d594)}
+#handLayer .playable{filter:drop-shadow(0 0 2px #59ffab) drop-shadow(0 2px 4px #36d594)}
 #controls .adjustment select{grid-column:2/-1;min-width:0;padding:6px;color:#ffdfac;background:#101929;border:1px solid #505769;border-radius:6px;font:13px system-ui}
 #controls canvas{position:static;display:block;width:100%;height:auto;margin:8px 0;border-radius:8px;background:#091223}
 #aimLayer{z-index:5;pointer-events:none}
@@ -129,3 +129,16 @@ body:has(#pass[open]) main{visibility:hidden}
 #questList button{padding:5px 10px;font-size:19px}
 #questList .done{color:#75ffcf}
 #quests [role=status]:empty{display:none}
+#handLayer[data-caption]{z-index:4}
+#handLayer[data-caption]::before,#handLayer[data-caption]::after{position:absolute;opacity:var(--focus-alpha)}
+#handLayer[data-caption]::before{content:"";inset:0;background:linear-gradient(#03091466,#020611a1)}
+#handLayer[data-caption]::after{
+  content:attr(data-caption);z-index:6;top:var(--caption-y);left:clamp(min(50%,164px),var(--focus-x),max(50%,100% - 164px));transform:translateX(-50%);
+  max-width:min(312px,100% - 16px);width:max-content;min-height:calc(var(--caption-height) - 6px);
+  display:grid;align-items:center;padding:3px 14px;box-sizing:border-box;text-align:center;
+  border:1px solid #a78358;border-radius:16px;color:#ffe3b9;background:#151524f7;
+  font:600 13px/1.15 system-ui;box-shadow:0 3px 12px #0009
+}
+#handLayer.ready::after{border-color:#54ba9b;color:#a3ffe1;background:#09252af7}
+#handLayer .selected{filter:brightness(1.16) drop-shadow(0 0 2px #fff5c1) drop-shadow(0 0 5px #ffaa35)}
+#handLayer[data-caption] canvas:not(.selected,.preview){filter:brightness(.78)}

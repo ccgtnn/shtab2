@@ -1,3 +1,4 @@
+import {handPreview} from '../animation/handLayout.ts'
 import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
 import {Secrets} from './secrets.ts'
@@ -42,7 +43,7 @@ export class Match {
   get casting(){return !!this.castState}
   get fire(){return this.spells.fire}
   get shot(){return this.fire.shots[0]}
-  readonly motion=new HandMotion()
+  readonly motion=new HandMotion(handPreview)
   private readonly formation=new BattleFormation(this.arena)
   readonly field=this.formation.field
   readonly spells=new BattleSpells(this.arena,this.field)

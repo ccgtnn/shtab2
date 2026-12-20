@@ -1,3 +1,4 @@
+import {handFocus} from './handFocus.ts'
 import {rivalCards} from './heroHud.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
 import {fireAudio,unlockImpact,unlock,prepareFire} from '../audio.ts'
@@ -20,6 +21,7 @@ function usesFire(step:import('../domain/effects/model.ts').Step):boolean{
 export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>,prepareSummon:()=>Promise<void>){
   const root=document.getElementById('handLayer')!
   const {motion,play}=match
+  const focus=handFocus(root,motion,match)
   const notice=document.getElementById('notice')!
   let left=0
   function message(text:string){
@@ -133,6 +135,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   let previous:Match['hand']|undefined
   let concealed=false
   function layout(b:Board,hide=false){
+    focus.clear()
     concealed=hide
     reset()
     board=b
@@ -179,6 +182,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     canvas.classList.toggle('carrying',!!play.floating)
     dirty=false
     motion.advance(dt)
+    focus.paint()
     canvas.style.cursor=floating!==undefined||play.drag?'grabbing':motion.hovered!==undefined?'grab':''
     for(const [layer,full] of [[motion.views,false],[motion.previews,true]] as const){
       for(const [id,{pose,to}] of layer){
@@ -193,9 +197,10 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
           notice.style.top=(y+height*.29)+'px'
         }
         surface.hidden=!full&&id===play.floating?.id
-        surface.className=full?'preview':drag?'drag':motion.hovered===id?'hover':!match.reason(id)?'playable':''
+        const selected=motion.inspected===id
+        surface.className=full?'preview':drag?'drag':selected?'selected':motion.hovered===id?'hover':!match.reason(id)?'playable':''
         const style=surface.style
-        style.zIndex=String(full?4+to.alpha:drag?3:1)
+        style.zIndex=String(full?4+to.alpha:drag?3:selected?2:1)
         style.opacity=String(alpha)
         style.width=(full?width:width*1.07)+'px'
         style.height=(full?height:height*1.12)+'px'
