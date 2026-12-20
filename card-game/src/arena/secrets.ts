@@ -1,3 +1,4 @@
+import {markerCapacity} from '../domain/markerLimits.ts'
 import type {PlayedCard} from '../domain/effects/cardCopy.ts'
 import type {Card} from '../domain/cards.ts'
 import type {Match} from './match.ts'
@@ -13,7 +14,7 @@ export class Secrets {
   clear(){this.active.length=0}
   count(owner:number){return this.active.filter(s=>s.entry.owner===owner).length}
   reason(owner:number,card:Card){
-    if(this.count(owner)>=5)return 'У героя уже пять секретов'
+    if(this.count(owner)>=markerCapacity)return 'У героя уже пять секретов'
     if(this.active.some(({entry})=>entry.owner===owner&&
       (entry.card.cardId??entry.card.name)===(card.cardId??card.name)))return 'Этот секрет уже активен'
   }

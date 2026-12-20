@@ -14,6 +14,7 @@ type Signal=EventName|'selfDamaged'
 
 // Hero and unit IDs stay stable when the board is reversed. Never store counters on card templates.
 export class Reactions {
+  quests?:import('../domain/quests.ts').Quests
   private lasting:Listener[]=[]
   private uses=new Map<string,number>()
   private turnUses=new Map<string,number>()
@@ -25,15 +26,18 @@ export class Reactions {
     this.frozen=new Set(source.frozen)
   }
   reset(){
+    this.quests?.clear()
     this.lasting=[]
     this.uses.clear()
     this.newTurn()
   }
   newTurn(){
+    this.quests?.nextTurn()
     this.turnUses.clear()
     this.frozen.clear()
   }
   placed(source:number,owner:number,card:Creature){
+    this.quests?.emit(owner,'summon')
     card.recipe?.effects.forEach((effect,slot)=>{
       if(effect.duration==='match')this.lasting.push({source,owner,name:card.name,effect,slot})
     })
@@ -43,6 +47,7 @@ export class Reactions {
     if(arena.closed)return
     const ally=owner===arena.ownHero
     if(when==='cardPlayed'&&!played)return
+    if(when!=='selfDamaged')this.quests?.emit(owner,when)
     const first=!this.frozen.has(owner)
     if(when==='freezeEnemy')this.frozen.add(owner)
     const listeners=this.lasting.filter(x=>x.owner===owner&&x.effect.when===when)

@@ -143,6 +143,7 @@ export class Match {
     if(!powerTargets(this).includes(to))return false
     this.finishTail()
     if(!activatePower(this,to))return false
+    this.reactions.quests?.emit(this.arena.ownHero,'power')
     const power=heroPower(this.powerFaction)!
     if(power.kind==='damage')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
     return true
@@ -195,6 +196,7 @@ export class Match {
     if(this.strike){
       this.states.attack(from)
       this.attacks.record(from)
+      this.reactions.quests?.emit(this.arena.ownHero,'attack')
       this.syncAttack(from)
     }
     return !!this.strike

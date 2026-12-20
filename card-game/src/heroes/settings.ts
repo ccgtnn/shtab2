@@ -1,3 +1,4 @@
+import {markerCapacity as capacity,miniLimit} from '../domain/markerLimits.ts'
 import type {Action,Style as ReactionStyle} from '../animation/reaction.ts'
 import {particleLimit,type Kind} from '../animation/heroChange.ts'
 import {stateNames,powerKey,type Style} from '../scene/states/model.ts'
@@ -8,10 +9,10 @@ export const spheres={A:'A · Печать',B:'B · Стекло',C:'C · Чар
 export const factions=['Разные',...Object.keys(colors)] as const
 export const variants={A:'Арена',B:'Минимализм',C:'Фэнтези',D:'VoidBreakers'}
 export const materials={C:'Классика',C1:'Магическое стекло',C2:'Энергия',C3:'Обсидиан',C4:'Небесный металл'}
-export const capacity=5
+export {capacity}
 export function limits({secrets,mini,quest}:Pick<Settings,'secrets'|'mini'|'quest'>){
   const free=capacity-Number(quest)
-  return {used:secrets+mini+Number(quest),secrets:free-mini,mini:Math.min(3,free-secrets),canQuest:secrets+mini<capacity}
+  return {used:secrets+mini+Number(quest),secrets:free-mini,mini:Math.min(miniLimit,free-secrets),canQuest:secrets+mini<capacity}
 }
 export const faces={serafina:'Серафина',irga:'Ирга'}
 export const dropFields=[
@@ -38,7 +39,7 @@ export const fields=[
   ['attack','Атака',0,100,1,''],
   ['armor','Броня',0,100,1,''],
   ['secrets','Секреты',0,5,1,''],
-  ['mini','Мини-квесты',0,3,1,''],
+  ['mini','Мини-квесты',0,miniLimit,1,''],
   ['secretSize','Размер сфер',60,150,1,'%'],
   ['questSize','Медальон',60,150,1,'%'],
   ['miniSize','Размер мини',60,150,1,'%'],

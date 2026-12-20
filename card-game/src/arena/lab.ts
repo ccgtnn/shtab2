@@ -1,3 +1,4 @@
+import {questPanel} from './questPanel.ts'
 import {heroChangePanel} from './heroChangePanel.ts'
 import {powerInput} from './powerInput.ts'
 import {heroPower} from './heroPower.ts'
@@ -206,6 +207,7 @@ async function start(){
   document.querySelector('output')!.hidden=true
   if(location.hash==='#duel'){get('settings').click();get('decks').scrollIntoView({block:'nearest'})}
   heroChangePanel(panel,match,art,draw)
+  questPanel(panel,match,schedule)
   new ResizeObserver(schedule).observe(canvas)
 }
 if(location.hash==='#editor')location.replace(editorUrl())

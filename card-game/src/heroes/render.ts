@@ -13,6 +13,7 @@ import {arenaDisc,arenaPortrait,paintFace} from '../scene/tokenCanvas.ts'
 import {gold,metal,paintStats,steel} from '../scene/statPaint.ts'
 import type {Settings} from './settings.ts'
 
+type MiniProgress=readonly {progress:number,required:number}[]
 type Context=CanvasRenderingContext2D
 const styles={
   B:{width:6,edge:.085,rim:steel},
@@ -44,7 +45,7 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Settings,foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
+export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Settings,foreground?:Context,demo?:Preview,bare=false,withMarkers=true,miniProgress?:MiniProgress){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){
@@ -55,6 +56,13 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
       c=foreground
       c.save()
       c.translate(-160,-160)
+    }
+    const slots=withMarkers?markers(s):[]
+    if(slots.length){
+      c.save()
+      c.translate(160,160)
+      paintMarkers(c,s,slots,miniProgress)
+      c.restore()
     }
     if(demo){
       c.save()
@@ -69,7 +77,7 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
     c.translate(-56,-56)
     arenaDisc(c,s.hp,'#a8263b',94,healthColor(s.hp,s.baseHP))
     c.restore()
-    return []
+    return slots
   }
   paintFace(c,image)
   c.translate(160,152)
@@ -136,19 +144,21 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
   }
   if(bare){c.restore();return []}
   c.translate(0,8)
-  if(withMarkers)paintMarkers(c,s,slots)
+  if(withMarkers)paintMarkers(c,s,slots,miniProgress)
   paintStats(c,s,s.variant==='B'?steel:gold,style.edge)
   c.restore()
   return slots
 }
 
-export function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
+export function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>,miniProgress?:MiniProgress){
+  let mini=0
   for(const {kind,x,y,r:radius,faction} of slots){
     if(kind==='secret'){
       c.drawImage(sphere(s.sphere,faction),x-radius,y-radius,radius*2,radius*2)
       continue
     }
     const quest=kind==='quest'
+    const goal=quest?s:miniProgress?.[mini++]
     const r=quest?36:26
     c.save()
     c.translate(x,y)
@@ -187,11 +197,17 @@ export function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof marker
       arc(r-7)
       c.stroke()
       c.restore()
+      if(goal?.progress){
+        arc(r-7,goal.progress/goal.required)
+        c.lineWidth=4
+        c.strokeStyle=goal.progress===goal.required?'#75ffcf':'#ffcd54'
+        c.stroke()
+      }
     }
     c.font=quest?'bold 46px Georgia, serif':'bold 36px Georgia, serif'
     c.textAlign='center'
     c.fillStyle=quest?'#fff4bf':'#f3faff'
-    c.fillText('!',0,quest?16:12)
+    c.fillText(goal&&goal.progress===goal.required?'✓':'!',0,quest?16:12)
     c.restore()
   }
 }

@@ -1,4 +1,5 @@
 import {traitProfile} from '../workshop/appearance.ts'
+import {visibleQuests,type Objective} from '../domain/quests.ts'
 import {heroLayers} from './heroLayers.ts'
 import {portrait} from './portraits.ts'
 import {artLoader} from './artLoader.ts'
@@ -65,15 +66,16 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
-  const portraitFor=heroLayers((side,{face,frame,hp,baseHP,armor,freeze,attack,secrets,burning,changing})=>{
+  const portraitFor=heroLayers((side,{face,frame,hp,baseHP,armor,freeze,attack,secrets,burning,changing,quests})=>{
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=520
     const pen=canvas.getContext('2d')!
     pen.translate(260,260);pen.scale(1.35,1.35)
-    const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
+    const goals=visibleQuests(quests??[],secrets)
+    const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,...goals,bleed:false}
     const overlay=freeze||burning||changing?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
     overlay?.setTransform(pen.getTransform())
-    drawHero(pen,heroImages.get(face)!,look,overlay)
+    drawHero(pen,heroImages.get(face)!,look,overlay,undefined,false,true,goals.miniProgress)
     if(changing&&overlay)return {canvas,front:burning?overlay.canvas:undefined,
       animate:heroTransition(pen,overlay.canvas,heroImages.get(face)!,look)}
     if(overlay){
@@ -86,9 +88,9 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   function portraits(looks:readonly DeckLook[]=[],activeTop=false){
     const practice={}
     const fronts:(HTMLCanvasElement|undefined)[]=[]
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,burning=false,change?:HeroSample,settings=style.hero){
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,burning=false,change?:HeroSample,settings=style.hero,quests?:readonly Objective[]){
       const face=change?.face??heroFace(player,side),frame=player?looks[player.seat]?.frame:undefined
-      const layer=portraitFor(player??practice,side,{face,changing:!!change?.frame,frame,hp,baseHP,armor,freeze,attack,secrets,burning})
+      const layer=portraitFor(player??practice,side,{face,quests,changing:!!change?.frame,frame,hp,baseHP,armor,freeze,attack,secrets,burning})
       fronts[side]=layer.front
       return change?.frame&&layer.animate?layer.animate(change.frame,settings):layer.canvas
     }
