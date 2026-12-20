@@ -6,8 +6,8 @@ import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
 import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
 import {cropBox} from '../src/domain/crop.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
-test('238 unique WebP illustrations include legacy IDs without aliases',()=>{
-  assert.equal(artIds.size,238)
+test('313 unique WebP illustrations include legacy IDs without aliases',()=>{
+  assert.equal(artIds.size,313)
   const hashes=new Set()
   for(const [id,,,name] of illustrations){
     const file=readFileSync('public/art/'+artPath(id))
@@ -15,7 +15,7 @@ test('238 unique WebP illustrations include legacy IDs without aliases',()=>{
     assert.ok(name)
     hashes.add(createHash('sha256').update(file).digest('hex'))
   }
-  assert.equal(hashes.size,238)
+  assert.equal(hashes.size,313)
   assert.equal(artPath('06'),'06.webp')
 })
 test('spells and creatures share the same exclusive art pool without changing their abilities',()=>{
@@ -95,10 +95,10 @@ test('medbot token art stays separate from collectible cards',()=>{
 
 import {upcoming} from '../src/domain/upcoming.ts'
 import {paths} from '../src/domain/factions.ts'
-test('sun and growth have complete preview sets and three art sizes',()=>{
-  for(const faction of ['sun','growth']){
+test('sun, growth and mirage have complete preview sets and three art sizes',()=>{
+  for(const faction of ['sun','growth','mirage']){
     const rows=upcoming.filter(r=>r[1]===faction)
-    assert.equal(rows.length,23)
+    assert.equal(rows.length,faction==='mirage'?24:23)
     for(const kind of ['hero','power','token'])assert.equal(rows.filter(r=>r[2]===kind).length,1)
     for(const [id,,,name,,,,,path] of rows){
       assert.ok(paths(faction)[path])
@@ -107,6 +107,34 @@ test('sun and growth have complete preview sets and three art sizes',()=>{
         const file=readFileSync('public/art/'+artPath(id,size))
         assert.equal(file.toString('ascii',8,12),'WEBP')
       }
+    }
+  }
+})
+
+test('cult previews use warlock art and valid faction paths',()=>{
+  const rows=upcoming.filter(r=>r[1]==='cult')
+  assert.equal(rows.length,25)
+  for(const [id,,kind,name,,,,,path] of rows){
+    assert.ok(paths('cult')[path])
+    assert.deepEqual(illustrations.find(i=>i[0]===id),[id,'warlock',kind,name])
+    for(const size of ['tokens','cards','large'])
+      assert.equal(readFileSync('public/art/'+artPath(id,size)).toString('ascii',8,12),'WEBP')
+  }
+})
+
+test('flawless previews match their gallery entries and archetypes',()=>{
+  const rows=upcoming.filter(r=>r[1]==='flawless')
+  assert.deepEqual(rows.map(r=>r[3]),[
+    "Детёныш шипохвоста","Заклинательница зверей","Парные хищники","Грозовой ящер","Инстинкт стаи","Альфа стаи",
+    "Пожиратель скал","Кайра, Мать хищников","Выбор добычи","Искатель следов","Разрывной болт","Импульсный арбалет","Коллекционер трофеев",
+    "Безупречный стрелок","Большая охота","Вейлор, Первый охотник","Добивание","Капкан",
+    "Засада","Охотничьи угодья","Арден, лорд Угодий","Прицельный выстрел","Шипохвост","Зверь","Детёныш","Зверь"
+  ])
+  for(const [id,,kind,name,,,,,path] of rows){
+    assert.ok(paths('flawless')[path])
+    assert.deepEqual(illustrations.find(i=>i[0]===id),[id,'hunter',kind,name])
+    for(const size of ['tokens','cards','large']){
+      assert.equal(readFileSync('public/art/'+artPath(id,size)).toString('ascii',8,12),'WEBP')
     }
   }
 })
