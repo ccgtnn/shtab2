@@ -1,4 +1,4 @@
-import {shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
+import {markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
 export {classic,knights,shields,finishes} from '../domain/traitFx.ts'
 import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
@@ -16,8 +16,6 @@ export const states={normal:'Обычное',ready:'Готово к атаке',
 export const legends={L1:'L1 · Классическое золото',L2:'L2 · Драгоценная оправа',L3:'L3 · Энергия Разлома'}
 const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
 export {chains}
-const mount={A:'Медальон',B:'Герб',C:'Кристалл'}
-export const workshopCloak=[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]] as const
 export const choices={
   placementStyle:{A:'Вспышка',B:'Печать',C:'Крылья',D:'Гроза',E:'Кометы',F:'Кристаллы'},placementColor:hues,
   reaction:{lethal:'Смертельный удар',damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',heal:'Лечение',boost:'Усилить здоровье',guard:'Получить броню',buff:'Усилить атаку'},
@@ -28,8 +26,8 @@ export const choices={
   sleepPath:{A:'Качание',B:'Разлёт',C:'Спираль'},
   windStyle:windStyles,windColor:hues,
   windLeft:{'2':'Две','1':'Одна','0':'Исчерпаны'},windDirection:directions,
-  auraStyle:{A:'Волна',B:'Руны',C:'Искры'},auraColor:hues,
-  poisonEffect:{A:'Пузырьки',B:'Клыки',C:'Вихрь'},
+  auraStyle:auraStyles,auraColor:hues,
+  poisonEffect:poisonEffects,
   lifestealIcon:motifs.lifesteal,lifestealColor:hues,lifestealStyle:mount,
   poisonIcon:motifs.poison,rattleIcon:motifs.rattle,rebirthIcon:motifs.rebirth,
   poisonColor:hues,rattleColor:hues,rebirthColor:hues,
@@ -37,17 +35,14 @@ export const choices={
   divineMotion:{classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'},
   dropMotion:{flow:'Стекание',beat:'Сердцебиение',drip:'Капель'},
   divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:{A:'Алая',B:'Рубин',C:'Багровая'}}
-function markFields<K extends typeof marks[number]>(key:K){
-  return [[`${key}Size`,'Размер знака',70,140],[`${key}Y`,'Сдвиг по Y',-15,25],[`${key}Glow`,'Свечение',0,100]] as const
-}
 export const groups={
   'При размещении':[['placementSize','Размер эффекта',placementSizes.min,placementSizes.max],['placementPower','Яркость',10,100],['placementSpeed','Скорость',25,200]],
   'Реакции':[['amount','Величина',1,50],['reactionPower','Сила эффекта',0,100],['reactionShake','Встряска',0,100],['reactionSpeed','Скорость',25,200],['armorVolume','Звук брони',0,100]],
   'Ход и атака':[['readyY','Стрелка по Y',-60,60],['sleepShade','Затемнение',0,85],['sleepSize','Размер Z',65,140],['sleepSwing','Размах Z',0,150],['sleepY','Сдвиг Z по Y',-25,50],['turnLight','Яркость',30,100],['turnWidth','Толщина контура',60,150],['turnSpeed','Темп анимации',0,200]],
   'Неистовство ветра':windFields,
-  'Аура':[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraEdge','Выступ ауры',0,25],['auraSpread','Дальность волны',0,100]],
+  'Аура':auraFields,
   'Похищение жизни':[...markFields('lifesteal'),['lifeSpeed','Скорость потока',50,180],['lifePower','Яркость потока',15,100]],
-  'Яд':[...markFields('poison'),['poisonScale','Размер эффекта',60,140],['poisonSpeed','Скорость',25,200]],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
+  'Яд':[...markFields('poison'),...poisonFields],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
   'Маскировка':workshopCloak,
   'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
     ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]],

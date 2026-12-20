@@ -1,4 +1,4 @@
-import {impact,mix,smooth,type Arrival} from '../animation/summon'
+import {impact,mix,smooth,type Arrival} from '../animation/summon.ts'
 import type {Stage} from './stage'
 
 type Pen=CanvasRenderingContext2D

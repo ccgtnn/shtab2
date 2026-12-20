@@ -44,9 +44,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const actions=actionPainter(art,layer,target=>target===match.field.points[match.arena.ownHero]||
     target===match.field.points[match.arena.enemyHero],target=>{
     const id=match.field.points.indexOf(target)
-    if(id<0||match.arena.hero(id))return false
+    if(id<0||match.arena.hero(id))return {legend:false,guarded:false}
     const card=match.arena.card(id)
-    return card?art.artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):id%match.arena.count===1
+    const legend=card?art.artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):id%match.arena.count===1
+    return {legend,guarded:!!match.states.get(id).taunt}
   })
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
   let wake=()=>{},resume=()=>{}

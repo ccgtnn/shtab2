@@ -11,18 +11,41 @@ export const windFields=[
     ['windGlow','Свечение',0,100],['windBurst','Импульс',0,150],['windTempo','Темп импульса',40,200]] as const
 export const guardFields=[['relief','Глубина рельефа',0,100],['guardWidth','Ширина',90,115],['guardHeight','Высота',90,115]] as const
 
-type NumericKey=typeof guardFields[number][0]|typeof windFields[number][0]
-export type TraitOptions=Partial<Record<NumericKey,number>>&{
-  finish?:keyof typeof finishes,windColor?:keyof typeof hues,windDirection?:keyof typeof directions
+export const auraStyles={A:'Волна',B:'Руны',C:'Искры'}
+export const poisonEffects={A:'Пузырьки',B:'Клыки',C:'Вихрь'}
+export const poisonIcons={A:'Клыки',B:'Флакон',C:'Змея'}
+export const mounts={A:'Медальон',B:'Герб',C:'Кристалл'}
+export const auraFields=[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraEdge','Выступ ауры',0,25],['auraSpread','Дальность волны',0,100]] as const
+export const poisonFields=[['poisonScale','Размер эффекта',60,140],['poisonSpeed','Скорость',25,200]] as const
+export const workshopCloak=[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]] as const
+export function markFields<K extends string>(key:K){
+  return [[`${key}Size`,'Размер знака',70,140],[`${key}Y`,'Сдвиг по Y',-15,25],[`${key}Glow`,'Свечение',0,100]] as const
 }
 
+// Form controls and import validation share the same field ownership and limits.
+export const traitControls={
+  taunt:{name:'провокации',fields:guardFields,options:['finish']},
+  windfury:{name:'ветра',fields:windFields,options:['windColor','windDirection']},
+  aura:{name:'ауры',fields:auraFields,options:['auraColor']},
+  poison:{name:'яда',fields:poisonFields,options:['poisonColor']},
+  poisonMark:{name:'знака яда',fields:markFields('poison'),options:['poisonColor','poisonStyle']},
+  cloak:{name:'маскировки',fields:workshopCloak,options:[]},
+  barrier:{name:'рун',fields:[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],options:[]}
+} as const
+const choices={finish:finishes,windColor:hues,windDirection:directions,auraColor:hues,poisonColor:hues,poisonStyle:mounts}
+type Control=typeof traitControls[keyof typeof traitControls]
+type NumericKey=Control['fields'][number][0]
+export type TraitOptions=Partial<Record<NumericKey,number>>&{
+  [K in keyof typeof choices]?:keyof typeof choices[K]
+}
+
+export function controlsFor(visual:string){
+  if(Object.hasOwn(traitControls,visual))return traitControls[visual as keyof typeof traitControls]
+}
 export function validTraitOption(visual:string,key:string,value:unknown){
-  if(visual!=='taunt'&&visual!=='windfury')return false
-  if(typeof value==='string'){
-    if(visual==='taunt')return key==='finish'&&Object.hasOwn(finishes,value)
-    return key==='windColor'&&Object.hasOwn(hues,value)||key==='windDirection'&&Object.hasOwn(directions,value)
-  }
-  const fields=visual==='taunt'?guardFields:windFields
-  return typeof value==='number'&&Number.isInteger(value)&&fields.some(
+  const controls=controlsFor(visual)
+  if(!controls)return false
+  if(typeof value==='string')return controls.options.some(id=>key===id&&Object.hasOwn(choices[id],value))
+  return typeof value==='number'&&Number.isInteger(value)&&controls.fields.some(
     ([id,,min,max])=>key===id&&value>=min&&value<=max)
 }

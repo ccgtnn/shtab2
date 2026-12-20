@@ -1,6 +1,6 @@
 import {traitProfile} from '../workshop/appearance.ts'
-import {windFields,guardFields} from '../domain/traitFx.ts'
-import {workshopCloak,choices as workshop} from '../creatures/settings.ts'
+import {controlsFor} from '../domain/traitFx.ts'
+import {choices as workshop} from '../creatures/settings.ts'
 import {families,family,preset,variants,visuals,tones,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
 import {actionKey,readActions} from '../workshop/fxDefaults.ts'
 import {previewAction} from './actionPreview.ts'
@@ -34,7 +34,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     }
     function slider(name:string,n:number,min:number,max:number,set:(value:number)=>void,suffix=' мс'){
       const field=document.createElement('input'),value=document.createElement('output')
-      field.type='range';field.min=String(min);field.max=String(max);field.step=suffix==='%'?'1':'10';field.value=String(n)
+      field.type='range';field.min=String(min);field.max=String(max);field.step=suffix===' мс'?'10':'1';field.value=String(n)
       const show=()=>value.textContent=field.value+suffix
       show();field.oninput=show
       field.onchange=()=>set(field.valueAsNumber)
@@ -68,6 +68,8 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     if(group==='secret')body.append('Оба слоя и звук запускаются при раскрытии секрета. Розыгрыш остаётся скрытым.')
     if([fx,fx?.extra?.effect].some(layer=>layer?.visual==='taunt'||layer?.visual==='windfury'))
       body.append('Щит и вихрь временные. Они не меняют выбор цели и число атак.')
+    if([fx,fx?.extra?.effect].some(layer=>layer?.visual==='poison'||layer?.visual==='poisonMark'||layer?.visual==='aura'))
+      body.append('Временный эффект не даёт ауру и не отравляет цель. Знак яда и срабатывание можно сочетать в двух слоях.')
     if(fx?.visual==='cloak'||fx?.extra?.effect.visual==='cloak')
       body.append('Покров плавно исчезает. Скрывает от выбора цели только способность «Маскировка».')
     if(fx?.visual==='barrier'||fx?.extra?.effect.visual==='barrier')
@@ -83,7 +85,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     function layerFields(layer:LayerFx,second:boolean,update:(value:LayerFx)=>void){
       const choices=variants[layer.visual]
       if(Object.keys(choices).length){
-        const label=['rattle','shield','destroy','silence','cloak','taunt','windfury'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
+        const label=['rattle','shield','destroy','silence'].includes(layer.visual)||!!controlsFor(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
           if(variant)next.variant=variant
@@ -92,14 +94,14 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         })
       }
       const visual=layer.visual
-      if(visual==='barrier'||visual==='cloak'||visual==='taunt'||visual==='windfury'){
-        const fields=visual==='taunt'?guardFields:visual==='windfury'?windFields:visual==='cloak'?workshopCloak:[
-          ['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]
-        ] as const
+      const controls=controlsFor(visual)
+      if(controls){
+        const {fields,options}=controls
         const unit=traitProfile(art.style,false)
-        const options=visual==='taunt'?['finish'] as const:visual==='windfury'?['windColor','windDirection'] as const:[]
+        if(visual==='aura')Object.assign(unit,art.style.aura(false,innerWidth<innerHeight))
+        if(visual==='poison'||visual==='poisonMark')Object.assign(unit,art.style.byRarity.normal.poison)
         for(const key of options){
-          const name={finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение'}[key]
+          const name={finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение',auraColor:'Цвет ауры',poisonColor:'Цвет яда',poisonStyle:'Оправа знака'}[key]
           select(name+(second?' второго эффекта':''),{'':'По профилю мастерской',...workshop[key]},layer[key]??'',v=>{
             const next={...layer}
             if(v)Object.assign(next,{[key]:v})
@@ -109,12 +111,12 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         }
         for(const [key,label,min,max] of fields){
           slider(label+(second?' второго эффекта':''),layer[key]??unit[key],min,max,
-            value=>update({...layer,[key]:value}),'%')
+            value=>update({...layer,[key]:value}),key==='poisonY'?' ед.':'%')
         }
         if(fields.some(([key])=>layer[key]!==undefined)||options.some(key=>layer[key]!==undefined)){
           const reset=document.createElement('button')
           reset.type='button'
-          reset.textContent='Вернуть настройки '+({cloak:'маскировки',barrier:'рун',taunt:'провокации',windfury:'ветра'})[visual]+' из мастерской'
+          reset.textContent='Вернуть настройки '+controls.name+' из мастерской'
           reset.onclick=()=>{
             const next={...layer}
             for(const [key] of fields)delete next[key]

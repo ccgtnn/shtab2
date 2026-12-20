@@ -1,6 +1,6 @@
-import {smooth,mix,type Arrival} from '../animation/summon'
+import {smooth,mix,type Arrival} from '../animation/summon.ts'
 import type {Art,Effects} from './art'
-import {halo,ring} from './effects'
+import {halo,ring} from './effects.ts'
 
 export type Pen=CanvasRenderingContext2D
 export type Stage={c:Pen,a:Arrival,t:number,art:Art,fx:Effects,strength:number}

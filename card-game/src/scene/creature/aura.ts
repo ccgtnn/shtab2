@@ -31,7 +31,7 @@ export function auraPaint(c:Pen,s:Aura,room:number){
   const ring=new Path2D()
   if(card)ring.roundRect(-x,-y,2*x,2*y,42+y-136)
   else ring.ellipse(0,0,x,y,0,0,turn)
-  const strength=s.auraPower/100
+  let strength=s.auraPower/100
   const spread=Math.min(s.auraSpread,Math.max(0,(room-7-y)*100/y))
   const rune=new Path2D('M0 -9L4.5 0L0 9L-4.5 0Z')
   function stroke(width:number,color:string,alpha:number){
@@ -45,7 +45,8 @@ export function auraPaint(c:Pen,s:Aura,room:number){
     const f=card?Math.pow(dx**6+dy**6,-1/6):1
     c.translate((x+distance)*dx*f,(y+distance)*dy*f)
   }
-  return (time:number,slot:number)=>{
+  return (time:number,slot:number,opacity=1)=>{
+    strength=s.auraPower/100*opacity
     const t=time*s.auraSpeed/100
     const pulse=.5+.5*Math.sin(t*2.6-slot*.5)
     c.save()

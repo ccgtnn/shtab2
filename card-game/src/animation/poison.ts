@@ -13,6 +13,12 @@ export function poisonPose(t:number){
   return {level:clamp(u/.92),open,fade,alpha:open*(1-fade),flash:Math.sin(Math.PI*clamp(u/.36))}
 }
 
+// Remap only the cosmetic progress. Both endpoints stay on the action clock.
+export function poisonActionPhase(elapsed:number,ms:number,speed:number){
+  const t=clamp(elapsed/(ms+400))
+  return t*speed/(t*speed+(1-t)*100)
+}
+
 // Ages measured from contact, independent of the workshop's launch delay.
 export function poisonTiming(speed:number){
   const duration=950*100/speed

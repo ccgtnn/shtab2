@@ -7,6 +7,7 @@ import {restore} from '../heroes/settings.ts'
 // active abilities, roster edits or the layout of the workshop.
 export function appearance(read:(key:string)=>string|null){
   const {settings:unit,byRarity}=profileData(read(storageKey('phone')),'phone')
+  const poisonIcon=unit.poisonIcon
   unit.poisonIcon='B'
   unit.taunt='none'
   unit.windfury=unit.cloak=unit.lifesteal=unit.aura=unit.bleed=false
@@ -15,7 +16,18 @@ export function appearance(read:(key:string)=>string|null){
   let hero=restore(null)
   try{hero=restore(JSON.parse(read('voidbreakers.sandbox.heroes.phone')??'null'))}catch{}
   hero.freeze=hero.bleed=hero.divine=hero.barrier=hero.cloak=false
-  return {unit,hero,silence,byRarity}
+  let desktop:ReturnType<typeof profileData>|undefined
+  function aura(legend:boolean,phone:boolean){
+    if(!phone&&!desktop){
+      try{desktop=profileData(read(storageKey('desktop')),'desktop')}
+      catch{desktop=profileData(null,'desktop')}
+    }
+    const profile=phone?undefined:desktop
+    const override=(profile?.byRarity??byRarity)[legend?'legend':'normal'].aura
+    const {auraStyle,auraSpread,auraEdge,auraSpeed,auraColor,auraPower}={...(profile?.settings??unit),...override}
+    return {auraStyle,auraSpread,auraEdge,auraSpeed,auraColor,auraPower}
+  }
+  return {unit,hero,silence,byRarity,poisonIcon,aura}
 }
 
 export function mobileAppearance(){
