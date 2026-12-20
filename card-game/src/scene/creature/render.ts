@@ -68,7 +68,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const pulse=origin?rattleLayer(cache,s,origin,density):undefined
   const base=(c:Context)=>{face(c);tint?.(c,1);rim(c)}
   const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void)=>{
-    if(hit?.running)recoil(c,hit,136,s.reactionShake)
+    if(hit?.running)recoil(c,hit,136,hit.reactionShake??s.reactionShake)
     back?.(c)
     let playing=false
     if(veil)playing=veil(c,phase,slot)
@@ -95,12 +95,12 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       signs(c)
       c.restore()
     }
-    if(hit?.running)reactionLight(c,hit,0,0,136,s.reactionPower)
+    if(hit?.running)reactionLight(c,hit,0,0,136,hit.reactionPower??s.reactionPower)
     overlay?.(c,t)
     front(c)
     if(hit?.running){
       positions??=layout({...s,armor:Math.max(hit.before.armor,hit.after.armor)})
-      reactionBadges(c,hit,s,s.reactionPower,undefined,positions)
+      reactionBadges(c,hit,s,hit.reactionPower??s.reactionPower,undefined,positions)
     }
 
     if(arrows&&!(s.state==='ready'&&orbitFrame?.left===0))playing=arrows(c,phase,slot)||playing

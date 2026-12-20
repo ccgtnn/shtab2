@@ -40,7 +40,7 @@ function soundAtContact(p:Preview):ArmorSound|'hit'|undefined{
   if(p.after.armor)return 'absorb'
   return p.amount>p.before.armor?'pierce':'break'
 }
-export type Frame=Preview & {sound?:ArmorSound|'hit',age:number,stats:Stats,running:boolean,contact:boolean}
+export type Frame=Preview & {hideAmount?:boolean,reactionPower?:number,reactionShake?:number,sound?:ArmorSound|'hit',age:number,stats:Stats,running:boolean,contact:boolean}
 export class Reaction {
   private readonly tailMs:number
   constructor(tailMs=0){this.tailMs=tailMs}

@@ -225,10 +225,12 @@ function editor(art:CardArt,initial:Edits){
   show()
   el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
   if(params.get('create')==='silence')return newSilence()
-  if(current===requested&&params.get('panel')==='death'&&editedCard(current,edits).kind==='creature'){
+  const panel=params.get('panel')
+  if(current===requested&&(panel==='death'||panel==='placement'||panel==='reaction')&&editedCard(current,edits).kind==='creature'){
     tab('fx')
     const event=el('fxEvent') as HTMLSelectElement
-    event.value='deathFx'
+    event.value=panel==='placement'?'placement':panel==='reaction'?'reactionFx':'deathFx'
+    if(!event.value)event.selectedIndex=0
     event.dispatchEvent(new Event('change'))
     if(matchMedia('(max-width:720px)').matches)requestAnimationFrame(()=>event.scrollIntoView({block:'start'}))
   }

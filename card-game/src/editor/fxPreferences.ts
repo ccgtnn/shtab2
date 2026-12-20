@@ -34,7 +34,7 @@ export function fxPreferences(el:(id:string)=>HTMLElement,commit:(edit:Edit)=>vo
     const active=withDefaults(shared?{...card,profile:undefined}:card,defaults)
     const settings=active.profile!.motion!
     const keys:Timing[]=event==='release'?['liftMs','holdMs','leaveMs']:event==='summon'?['summonMs']:event==='deck'?['deckMs']:[]
-    const field=event==='release'?'cardExit':event==='deck'?undefined:event as 'summon'|'deathFx'|'playFx'
+    const field=event==='release'?'cardExit':event==='deck'?undefined:event as 'placement'|'reactionFx'|'summon'|'deathFx'|'playFx'
     const custom=!!(field&&raw[field])||keys.some(k=>raw.motion?.[k]!=null)||event==='deck'&&!!raw.motion?.deckMode
     el('fxScopeNote').textContent=shared?'Для всех карт без своей настройки. Сохраняется в этом браузере.':
       custom?'У карты есть свои настройки.':'Используются общие настройки.'

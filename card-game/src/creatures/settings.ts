@@ -1,8 +1,8 @@
-import {chainFields,iceFields,runeFields,sphereFields,sphereStyles,sphereMotions,bleedFields,bleedStyles,dropMotions,lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
+import {placementStyles,placementFields,chainFields,iceFields,runeFields,sphereFields,sphereStyles,sphereMotions,bleedFields,bleedStyles,dropMotions,lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
 export {classic,knights,shields,finishes} from '../domain/traitFx.ts'
 import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
-import {placementSizes} from '../animation/abilityCue.ts'
+import {reactionFields,hitStyles} from '../domain/creatureFx.ts'
 import {motifs,hues} from '../scene/creature/markArt.ts'
 import {stateNames} from '../scene/states/model.ts'
 import {marks} from '../scene/creature/marks.ts'
@@ -17,10 +17,10 @@ export const legends={L1:'L1 · Классическое золото',L2:'L2 ·
 const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
 export {chains}
 export const choices={
-  placementStyle:{A:'Вспышка',B:'Печать',C:'Крылья',D:'Гроза',E:'Кометы',F:'Кристаллы'},placementColor:hues,
+  placementStyle:placementStyles,placementColor:hues,
   reaction:{lethal:'Смертельный удар',damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',heal:'Лечение',boost:'Усилить здоровье',guard:'Получить броню',buff:'Усилить атаку'},
   deathStyle:{A:'Раскол',B:'Воронка',C:'Пепел'},
-  hitStyle:{A:'A · Арена',B:'B · Импульс',C:'C · Тяжёлый'},
+  hitStyle:hitStyles,
   guardVoice:{A:'A · Сталь',B:'B · Чары',C:'C · Энергия'},
   breakVoice:{A:'A · Разрыв металла',B:'B · Раскол щита',C:'C · Тяжёлый слом'},
   sleepPath:{A:'Качание',B:'Разлёт',C:'Спираль'},
@@ -36,8 +36,8 @@ export const choices={
   dropMotion:dropMotions,
   divineStyle:sphereStyles,bleedStyle:bleedStyles}
 export const groups={
-  'При размещении':[['placementSize','Размер эффекта',placementSizes.min,placementSizes.max],['placementPower','Яркость',10,100],['placementSpeed','Скорость',25,200]],
-  'Реакции':[['amount','Величина',1,50],['reactionPower','Сила эффекта',0,100],['reactionShake','Встряска',0,100],['reactionSpeed','Скорость',25,200],['armorVolume','Звук брони',0,100]],
+  'При размещении':placementFields,
+  'Реакции':[['amount','Величина',1,50],...reactionFields,['armorVolume','Звук брони',0,100]],
   'Ход и атака':[['readyY','Стрелка по Y',-60,60],['sleepShade','Затемнение',0,85],['sleepSize','Размер Z',65,140],['sleepSwing','Размах Z',0,150],['sleepY','Сдвиг Z по Y',-25,50],['turnLight','Яркость',30,100],['turnWidth','Толщина контура',60,150],['turnSpeed','Темп анимации',0,200]],
   'Неистовство ветра':windFields,
   'Аура':auraFields,

@@ -3,7 +3,7 @@ import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
 import {lifeAction} from './creature/lifeFlow.ts'
 import {rebirthActionPhase,returnFire} from './creature/rebirth.ts'
-import {traitPainter,isFrontTrait} from './creature/traitAction.ts'
+import {traitPainter,isFrontTrait,behindPortrait} from './creature/traitAction.ts'
 import {cloakAction} from './creature/veil.ts'
 import {burnAction} from './burnSheet.ts'
 import {ending} from '../domain/combatFx.ts'
@@ -98,12 +98,12 @@ export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(targe
     c.restore()
   }
   function behind(c:Pen,fx:ActionFx,to:Circle|undefined,elapsed:number){
-    if((fx.visual==='taunt'||fx.visual==='aura')&&to&&elapsed>=0&&elapsed<fx.ms+400)paintTrait(c,fx,to,elapsed)
+    if(behindPortrait(fx.visual)&&to&&elapsed>=0&&elapsed<fx.ms+400)paintTrait(c,fx,to,elapsed)
   }
   const groups:{fx:ActionFx,from:Circle,elapsed:number,row:Circle[]}[]=[]
   function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
     if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
-    if(fx.visual==='taunt'||fx.visual==='aura')return
+    if(behindPortrait(fx.visual))return
     if(isFrontTrait(fx.visual,fx.variant))return paintTrait(c,fx,to,elapsed)
     // A real return already paints the fire around the rising portrait.
     if(fx.visual==='rebirth'&&traits(to).returning)return

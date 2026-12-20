@@ -8,6 +8,7 @@ import {scenario,type Frame} from '../animation/reaction.ts'
 import {reactionLight,reactionBadges} from '../scene/reaction.ts'
 import {drawFrost} from '../scene/frost.ts'
 import {drawIce} from '../scene/ice.ts'
+import {impactFrames} from '../animation/creatureImpact.ts'
 import {cueProgress} from '../animation/abilityCue.ts'
 import {placementFor} from './appearance.ts'
 import {placementPaint} from '../scene/creature/placement.ts'
@@ -104,7 +105,8 @@ function gainFrame(match:Match,hero?:number):Frame|undefined{
 export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,burns:ReturnType<typeof burnPaint>,actions:ReturnType<typeof actionPainter>,onDeath:(id:number)=>void){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
-  let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
+  const impacts=impactFrames(art.style.unit)
+  let signal:ReturnType<typeof placementPaint>|undefined,lastCue:typeof match.cries.cue,signalSpeed=100
   const entrances=new Map<number,ReturnType<typeof placementPaint>>()
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
@@ -224,8 +226,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         if(!entrances.has(id))entrances.set(id,placementPaint(c,{...art.style.unit,legend:false}))
         entrances.get(id)!(spawn)
       }else if(cue?.id===id){
-        if(!signal||signalId!==id){
-          signalId=id
+        if(!signal||lastCue!==cue){
+          lastCue=cue
           const look=placementFor(art.style,arena.card(id))
           signalSpeed=look.placementSpeed
           signal=placementPaint(c,look)
@@ -260,7 +262,12 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
           if(poisoned)actors.venom(ctx,u)
           burns.paint(ctx,id,136,136*scale)
         }:poisoned?actors.venom:undefined
-        active=layer(c,t,id,recipient===id?gain:undefined,progress,overlay)||active
+        const card=arena.card(id)
+        const contact=match.spells.contacts.get(id)
+        const loss=attacking?hit?.reply:hit?.to===id?hit.direct:contact?.hit.direct
+        const impact=card&&!preview?impacts(id,card,card.profile?.reactionFx,arena.shown[id],t,loss,
+          pose?m?.age:contact?.age):undefined
+        active=layer(c,t,id,impact??(recipient===id?gain:undefined),progress,overlay)||!!impact||active
       }
       if(arena.shown[id]&&effects.drawMarks?.length)drawMark(c,effects.drawMarks.length)
       c.restore()

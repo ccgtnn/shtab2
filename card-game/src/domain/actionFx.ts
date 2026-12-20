@@ -1,20 +1,21 @@
-import {sphereStyles,bleedStyles,rattleIcons,lifeIcons,rebirthIcons,auraStyles,poisonEffects,poisonIcons,shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
+import {placementStyles,sphereStyles,bleedStyles,rattleIcons,lifeIcons,rebirthIcons,auraStyles,poisonEffects,poisonIcons,shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
 import {chains,endings} from './combatFx.ts'
 export const cloakStyles={A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}
 export const visuals={
   bleed:'Капля крови',rattleMark:'Знак предсмертного хрипа',
   lifestealMark:'Знак похищения жизни',lifesteal:'Поток жизни',rebirthMark:'Знак перерождения',rebirth:'Огонь перерождения',
-  aura:'Аура',poisonMark:'Знак яда',poison:'Срабатывание яда',
+  placement:'При размещении',aura:'Аура',poisonMark:'Знак яда',poison:'Срабатывание яда',
   taunt:'Провокация',windfury:'Неистовство ветра',cloak:'Маскировка',fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',barrier:'Рунический барьер',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
-  lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',fracture:'Разрушение брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
+  lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',fracture:'Разрушение брони',absorb:'Поглощение бронёй',pierce:'Пробитие брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
+export const armorSound=(s:string)=>s==='shield'||s==='fracture'||s==='absorb'||s==='pierce'
 export const families={secret:'Раскрытие секрета',silence:'Немота и урон',burn:'Наложение горения',damage:'Урон',freeze:'Заморозка',heal:'Лечение',buff:'Усиление',debuff:'Ослабление',
   shield:'Броня и защита',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export type Family=keyof typeof families
 export const variants={
   lifestealMark:lifeIcons,lifesteal:{},rebirthMark:rebirthIcons,rebirth:{},
-  aura:auraStyles,poisonMark:poisonIcons,poison:poisonEffects,
+  placement:placementStyles,aura:auraStyles,poisonMark:poisonIcons,poison:poisonEffects,
   taunt:shields,windfury:windStyles,cloak:cloakStyles,
   silence:chains,
   freeze:{shell:'Ледяная корка',wave:'Ледяная волна',blizzard:'Метель',volley:'Ледяной залп'},
@@ -30,6 +31,7 @@ export const variants={
 }
 export type LayerFx=TraitOptions & {
   variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones
+  armorVolume?:number
   breakVoice?:'A'|'B'|'C'
   guardVoice?:'A'|'B'|'C'
 }
@@ -59,25 +61,26 @@ export function family(op:string,step?:Decorated):Family|undefined{
 }
 const soundFor:Record<LayerFx['visual'],LayerFx['sound']>={
   bleed:'off',rattleMark:'off',lifestealMark:'off',lifesteal:'off',rebirthMark:'off',rebirth:'off',
-  aura:'off',poison:'off',poisonMark:'off',taunt:'off',windfury:'off',cloak:'off',
+  placement:'off',aura:'off',poison:'off',poisonMark:'off',taunt:'off',windfury:'off',cloak:'off',
   barrier:'shield',burn:'fire',silence:'debuff',freeze:'ice',fire:'fire',ice:'ice',heal:'heal',
   lightning:'lightning',buff:'buff',debuff:'debuff',shield:'shield',destroy:'destroy',rattle:'rattle'
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
   const sound=soundFor[visual]
   return {visual,color:{bleed:'#e60b2b',rattleMark:'#fff4d7',lifestealMark:'#ffa6d5',lifesteal:'#ffa6d5',rebirthMark:'#94ffff',rebirth:'#ff6316',
-    aura:'#68ffca',poison:'#bcff64',poisonMark:'#bcff64',taunt:'#aac2d9',windfury:'#94ffff',cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
+    placement:'#ffdf82',aura:'#68ffca',poison:'#bcff64',poisonMark:'#bcff64',taunt:'#aac2d9',windfury:'#94ffff',cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound}
 }
 function validLayer(v:unknown):v is LayerFx{
   if(!v||typeof v!=='object'||Array.isArray(v))return false
   const f=v as LayerFx
   if(typeof f.visual!=='string'||!Object.hasOwn(visuals,f.visual))return false
-  const standard=['visual','color','ms','sound','variant','guardVoice','breakVoice']
+  const standard=['visual','color','ms','sound','variant','guardVoice','breakVoice','armorVolume']
   for(const [key,value] of Object.entries(f)){
     if(!standard.includes(key)&&!validTraitOption(f.visual,key,value,f.variant))return false
   }
-  if('breakVoice' in f&&(f.sound!=='fracture'||typeof f.breakVoice!=='string'||!['A','B','C'].includes(f.breakVoice)))return false
+  if('armorVolume' in f&&(!armorSound(f.sound)||typeof f.armorVolume!=='number'||!Number.isInteger(f.armorVolume)||f.armorVolume<0||f.armorVolume>100))return false
+  if('breakVoice' in f&&((f.sound!=='fracture'&&f.sound!=='pierce')||typeof f.breakVoice!=='string'||!['A','B','C'].includes(f.breakVoice)))return false
   if('guardVoice' in f&&(f.sound!=='shield'||typeof f.guardVoice!=='string'||!['A','B','C'].includes(f.guardVoice)))return false
   return (!('variant' in f)||typeof f.variant==='string'&&Object.hasOwn(variants[f.visual],f.variant))&&typeof f.sound==='string'&&Object.hasOwn(tones,f.sound)&&
     typeof f.color==='string'&&/^#[0-9a-f]{6}$/i.test(f.color)&&Number.isInteger(f.ms)&&f.ms>=250&&f.ms<=1800

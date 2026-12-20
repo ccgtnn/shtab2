@@ -10,7 +10,7 @@ export const timings={
 } as const
 export type Timing=keyof typeof timings
 export type MotionSettings=Partial<Record<Timing,number>>&{deckMode?:keyof typeof deckModes}
-export type Defaults=Pick<CardProfile,'summon'|'deathFx'|'cardExit'|'playFx'|'motion'>
+export type Defaults=Pick<CardProfile,'placement'|'reactionFx'|'summon'|'deathFx'|'cardExit'|'playFx'|'motion'>
 export function validMotion(v:unknown){
   if(!v||typeof v!=='object'||Array.isArray(v))return false
   return Object.entries(v).every(([key,value])=>{
@@ -28,6 +28,10 @@ export function withDefaults(card:Card,defaults:Defaults):Card{
     profile.cardExit=p?.cardExit??defaults.cardExit
     profile.playFx=p?.playFx??defaults.playFx
     if(card.kind==='creature')profile.summon=p?.summon?{...defaults.summon,...p.summon}:defaults.summon
+  }
+  if(card.kind==='creature'){
+    if(p?.reactionFx||defaults.reactionFx)profile.reactionFx={...defaults.reactionFx,...p?.reactionFx}
+    if(p?.placement||defaults.placement)profile.placement={...defaults.placement,...p?.placement}
   }
   if(card.kind==='creature')profile.deathFx=p?.deathFx?{...defaults.deathFx,...p.deathFx}:defaults.deathFx
   return {...card,profile}

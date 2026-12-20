@@ -207,3 +207,4 @@ body{margin:0}
 #editor #fxReset{justify-self:end;padding:5px 10px;font-size:12px}
 #editor #fxReset:disabled{display:none}
 #editor #summonControls #burnRow:not([hidden]){display:flex;flex-direction:row;align-items:center}
+#editor #summonControls #fxTiming label:has(select){grid-template-columns:70px minmax(0,1fr)}

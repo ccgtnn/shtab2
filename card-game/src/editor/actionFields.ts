@@ -1,7 +1,8 @@
+import {soundFields} from './soundFields.ts'
 import {actionProfile} from '../workshop/appearance.ts'
 import {controlsFor} from '../domain/traitFx.ts'
 import {choices as workshop} from '../creatures/settings.ts'
-import {families,family,preset,variants,visuals,tones,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
+import {families,family,preset,variants,visuals,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
 import {actionKey,readActions} from '../workshop/fxDefaults.ts'
 import {previewAction} from './actionPreview.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
@@ -129,7 +130,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
             })
         }
         for(const key of options){
-          const name={divineMotion:'Движение сферы',dropMotion:'Движение капли',rattleColor:visual==='rattle'?'Цвет импульса':'Цвет знака',rattleStyle:'Оправа знака',
+          const name={placementColor:'Цвет размещения',divineMotion:'Движение сферы',dropMotion:'Движение капли',rattleColor:visual==='rattle'?'Цвет импульса':'Цвет знака',rattleStyle:'Оправа знака',
             lifestealColor:visual==='lifesteal'?'Цвет потока':'Цвет знака',rebirthColor:'Цвет знака',
             lifestealStyle:'Оправа знака',rebirthStyle:'Оправа знака',finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение',auraColor:'Цвет ауры',poisonColor:'Цвет яда',poisonStyle:'Оправа знака'}[key]
           select(name+(second?' второго эффекта':''),{'':'По профилю мастерской',...workshop[key]},layer[key]??'',v=>{
@@ -163,21 +164,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       color.onchange=()=>update({...layer,color:color.value})
       row(second?'Цвет второго эффекта':'Цвет',color)
       slider(second?'Длительность второго эффекта':'Длительность',layer.ms,250,1800,ms=>update({...layer,ms}))
-      select(second?'Звук второго эффекта':'Звук действия',tones,layer.sound,s=>{
-        const next={...layer,sound:s as LayerFx['sound']}
-        delete next.guardVoice
-        delete next.breakVoice
-        update(next)
-      })
-      if(layer.sound==='shield'||layer.sound==='fracture'){
-        const voice=layer.sound==='shield'?'guardVoice':'breakVoice'
-        select(second?'Звучание брони второго эффекта':'Звучание брони',{'':'По профилю мастерской',...workshop[voice]},layer[voice]??'',v=>{
-          const next={...layer}
-          if(v==='A'||v==='B'||v==='C')next[voice]=v
-          else delete next[voice]
-          update(next)
-        })
-      }
+      soundFields(layer,second,update,body,art.style.unit.armorVolume,select,slider)
     }
     layerFields(fx,false,change)
     const several=multi||shared&&projectile&&group!=='silence'

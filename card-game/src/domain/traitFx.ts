@@ -1,3 +1,7 @@
+export const placementSizes={min:80,max:140}
+export const placementStyles={A:'Вспышка',B:'Печать',C:'Крылья',D:'Гроза',E:'Кометы',F:'Кристаллы'}
+export const placementFields=[['placementSize','Размер эффекта',placementSizes.min,placementSizes.max],
+  ['placementPower','Яркость',10,100],['placementSpeed','Скорость',25,200]] as const
 export const chainFields=[['chainSize','Размер звеньев',65,140],['chainY','Сдвиг по Y',-45,45],['chainLight','Свечение',0,100],['chainSpeed','Скорость',0,200]] as const
 export const iceFields=[['freezePower','Плотность льда',0,100],['freezeSpeed','Темп мерцания',0,200]] as const
 export const runeFields=[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]] as const
@@ -41,6 +45,7 @@ export function markFields<K extends string>(key:K){
 // Form controls and import validation share the same field ownership and limits.
 const [rattleSize,rattleY]=markFields('rattle')
 export const traitControls={
+  placement:{name:'размещения',fields:placementFields,options:['placementColor']},
   silence:{name:'цепей',fields:chainFields,options:[]},
   freeze:{name:'ледяной корки',fields:iceFields,options:[]},
   shield:{name:'сферы',fields:sphereFields,options:['divineMotion']},
@@ -58,7 +63,7 @@ export const traitControls={
   cloak:{name:'маскировки',fields:workshopCloak,options:[]},
   barrier:{name:'рун',fields:runeFields,options:[]}
 } as const
-const choices={divineMotion:sphereMotions,dropMotion:dropMotions,rattleColor:hues,rattleStyle:mounts,
+const choices={placementColor:hues,divineMotion:sphereMotions,dropMotion:dropMotions,rattleColor:hues,rattleStyle:mounts,
   lifestealColor:hues,lifestealStyle:mounts,rebirthColor:hues,rebirthStyle:mounts,
   finish:finishes,windColor:hues,windDirection:directions,auraColor:hues,poisonColor:hues,poisonStyle:mounts}
 type Control=typeof traitControls[keyof typeof traitControls]

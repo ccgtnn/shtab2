@@ -16,4 +16,10 @@ export function placementPose(t:number){
 }
 
 // The preview reserves the maximum footprint once, independent of slider position.
-export const placementSizes={min:80,max:140}
+export {placementSizes} from '../domain/traitFx.ts'
+
+// An action must complete inside its own window, including at 25% speed.
+export function placementActionTime(t:number,speed:number){
+  const u=clamp(t),scaled=u*speed/100
+  return scaled/(1-u+scaled)
+}

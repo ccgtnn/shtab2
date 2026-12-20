@@ -44,6 +44,7 @@ export function actionProfile(style:ReturnType<typeof appearance>,visual:string,
   const tier=style.byRarity[legend?'legend':'normal']
   const unit=traitProfile(style,legend)
   switch(visual){
+    case 'placement':return Object.assign(unit,tier.placement)
     case 'bleed':return Object.assign(unit,tier.bleed)
     case 'aura':return Object.assign(unit,style.aura(legend,phone))
     case 'lifesteal':case 'lifestealMark':return Object.assign(unit,tier.lifesteal)
@@ -54,6 +55,6 @@ export function actionProfile(style:ReturnType<typeof appearance>,visual:string,
 }
 
 export function placementFor(style:ReturnType<typeof appearance>,card?:Creature){
-  const legend=!!card?.legend
+  const legend=!!(card?.legend||card?.profile?.gold||card?.rarity==='legendary')
   return {...style.unit,...style.byRarity[legend?'legend':'normal'].placement,...card?.profile?.placement,legend}
 }

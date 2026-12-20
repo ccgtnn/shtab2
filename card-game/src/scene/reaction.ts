@@ -169,6 +169,7 @@ export function reactionBadges(c:Context,f:Frame,s:Stats,power:number,hpPosition
     if(armor)shield(c,b,f)
     c.restore()
   }
+  if(f.hideAmount)return
   const pop=clamp(age/125),u=age/950
   const k=1-.55*(1-pop)**3+.33*Math.sin(pop*Math.PI)
   const label=f.damage?'−'+(before.hp-after.hp+before.armor-after.armor):'+'+f.amount

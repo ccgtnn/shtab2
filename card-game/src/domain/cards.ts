@@ -24,7 +24,8 @@ export type CardProfile={
   gold?:boolean
   crop?:Crop
   portrait?:{zoom?:number,panX?:number,panY?:number}
-  placement?:{placementStyle?:'A'|'B'|'C'|'D'|'E'|'F',placementSpeed?:number,placementSize?:number,placementPower?:number}
+  placement?:import('./creatureFx.ts').Placement
+  reactionFx?:import('./creatureFx.ts').ReactionFx
 }
 export type Card = Partial<Identity> & {
   recipe?:import('./effects/model.ts').Recipe

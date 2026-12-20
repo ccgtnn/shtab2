@@ -1,3 +1,4 @@
+import {armorSound} from '../domain/actionFx.ts'
 import {actionSound} from '../actionSound.ts'
 import {contactSound,materialFor} from '../animation/material.ts'
 import {deathPlan} from '../animation/cardCombat.ts'
@@ -26,7 +27,8 @@ export function impactAudio(arena:Arena,style:Settings){
   let cue=0,generation=0
   function sound(hit:Hit,contact:boolean){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
-    cue=Math.max(cue,level)
+    const selected=hit.pulse?.fx?.sound
+    if(!selected||!armorSound(selected)||selected==='shield')cue=Math.max(cue,level)
     if(hit.pulse?.fx){
       if(contact&&(!hit.pulse.index||hit.pulse.fx.spread))actionSound(hit.pulse.fx,style)
       return

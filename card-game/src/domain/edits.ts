@@ -1,3 +1,4 @@
+import {validCreatureFx} from './creatureFx.ts'
 import {validMotion} from './fxSettings.ts'
 import {validCardExit} from './cardExit.ts'
 import {validPlayFx} from './playFx.ts'
@@ -14,7 +15,7 @@ import {createCard,definitions,custom,type Builtin,type CardId} from './catalog.
 import type {Card,CardProfile} from './cards.ts'
 
 export const portraits=['06','12','02','13','01','08','17'] as const
-export type Edit=Partial<Identity>&Pick<CardProfile,'deathFx'|'playFx'|'cardExit'|'motion'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,durability?:number,template?:Builtin|'blank'|'weapon',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
+export type Edit=Partial<Identity>&Pick<CardProfile,'placement'|'reactionFx'|'deathFx'|'playFx'|'cardExit'|'motion'>&{material?:BodyMaterial,summon?:CardProfile['summon'],rules?:Rules,recipe?:Card['recipe'],crop?:Crop,portrait?:Crop,releaseId?:string,durability?:number,template?:Builtin|'blank'|'weapon',name?:string,cost?:number,attack?:number,health?:number,art?:string,color?:CardProfile['color'],gold?:boolean}
 export type Edits=Partial<Record<CardId,Edit>>
 export function allIds(edits:Edits):CardId[]{
   return Object.keys(edits).filter(custom)
@@ -36,6 +37,8 @@ export function duplicate(id:CardId,edits:Edits):Edit{
     ...(c.profile?.motion?{motion:{...c.profile.motion}}:{}),
     ...(c.profile?.cardExit?{cardExit:c.profile.cardExit}:{}),
     ...(c.profile?.playFx?{playFx:c.profile.playFx.map(s=>({...s}))}:{}),
+    ...(c.profile?.placement?{placement:{...c.profile.placement}}:{}),
+    ...(c.profile?.reactionFx?{reactionFx:{...c.profile.reactionFx}}:{}),
     ...(c.profile?.deathFx?{deathFx:{...c.profile.deathFx}}:{}),
     ...(c.profile?.summon?{summon:{...c.profile.summon}}:{}),...(edits[id]?.rules?{rules:{...edits[id]!.rules}}:{}),name:c.name.slice(0,39).trimEnd()+' · копия',cost:c.cost,
     faction:c.faction,archetype:c.archetype,school:c.school,rarity:c.rarity,gold:c.profile?.gold,color:edits[id]?.color,
@@ -59,6 +62,7 @@ function valid(card:Card,key:string,value:unknown){
     case 'motion':return validMotion(value)
     case 'cardExit':return !card.token&&validCardExit(value)
     case 'playFx':return !card.token&&validPlayFx(value)
+    case 'placement':case 'reactionFx':return card.kind==='creature'&&validCreatureFx(key,value)
     case 'strikeFx':case 'deathFx':return card.kind==='creature'&&validCombatFx(key,value)
     case 'summon':return card.kind==='creature'&&!card.token&&validSummon(value)
     case 'recipe':return supported(card,value)
@@ -100,7 +104,7 @@ export function portraitFor(id:CardId,edits:Edits,used:ReadonlyMap<string,CardId
 }
 export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
   const card=baseCard(id,edits)
-  const {color,gold,template,crop,portrait,rules,summon,deathFx,playFx,cardExit,motion,...fields}=edits[id]??{}
+  const {color,gold,template,crop,portrait,rules,summon,placement,reactionFx,deathFx,playFx,cardExit,motion,...fields}=edits[id]??{}
   const meta=identity(id,card.kind==='creature'&&!!card.legend,fields)
   Object.assign(card,fields,meta)
   if(card.kind==='creature')card.legend=meta.rarity==='legendary'
@@ -110,10 +114,12 @@ export function editedCard(id:CardId,edits:Edits,used=owners(edits)):Card{
     card.description=recipeText(card.recipe)
   }
   card.art=portraitFor(id,edits,used)
-  if(color!==undefined||gold!==undefined||crop||portrait||summon||deathFx||playFx||cardExit||motion)card.profile={color:'Бирюзовый',...card.profile,
+  if(color!==undefined||gold!==undefined||crop||portrait||summon||placement||reactionFx||deathFx||playFx||cardExit||motion)card.profile={color:'Бирюзовый',...card.profile,
     ...(motion?{motion:{...motion}}:{}),
     ...(cardExit?{cardExit}:{}),
     ...(playFx?{playFx:playFx.map(s=>({...s}))}:{}),
+    ...(placement?{placement:{...placement}}:{}),
+    ...(reactionFx?{reactionFx:{...reactionFx}}:{}),
     ...(deathFx?{deathFx:{...deathFx}}:{}),
     ...(summon?{summon:{...summon}}:{}),...(crop?{crop:{...crop}}:{}),...(portrait?{portrait:{...portrait}}:{}),
     ...(color===undefined?{}:{color,manualColor:true}),...(gold===undefined?{}:{gold})}

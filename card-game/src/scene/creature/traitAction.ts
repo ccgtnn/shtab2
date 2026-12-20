@@ -2,6 +2,8 @@ import type {LayerFx} from '../../domain/actionFx.ts'
 import {actionProfile} from '../../workshop/appearance.ts'
 import type {Circle} from '../aim.ts'
 import {smooth} from '../../animation/summon.ts'
+import {placementActionTime} from '../../animation/abilityCue.ts'
+import {placementPaint} from './placement.ts'
 import {stateAction} from './stateAction.ts'
 import {guard,guardGlint} from './guard.ts'
 import {poisonActionPhase} from '../../animation/poison.ts'
@@ -31,6 +33,9 @@ function markFor(visual:LayerFx['visual']){
     case 'rattle':case 'rattleMark':return 'rattle'
   }
 }
+export function behindPortrait(visual:LayerFx['visual']){
+  return visual==='taunt'||visual==='aura'||visual==='placement'
+}
 export function isFrontTrait(visual:LayerFx['visual'],variant?:string){
   if(visual==='freeze')return !variant||variant==='shell'
   if(visual==='silence'||visual==='barrier')return true
@@ -44,6 +49,11 @@ function prepare(ctx:Pen,phone:boolean,style:Profile,fx:LayerFx,{legend,guarded}
   const cache=layerCache()
   if(fx.visual==='silence'||fx.visual==='shield'||fx.visual==='barrier'||fx.visual==='freeze')
     return stateAction(unit,fx,hero,style.silence)
+  if(fx.visual==='placement'){
+    const placementStyle=(fx.variant??unit.placementStyle) as typeof unit.placementStyle
+    const paint=placementPaint(ctx,{...unit,placementStyle})
+    return (_c:Pen,time:number)=>paint(placementActionTime(time*1000/(fx.ms+400),unit.placementSpeed))
+  }
   if(fx.visual==='aura'){
     const auraStyle=(fx.variant??unit.auraStyle) as typeof unit.auraStyle
     const paint=auraPaint(ctx,{...unit,auraStyle,taunt:guarded?'active':'none'},320)

@@ -1,5 +1,5 @@
 import {ending,pairedVoice} from './domain/combatFx.ts'
-import {abilityTone,fireAudio,mixer,playEnding,prepareFire,unlock,unlockImpact} from './audio.ts'
+import {playAbsorb,abilityTone,fireAudio,mixer,playEnding,prepareFire,unlock,unlockImpact} from './audio.ts'
 import {isFrost} from './animation/frost.ts'
 import {isIce} from './animation/ice.ts'
 import type {Strike} from './animation/magic.ts'
@@ -44,12 +44,14 @@ export function actionSound(fx:ActionFx,unit:Settings,launch=false,second=false)
     const style=ending(variant,unit.deathStyle)
     return playEnding(pairedVoice(style),fx.ms+400)
   }
-  if(fx.sound==='fracture'||fx.sound==='shield'){
+  if(fx.sound==='absorb')return playAbsorb(fx.armorVolume??unit.armorVolume)
+  if(fx.sound==='fracture'||fx.sound==='shield'||fx.sound==='pierce'){
     const out=unlockImpact()
     const armor=second?secondary:primary
     const gain=fx.sound==='shield'
     const key=gain?'guardVoice':'breakVoice'
-    if(out)void armor.play(out,gain?'guard':'break',fx[key]?{...unit,[key]:fx[key]}:unit).catch(()=>{})
+    const cue=gain?'guard':fx.sound==='pierce'?'pierce':'break'
+    if(out)void armor.play(out,cue,{...unit,[key]:fx[key]??unit[key],armorVolume:fx.armorVolume??unit.armorVolume}).catch(()=>{})
     return
   }
   abilityTone(fx.sound)

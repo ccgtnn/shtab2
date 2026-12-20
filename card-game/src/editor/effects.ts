@@ -1,3 +1,4 @@
+import {creatureControls,creaturePreview} from './creatureFx.ts'
 import {exitNames,validCardExit} from '../domain/cardExit.ts'
 import {fxPreferences} from './fxPreferences.ts'
 import {flightFrame} from '../scene/deckFlight.ts'
@@ -27,7 +28,7 @@ const options={
   summon:{visual:summonNames,sound:summonNames,label:'Призыв',hint:'«Авто» подбирает звук к анимации. Стандартный призыв беззвучный.'},
   deathFx:{visual:endings,sound:voices,label:'Гибель',hint:'Выбери анимацию для парного звука или назначь звук отдельно.'},
 }
-const events={release:'Розыгрыш',summon:'Призыв из руки',deck:'Призыв из колоды',playFx:'Цепочка розыгрыша',deathFx:'Гибель'}
+const events={release:'Розыгрыш',summon:'Призыв из руки',deck:'Призыв из колоды',placement:'При размещении',reactionFx:'Получение урона',playFx:'Цепочка розыгрыша',deathFx:'Гибель'}
 type Event=keyof typeof events
 export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edit:Edit)=>void){
   const player=playback(art)
@@ -153,7 +154,8 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
           layer(c,now/1000);c.restore()
         }else stillAt(hero,image)
         return drawPlay(c,phase,places,image,layer?()=>layer(c,now/1000):undefined)
-      }:card.kind!=='creature'?undefined:event==='summon'?summon(card):combatPreview(c,art,card)
+      }:card.kind!=='creature'?undefined:event==='summon'?summon(card):
+        event==='placement'||event==='reactionFx'?creaturePreview(c,art,card,event):combatPreview(c,art,card)
       if(!render)return
       button.textContent='↻　Повторить'
       let last=performance.now(),elapsed=0
@@ -180,8 +182,8 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     kind.replaceChildren()
     for(const [id,title] of Object.entries(events)){
       if(id==='playFx')continue
-      if((id==='deathFx'||id==='deck'||id==='summon')&&!creature)continue
-      if(card.token&&id!=='deathFx')continue
+      if(!creature&&id!=='release')continue
+      if(card.token&&id!=='deathFx'&&id!=='reactionFx')continue
       kind.add(new Option(title,id))
     }
     if(Array.from(kind.options).some(o=>o.value===previous))kind.value=previous
@@ -192,13 +194,15 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     current=prefs.show(card,event)
     stop()
     const id=revision
-    visual.parentElement!.hidden=sound.parentElement!.hidden=event==='playFx'||event==='release'||event==='deck'
+    visual.parentElement!.hidden=sound.parentElement!.hidden=event!=='summon'&&event!=='deathFx'
     el('exitRow').hidden=event!=='release'
     el('fxExplanation').textContent={
       release:'Как карта исчезает из руки, когда ты отпускаешь её на поле.',
       deck:'Существо выходит из колоды в правый край ряда. В полном ряду карта сгорит.',
       summon:'Как отряд появляется в выбранном месте на столе.',
       playFx:'Дополнительные эффекты на герое, отряде или выбранной цели.',
+      placement:'Эффект вокруг отряда при срабатывании способности размещения.',
+      reactionFx:'Реакция выжившего отряда на удар, ответный удар или попадание заклинания.',
       deathFx:'Что происходит с отрядом при гибели.'
     }[event]
     el('playFields').hidden=event!=='playFx'
@@ -210,6 +214,10 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       for(const [value,title] of Object.entries(exitNames))exit.add(new Option(title,value))
       exit.value=prefs.raw.cardExit??''
       el('fxHint').textContent=creature?'В просмотре видно и появление отряда. Его анимацию и звук меняй в «Призыве из руки».':'Анимацию действия настраивай во вкладке «Способности».'
+    }else if((event==='placement'||event==='reactionFx')&&current.kind==='creature'){
+      creatureControls(el('fxTiming'),art,current,event,prefs)
+      el('fxHint').textContent=event==='placement'?'Сам эффект не даёт боевой клич. Звук настраивается у действия.':
+        'Выбор удара или изменение ползунка включает реакцию. Материал и броня определяют звук в бою.'
     }else if(event==='deck'){
       el('fxHint').textContent='Для самой способности выбери «Из своей колоды» в источнике существа.'
     }else if(event==='playFx'){
@@ -217,7 +225,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
       fields(steps)
       button.disabled=!steps.length
       el('fxHint').textContent='До 4 шагов. Для полёта выбери разные точки. Если цели или существа нет, используется свой герой.'
-    }else if(card.kind==='creature'){
+    }else if(card.kind==='creature'&&(event==='deathFx'||event==='summon')){
       const config=options[event],fx=prefs.raw[event],common=prefs.shared?undefined:prefs.defaults[event]
       choices(visual,config.visual,fx?.visual,common?.visual)
       choices(sound,config.sound,fx?.sound,common?.sound)
@@ -227,7 +235,9 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     image.decode().then(()=>{
       if(id!==revision)return
       if(event==='release')c.drawImage(art.surfaceFor(card).source.full,202,61,236,358)
-      else still(image)
+      else if((event==='placement'||event==='reactionFx')&&current.kind==='creature'){
+        creaturePreview(c,art,current,event)(0,-1)
+      }else still(image)
     }).catch(()=>{})
   }
   return {stop,show}
