@@ -1,3 +1,4 @@
+import {flames,arcs,validMagicField,type MagicOptions} from './magicFx.ts'
 import {schools,validIceField,type IceOptions} from './iceFx.ts'
 import {placementStyles,sphereStyles,bleedStyles,rattleIcons,lifeIcons,rebirthIcons,auraStyles,poisonEffects,poisonIcons,shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
 import {chains,endings} from './combatFx.ts'
@@ -21,16 +22,16 @@ export const variants={
   silence:chains,
   freeze:{shell:'Ледяная корка',...schools},
   burn:{veil:'Завеса',embers:'Угли',crown:'Венец'},
-  fire:{fireball:'Огненный шар',meteor:'Метеорит'},
+  fire:flames,
   ice:{shard:'Ледяной осколок',stream:'Поток инея',snow:'Поток снега'},
-  lightning:{bolt:'Молния',chain:'Цепная молния · звено',tempest:'Гроза · удар',judgment:'Кара небесная',spark:'Электрический разряд'},
+  lightning:arcs,
   buff:{buff:'Получение атаки',boost:'Усиление здоровья',guard:'Получение брони'},
   shield:sphereStyles,
   destroy:endings,
   bleed:bleedStyles,rattleMark:rattleIcons,rattle:rattleIcons,
   barrier:{},heal:{},debuff:{}
 }
-export type LayerFx=IceOptions & TraitOptions & {
+export type LayerFx=MagicOptions & IceOptions & TraitOptions & {
   variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones
   armorVolume?:number
   breakVoice?:'A'|'B'|'C'
@@ -78,7 +79,7 @@ function validLayer(v:unknown):v is LayerFx{
   if(typeof f.visual!=='string'||!Object.hasOwn(visuals,f.visual))return false
   const standard=['visual','color','ms','sound','variant','guardVoice','breakVoice','armorVolume']
   for(const [key,value] of Object.entries(f)){
-    if(!standard.includes(key)&&!validIceField(f,key,value)&&!validTraitOption(f.visual,key,value,f.variant))return false
+    if(!standard.includes(key)&&!validMagicField(f,key,value)&&!validIceField(f,key,value)&&!validTraitOption(f.visual,key,value,f.variant))return false
   }
   if('armorVolume' in f&&(!armorSound(f.sound)||typeof f.armorVolume!=='number'||!Number.isInteger(f.armorVolume)||f.armorVolume<0||f.armorVolume>100))return false
   if('breakVoice' in f&&((f.sound!=='fracture'&&f.sound!=='pierce')||typeof f.breakVoice!=='string'||!['A','B','C'].includes(f.breakVoice)))return false

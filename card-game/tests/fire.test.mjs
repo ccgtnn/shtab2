@@ -189,6 +189,17 @@ test('eight unique MP3, partial decode failure, pitch-safe scheduling and stop',
   const fx=new FireAudio(mix)
   await Promise.all([fx.connect(audio,bus,'/base/'),fx.connect(audio,bus,'/base/')])
   assert.equal(urls.length,8)
+  for(const kind of kinds){
+    const layer=mix[kind].layers.find(l=>l.sample==='rush')
+    played.length=0
+    audio.currentTime=1
+    fx.cue({id:-1,kind},'rush',1,.45,700)
+    fx.cue({id:-2,kind},'rush',1,0,700)
+    assert.equal(played.length,1)
+    near(played[0].when,1+.7*layer.offsetMs/mix[kind].contactMs)
+    near(played[0].g.gain.value,.45*layer.gain)
+    fx.stop()
+  }
   assert.ok(urls.every(u=>u.startsWith('/base/audio/fire/')))
   for(const speed of [.25,1,2])for(const kind of kinds){
     const {a,t,cast}=board()

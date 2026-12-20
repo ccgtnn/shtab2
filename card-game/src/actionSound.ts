@@ -12,6 +12,8 @@ import type {ActionFx} from './domain/actionFx.ts'
 const primary=new ArmorAudio(bank),secondary=new ArmorAudio(bank)
 export function stopActionSound(){
   stopIceCue()
+  fireAudio.stop(-1);fireAudio.stop(-2)
+  mixer.stopActions()
   primary.stop(true)
   secondary.stop(true)
 }
@@ -29,15 +31,17 @@ export function actionSound(fx:ActionFx,style:ReturnType<typeof appearance>,laun
     return iceCue(fx.variant,launch?'cast':'hit',fx.ms,style.ice(fx).volume,second)
   if(fx.sound==='ice')return iceCue(variant&&isIce(variant)?variant:'shard',launch?'cast':'hit',fx.ms,style.ice(fx).volume,second)
   if(fx.sound==='fire'){
-    const shot={id:-1,kind:variant==='meteor'?'meteor' as const:'fireball' as const}
-    fireAudio.cue(shot,launch?'start':'contact',1)
-    if(launch)fireAudio.cue(shot,'rush',1)
+    const level=style.magic(fx).volume/100
+    const shot={id:second?-2:-1,kind:variant==='meteor'?'meteor' as const:'fireball' as const}
+    fireAudio.cue(shot,launch?'start':'contact',1,level)
+    if(launch)fireAudio.cue(shot,'rush',1,level,fx.ms)
     return
   }
   if(fx.sound==='lightning'){
-    if(launch){
-      if(variant!=='spark')mixer.cue(variant==='judgment'?'charge':'shortCharge')
-    }else mixer.contact(variant==='chain'?undefined:(variant??'bolt') as Strike,0)
+    const spell=variant==='chain'?undefined:(variant??'bolt') as Strike
+    const channel={...style.magic(fx),second}
+    if(launch)mixer.actionCharge(spell,fx.ms,channel)
+    else mixer.contact(spell,0,channel)
     return
   }
   if(launch)return

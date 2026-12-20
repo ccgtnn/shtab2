@@ -55,6 +55,8 @@ function tint(c:Pen,fx:ActionFx){
   return original
 }
 function fire(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
+  const power=art.style.magic(fx).intensity/100
+  if(!power)return
   const kind=fx.variant==='meteor'?'meteor':'fireball',timing=fireTiming[kind]
   const time=elapsed/fx.ms*(timing.charge+timing.flight)
   const u=Math.min(1,Math.max(0,(time-timing.charge)/timing.flight))
@@ -67,23 +69,26 @@ function fire(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
   for(let ms=0;ms<u*timing.flight;ms+=20)trail.push(at(ms/timing.flight))
   const age=Math.max(0,elapsed-fx.ms)*timing.tail/400
   projectileFx(c,{kind,head:at(u),trail,charge:Math.min(timing.charge,time),age,
-    hit:u>0?{elapsed:u*timing.flight}:undefined,impact:elapsed>=fx.ms},a,b,art)
+    hit:u>0?{elapsed:u*timing.flight}:undefined,impact:elapsed>=fx.ms},a,b,art,power)
 }
 function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
+  const intensity=art.style.magic(fx).intensity/100
+  if(!intensity)return
   const spell=fx.variant==='chain'?undefined:(fx.variant??'bolt') as Strike
   const age=elapsed-fx.ms,t=Math.min(1,elapsed/fx.ms)
   c.globalCompositeOperation='lighter'
   if(age<0){
     if(spell==='tempest'){
-      c.globalAlpha=t
+      c.globalAlpha=Math.min(1,t*intensity)
       c.drawImage(art.clouds[0],b.x-b.r*2,Math.max(0,b.y-b.r*2.4),b.r*4,b.r*1.5)
     }else if(spell!=='spark'){
+      c.globalAlpha=Math.min(1,intensity)
       const p=spell==='judgment'?sky(b,spell,0):a
       const r=p.r*(.15+t)*(spell==='judgment'?1.65:1)
       c.drawImage(art.orb,p.x-r,p.y-r,2*r,2*r)
     }
   }
-  drawArc(c,art,a,b,spell,age<0?age:age*lifetime(0,spell)/400,elapsed,fx.ms)
+  drawArc(c,art,a,b,spell,age<0?age:age*lifetime(0,spell)/400,elapsed,fx.ms,0,0,1,intensity)
 }
 
 // The rules already chose the recipients. A simultaneous cast paints one storm.

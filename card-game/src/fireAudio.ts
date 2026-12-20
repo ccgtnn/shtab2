@@ -42,10 +42,10 @@ export class FireAudio{
   rushAt(kind:FireKind){
     return this.mix[kind].layers.find(l=>l.sample==='rush')!.offsetMs
   }
-  cue({id,kind}:Pick<Shot,'id'|'kind'>,event:FireCue,speed:number){
+  cue({id,kind}:Pick<Shot,'id'|'kind'>,event:FireCue,speed:number,level=1,actionMs?:number){
     if(event==='cancel')return this.stop(id)
     const {ctx,bus}=this
-    if(!ctx||!bus||ctx.state!=='running')return
+    if(!level||!ctx||!bus||ctx.state!=='running')return
     const {contactMs,layers}=this.mix[kind],now=ctx.currentTime
     for(const {sample,offsetMs,gain:volume} of layers){
       const phase=offsetMs===0?'start':offsetMs<contactMs?'rush':'contact'
@@ -53,13 +53,14 @@ export class FireAudio{
       if(phase!==event||!buffer)continue
       const source=ctx.createBufferSource(),gain=ctx.createGain()
       source.buffer=buffer
-      gain.gain.value=volume
+      gain.gain.value=volume*level
       source.connect(gain).connect(bus)
       const voice={source,gain,id}
       this.voices.add(voice)
       source.onended=()=>this.release(voice,false)
       // Preserve pitch. Resolve the small offsets against the actual collision.
-      source.start(now+Math.max(0,offsetMs-contactMs)/(1000*speed))
+      const delay=event==='rush'&&actionMs!==undefined?offsetMs*actionMs/contactMs:Math.max(0,offsetMs-contactMs)
+      source.start(now+delay/(1000*speed))
     }
   }
 }

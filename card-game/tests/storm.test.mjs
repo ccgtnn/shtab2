@@ -244,3 +244,24 @@ test('cold launch waits for all available layers, wind is opt-in and pending cas
   assert.equal(played[0].level.gain.value,.87*21/100)
   assert.equal(played[1].at,played[0].at)
 })
+
+test('action channels keep independent profiles, bolt voices and scheduled storm layers',async t=>{
+  const {mixer,connect,played}=audio(t)
+  await connect()
+  const first={second:false,profile:'near',volume:50,boltVoice:'dry'}
+  const second={second:true,levels:[0,5,10,12,20,24,32],volume:100,boltVoice:'double'}
+  mixer.contact('bolt',0,first)
+  mixer.contact('bolt',0,second)
+  assert.equal(played.length,6)
+  assert.equal(played[0].level.gain.value,.87*57/200)
+  assert.equal(played[2].level.gain.value,.87*20/100)
+  assert.ok(played.every(v=>!v.stopped))
+  assert.equal(mixer.boltVoice,'double')
+  assert.equal(mixer.levels.get('crack'),42)
+  mixer.actionCharge('tempest',1500,first)
+  assert.deepEqual(played.slice(6).map(v=>Math.round(v.at*1000)/1000),[0,0,.52,1.14])
+  mixer.contact('bolt',0,{...first,volume:0})
+  assert.equal(played.length,10)
+  mixer.stopActions()
+  assert.ok(played.every(v=>v.stopped))
+})

@@ -106,3 +106,4 @@ details[open] summary{color:#211c2a;background:#edc68b}
  header:has(#ice-quick:not([hidden])){width:min(100%,900px);padding-inline:8px}
  #ice-quick button{padding-inline:7px}
 }
+#magic-reset{grid-column:1/-1}

@@ -1,3 +1,5 @@
+import {magicSharing} from './magicSharing.ts'
+import {arcs,flames} from './domain/magicFx.ts'
 import type {Spell as Electric} from './animation/magic'
 import type {FireKind} from './animation/firePath'
 import type {Arena} from './animation/arena'
@@ -16,7 +18,7 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
   prepare:(demo:boolean,wounded:boolean)=>void,aim:()=>void,finish:(ok:boolean)=>void,
   settings:()=>{params:Impact,material?:Material,interval:number},
   ready:(launch:()=>void,fire:boolean)=>void=launch=>launch(),
-  loadFire?:()=>void,fireAvailable=true){
+  loadFire?:()=>void,fireAvailable=true,levels?:()=>number[]){
   const select=document.querySelector<HTMLSelectElement>('#spell')!
   const power=document.querySelector<HTMLInputElement>('#magic-power')!
   const fresh=document.querySelector<HTMLInputElement>('#fresh-magic')!
@@ -28,6 +30,7 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
   const options=document.getElementById('ice-options')!
   const quick=document.getElementById('ice-quick')!
   const duration=()=>{document.getElementById('ice-ms')!.textContent=flight.value+' мс'}
+  const syncMagic=magicSharing(select,power,levels)
   const files=iceFiles(select,flight,power,fresh,()=>{
     duration()
     describe()
@@ -37,6 +40,7 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
   duration()
   const describe=()=>{
     files.sync()
+    syncMagic()
     duration()
     const group=isFrost(select.value)
     const ice=group||frozen(select.value)
@@ -128,7 +132,16 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
     button.onclick=()=>show(button.dataset.ice as IceKind|School)
   }
   function previewIce(){
-    const chosen=new URLSearchParams(location.search).get('ice')??''
+    const params=new URLSearchParams(location.search)
+    const spell=params.get('magic')??''
+    if(Object.hasOwn(arcs,spell)||Object.hasOwn(flames,spell)){
+      document.getElementById('magic-tab')!.click()
+      select.value=spell
+      select.dispatchEvent(new Event('change'))
+      document.querySelector<HTMLDetailsElement>('#tuning')!.open=true
+      return
+    }
+    const chosen=params.get('ice')??''
     const group=document.body.hasAttribute('data-frost-lab')
     if(!group&&!document.body.hasAttribute('data-ice-lab')&&!isFrost(chosen)&&!frozen(chosen))return
     document.title='VoidBreakers II · Магия льда'

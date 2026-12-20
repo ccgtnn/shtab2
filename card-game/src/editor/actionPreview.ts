@@ -1,11 +1,10 @@
-import {pairedIce} from '../domain/iceFx.ts'
 import {isFrontTrait,behindPortrait} from '../scene/creature/traitAction.ts'
 import {isFrost} from '../animation/frost.ts'
 import {layerCache} from '../scene/creature/cache.ts'
 import {surface} from '../scene/creature/render.ts'
 import {deathSource,actionPainter} from '../scene/actionFx.ts'
-import {prepareSound,actionSound} from '../actionSound.ts'
-import {volley,extraStart,animationSpan,extraCue,primaryCue} from '../animation/actionTiming.ts'
+import {prepareSound,actionSound,stopActionSound} from '../actionSound.ts'
+import {pairedSpell,volley,extraStart,animationSpan,extraCue,primaryCue} from '../animation/actionTiming.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
 import type {ActionFx,Family} from '../domain/actionFx.ts'
 
@@ -70,7 +69,7 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
   const extra=focus.fx.extra
   paint(extra?.at==='impact'&&(trait(extra.effect)||extra.effect.visual==='freeze'||extra.effect.visual==='ice')?focus.start+ms+Math.min(300,extra.effect.ms*.55):sample)
   let generation=0,frame=0
-  function stop(){generation++;cancelAnimationFrame(frame)}
+  function stop(){generation++;cancelAnimationFrame(frame);if(frame)stopActionSound();frame=0}
   button.onclick=async()=>{
     stop()
     const token=generation
@@ -84,10 +83,10 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
       for(const x of plan){
         if(x.start===0&&x!==plan[0])continue
         const crosses=(at:number)=>before<at&&ms>=at
-        if((projectile||pairedIce(x.fx))&&crosses(x.start))actionSound(x.fx,art.style,true)
+        if((projectile||pairedSpell(x.fx))&&crosses(x.start))actionSound(x.fx,art.style,true)
         if(crosses(x.start+primaryCue(x.fx,projectile)))actionSound(x.fx,art.style)
         const extra=x.fx.extra
-        if(extra&&pairedIce(extra.effect)&&crosses(x.start+extraStart(x.fx)))actionSound(extra.effect,art.style,true,true)
+        if(extra&&pairedSpell(extra.effect)&&crosses(x.start+extraStart(x.fx)))actionSound(extra.effect,art.style,true,true)
         if(extra&&crosses(x.start+extraStart(x.fx)+extraCue(extra.effect)))actionSound(extra.effect,art.style,false,true)
       }
       before=ms

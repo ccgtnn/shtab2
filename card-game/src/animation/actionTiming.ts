@@ -1,3 +1,4 @@
+import {magicSchool} from '../domain/magicFx.ts'
 import {pairedIce} from '../domain/iceFx.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 
@@ -15,8 +16,9 @@ export function volley<T>(fx:ActionFx,source:T,ids:readonly T[]){
   })
 }
 
-// Projectiles already play at contact. Instant actions defer armor and ice impacts.
-export const primaryCue=(fx:ActionFx,projectile=false)=>projectile||pairedIce(fx)||fx.sound==='fracture'||fx.sound==='absorb'||fx.sound==='pierce'?fx.ms:0
+export const pairedSpell=(fx:ActionFx)=>pairedIce(fx)||magicSchool(fx.visual)&&fx.visual===fx.sound
+// Only the cosmetic contact moves for instant actions.
+export const primaryCue=(fx:ActionFx,projectile=false)=>projectile||pairedSpell(fx)||fx.sound==='fracture'||fx.sound==='absorb'||fx.sound==='pierce'?fx.ms:0
 
 // A second destruction starts dissolving the portrait immediately, without a projectile flight.
 export const extraCue=(effect:ActionFx)=>effect.visual==='destroy'&&effect.sound==='destroy'?0:effect.ms

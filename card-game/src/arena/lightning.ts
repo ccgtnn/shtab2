@@ -40,17 +40,19 @@ export function lightning(c:CanvasRenderingContext2D,match:Match,art:Art){
 }
 
 export function drawArc(c:CanvasRenderingContext2D,art:Pick<Art,'flash'|'ring'>,from:Circle,b:Circle,spell:Strike|undefined,
-  age:number,elapsed:number,contact:number,seed=0,index=0,count=1){
+  age:number,elapsed:number,contact:number,seed=0,index=0,count=1,intensity=1){
+  if(!intensity)return
+  const light=(alpha:number)=>Math.min(1,alpha*intensity)
   const duration=lifetime(index,spell)
   if(age>=duration)return
   if(spell==='tempest'){
     if(age<0)return
     const power=Math.min(.8,1.54/Math.sqrt(count??1)),t=age/duration
     const r=b.r*1.35
-    c.globalAlpha=surge(age)*power
+    c.globalAlpha=light(surge(age)*power)
     c.drawImage(art.flash,b.x-r,b.y-r,2*r,2*r)
     const size=r*(.5+t)
-    c.globalAlpha=(1-t)**2*power
+    c.globalAlpha=light((1-t)**2*power)
     c.drawImage(art.ring,b.x-size,b.y-size,2*size,2*size)
     return
   }
@@ -73,15 +75,15 @@ export function drawArc(c:CanvasRenderingContext2D,art:Pick<Art,'flash'|'ring'>,
       c.lineTo(len*reach*i/12,offset*Math.min(len*.09,13+strand*6)*reach)
     }
     const alpha=fade**2*(heavy?.32+.68*hot:1)*(strand?.38:1)
-    c.globalAlpha=.36*alpha;c.strokeStyle='#3c67ff';c.lineWidth=width*(strand?2:5);c.stroke()
-    c.globalAlpha=alpha;c.strokeStyle=strand?'#71bcff':'#d5faff';c.lineWidth=width*(strand?.55:1);c.stroke()
+    c.globalAlpha=light(.36*alpha);c.strokeStyle='#3c67ff';c.lineWidth=width*(strand?2:5);c.stroke()
+    c.globalAlpha=light(alpha);c.strokeStyle=strand?'#71bcff':'#d5faff';c.lineWidth=width*(strand?.55:1);c.stroke()
   }
   c.restore()
   if(age>=0){
     const r=b.r*(spark?1.3:2.2)
-    c.globalAlpha=hot
+    c.globalAlpha=light(hot)
     c.drawImage(art.flash,b.x-r,b.y-r,r*2,r*2)
-    c.globalAlpha=fade**2
+    c.globalAlpha=light(fade**2)
     const size=r*(1.5-fade)
     c.drawImage(art.ring,b.x-size,b.y-size,size*2,size*2)
   }

@@ -1,5 +1,4 @@
-import {pairedIce} from '../domain/iceFx.ts'
-import {extraStart,extraCue,primaryCue} from '../animation/actionTiming.ts'
+import {pairedSpell,extraStart,extraCue,primaryCue} from '../animation/actionTiming.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 import {deathSource,actionPainter} from '../scene/actionFx.ts'
 import {actionSound,stopActionSound} from '../actionSound.ts'
@@ -252,7 +251,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(!match.decisions.pending){
           const before=x.elapsed
           x.elapsed+=dt
-          if(!x.quiet&&before<=0&&x.elapsed>0&&pairedIce(x.fx))actionSound(x.fx,art.style,true,x.extra)
+          if(!x.quiet&&before<=0&&x.elapsed>0&&pairedSpell(x.fx))actionSound(x.fx,art.style,true,x.extra)
           const cue=x.extra?extraCue(x.fx):primaryCue(x.fx)
           if((x.extra||cue)&&!x.quiet&&before<=cue&&x.elapsed>cue)actionSound(x.fx,art.style,false,x.extra)
         }

@@ -1,3 +1,4 @@
+import {magicFields} from './magicFields.ts'
 import {iceSliders} from './iceFields.ts'
 import {clearIce} from '../domain/iceFx.ts'
 import {soundFields} from './soundFields.ts'
@@ -99,6 +100,11 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         const label=layer.visual!=='freeze'&&(layer.visual==='destroy'||!!controlsFor(layer.visual))?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
+          if(layer.visual==='fire'||layer.visual==='lightning'){
+            delete next.magicIntensity
+            delete next.boltVoice
+            delete next.stormProfile
+          }
           if(layer.visual==='freeze'||layer.visual==='ice')clearIce(next)
           if(layer.visual==='freeze'&&variant&&variant!=='shell'){
             delete next.freezePower
@@ -169,6 +175,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       row(second?'Цвет второго эффекта':'Цвет',color)
       slider(second?'Длительность второго эффекта':'Длительность',layer.ms,250,1800,ms=>update({...layer,ms}))
       soundFields(layer,second,update,body,art.style.unit.armorVolume,select,slider)
+      magicFields(body,art,layer,second,update,select,slider)
     }
     layerFields(fx,false,change)
     const several=multi||shared&&projectile&&group!=='silence'

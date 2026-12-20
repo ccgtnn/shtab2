@@ -5,12 +5,14 @@ import type {Art} from './assets.ts'
 
 // Canvas pass for the same sampled path and light textures used in the impact lab.
 export function projectileFx(c:CanvasRenderingContext2D,s:Pick<Shot,'kind'|'head'|'age'|'trail'|'charge'>&{hit?:{elapsed:number},impact?:unknown},
-  own:Circle,target:Circle,art:Pick<Art,'fire'|'rock'|'trail'|'burst'|'ring'>){
+  own:Circle,target:Circle,art:Pick<Art,'fire'|'rock'|'trail'|'burst'|'ring'>,power=1){
+  if(!power)return
+  const light=(alpha:number)=>Math.min(1,alpha*power)
   const timing=fireTiming[s.kind]
   const meteor=s.kind==='meteor'
   if(meteor&&!s.hit){
     const k=s.charge/timing.charge,r=target.r*(1.6-.6*k)
-    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=k*.8
+    c.save();c.globalCompositeOperation='lighter';c.globalAlpha=light(k*.8)
     c.drawImage(art.ring,target.x-r,target.y-r,2*r,2*r)
     c.restore()
     return
@@ -28,11 +30,11 @@ export function projectileFx(c:CanvasRenderingContext2D,s:Pick<Shot,'kind'|'head
       const w=Math.hypot(b.x-a.x,b.y-a.y),h=r*2.2*t
       c.save()
       c.translate(a.x,a.y);c.rotate(Math.atan2(b.y-a.y,b.x-a.x))
-      c.globalAlpha=t*fade*.74
+      c.globalAlpha=light(t*fade*.74)
       c.drawImage(art.trail,-w*.55,-h/2,w*2.2,h)
       c.restore()
     }
-    c.globalAlpha=fade
+    c.globalAlpha=light(fade)
     c.drawImage(art.fire,x-1.8*r,y-1.8*r,3.6*r,3.6*r)
     if(meteor){
       c.save();c.globalCompositeOperation='source-over'
@@ -48,7 +50,7 @@ export function projectileFx(c:CanvasRenderingContext2D,s:Pick<Shot,'kind'|'head
     const t=s.age/timing.tail,u=1-(1-t)**3
     const size=target.r*(1.2+u*(meteor?5:3.2))
     c.translate(target.x,target.y)
-    c.globalAlpha=(1-t)**2
+    c.globalAlpha=light((1-t)**2)
     c.drawImage(art.burst,-size,-size,2*size,2*size)
     for(let i=0;i<24;i++){
       c.rotate(2.4)

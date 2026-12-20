@@ -154,7 +154,8 @@ async function start(){
     chosen=-1
     message.textContent=ok?'Выберите бойца':'Цель недоступна · Проверьте паузу и выбор цели'
     render()
-  },()=>({params:params(),material:override(),interval:panel.interval()}),ready,()=>{if(enabled)void prepareFire()},!!fire)
+  },()=>({params:params(),material:override(),interval:panel.interval()}),ready,()=>{if(enabled)void prepareFire()},!!fire,
+    ()=>mixer.mix.keys.map(k=>mixer.levels.get(k)??0))
   const arrow=()=>hand.aiming||chosen===arena.ownHero?magic.arrow(style,hand.aiming?.kind):style
   function reset(demo?:Demo,scenario?:Scenario,injured:number[]=[]){
     pointer=undefined
