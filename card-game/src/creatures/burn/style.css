@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{margin:0;color:#f9ebcd;background:radial-gradient(ellipse at 50% 56%,#24161e,transparent 65%),radial-gradient(ellipse at 50% 0,#152134,#070a13 75%);min-height:100svh;display:grid;align-items:center;font:16px system-ui,sans-serif}
+main{width:min(1120px,94vw);margin:auto;text-align:center;padding:22px 0 32px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid #dfab5d47;padding-bottom:16px;font-size:14px}
+small,h1,h2,button{font-family:Georgia,serif;font-weight:normal}
+small{color:#e4b574;letter-spacing:.16em;font-size:14px}
+a{color:#dec49a;text-decoration:none}
+h1{font-size:clamp(34px,5vw,58px);margin:4vh auto 5px;letter-spacing:.04em}
+p{color:#b1a9ac;margin:0;font-size:14px}
+#status{color:#ffbd81}
+section{display:grid;grid-template-columns:repeat(3,1fr);margin:2vh auto 6vh}
+article{min-width:0;position:relative}
+article+article:before{content:"";position:absolute;left:0;top:10%;height:85%;width:1px;background:linear-gradient(transparent,#b78c5a70,transparent)}
+canvas{display:block;width:100%;height:clamp(220px,40vh,390px);background:radial-gradient(ellipse closest-side,#ff74371a,transparent)}
+h2{margin:5px auto;font-size:27px}
+article small:before,article small:after{content:"";display:inline-block;width:26px;height:1px;background:#bc8b57;vertical-align:middle;margin:0 10px}
+footer{justify-content:center;padding-top:24px;border-top:1px solid #dfab5d47}
+button{border:1px solid #847050;border-radius:6px;background:#141723;color:inherit;padding:12px 19px;cursor:pointer;font-size:16px}
+button:hover,button[aria-pressed=true]{background:#353042;border-color:#efc889}
+#hit{border-color:#ffc379;background:linear-gradient(#9e471d,#632511);box-shadow:inset 0 0 0 3px #421d16,0 0 20px #ff78201a}
+#hit:hover{filter:brightness(1.2)}
+label{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:14px}
+input{accent-color:#ffad56;width:17px;height:17px}
+@media(max-width:700px) and (orientation:portrait){
+main{padding:14px 0}header{font-size:12px;gap:4px}header small{font-size:10px;letter-spacing:0}h1{margin-top:14px}
+section{grid-template-columns:1fr;margin:8px auto 12px}
+article{display:grid;grid-template-columns:52% 48%;align-items:center}
+article+article:before{width:96%;height:1px;top:0;background:linear-gradient(90deg,transparent,#b78c5a70,transparent)}
+canvas{height:clamp(135px,20svh,220px)}
+h2{font-size:23px}p{font-size:12px}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:13px}
+label{justify-content:center}button{padding:11px 2px;font-size:15px}}
