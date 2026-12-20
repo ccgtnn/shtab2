@@ -18,6 +18,12 @@ export class Reactions {
   private uses=new Map<string,number>()
   private turnUses=new Map<string,number>()
   private frozen=new Set<number>()
+  copyCounters(source:Reactions){
+    this.lasting=source.lasting.slice()
+    this.uses=new Map(source.uses)
+    this.turnUses=new Map(source.turnUses)
+    this.frozen=new Set(source.frozen)
+  }
   reset(){
     this.lasting=[]
     this.uses.clear()

@@ -4,6 +4,10 @@ import type {CreatureState} from '../domain/creatureStates.ts'
 export class AttackTurn {
   readonly summoned=new Set<number>()
   private used=new Map<number,number>()
+  copyTurn(source:AttackTurn){
+    this.used=new Map(source.used)
+    for(const id of source.summoned)this.summoned.add(id)
+  }
   reset(){
     this.summoned.clear()
     this.used.clear()

@@ -103,6 +103,16 @@ export class Hand {
   }
   private serial=0
   private items:CardInstance[]=[]
+  copyHand(source:Hand){
+    this.current=source.current
+    this.serial=source.serial
+    this.items=source.items.slice()
+    for(const {card} of this.items){
+      const fixed=source.fixedPrices.get(card),delta=source.adjustments.get(card)
+      if(fixed!==undefined)this.fixedPrices.set(card,fixed)
+      if(delta!==undefined)this.adjustments.set(card,delta)
+    }
+  }
   get cards():readonly CardInstance[]{return this.items}
   add(card:Card,delta=0,fixed?:number){
     if(this.items.length>=10)return false

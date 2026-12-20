@@ -12,14 +12,14 @@ export class BattleFormation {
     this.arena=arena
     this.field=new Formation(arena,(n,side)=>side?this.enemies:this.rows.get(n)!)
   }
-  layout(w:number,h:number,s:Options,rows:number[][],hand:number,reflow:boolean,newUnits?:ReadonlyMap<number,number>){
+  layout(w:number,h:number,s:Options,rows:number[][],hand:number,reflow:boolean,newUnits?:ReadonlyMap<number,number>,activeTop=false){
     const arena=this.arena
     const ally=rows[0].length
     const live={...s,ally,foe:rows[1].length,hand}
-    const b=board(w,h,live)
+    const b=board(w,h,live,activeTop)
     this.rows.clear()
     this.rows.set(ally,b.sides[1].row)
-    if(ally<7)this.rows.set(ally+1,board(w,h,{...live,ally:ally+1}).sides[1].row)
+    if(ally<7)this.rows.set(ally+1,board(w,h,{...live,ally:ally+1},activeTop).sides[1].row)
     this.enemies=b.sides[0].row
     const old=this.field.points
     this.field.reset(w,b.hand.field,b.phone)

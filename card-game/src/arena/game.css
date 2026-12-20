@@ -39,3 +39,21 @@
  #decks .players select{height:38px;padding-inline:4px;font-size:14px;margin-top:2px}
  #decks #duel{margin:14px auto 4px}
 }
+.automated #handLayer,.automated #cancelCry{display:none}
+.automated>canvas{pointer-events:none}
+#botMove{position:absolute;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:10px 20px;border-radius:24px;border:1px solid #bc9965;color:#ffe4ac;
+  font:15px system-ui;background:linear-gradient(#302341,#11182b);text-align:center;pointer-events:none}
+#turn:disabled{cursor:default;background:linear-gradient(#503151,#1a122a)}
+#heroPower,.powerTarget{border:0;background:none;padding:0;box-shadow:none;border-radius:50%;z-index:3}
+#heroPower:disabled{cursor:default}
+#heroPower:is(:hover,:focus-visible):enabled{outline:2px solid #ffe6a5;box-shadow:0 0 15px #ffe2ab88}
+#powerAim{position:absolute;inset:0;z-index:6;background:#01081738;touch-action:manipulation}
+#powerAim .powerTarget{border:2px solid #ffb363;box-shadow:0 0 14px #fa8245,inset 0 0 12px #ffa43699}
+#powerAim[data-kind=heal] .powerTarget{border-color:#80ffd7;box-shadow:0 0 14px #34deab,inset 0 0 12px #72ffbc88}
+#powerAim .powerTarget:is(:hover,:focus-visible){background:#fff3;outline:2px solid white}
+.powerCancel{left:50%;bottom:1%;width:max-content;max-width:96%;font:14px system-ui}
+@media (orientation:portrait){
+  .automated #time{visibility:hidden}
+  #botMove{left:33%;max-width:58%;font-size:13px;padding:6px 9px}
+}
