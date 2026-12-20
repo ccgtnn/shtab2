@@ -1,3 +1,4 @@
+import {pressure} from './pressure.ts'
 import {tradeRisk} from './trades.ts'
 import type {Match} from '../arena/match.ts'
 import {heroPower,powerCost} from '../arena/heroPower.ts'
@@ -52,5 +53,6 @@ export function forecast(g:Match,material:(position:Match)=>number){
   if(next.arena.finished)return -Math.sign(material(next))*5000
   const initial=material(next)
   const position=-initial+g.hand.mana*.04+2*g.secrets.count(g.arena.ownHero)
-  return position-(direct(next)?1000:tradeRisk(next,initial,material,margin))
+  const risk=direct(next)?1000:tradeRisk(next,initial,material,margin)
+  return position-risk+(risk>=1000||next.arena.finished?0:pressure(next))
 }
