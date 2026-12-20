@@ -1,19 +1,19 @@
 import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
-import {Secrets,secretStep} from './secrets.ts'
+import {Secrets} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
 import {BattleGear} from './equipment.ts'
 import {deckFaction} from '../domain/effects/factionFilter.ts'
 import {Decisions} from './cardChoice.ts'
 import {PlayHistory} from './playHistory.ts'
-import {afterPayment,blockedSpell} from './spellActions.ts'
+import {blockedSpell} from './spellActions.ts'
 import type {GraveEntry} from '../domain/effects/graveyard.ts'
 import {bindPrices} from './handEffects.ts'
 import {tickBurn,type BurnHit} from './burning.ts'
 import {reserveFor,fatigue,drawEffect} from './draw.ts'
 import type {DrawStep} from '../domain/effects/model.ts'
 import {Reactions} from './reactions.ts'
-import {launchRecipe} from './recipe.ts'
+import {advanceSpell,launchSpell} from './spellResolution.ts'
 import {Duel,Player} from '../domain/duel.ts'
 import {Battlecries,cryTargets} from './battlecry.ts'
 import {advanceStrike} from './strikeResolution.ts'
@@ -274,18 +274,9 @@ export class Match {
     const card=this.hand.cards.find(item=>item.id===id)?.card
     if(!spell||card?.kind!=='spell'||this.reason(id)||this.play.active||!accepts(this,spellTarget(spell,card.recipe),to)||!spellEligible(this,to,card.recipe))return false
     this.finishTail()
-    const cost=this.hand.cost(card)
-    const resolve=afterPayment(this,card,to,cost)
-    if(!this.hand.play(id,kind=>resolve?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
-      :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
-    const charges=this.schoolPrices.paid(this.arena.ownHero,card)
-    const name=secretStep(card)?'Секрет':card.name
-    if(charges.length)this.history.step(name+' · цена по школе · осталось применений: '+charges.join(', '))
-    if(resolve){
-      this.history.summon({name,cost})
-      const continuation=resolve()
-      if(continuation)this.castState=continuation
-    }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost,frost:!!this.arena.tracks[0]?.pulse?.frost}
+    const result=launchSpell(this,id,card,to)
+    if(!result)return false
+    if(result.cast)this.castState=result.cast
     this.plays.record(this,card,undefined,to)
     this.motion.consume(id)
     return true
@@ -339,21 +330,12 @@ export class Match {
     if(this.aftermath)return this.settle(this.aftermath.rows,dt,impact)
     const cast=this.castState
     if(cast){
-      const done=this.spells.advance(dt,this.formation.frame,hit=>{
-        sound?.(hit,true)
-        if(hit.pulse?.silence&&this.arena.friendly(hit.to)){
-          if(!this.attacks.remaining(hit.to,this.arena.effective(hit.to)))this.arena.spent.add(hit.to)
-          this.syncSummoned()
-        }
-        if(cast.frost&&this.arena.shown[hit.to])this.states.freeze(hit.to)
-        this.history.spell(cast,hit,this.arena.enemyHero)
+      const result=advanceSpell(this,cast,dt,this.formation.frame,{
+        sound,syncSummoned:()=>this.syncSummoned()
       })
-      if(done&&cast.frost)this.cries.frost.reset()
-      if(done&&cast.resume?.()){
-        const remaining=this.spells.remainder
-        return remaining>0&&this.advance(remaining,sound,impact,heal)
-      }
-      return done&&this.settle(cast.rows,this.spells.remainder,impact)
+      if(!result)return false
+      if(result.resumed)return result.remaining>0&&this.advance(result.remaining,sound,impact,heal)
+      return this.settle(cast.rows,result.remaining,impact)
     }
     if(!this.strike)return false
     const strike=this.strike
