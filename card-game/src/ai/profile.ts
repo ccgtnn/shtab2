@@ -51,11 +51,12 @@ export function strategy(g:Match,p:Profile){
 
 // Cards are immutable during a match. Include generated cards, never the opponent's hidden hand.
 const cache=new WeakMap<Card,Roles>()
+export function cardRoles(card:Card){
+  let item=cache.get(card)
+  if(!item){item=roles(card);cache.set(card,item)}
+  return item
+}
 export function handLinks(g:Match){
-  const items=g.hand.cards.map(({card})=>{
-    let item=cache.get(card)
-    if(!item){item=roles(card);cache.set(card,item)}
-    return item
-  })
+  const items=g.hand.cards.map(({card})=>cardRoles(card))
   return keys.map(k=>Number(items.some((_,i)=>source(items,i,k)>=0)))
 }

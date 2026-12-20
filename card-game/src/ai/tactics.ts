@@ -1,3 +1,4 @@
+import {combinations} from './combinations.ts'
 import {unitValue} from './unitValue.ts'
 import {direct,forecast,spent} from './forecast.ts'
 import type {Match} from '../arena/match.ts'
@@ -26,6 +27,7 @@ type Line={game:Match,steps:Action[],value:number,uncertain:boolean,cost:number}
 export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
   const scoreOf=(g:Match)=>forecast(g,evaluate)+(bonus&&!g.arena.finished?bonus(g):0)
   const base=scoreOf(position)
+  const combo=combinations(position)
   let best:Line={game:position,steps:[],value:base,uncertain:false,cost:0}
   let frontier=[best],visited=0
   // On a crowded board breadth alone can spend the entire budget on two attacks.
@@ -66,13 +68,14 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
         if(!execute(game,step,layout(game))||!settle(game,step))continue
         const score=scoreOf(game)
         const cost=line.cost+spent(line.game,step)
-        const value=uncertain&&score===win?base+25:score-cost
+        const pair=combo?.(game)
+        const value=uncertain&&score===win?base+25:score-cost-(pair?.cost??0)
         const next={game,steps:[...line.steps,step],value,uncertain,cost}
         if(value>best.value)best=next
         if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk}
         if(!game.arena.closed){
           // Expiring buffs have no end-of-turn value but may set up an immediate kill.
-          const priority=direct(game)?win:value
+          const priority=direct(game)?win:value+(pair?.priority??0)
           children.push({...next,priority})
         }
       }
