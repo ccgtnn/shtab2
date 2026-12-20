@@ -7,6 +7,8 @@ import {limits} from '../domain/effects/registry.ts'
 import type {Controls} from './recipeControls.ts'
 
 export const hints={
+  shieldLost:'Щит поглотил удар. Барьер, нулевой урон и немота не считаются.',
+  hitHero:'Учитывается потеря здоровья от атаки или ответного удара этого существа.',
   turnStart:'После начала вашего хода и обычного добора карты.',
   turnEnd:'Перед передачей хода и снятием временных бонусов.',
   freezeEnemy:'Срабатывает при новой заморозке противника. Повторное наложение на уже замороженную цель не считается.',
@@ -57,6 +59,10 @@ export function eventFields(ui:Controls,e:Effect){
     if(e.duration)ui.note('Бонус героя сохранится после гибели или немоты источника.')
     if(!heroOnly)ui.note('До конца партии можно закрепить броню и лечение своего героя.')
   }
+  if(e.when==='shieldLost')ui.pick('Кто потерял щит',{any:'Любой союзник',self:'Сам источник',other:'Другой союзник'},e.shieldOwner??'any',v=>{
+    if(v==='self'||v==='other')e.shieldOwner=v
+    else delete e.shieldOwner
+  })
   if(e.when==='cardPlayed')ui.pick('Разыгранная карта',playFilters,e.played!,v=>e.played=v as PlayFilter)
   if(e.when==='spellCast')ui.pick('Школа заклинания',{any:'Любая школа',...schools},e.school??'any',v=>{
     if(v==='any')delete e.school

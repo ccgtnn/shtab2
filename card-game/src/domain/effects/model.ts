@@ -14,6 +14,7 @@ export type DrawStep=
   | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
   | {action:'secret',target:'free',threshold:number,amount?:never}
+  | {action:'restoreShield',target:'shieldedUnit',amount?:never}
   | {action:'healGrowth',target:'healedUnit',amount:number}
   | {action:'splash',target:'chosenCharacter',amount:number,adjacent:number}
   | {action:'armorVolley',target:'allOthers',amount:number,armor:number,extra:number}
@@ -44,7 +45,7 @@ export type Step=
   | {if:'chosenFrozen',then:Step[],else:Step[]}
 export type Trigger='enter'|'death'|'play'|'selfDamaged'|import('./events.ts').EventName
 export type Effect={played?:import('./playHistory.ts').PlayFilter,price?:import('./price.ts').PriceRule,when:Trigger,steps:Step[],requires?:Filter,duration?:'match',school?:import('../factions.ts').School,
-  first?:true,limit?:number,perTurn?:number}
+  shieldOwner?:'self'|'other',first?:true,limit?:number,perTurn?:number}
 type Properties=Pick<import('../abilityBuilder.ts').Rules,'tribe'|'armor'|'spellPower'>
 type LegacyAura=Pick<import('../abilityBuilder.ts').Rules,'aura'|'auraTarget'|'auraValue'|'auraHealth'>
 type Blocks={

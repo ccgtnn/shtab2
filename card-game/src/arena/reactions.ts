@@ -47,7 +47,9 @@ export class Reactions {
     if(when==='freezeEnemy')this.frozen.add(owner)
     const listeners=this.lasting.filter(x=>x.owner===owner&&x.effect.when===when)
     const row=when==='selfDamaged'&&subject!==undefined?[subject]:arena.row(ally?0:1)
+    if((when==='shieldLost'||when==='hitHero')&&(subject===undefined||!row.includes(subject)))return
     for(const source of row){
+      if(when==='hitHero'&&source!==subject)continue
       if(states.get(source).silenced||(when==='allyFull'||when==='cardPlayed')&&source===subject)continue
       const card=arena.card(source)
       card?.recipe?.effects.forEach((effect,slot)=>{
@@ -56,6 +58,8 @@ export class Reactions {
     }
     const anchors=new Map<number,number>()
     for(const {effect,source,slot,name} of listeners){
+      if(arena.closed)return
+      if(effect.shieldOwner==='self'&&source!==subject||effect.shieldOwner==='other'&&source===subject)continue
       if(effect.school&&effect.school!==school||effect.first&&!first)continue
       if(effect.played&&(!played||!matchesPlay(played,effect.played,g.factionFor(ally))))continue
       const key=source+'/'+slot
@@ -64,8 +68,16 @@ export class Reactions {
       if(effect.limit)this.uses.set(key,used+1)
       if(effect.perTurn)this.turnUses.set(key,turn+1)
       for(const step of effect.steps){
+        if(arena.closed)return
         if(!('action' in step))continue
         switch(step.action){
+          case 'draw':g.drawCards(step,ally,name);break
+          case 'restoreShield':
+            if(subject!==undefined&&!states.get(subject).divine){
+              states.grant(subject,{divine:true})
+              g.history.step(name+' · божественный щит восстановлен')
+            }
+            break
           case 'copyCards':copyCards(g,step,ally);break
           case 'groupStats':applyGroup(g,step,source);break
           case 'create':{

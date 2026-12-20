@@ -64,6 +64,7 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
   if(s.action==='secret')return 'секрет. Если после получения урона у вашего героя осталось от 1 до '+s.threshold+' ОЗ, предотвратите весь последующий урон герою до конца хода'
+  if(s.action==='restoreShield')return 'восстановите этому существу божественный щит'
   if(s.action==='healGrowth')return 'увеличьте его максимальное и текущее здоровье на величину восстановленного здоровья'+(s.amount===1?'':' × '+s.amount)
   if(s.action==='splash')return 'нанесите выбранному противнику '+(s.amount+bonus)+' урона и '+(s.adjacent+bonus)+' урона соседним с ним существам'
   if(s.action==='armorVolley')return 'нанесите всем существам '+(s.amount+bonus)+' урона. Можете потратить '+s.armor+' брони, чтобы нанести выжившим ещё '+(s.extra+bonus)+' урона'

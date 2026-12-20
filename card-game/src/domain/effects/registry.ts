@@ -24,7 +24,7 @@ export function options(when:EventKey,last:boolean):Record<string,string>{
 }
 export function actionKey(s:Step){
   if('if' in s||s.action==='freeze'||s.action==='sequence')return
-  if(s.action==='control'||s.action==='freezeGroup'||s.action==='schoolPrice'||s.action==='chooseCard'||s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
+  if(s.action==='restoreShield'||s.action==='control'||s.action==='freezeGroup'||s.action==='schoolPrice'||s.action==='chooseCard'||s.action==='groupStats'||s.action==='destroy'||s.action==='returnSelf'||'part' in s)return s.action
   return typeof s.amount!=='number'?'count':s.action==='heal'&&s.target==='chosenCharacter'?'targetHeal':s.action
 }
 export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){

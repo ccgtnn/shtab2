@@ -14,6 +14,7 @@ const normal:CreatureState={}
 export class CreatureStates {
   private units=new Map<number,CreatureState>()
   onFreeze?:(id:number)=>void
+  onShieldLost?:(id:number)=>void
   onDamage?:(id:number)=>void
   onAuraChange?:()=>void
   readonly protectedHeroes=new Set<number>()
@@ -133,7 +134,10 @@ export class CreatureStates {
     return {block,armor,left:before-armor,hp:loss,poison}
   }
   absorb(id:number,damage?:Damage){
-    if(damage?.block==='divine')this.grant(id,{divine:false})
+    if(damage?.block==='divine'&&this.get(id).divine){
+      this.grant(id,{divine:false})
+      this.onShieldLost?.(id)
+    }
     if(damage?.armor)this.grant(id,{armor:damage.left})
     if(damage&&damage.hp>0)this.onDamage?.(id)
   }

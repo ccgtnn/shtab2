@@ -39,6 +39,7 @@ function make(key:string,when:Trigger,n=1):Step{
     case 'returnSelf':return {action:'returnSelf',target:'self'}
     case 'burn':return {action:'burn',target:'enemies',amount:n}
     case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
+    case 'restoreShield':return {action:'restoreShield',target:'shieldedUnit'}
     case 'healGrowth':return {action:'healGrowth',target:'healedUnit',amount:1}
     case 'growth':return {action:'growth',target:'self',amount:n}
     case 'mend':return {action:'mend',target:'mostWounded',amount:n}

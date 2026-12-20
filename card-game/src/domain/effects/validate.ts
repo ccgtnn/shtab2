@@ -47,6 +47,7 @@ function steps(items:unknown,depth=0):boolean{
       if(!direct&&s.action!=='groupStats'&&s.action!=='destroy'&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
     }
     if(s.action==='secret')return !depth&&s.target==='free'&&amount(s.threshold)&&exact(s,'action','target','threshold')
+    if(s.action==='restoreShield')return !depth&&s.target==='shieldedUnit'&&exact(s,'action','target')
     if(s.action==='healGrowth')return !depth&&s.target==='healedUnit'&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='splash')return !depth&&s.target==='chosenCharacter'&&amount(s.amount)&&amount(s.adjacent)&&
       exact(s,'action','target','amount','adjacent')
@@ -138,6 +139,7 @@ export function validRecipe(v:unknown):v is Recipe{
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
         if(s.action==='secret')return e.when==='play'&&v.version===2&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1&&exact(e,'when','steps')
+        if(s.action==='restoreShield')return v.version===3&&e.when==='shieldLost'
         if(s.action==='healGrowth')return v.version===3&&e.when==='allyHealed'
         if(s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||'frozenBonus' in s)return e.when==='play'
         if(s.action==='setAttack'||'enemyWard' in s)return e.when==='play'

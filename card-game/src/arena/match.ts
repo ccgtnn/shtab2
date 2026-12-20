@@ -77,6 +77,9 @@ export class Match {
     const {arena,reactions}=this
     arena.equipmentPower=id=>this.gear.power(this,id)
     const owner=(id:number)=>arena.friendly(id)?arena.ownHero:arena.enemyHero
+    this.states.onShieldLost=id=>{
+      if(!arena.hero(id))reactions.emit(this,'shieldLost',owner(id),id)
+    }
     this.states.onDamage=id=>reactions.emit(this,'selfDamaged',owner(id),id)
     this.states.onFreeze=id=>{
       if(!arena.friendly(id)&&id!==arena.ownHero)reactions.emit(this,'freezeEnemy',arena.ownHero,id)
@@ -360,6 +363,11 @@ export class Match {
     for(const contact of this.arena.advance(dt,h=>sound?.(h,false))){
       sound?.(contact,true)
       this.history.attack(hit,strike.power,this.arena.enemyHero)
+      const {ownHero,enemyHero}=this.arena
+      if(hit.to===enemyHero&&hit.from!==ownHero&&contact.direct?.hp)
+        this.reactions.emit(this,'hitHero',ownHero,hit.from)
+      if(hit.from===ownHero&&hit.to!==enemyHero&&contact.reply?.hp)
+        this.reactions.emit(this,'hitHero',enemyHero,hit.to)
       if(hit.from===this.arena.ownHero)this.gear.strike(this,contact,toHP)
       drain(this.arena,this.states,contact,fromHP,toHP,event=>{
         const arrival=hit.times.contact+lifeDelay(this.lifeSpeed)
