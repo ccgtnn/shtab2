@@ -25,7 +25,7 @@ export async function load(file:string){
   await img.decode()
   return img
 }
-export async function cardArt(){
+export async function cardArt(handText=false){
   const textures=await loadFrames(load)
   const pictures=new Map<string,HTMLImageElement>(await Promise.all(portraits.map(async name=>[name,await load(name+'.webp')] as const)))
   const fire=await load('fire/fire-core.jpg')
@@ -62,15 +62,16 @@ export async function cardArt(){
       const description=sample?.recipe?recipeText(sample.recipe,bonus):
         sample&&bonus?spellText(sample.spell,bonus,sample.damage):face.description
       const printed={...face,cost,description,discounted:cost<face.cost,increased:cost>face.cost}
-      drawCard(ctx,printed,illustration,textures,pattern,mini)
+      drawCard(ctx,printed,illustration,textures,pattern,mini&&handText?'hand':mini)
       return ctx.canvas
     }
     const instance:CardInstance={id:i+1,card}
     let small:HTMLCanvasElement|undefined
-    let miniCost=face.cost,fullCost=face.cost
-    function mini(cost=face.cost){
-      if(!small||miniCost!==cost){
-        const next=render(true,0,cost)
+    let miniCost=face.cost,fullCost=face.cost,miniBonus=0
+    function mini(cost=face.cost,bonus=0){
+      if(!small||miniCost!==cost||sample&&miniBonus!==bonus){
+        const next=render(true,bonus,cost)
+        miniBonus=bonus
         small?.replaceWith(next)
         small=next
         miniCost=cost
@@ -85,7 +86,7 @@ export async function cardArt(){
     }
     function release(){full?.remove();full=undefined}
     return {instance,pricedMini:mini,get mini(){return mini()},preview,release,legend:face.legend,
-      source:{get mini(){return mini(miniCost)},get full(){return preview(0,miniCost)},get gold(){return preview(0,miniCost)},color:face.color,image}}
+      source:{get mini(){return mini(miniCost,miniBonus)},get full(){return preview(0,miniCost)},get gold(){return preview(0,miniCost)},color:face.color,image}}
   }
   return {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}
 }

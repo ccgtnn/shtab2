@@ -23,14 +23,14 @@ test('wraps Russian text without losing words',()=>{
 
 import { drawCard } from '../src/workshop/render.ts'
 
-test('full gallery and miniatures keep the correct layers and digits',()=>{
+test('hand and full cards show text, plain thumbnails keep only digits',()=>{
   const art={naturalWidth:512,naturalHeight:512}
   const wash={getContext:()=>({
     canvas:wash,drawImage(){},clearRect(){},fillRect(){},
     createLinearGradient:()=>({addColorStop(){}})
   })}
   const textures=new Proxy({},{get:(_,key)=>key})
-  for(const design of gallery) for(const mini of [false,true]){
+  for(const design of gallery) for(const mini of [false,true,'hand']){
     const images=[],text=[]
     const ctx=new Proxy({
       canvas:{ownerDocument:{createElement:()=>wash}},
@@ -45,7 +45,7 @@ test('full gallery and miniatures keep the correct layers and digits',()=>{
     assert.deepEqual(images,[art,...mini?[wash]:[],design.legend?'gold':'silver',...creature?[]:['pattern'],
       ...design.legend?['legend']:[],'mana',...design.kind!=='spell'?['attack','health']:[]])
     assert.deepEqual(text.filter(s=>/^\d+$/.test(s)),design.kind!=='spell'?['3','2','5']:['3'])
-    assert.equal(text.includes('КАРТА'),!mini)
-    assert.equal(text.includes('Текст'),!mini)
+    assert.equal(text.includes('КАРТА'),mini!==true)
+    assert.equal(text.includes('Текст'),mini!==true)
   }
 })

@@ -48,12 +48,12 @@ export function ornament(image:HTMLImageElement,color:string){
 }
 
 type PrintedFace=Omit<Face,'cost'> & {increased?:boolean,discounted?:boolean,cost:number|'—'}
-function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
+function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace,hand=false){
   const measure=(s:string)=>ctx.measureText(s).width
   ctx.shadowColor='#000'
   ctx.shadowBlur=5
   ctx.fillStyle='#fff'
-  let size=21
+  let size=hand?24:21
   const title=face.title.toUpperCase()
   while(size>13){
     ctx.font='bold '+size+'px Arial, sans-serif'
@@ -88,8 +88,8 @@ function lettering(ctx:CanvasRenderingContext2D,face:PrintedFace){
     ctx.restore()
   }else ctx.fillRect(148,306,4,4)
   ctx.fillStyle='#f5fafb'
-  for(let px=16;px>=11;px--){
-    ctx.font=px+'px Arial, sans-serif'
+  for(let px=hand?21:16;px>=11;px--){
+    ctx.font=(hand?'bold ':'')+px+'px Arial, sans-serif'
     const body=wrap(face.description,222,measure)
     const leading=px+3
     if(body.length*leading>92 && px>11) continue
@@ -131,7 +131,8 @@ function handBackdrop(ctx:CanvasRenderingContext2D,art:CanvasImageSource,aw:numb
 }
 
 export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLImageElement|HTMLCanvasElement,
-  textures:Textures,pattern:HTMLCanvasElement|undefined,mini=false){
+  textures:Textures,pattern:HTMLCanvasElement|undefined,mode:boolean|'hand'=false){
+  const mini=!!mode,hand=mode==='hand'
   ctx.save()
   ctx.textAlign='center'
   ctx.textBaseline='middle'
@@ -154,11 +155,11 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
     ctx.fillStyle=fade
     ctx.fillRect(0,0,300,456)
   }
-  if(!mini){
+  if(!mini||hand){
     const shade=ctx.createLinearGradient(0,166,0,456)
     shade.addColorStop(0,'rgba(0,12,17,0)')
-    shade.addColorStop(.36,'rgba(0,12,17,.88)')
-    shade.addColorStop(.62,'#031319')
+    shade.addColorStop(.36,hand?'rgba(0,12,17,.76)':'rgba(0,12,17,.88)')
+    shade.addColorStop(.62,hand?'rgba(3,19,25,.86)':'#031319')
     ctx.fillStyle=shade
     ctx.fillRect(0,166,300,290)
   }
@@ -173,7 +174,7 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
     if(face.kind==='spell') ctx.drawImage(pattern,12,12,276,432)
     if(face.kind==='weapon') ctx.drawImage(pattern,10,9,280,438)
   }
-  if(!mini) lettering(ctx,face)
+  if(!mini||hand) lettering(ctx,face,hand)
   if(face.kind==='creature'&&face.badges){
     const {style,effects}=face.badges
     if(effects.armor)paintStats(ctx,style,steel,.125,false,[{kind:'armor',value:effects.armor,x:280,y:18,w:36,h:38}])

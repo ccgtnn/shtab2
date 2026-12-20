@@ -144,9 +144,10 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     rivalHand(p,b,upper?.hand.cards.length??s.back,upper&&looks[upper.seat]?.back)
     if(b.activeTop&&match.duel&&!match.arena.finished){
       const human=match.duel.rival.hand
+      const bonus=match.spellPowerFor(1)
       human.cards.forEach((item,i)=>{
         const {x,y,width,height}=b.cards[i]
-        const mini=art.handSurface(item).pricedMini(human.cost(item.card))
+        const mini=art.handSurface(item).pricedMini(human.cost(item.card),bonus)
         p.drawImage(mini,x-width*.535,y-height*.56,width*1.07,height*1.12)
       })
     }

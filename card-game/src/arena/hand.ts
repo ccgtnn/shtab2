@@ -160,12 +160,13 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       surfaces.set(item.id,art.handSurface(item))
       if(firstPrice||item.card.kind==='spell'||item.card.recipe?.effects[0]?.price)conditional.set(item.card,match.hand.cost(item.card))
     }
-    root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card))))
+    const bonus=match.spellPower
+    root.replaceChildren(...cards.map(c=>surfaces.get(c.id)!.pricedMini(match.hand.cost(c.card),bonus)))
   }
   function paint(dt:number){
     if(concealed){dirty=false;motion.advance(dt);return motion.active}
     if(left>0&&(left-=dt)<=0)notice.hidden=true
-    const bonus=motion.previews.size?match.spellPower:0
+    const bonus=match.spellPower
     if(lastDiscount!==match.arena.spellDiscount){dirty=true;lastDiscount=match.arena.spellDiscount}
     if(bonus!==lastBonus){dirty=true;lastBonus=bonus}
     for(const [card,prior] of conditional){
@@ -183,7 +184,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       for(const [id,{pose,to}] of layer){
         const card=surfaces.get(id)!
         const cost=match.hand.cost(card.instance.card)
-        const surface=full?card.preview(bonus,cost):card.pricedMini(cost)
+        const surface=full?card.preview(bonus,cost):card.pricedMini(cost,bonus)
         if(full&&!surface.isConnected)root.append(surface)
         const drag=!full&&(floating===id||spell===id)
         const {x,y,width,height,alpha}=pose

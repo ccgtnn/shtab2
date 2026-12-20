@@ -261,8 +261,9 @@ export class Match {
     this.plays.record(this,card)
     return true
   }
-  get spellPower(){
-    return this.arena.row(0).reduce((total,id)=>total+(this.states.get(id).spellPower??0),0)
+  get spellPower(){return this.spellPowerFor(0)}
+  spellPowerFor(side:0|1){
+    return this.arena.row(side).reduce((total,id)=>total+(this.states.get(id).spellPower??0),0)
   }
   spellBonus(kind:CardSpell,target?:number){
     // The target loses its passive before the damage step. Predict without mutating aim.
