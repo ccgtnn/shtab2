@@ -1,5 +1,5 @@
 import type {burnPaint} from './burnPaint.ts'
-import {drawAction} from '../scene/actionFx.ts'
+import {actionPainter} from '../scene/actionFx.ts'
 import {exitDuration} from '../animation/cardExit.ts'
 import {chipPose} from '../animation/chip.ts'
 import type {duelEffects} from './duelEffects.ts'
@@ -109,6 +109,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
   const underlay=auraUnderlay(b,art)
+  const actions=actionPainter(art)
   return (c:Pen,t:number,drops?:ReadonlyMap<number,number>,flying?:ReadonlySet<number>)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
@@ -276,7 +277,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     if(frost)drawFrost(c,frost,field.points,b.w,b.h,true)
     const ice=match.cries.ice.shot
     if(ice){
-      if(ice.fx)drawAction(c,ice.fx,field.points[ice.from],field.points[ice.to],ice.elapsed,art,undefined,ice)
+      if(ice.fx)actions.draw(c,ice.fx,field.points[ice.from],field.points[ice.to],ice.elapsed,undefined,ice)
       else drawIce(c,ice,field.points[ice.from],field.points[ice.to])
       active=true
     }
@@ -284,13 +285,16 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     else if(match.casting)lightning(c,match,art)
     for(const hit of arena.tracks){
       const p=hit.pulse
-      if(p?.fx&&hit.elapsed<hit.times.contact)drawAction(c,p.fx,field.points[p.storm!.source],field.points[hit.to],hit.elapsed,art,undefined,hit)
+      if(p?.fx&&hit.elapsed<hit.times.contact)actions.draw(c,p.fx,field.points[p.storm!.source],field.points[hit.to],hit.elapsed,undefined,hit)
     }
     for(const [id,{hit,age}] of match.spells.contacts){
       const p=hit.pulse!
       // On contact the creature layer takes over the chains. Never draw two sets.
       if(p.fx&&!(p.silence&&p.fx.visual==='silence'&&arena.shown[id]))
-        drawAction(c,p.fx,field.points[p.storm!.source],field.points[id],p.fx.ms+age,art,undefined,hit)
+        actions.draw(c,p.fx,field.points[p.storm!.source],field.points[id],p.fx.ms+age,undefined,hit)
+    }
+    actions.flush(c)
+    for(const [id,{hit,age}] of match.spells.contacts){
       damage(c,field.points[id],hit.pulse!.damage,age,hit.pulse!.frost||hit.pulse!.storm?.spell==='tempest'?'storm':'spell',hit.direct)
     }
     const sequence=match.aftermath

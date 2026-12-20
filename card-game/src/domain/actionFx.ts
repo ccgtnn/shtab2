@@ -1,5 +1,5 @@
 import {chains,endings} from './combatFx.ts'
-export const visuals={fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',heal:'Лечение',
+export const visuals={fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
   lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
@@ -8,6 +8,7 @@ export const families={silence:'Немота и урон',burn:'Наложени
 export type Family=keyof typeof families
 export const variants={
   silence:chains,
+  freeze:{shell:'Ледяная корка',wave:'Ледяная волна',blizzard:'Метель',volley:'Ледяной залп'},
   burn:{veil:'Завеса',embers:'Угли',crown:'Венец'},
   fire:{fireball:'Огненный шар',meteor:'Метеорит'},
   ice:{shard:'Ледяной осколок',stream:'Поток инея',snow:'Поток снега'},
@@ -43,8 +44,9 @@ export function family(op:string,step?:Decorated):Family|undefined{
   }
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
-  return {visual,color:{silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
-    lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound:visual==='burn'?'fire':visual==='silence'?'debuff':visual}
+  const sound=visual==='burn'?'fire':visual==='silence'?'debuff':visual==='freeze'?'ice':visual
+  return {visual,color:{freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
+    lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound}
 }
 function validLayer(v:unknown):v is LayerFx{
   if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==('variant' in v?5:4))return false

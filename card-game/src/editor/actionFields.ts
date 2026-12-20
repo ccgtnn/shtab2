@@ -64,6 +64,8 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     body.append(note)
     if(group==='silence')body.append('При попадании цель сначала теряет способности, затем получает урон. Постоянные цепи берутся из мастерской.')
     else if(fx?.visual==='silence'||fx?.extra?.effect.visual==='silence')body.append('Цепи только показывают эффект. Способности цели сохраняются, если само действие их не снимает.')
+    if(group!=='freeze'&&(fx?.visual==='freeze'||fx?.extra?.effect.visual==='freeze'))
+      body.append('Лёд служит оформлением. Замораживает только действие заморозки.')
     if(group==='burn')body.append('Эффект появляется при добавлении уровней. В начале хода сохраняется «Завеса».')
     select('Анимация действия',{'':shared?'Стандарт игры':'Общая · '+(base?visuals[base.visual]:'Стандарт'),...visuals},own?.visual??'',
       v=>change(v?{...preset(v as ActionFx['visual']),...(fx?.spread?{spread:fx.spread}:{}),...(fx?.extra?{extra:fx.extra}:{})}:undefined))

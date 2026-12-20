@@ -12,7 +12,7 @@ import volley from './volley.mp3'
 import fracture from './fracture.mp3'
 import chime from './chime.mp3'
 import splinter from './splinter.mp3'
-import {defaults,type Frost} from '../animation/frost.ts'
+import {defaults,isFrost,type School,type Frost} from '../animation/frost.ts'
 import {unlockImpact} from '../audio.ts'
 
 const clips={
@@ -52,15 +52,18 @@ function voice(enabled:()=>boolean,speed:()=>number){
   }
   return {play,stop}
 }
+function groupCue(play:ReturnType<typeof voice>['play'],variant:School,key:'cast'|'hit',volume:number,ms:number,current:()=>boolean){
+  play(clips[variant],key,volume,defaults(variant).flightMs/ms,variant==='wave'?.59:.93,current)
+}
 const action=voice(()=>true,()=>1)
 export const stopIceCue=action.stop
-export function iceCue(variant:import('../animation/ice.ts').IceKind,key:'cast'|'hit',ms:number){
+export function iceCue(variant:import('../animation/ice.ts').IceKind|School,key:'cast'|'hit',ms:number){
+  if(isFrost(variant))return groupCue(action.play,variant,key,defaults(variant).volume,ms,()=>true)
   action.play(clips[variant],key,72,{shard:440,stream:580,snow:800}[variant]/ms,variant==='snow'?.36:.95,()=>true)
 }
 export function frostAudio(frost:Frost,ice:Ice,enabled:()=>boolean,speed:()=>number){
   const {play,stop}=voice(enabled,speed)
-  frost.cue=(s,key)=>play(clips[s.variant],key,s.volume,defaults(s.variant).flightMs/s.flightMs,
-    s.variant==='wave'?.59:.93,()=>frost.cast===s)
+  frost.cue=(s,key)=>groupCue(play,s.variant,key,s.volume,s.flightMs,()=>frost.cast===s)
   const timing={shard:440,stream:580,snow:800}
   function single(key:'cast'|'hit'){
     const s=ice.shot

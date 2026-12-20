@@ -34,7 +34,7 @@ test('Action effects reject unsafe colors, malformed duration, sound and unrelat
   r.effects[0].steps=[{action:'draw',target:'deck',amount:3,fx:preset('ice')}]
   assert.ok(!validRecipe(r))
 })
-for(const visual of ['fire','ice','lightning'])test('Damage occurs at configured contact · '+visual,()=>{
+for(const visual of ['fire','ice','lightning','freeze'])test('Damage occurs at configured contact · '+visual,()=>{
   const edit=patch(42)
   edit.recipe.effects[0].steps[0].fx={...preset(visual),ms:1180}
   const g=arena(edit),a=g.arena,to=a.enemyHero,hp=a.shown[to]
@@ -153,7 +153,7 @@ test('All 94 prototypes accept shared effects and retain their original rules',(
   }
 })
 test('Sandbox variants round trip, old profiles still work and foreign variants fail',()=>{
-  for(const [visual,variant] of Object.entries({burn:'crown',fire:'meteor',ice:'stream',lightning:'judgment',shield:'C',rattle:'B',destroy:'C',buff:'boost'})){
+  for(const [visual,variant] of Object.entries({freeze:'blizzard',burn:'crown',fire:'meteor',ice:'stream',lightning:'judgment',shield:'C',rattle:'B',destroy:'C',buff:'boost'})){
     const fx=preset(visual)
     assert.ok(validActionFx(fx))
     assert.ok(validActionFx({...fx,variant}))
@@ -363,4 +363,37 @@ test('silence settings reject foreign variants and stay separate from regular da
     assert.equal(plain.fx,undefined)
     assert.equal(spark.fx,undefined)
   }finally{globalThis.localStorage=saved}
+})
+
+for(const variant of ['shell','wave','blizzard','volley']){
+  test('Freeze art preserves the random limit, barrier and contact · '+variant,()=>{
+    const e=patch(24)
+    const fx={...preset('freeze'),variant,ms:920,extra:{at:'impact',effect:{...preset('freeze'),variant:'shell',sound:'off'}}}
+    e.recipe=applyActionDefaults(e.recipe,{freeze:fx})
+    const g=arena(e),a=g.arena,ids=a.row(1),hp=a.shown.slice()
+    g.states.grant(ids[0],{barrier:true})
+    g.random=()=>.5
+    assert.ok(g.cast(1))
+    const chosen=a.tracks.map(h=>h.to)
+    assert.equal(new Set(chosen).size,3)
+    assert.ok(!chosen.includes(ids[0]))
+    assert.ok(a.tracks.every(h=>h.pulse.fx.variant===variant))
+    g.advance(919)
+    assert.ok(ids.every(id=>!g.states.get(id).freeze))
+    g.advance(1)
+    g.advance(3000)
+    for(const id of ids)assert.equal(!!g.states.get(id).freeze,chosen.includes(id))
+    assert.deepEqual(a.shown,hp)
+  })
+}
+
+test('Freeze shell uses the workshop crack at contact and clears after the tail',async()=>{
+  const {freezeActionPhase}=await import('../src/scene/states/model.ts')
+  for(const ms of [250,700,1800]){
+    assert.equal(freezeActionPhase(0,ms).level,0)
+    assert.equal(freezeActionPhase(ms,ms).level,1)
+    assert.equal(freezeActionPhase(ms,ms).burst,0)
+    assert.ok(freezeActionPhase(ms+100,ms).burst>0)
+    assert.equal(freezeActionPhase(ms+400,ms).level,0)
+  }
 })

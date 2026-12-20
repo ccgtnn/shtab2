@@ -1,3 +1,7 @@
+import {defaults,frostTail,isFrost} from '../animation/frost.ts'
+import {drawFrost} from './frost.ts'
+import {freeze} from './states/freeze.ts'
+import {freezeActionPhase} from './states/model.ts'
 import {burnAction} from './burnSheet.ts'
 import {ending} from '../domain/combatFx.ts'
 import {preset,type ActionFx} from '../domain/actionFx.ts'
@@ -88,8 +92,27 @@ function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
   drawArc(c,art,a,b,spell,age<0?age:age*lifetime(0,spell)/400,elapsed,fx.ms)
 }
 
-export function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,victim?:ReturnType<typeof deathSource>,instance:object=fx){
-  if(!a||!b||elapsed<0||elapsed>=fx.ms+400)return
+// The rules already chose the recipients. A simultaneous cast paints one storm.
+export function actionPainter(art:Art){
+  const groups:{fx:ActionFx,from:Circle,elapsed:number,row:Circle[]}[]=[]
+  function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
+    if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
+    if(fx.visual==='freeze'&&fx.variant&&isFrost(fx.variant)){
+      const group=groups.find(g=>g.fx===fx&&g.from===from&&g.elapsed===elapsed)
+      if(group)group.row.push(to)
+      else groups.push({fx,from,elapsed,row:[to]})
+      return
+    }
+    drawAction(c,fx,from,to,elapsed,art,victim,instance)
+  }
+  function flush(c:Pen){
+    for(const {fx,from,elapsed,row} of groups)drawAction(c,fx,from,row[0],elapsed,art,undefined,fx,row)
+    groups.length=0
+  }
+  return {draw,flush}
+}
+
+function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,victim:ReturnType<typeof deathSource>|undefined,instance:object,row?:Circle[]){
   const unit=art.style.unit,variant=fx.variant
   const t=elapsed/(fx.ms+400)
   const original=preset(fx.visual).color
@@ -99,6 +122,23 @@ export function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,ar
   switch(fx.visual){
     case 'burn':burnAction(c,art,b,variant,t);break
     case 'fire':fire(c,art,from,b,fx,elapsed);break
+    case 'freeze':{
+      if(row&&variant&&isFrost(variant)){
+        // Fit the workshop tail to the shared cosmetic window. No fullscreen
+        // dimmer here: a chain may have several beams active in the same frame.
+        const age=Math.max(0,elapsed-fx.ms)
+        drawFrost(c,{...defaults(variant),flightMs:fx.ms,from,targets:row.map((_,i)=>i),
+          elapsed:Math.min(elapsed,fx.ms)+age*frostTail/400},row,0,0,true)
+      }else{
+        const {level,burst}=freezeActionPhase(elapsed,fx.ms)
+        const scale=b.r/173*1.36
+        c.translate(b.x,b.y)
+        c.scale(scale*(unit.shape==='circle'?1:unit.ratio/100),scale)
+        c.globalAlpha*=unit.freezePower/100
+        freeze.paint(c,stamp(freeze),elapsed*.001*unit.freezeSpeed/100,level,burst,unit)
+      }
+      break
+    }
     case 'ice':
       drawIce(c,{variant:variant&&isIce(variant)?variant:'shard',from:0,to:1,
         elapsed,power:1,flight:fx.ms-gather},from,b)

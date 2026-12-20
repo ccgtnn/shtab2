@@ -111,7 +111,7 @@ export function drawFrost(c:Pen,s:Cast,points:Circle[],w:number,h:number,aimRow=
   if(age>frostTail)return
   c.save()
   c.globalAlpha=unit(u*6)*unit(1-age/frostTail)*unit(s.intensity/100)
-  c.fillStyle='#020c2d73';c.fillRect(0,0,w,h)
+  if(w&&h){c.fillStyle='#020c2d73';c.fillRect(0,0,w,h)}
   c.lineCap='round';c.lineJoin='round'
   if(age<250){
     c.save();c.globalAlpha*=unit(1-age/250)

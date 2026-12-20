@@ -1,5 +1,6 @@
 import {ending,pairedVoice} from './domain/combatFx.ts'
 import {abilityTone,fireAudio,mixer,playEnding,prepareFire,unlock,unlockImpact} from './audio.ts'
+import {isFrost} from './animation/frost.ts'
 import {isIce} from './animation/ice.ts'
 import type {Strike} from './animation/magic.ts'
 import {iceCue,stopIceCue} from './frost/audio.ts'
@@ -22,6 +23,8 @@ export function prepareSound(fx:ActionFx){
 export function actionSound(fx:ActionFx,unit:Settings,launch=false){
   const variant=fx.sound===fx.visual?fx.variant:undefined
   if(fx.sound==='off')return
+  if(fx.sound==='ice'&&fx.visual==='freeze'&&fx.variant&&isFrost(fx.variant))
+    return iceCue(fx.variant,launch?'cast':'hit',fx.ms)
   if(fx.sound==='ice')return iceCue(variant&&isIce(variant)?variant:'shard',launch?'cast':'hit',fx.ms)
   if(fx.sound==='fire'){
     const shot={id:-1,kind:variant==='meteor'?'meteor' as const:'fireball' as const}

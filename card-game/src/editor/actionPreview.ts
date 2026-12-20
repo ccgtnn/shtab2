@@ -1,6 +1,7 @@
+import {isFrost} from '../animation/frost.ts'
 import {layerCache} from '../scene/creature/cache.ts'
 import {surface} from '../scene/creature/render.ts'
-import {deathSource,drawAction} from '../scene/actionFx.ts'
+import {deathSource,actionPainter} from '../scene/actionFx.ts'
 import {prepareSound,actionSound} from '../actionSound.ts'
 import {volley,extraStart,animationSpan,extraCue} from '../animation/actionTiming.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
@@ -8,7 +9,9 @@ import type {ActionFx} from '../domain/actionFx.ts'
 
 export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,self:boolean,projectile:boolean){
   const canvas=document.createElement('canvas'),button=document.createElement('button')
-  canvas.width=620;canvas.height=several?320:220
+  const wide=[fx,fx.extra?.effect].some(layer=>layer?.visual==='freeze'&&layer.variant&&isFrost(layer.variant))
+  const margin=wide?48:0
+  canvas.width=620;canvas.height=(several?320:220)+2*margin
   button.type='button';button.textContent='▶ Показать эффект'
   body.append(canvas,button)
   const c=canvas.getContext('2d')!,a=several?{x:310,y:244,r:65}:{x:101,y:143,r:68}
@@ -27,8 +30,12 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
     const victim=target&&fx.visual==='destroy'?deathSource(layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
     return {p,layer,target,victim}
   })
+  const actions=actionPainter(art)
   function paint(ms:number){
     c.fillStyle=backdrop;c.fillRect(0,0,620,canvas.height)
+    c.save()
+    c.translate(0,margin)
+    if(wide&&!several){c.translate(31,11);c.scale(.9,.9)}
     for(const {p,layer,target,victim} of actors){
       if(victim&&target&&ms>=target.start)continue
       c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
@@ -38,13 +45,17 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
     for(const x of plan){
       const age=ms-x.start
       const victim=actors.find(p=>p.target===x)?.victim
-      drawAction(c,x.fx,x.from,x.to,age,art,victim,x)
-      if(x.fx.extra)drawAction(c,x.fx.extra.effect,x.from,x.to,age-extraStart(x.fx),art,undefined,x)
+      actions.draw(c,x.fx,x.from,x.to,age,victim,x)
     }
+    actions.flush(c)
+    for(const x of plan)if(x.fx.extra)
+      actions.draw(c,x.fx.extra.effect,x.from,x.to,ms-x.start-extraStart(x.fx),undefined,x)
+    actions.flush(c)
+    c.restore()
   }
   const focus=plan.length>1&&fx.spread?plan[1]:plan[0]
   const ms=focus.fx.ms
-  const sample=focus.start+(fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'?ms*.78:(ms+400)*.42)
+  const sample=focus.start+(fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'||fx.visual==='freeze'?ms*.78:(ms+400)*.42)
   paint(sample)
   let generation=0,frame=0
   function stop(){generation++;cancelAnimationFrame(frame)}

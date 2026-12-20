@@ -1,6 +1,6 @@
 import {extraStart,extraCue} from '../animation/actionTiming.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
-import {deathSource,drawAction} from '../scene/actionFx.ts'
+import {deathSource,actionPainter} from '../scene/actionFx.ts'
 import {actionSound,stopActionSound} from '../actionSound.ts'
 import {deckFlights} from './deckFlights.ts'
 import {cardExits} from './cardExits.ts'
@@ -38,6 +38,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const effects=duelEffects(match,art.style.hero,()=>paused)
   const audio=impactAudio(match.arena,art.style.unit)
   const summon=playback(art)
+  const actions=actionPainter(art)
   const burns=burnPaint(match,art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
@@ -233,7 +234,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       for(let i=abilityEffects.length-1;i>=0;i--){
         const x=abilityEffects[i]
         const target=x.victim?x.anchor:field.points[x.to]??x.anchor
-        if(target)drawAction(c,x.fx,field.points[x.source]??target,target,x.elapsed,art,x.victim,x)
+        if(target)actions.draw(c,x.fx,field.points[x.source]??target,target,x.elapsed,x.victim,x)
         if(!match.decisions.pending){
           const before=x.elapsed
           x.elapsed+=dt
@@ -242,6 +243,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true
       }
+      actions.flush(c)
       motion=burns.finish(c,burnDt,(p,age,hit)=>damage(c,p,0,age,'strike',hit.loss))||motion
       motion=heals.draw(c,field.points,t)||motion
       for(let i=tracks.length-1;i>=0;i--){
