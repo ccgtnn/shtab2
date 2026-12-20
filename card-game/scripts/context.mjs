@@ -7,7 +7,7 @@ const modules = {
   collection: ['Коллекция', 'collection/main', 'sections', 'collection/* src/collection/* src/shared/* src/release/cardPool.ts src/workshop/card*.ts'],
   decks: ['Конструктор колод', 'decks/main', 'sections', 'decks/* src/decks/* src/shared/* src/domain/deckBuilder.ts src/release/*.ts'],
   battle: ['Боевая арена', 'arena/main', 'battle-architecture arena standalone', 'src/arena/** arena/*'],
-  'battle-start': ['Загрузка и выбор колод', 'arena/main', 'startup', 'src/arena/{main,lobby,modelPicker,deckPicker,portraits,assets,loading,duelArt}.ts src/workshop/cardArt.ts arena/index.html'],
+  'battle-start': ['Загрузка и выбор колод', 'arena/main', 'startup', 'src/arena/{main,lobby,modelPicker,deckPicker,portraits,assets,loading,artLoader,duelArt}.ts src/workshop/cardArt.ts arena/index.html'],
   'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,battlecry,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/{creatureStates,auras}.ts src/animation/{poison,ice}.ts'],
   'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,hand,instanceSurfaces,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,lab,duelUi,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
   app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],

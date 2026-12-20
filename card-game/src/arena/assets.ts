@@ -1,7 +1,6 @@
 import {portrait} from './portraits.ts'
-import {bounded} from './loading.ts'
+import {artLoader} from './artLoader.ts'
 import {duelArt} from './duelArt.ts'
-import {artPath} from '../domain/gallery.ts'
 import {instanceSurfaces} from './instanceSurfaces.ts'
 import {heroFrame,type DeckLook} from '../shared/deckLook.ts'
 import {heroFace,crops} from '../shared/heroFace.ts'
@@ -35,21 +34,9 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=resources
   const heroImages=new Map(keys.map((key,i)=>[key,loaded[i]]))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
-  const ready=new Set<string>()
+  const loadArt=artLoader(resources,load)
   async function prepare(cards:readonly Card[],pool:readonly Card[],progress?:(done:number,total:number)=>void){
-    const ids=[...duelArt(cards,pool)].filter(id=>!ready.has(id))
-    let done=0
-    await Promise.all(ids.map(async id=>{
-      try{
-        await bounded(thumbnail(id).decode(),9000,id)
-      }catch(error){
-        // A smaller copy of the same illustration is shipped for every release card.
-        if(!id.startsWith('vb2-')){pictures.delete(id);throw error}
-        pictures.set(id,await bounded(load(artPath(id,'tokens')),6000,id))
-      }
-      ready.add(id)
-      progress?.(++done,ids.length)
-    }))
+    await loadArt(duelArt(cards,pool),progress)
   }
   await prepare([...deck,...library],library)
   const cards=deck.slice(0,10).map(surfaceFor)
