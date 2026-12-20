@@ -53,6 +53,9 @@ export class ArenaSummon extends CardCarry {
     this.slot=slot
     this.field.preview(slot)
   }
+  reclaim(id:number){
+    if(this.returning?.id===id)this.returning=undefined
+  }
   cancel(){
     if(this.drag)this.returning=this.drag
     this.drag=this.cursor=undefined

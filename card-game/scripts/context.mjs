@@ -100,7 +100,7 @@ const modules = {
     'tests/{card-lettering,editor-art,workshop,gallery}.test.mjs'],
   cards: ['Мастерская карт', 'workshop/main', 'cards', 'src/workshop/** sandbox/cards/* scripts/standalone.mjs vite.config.ts'],
   'hand-focus': ['Крупный просмотр и доступность карт в бою','arena/handFocus','hand',
-    'src/{arena/handFocus,arena/hand,arena/inspect,arena/instanceSurfaces,animation/hand,animation/handLayout,handInput,workshop/cardArt}.ts src/arena/style.css',
+    'src/{arena/handFocus,arena/hand,animation/arenaSummon,arena/inspect,arena/instanceSurfaces,animation/hand,animation/handLayout,handInput,workshop/cardArt}.ts src/arena/style.css',
     'tests/{hand-focus,hand,battle-hand,battle-inspect}.test.mjs'],
   hand: ['Рука игрока', 'handInput', 'hand', 'src/**/hand*.ts src/{scene/card,domain/cards,workshop/render}.ts'],
   combat: ['Атака и гибель', 'animation/arena', 'arena combat',

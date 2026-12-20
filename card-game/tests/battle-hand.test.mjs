@@ -7,7 +7,7 @@ import {board,read} from '../src/arena/layout.ts'
 function setup(w,h){
   const b=board(w,h,read(null,w<h?'phone':'desktop'))
   const hand=new HandMotion()
-  const cards=b.cards.map((_,i)=>({id:i+1}))
+  const cards=b.cards.map((_,i)=>({id:i+1,card:{}}))
   hand.place(cards,b.hand,b.cards)
   return {b,hand,cards}
 }
@@ -77,4 +77,44 @@ test('deal 872450 gives each copy its own surface, stable across reflows and han
   assert.notEqual(surface(duel.active.hand.cards[0]),views[0])
   hand.remove(items[2].id)
   assert.equal(surface(hand.cards[3]),views[4])
+})
+
+for(const type of ['mouse','touch'])test(type+' grabs immediately, follows across slots and cancels without playing',t=>{
+  const {hand,b}=setup(390,844)
+  globalThis.window=new EventTarget()
+  t.after(()=>{delete globalThis.window})
+  const field=Object.assign(new EventTarget(),{setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0})})
+  const events=[]
+  handInput(field,hand,()=>b.hand.field,{
+    select:id=>events.push('select'+id),carry:id=>events.push('carry'+id),
+    aim:id=>{events.push('aim'+id);return true},end:e=>events.push(e?'play':'cancel')
+  })
+  function send(name,{x,y}){
+    field.dispatchEvent(Object.assign(new Event(name),{pointerType:type,pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y}))
+  }
+  const [a,c]=b.cards,over={x:c.x,y:b.hand.field-10}
+  send('pointerdown',a)
+  assert.deepEqual(events,['select1','carry1'])
+  send('pointermove',c)
+  hand.advance(300)
+  assert.equal(hand.inspected,undefined)
+  send('pointerup',c)
+  assert.deepEqual(events.slice(-2),['carry1','cancel'])
+  send('pointerdown',a)
+  send('pointermove',over)
+  send('pointermove',c)
+  send('pointercancel',c)
+  assert.deepEqual(events.slice(-4),['aim1','cancel','carry1','cancel'])
+  send('pointerdown',a)
+  send('pointerup',over)
+  assert.deepEqual(events.slice(-2),['aim1','play'])
+  if(type==='touch'){
+    send('pointerdown',a)
+    hand.advance(200)
+    assert.equal(hand.inspected,1)
+    send('pointermove',c)
+    assert.equal(hand.inspected,2)
+    send('pointerup',c)
+    assert.equal(hand.inspected,undefined)
+  }
 })
