@@ -8,13 +8,13 @@ import {Decisions} from './cardChoice.ts'
 import {PlayHistory} from './playHistory.ts'
 import {blockedSpell} from './spellActions.ts'
 import type {GraveEntry} from '../domain/effects/graveyard.ts'
-import {bindPrices} from './handEffects.ts'
-import {tickBurn,type BurnHit} from './burning.ts'
-import {reserveFor,fatigue,drawEffect} from './draw.ts'
+import {beginTurn,clearBattle,passTurn,prepareDuel,preparePractice} from './battleSession.ts'
+import {type BurnHit} from './burning.ts'
+import {reserveFor,drawEffect} from './draw.ts'
 import type {DrawStep} from '../domain/effects/model.ts'
 import {Reactions} from './reactions.ts'
 import {advanceSpell,launchSpell} from './spellResolution.ts'
-import {Duel,Player} from '../domain/duel.ts'
+import type {Duel,Player} from '../domain/duel.ts'
 import {Battlecries,cryTargets} from './battlecry.ts'
 import {advanceStrike} from './strikeResolution.ts'
 import type {Healing} from './lifesteal.ts'
@@ -33,7 +33,6 @@ import {accepts,spellEligible,spellTarget} from './targets.ts'
 import {Hand,type Card,type Creature,type CardSpell} from '../domain/cards.ts'
 import type {Board,Options} from './layout.ts'
 
-const stats=[4,6,2,5,3,7,1].map((health,i)=>({health,attack:[3,5,2,4,1,5,1][i]}))
 // Session state is independent of the two saved layout profiles.
 export class Match {
   random=()=>Math.random()
@@ -97,13 +96,22 @@ export class Match {
   duel?:Duel
   startDuel(first:readonly Card[],second:readonly Card[],shuffle=this.random,homes?:ConstructorParameters<typeof Duel>[3]){
     this.prepareDuel(first,second,shuffle,homes)
-    this.beginTurn(this.duel!)
+    beginTurn(this,this.duel!,rows=>this.settle(rows,0))
   }
   prepareDuel(first:readonly Card[],second:readonly Card[],shuffle:()=>number,homes?:ConstructorParameters<typeof Duel>[3]){
     this.clearSession()
-    this.arena.setupRows(0,0,stats,30)
-    this.duel=new Duel([first,second],shuffle,seat=>this.arena.discountFor(seat),homes)
-    for(const player of this.duel.players)bindPrices(this,player.hand)
+    prepareDuel(this,first,second,shuffle,homes)
+  }
+  private clearSession(){
+    this.onBurn?.([])
+    this.reserve=undefined
+    clearBattle(this,this.formation)
+    this.castState=undefined
+  }
+  reset(count=4,hand=10,foe=7){
+    this.clearSession()
+    this.trialOpponent=new Hand()
+    preparePractice(this,count,hand,foe)
   }
   readonly decisions=new Decisions()
   practiceHome:import('../domain/factions.ts').Faction='college'
@@ -127,25 +135,7 @@ export class Match {
     const player=this.duel?(ally?this.duel.active:this.duel.rival):this.reserve
     if(player)drawEffect(this,player,step,ally,name)
   }
-  private beginTurn(duel:Duel){
-    const player=duel.active
-    this.hand=player.hand
-    const draw=player.begin()
-    duel.draw=draw
-    const id=this.arena.ownHero
-    // Fatigue may reveal a secret. Open the new turn before damage callbacks.
-    const entry=this.history.turn(duel.turn,player.seat,draw,0)
-    if(draw==='fatigue')entry.loss=fatigue(this,player,id)
-    this.startEffects(0)
-  }
   onBurn?:(hits:readonly BurnHit[])=>void
-  private startEffects(side:0|1){
-    if(this.arena.closed)return
-    this.states.beginTurn(side?this.arena.enemyHero:this.arena.ownHero)
-    const rows=tickBurn(this,side)
-    if(rows)this.settle(rows,0)
-    this.reactions.emit(this,'turnStart',side?this.arena.enemyHero:this.arena.ownHero)
-  }
   readonly graveyard:GraveEntry[]=[]
   powerHeal?:Healing
   usePower(to=-1){
@@ -155,45 +145,6 @@ export class Match {
     const power=heroPower(this.powerFaction)!
     if(power.kind==='damage')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
     return true
-  }
-  private clearSession(){
-    this.onBurn?.([])
-    this.powerHeal=undefined
-    this.gear=new BattleGear()
-    this.decisions.clear()
-    this.schoolPrices.clear()
-    this.secrets.clear()
-    this.plays.reset()
-    this.graveyard.length=0
-    this.reserve=undefined
-    this.trialDeck=undefined
-    this.duel=undefined
-    this.enemyTurn=false
-    this.history.clear()
-    this.clearFlights?.()
-    this.entrances.clear()
-    this.reactions.reset()
-    this.guards.clear()
-    this.aftermath=undefined
-    this.cries.reset()
-    this.states.clear()
-    this.attacks.reset()
-    this.spells.clear()
-    this.castState=undefined
-    this.play.reset()
-    this.formation.reset()
-    this.strike=undefined
-  }
-  reset(count=4,hand=10,foe=7){
-    this.clearSession()
-    this.arena.setupRows(count,foe,stats,24)
-    this.states.grant(this.arena.ownHero,{armor:4})
-    this.hand=new Hand(()=>this.arena.spellDiscount)
-    bindPrices(this,this.hand)
-    this.trialOpponent=new Hand()
-    this.hand.setMana(6)
-    this.deck.slice(0,hand).forEach(c=>this.hand.add(c))
-    this.prepareReserve()
   }
   // Once every live actor is released, a new command may replace cosmetic tails.
   // Death and reflow still own the slots until the formation becomes stable.
@@ -347,31 +298,7 @@ export class Match {
   turn(){
     if(this.play.active||this.locked)return false
     this.finishTail()
-    this.reactions.emit(this,'turnEnd',this.enemyTurn?this.arena.enemyHero:this.arena.ownHero)
-    this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
-    for(const id of this.arena.returnControl()){
-      this.justSummoned.delete(id)
-      this.formation.request()
-      this.history.step((this.arena.card(id)?.name??'Существо')+' возвращается к владельцу')
-    }
-    this.gear.endTurn(this.gear.seat(this,!this.enemyTurn))
-    this.plays.nextTurn()
-    this.reactions.newTurn()
-    if(this.duel){
-      this.attacks.reset()
-      this.arena.passBoard()
-      this.duel.turn++
-      this.beginTurn(this.duel)
-      return true
-    }
-    this.enemyTurn=!this.enemyTurn
-    this.startEffects(this.enemyTurn?1:0)
-    if(!this.enemyTurn){
-      this.attacks.reset()
-      this.arena.spent.clear()
-      if(this.reserve)this.reserve.powerUsed=false
-      this.hand.setMana(8)
-    }
+    passTurn(this,this.formation,rows=>this.settle(rows,0))
     return true
   }
   reason(id:number){
