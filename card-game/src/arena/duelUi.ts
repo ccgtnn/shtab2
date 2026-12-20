@@ -37,10 +37,12 @@ export function layoutHud(match:Match,scene:Board,s:Options,pve=false){
   const {arena}=match
   const outcome=arena.shown[arena.ownHero]?'Победа':arena.shown[arena.enemyHero]?'Поражение':'Ничья'
   const result=get('result')
+  let winnerSeat:0|1|null|undefined
   result.hidden=!match.duel||!arena.finished||match.resolving
   get('handLayer').hidden=!result.hidden
   if(match.duel&&!result.hidden){
     const winner=arena.shown[arena.ownHero]?match.duel.active:arena.shown[arena.enemyHero]?match.duel.rival:undefined
+    winnerSeat=winner?.seat??null
     result.textContent=!winner?'Ничья':pve?(winner.seat?'Победа ИИ':'Вы победили'):'Победа · Игрок '+(winner.seat+1)
   }
   get('turn').textContent=arena.closed?(match.duel?'Ещё партия':outcome):match.enemyTurn?'Ход врага':'Конец хода'
@@ -64,5 +66,5 @@ export function layoutHud(match:Match,scene:Board,s:Options,pve=false){
   place('time',phone?w*.30:w-rail*.5,phone?mid:mid-43,'timer')
   place('turn',phone?w*.81:w-rail*.5,mid,'endTurn')
   if(scene.activeTop)get('botMove').style.top=mid+'px'
-  return {place,thin}
+  return {place,thin,winnerSeat}
 }

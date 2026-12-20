@@ -1,3 +1,5 @@
+import {profiles as playerProfiles} from '../profile/store.ts'
+import {trackResults} from '../profile/model.ts'
 import {modelPicker} from './modelPicker.ts'
 import {powerInput} from './powerInput.ts'
 import {deckLook,type DeckLook} from '../shared/deckLook.ts'
@@ -57,6 +59,7 @@ async function init(){
   const ready=openLobby(lobby,library)
   const art=await bounded(assets([]),20000,'Превышено время загрузки арены')
   const match=new Match(deck,art.style.unit.lifeSpeed,library)
+  const record=trackResults(playerProfiles)
   const profiles={phone:profile('phone'),desktop:profile('desktop')}
   let pair:Pair
   let pending=0
@@ -67,7 +70,8 @@ async function init(){
     const options=profiles[device(w,h)]
     const automated=!!bot?.active()
     const scene=match.layout(w,h,options,automated)
-    layoutHud(match,scene,options,pve)
+    const {winnerSeat}=layoutHud(match,scene,options,pve)
+    if(pve&&winnerSeat!==undefined)void record(match.duel,winnerSeat).catch(error=>console.warn('Не удалось сохранить результат PvE',error))
     powerUi(scene,automated)
     stage.classList.toggle('automated',automated)
     get('botMove').hidden=!automated||match.arena.closed

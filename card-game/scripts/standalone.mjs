@@ -6,7 +6,16 @@ import { build } from 'vite'
 // Загрузка Image и декодирование fetch(...).arrayBuffer() остаются штатными.
 const section=process.argv[2]
 if(section==='menu'){
+  const {avatars}=await import('../src/profile/model.ts')
+  const portraits=Object.fromEntries(avatars.map(id=>[id,'data:image/webp;base64,'+
+    readFileSync('public/art/tokens/vb2-'+id+'.webp').toString('base64')]))
+  const [{output}]=await build({configFile:false,publicDir:false,build:{
+    write:false,lib:{entry:'src/profile/menu.ts',name:'profileMenu',formats:['iife']}
+  },define:{__PROFILE_ART__:JSON.stringify(portraits)}})
+  const js=output.find(item=>item.type==='chunk').code
+  const css=output.find(item=>item.fileName.endsWith('.css')).source
   const menu=readFileSync('index.html','utf8')
+    .replace('<script type="module" src="./src/profile/menu.ts"></script>',()=>'<style>'+css+'</style><script>'+js+'</script>')
     .replace('href="lab/"','href="ai.html"')
     .replace('href="arena/"','href="battle.html"')
     .replace('href="arena/?mode=pve"','href="battle.html?mode=pve"')

@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · 0.13.49</title>
+<title>VoidBreakers II · 0.14.0</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#ffdfab;background:radial-gradient(ellipse at 50% 35%,#17354a,transparent 48%),radial-gradient(at 80% 0,#31203c,transparent 55%),#080e1c;display:grid;place-items:center;min-height:100dvh;text-align:center;font:16px Georgia,serif}
@@ -32,7 +32,7 @@ footer a:is(:hover,:focus-visible){background:#213e54;border-color:#f5d196}
  .seal:before,.seal:after{width:59px;height:59px}
 }
 </style></head>
-<body><main><div class="seal" aria-hidden="true">✧</div><h1>VOIDBREAKERS II</h1><small>ВЕРСИЯ 0.13.49</small>
+<body><main><div class="seal" aria-hidden="true">✧</div><h1>VOIDBREAKERS II</h1><small>ВЕРСИЯ 0.14.0</small>
 <nav aria-label="Главное меню">
 <a href="arena/?mode=pve"><span aria-hidden="true">✧</span>Против ИИ · бот</a>
 <a href="arena/"><span aria-hidden="true">⚔</span>Вдвоём на устройстве</a>
@@ -40,6 +40,25 @@ footer a:is(:hover,:focus-visible){background:#213e54;border-color:#f5d196}
 <a href="decks/"><span aria-hidden="true">♧</span>Мои колоды</a>
 </nav>
 </main>
+<button id="openProfile" aria-label="Профиль игрока"><img id="miniPortrait" alt=""><span id="profileName">Профиль</span><span id="profileLevel"></span></button>
+<dialog id="profile" aria-labelledby="profileTitle">
+<button id="closeProfile" aria-label="Закрыть" autofocus>×</button>
+<h2 id="profileTitle">Профиль игрока</h2>
+<form id="profileForm">
+<fieldset id="profileFields" disabled>
+<div class="player"><img id="portrait" alt=""><label>Имя игрока<input id="playerName" required maxlength="24" autocomplete="off"><span id="progress"></span></label></div>
+<div id="faces" aria-label="Выбор портрета"></div>
+<h3>Против ИИ</h3>
+<div class="score"><span><b id="games"></b>Партий</span><span><b id="wins"></b>Побед</span><span><b id="losses"></b>Поражений</span><span><b id="draws"></b>Ничьих</span></div>
+<button id="saveProfile">Сохранить</button>
+<div class="backup"><button id="exportProfile" type="button">Экспорт профиля</button><button id="importProfile" type="button">Восстановить</button></div>
+<input hidden id="profileFile" type="file" accept=".json,application/json">
+</fieldset>
+</form>
+<p id="profileStatus" role="status"></p>
+<div class="localNote">Данные хранятся в этом браузере. Колоды экспортируются отдельно.</div>
+</dialog>
+<script type="module" src="./src/profile/menu.ts"></script>
 <footer aria-label="Инструменты разработки">
 <a href="sandbox/editor/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="14" height="20" rx="2"/><path d="M7 7h6M7 11h3M10 18l1-4 8-8 3 3-8 8zM17 8l3 3"/></svg>Редактор карт</a>
 <a href="arena/lab.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8M11 17h.5"/></svg>Тестовая арена</a>

@@ -1,0 +1,39 @@
+#profile,#openProfile{color:#ffe2b3;border:1px solid #967850;background:linear-gradient(130deg,#20384c,#101629 66%);box-shadow:inset 0 0 0 3px #10172c,0 8px 36px #0006}
+#openProfile{position:absolute;top:18px;left:20px;display:flex;gap:10px;align-items:center;padding:5px 16px 5px 6px;border-radius:32px;cursor:pointer;font:17px Georgia,serif}
+#profileName{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profileLevel,#progress{color:#99dfeb;font:13px system-ui}
+#openProfile img,#profile img{display:block;border-radius:50%;object-fit:cover;object-position:center 26%}
+#miniPortrait,#portrait{border:1px solid #e5be80;width:40px;height:40px}
+#profile{width:min(94vw,450px);padding:24px;border-radius:18px;max-height:94dvh;text-align:left;font:14px system-ui}
+#profile::backdrop{background:#040817da;backdrop-filter:blur(5px)}
+#profile h2{font:26px Georgia,serif;margin:0 0 20px}
+#profile button{cursor:pointer;background:#182a40;color:inherit;border:1px solid #566679;border-radius:7px;min-height:42px;font:inherit}
+#profile #closeProfile{position:absolute;right:13px;top:12px;width:42px;background:none;border:0;font-size:28px}
+#profileFields{border:0;padding:0;margin:0;min-width:0}
+.player{display:flex;align-items:center;gap:18px}
+#portrait{width:86px;height:86px;box-shadow:0 0 18px #56c3ed44}
+.player label{flex:1;min-width:0;color:#cbd5e8}
+#playerName{display:block;width:100%;background:#090f20;border:1px solid #53667e;border-radius:6px;color:white;font:19px Georgia;padding:9px;margin:5px 0}
+#faces{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:20px 0}
+#faces button{padding:2px;border-radius:50%;min-height:0;aspect-ratio:1;min-width:0}
+#faces img{width:100%;aspect-ratio:1}
+#faces button[aria-pressed=true],#profile button:hover,#openProfile:hover{border-color:#ffdc8b;box-shadow:0 0 10px #f9c07155}
+#profile h3{font:18px Georgia;margin:14px 0 8px}
+.score,.backup{display:flex;text-align:center;gap:6px}
+.score{padding:12px 0;background:#07122488;border-radius:9px;color:#bfcee0;font-size:12px}
+.score span,.backup button{flex:1}
+.score b{display:block;font:25px Georgia;color:#ffe2b3}
+#wins{color:#92e6cd}
+#profile #saveProfile{width:100%;background:linear-gradient(110deg,#265469,#1b384d);font:19px Georgia;margin:18px 0 10px;border-color:#c7a36e}
+#profileStatus{color:#a5e8ef;margin:10px 0;min-height:18px}
+.localNote{font-size:12px;color:#acbbd0}
+@media(max-width:800px),(max-height:710px){
+ body{grid-template-rows:auto 1fr auto}
+ #openProfile{position:static;grid-row:1;margin-top:10px}
+}
+@media(max-width:440px){
+ #profile{padding:18px}
+ #faces{grid-template-columns:repeat(4,46px);justify-content:space-evenly;gap:8px}
+ .score{font-size:11px}
+ .backup button{font-size:13px}
+}
