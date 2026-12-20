@@ -51,7 +51,7 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
     const {x,y,width,height}=unitBox(board,match.field.points[id])
     const bonus=match.arena.bonus(id)
     const state=match.states.get(id)
-    const text=abilities(state,undefined,true)
+    const text=abilities(state.burn?{...state,burn:0}:state,undefined,true)
     const base=(state.copiedHealth??match.arena.baseHP[id])+(state.growth??0)+total(state.deltas,'health')
     const extra=match.arena.maxHealth(id)-Math.max(1,base)
     preview=art.unitCard(match.arena,id,state,[text,state.growth&&'+'+state.growth+' к здоровью',bonus.attack&&'Аура: +'+bonus.attack+(extra?'/+'+extra:' к атаке'),bonus.charge&&'Рывок от ауры'].filter(Boolean).join(' · '))

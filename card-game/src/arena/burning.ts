@@ -1,7 +1,7 @@
 import {effectFactor} from '../domain/auras.ts'
 import type {burnGroups} from '../domain/effects/modifiers.ts'
 import type {Match} from './match.ts'
-import type {CreatureStates} from '../domain/creatureStates.ts'
+import type {CreatureStates,Damage} from '../domain/creatureStates.ts'
 
 export function changeBurn(states:CreatureStates,id:number,delta:number){
   const state=states.get(id)
@@ -33,6 +33,8 @@ export function burnGroup(g:Board,target:keyof typeof burnGroups,amount:number){
   return applyBurn(g,ids,amount)
 }
 
+export type BurnHit={id:number,burn:number,loss:Damage}
+
 export function tickBurn(g:Match,side:0|1){
   const {arena,states}=g
   const rows=[arena.row(0),arena.row(1)]
@@ -50,29 +52,6 @@ export function tickBurn(g:Match,side:0|1){
     states.absorb(id,loss)
     arena.hurt(id,loss.hp)
   }
+  g.onBurn?.(hits)
   return rows
-}
-
-export function burnMarkers(c:CanvasRenderingContext2D,g:Match){
-  const {arena,field,states}=g
-  for(const id of [arena.ownHero,arena.enemyHero,...arena.row(0),...arena.row(1)]){
-    const burn=states.get(id).burn,p=field.points[id]
-    if(!burn||!p)continue
-    const r=Math.max(9,p.r*.22)
-    c.save()
-    c.translate(p.x+p.r*.59,p.y-p.r*.65)
-    c.fillStyle='#541911'
-    c.strokeStyle='#ffad49'
-    c.lineWidth=1.5
-    c.beginPath()
-    c.arc(0,0,r,0,2*Math.PI)
-    c.fill()
-    c.stroke()
-    c.fillStyle='#fff0ba'
-    c.font='bold '+Math.round(r*1.28)+'px sans-serif'
-    c.textAlign='center'
-    c.textBaseline='middle'
-    c.fillText(String(burn),0,.5,r*1.7)
-    c.restore()
-  }
 }

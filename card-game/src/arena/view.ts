@@ -11,7 +11,7 @@ import type {DeckLook} from '../shared/deckLook.ts'
 import type {opponent} from './pve.ts'
 import {weaponHud} from './hud.ts'
 import {choiceDialog} from './choiceDialog.ts'
-import {burnMarkers} from './burning.ts'
+import {burnPaint} from './burnPaint.ts'
 import {duelEffects} from './duelEffects.ts'
 import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
@@ -37,6 +37,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const effects=duelEffects(match,art.style.hero)
   const audio=impactAudio(match.arena,art.style.unit)
   const summon=playback(art)
+  const burns=burnPaint(match,art,()=>fireAudio.cue({id:-1,kind:'fireball'},'contact',1))
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
@@ -166,7 +167,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       // A turn can change between the last layout and its queued animation frame.
       if(bot&&b.activeTop!==bot.active()){update();return false}
       const dt=(t-lastTime)*1000
-      const passive=!abilityEffects.length&&!flights.active&&!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+      const passive=!burns.active&&!abilityEffects.length&&!flights.active&&!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
@@ -221,7 +222,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true
       }
-      burnMarkers(c,match)
+      motion=burns.draw(c,paused||match.decisions.pending?0:dt)||motion
       motion=heals.draw(c,field.points,t)||motion
       for(let i=tracks.length-1;i>=0;i--){
         const {owner,unit,target,enemy,image}=tracks[i]

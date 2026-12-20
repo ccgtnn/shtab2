@@ -9,7 +9,7 @@ import {PlayHistory} from './playHistory.ts'
 import {afterPayment,blockedSpell} from './spellActions.ts'
 import type {GraveEntry} from '../domain/effects/graveyard.ts'
 import {bindPrices} from './handEffects.ts'
-import {tickBurn} from './burning.ts'
+import {tickBurn,type BurnHit} from './burning.ts'
 import {reserveFor,fatigue,drawEffect} from './draw.ts'
 import type {DrawStep} from '../domain/effects/model.ts'
 import {Reactions} from './reactions.ts'
@@ -140,6 +140,7 @@ export class Match {
     if(draw==='fatigue')entry.loss=fatigue(this,player,id)
     this.startEffects(0)
   }
+  onBurn?:(hits:readonly BurnHit[])=>void
   private startEffects(side:0|1){
     if(this.arena.closed)return
     this.states.beginTurn(side?this.arena.enemyHero:this.arena.ownHero)
@@ -158,6 +159,7 @@ export class Match {
     return true
   }
   private clearSession(){
+    this.onBurn?.([])
     this.powerHeal=undefined
     this.gear=new BattleGear()
     this.decisions.clear()

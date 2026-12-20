@@ -59,7 +59,7 @@ function drawMark(c:Pen,count:number){
   }
   c.restore()
 }
-function damage(c:Pen,p:Circle,value:number,age:number,style:'strike'|'storm'|'spell'='spell',loss?:Damage){
+export function damage(c:Pen,p:Circle,value:number,age:number,style:'strike'|'storm'|'spell'='spell',loss?:Damage){
   const armor=loss?.armor??0
   value=loss?.hp??value
   if(age<0||age>=510||(!value&&!armor))return

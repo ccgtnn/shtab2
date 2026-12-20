@@ -117,3 +117,38 @@ test('rebirth loses copied stats before health is recalculated',()=>{
  new Aftermath(g,rows).advance(g,2500)
  assert.deepEqual([a.shown[id],a.maxHealth(id),a.power(id)],[1,3,0])
 })
+
+test('one burn cue per group includes the last stack, shield and armor losses',()=>{
+ const g=new Match([]),a=g.arena
+ g.reset(2,0,2)
+ const [first,second]=a.row(1)
+ const hero=a.enemyHero,events=[]
+ g.onBurn=hits=>events.push(hits)
+ g.states.grant(first,{burn:1,divine:true})
+ g.states.grant(second,{burn:1,armor:0})
+ g.states.grant(hero,{burn:3,armor:2})
+ g.states.grant(a.ownHero,{burn:4})
+ tickBurn(g,1)
+ assert.equal(events.length,1)
+ assert.deepEqual(events[0].map(({id,burn,loss})=>[id,burn,loss.armor,loss.hp,loss.block]),[
+  [hero,3,2,1,undefined],[first,1,0,0,'divine'],[second,1,0,1,undefined]
+ ])
+ assert.equal(g.states.get(second).burn,0)
+ assert.equal(g.states.get(a.ownHero).burn,4)
+ tickBurn(g,1)
+ assert.deepEqual(events[1].map(x=>x.id),[hero])
+ g.reset(2,0,2)
+ assert.deepEqual(events.at(-1),[])
+})
+
+test('burn cues report amplified damage even when the creature dies',()=>{
+ const {g,a}=setup(36)
+ const target=a.row(1)[0],hp=a.shown[target]
+ g.states.grant(target,{burn:hp,armor:0})
+ let batch
+ g.onBurn=hits=>batch=hits
+ tickBurn(g,1)
+ assert.equal(a.shown[target],0)
+ assert.equal(batch[0].id,target)
+ assert.equal(batch[0].loss.hp,hp*2)
+})

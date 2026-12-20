@@ -66,7 +66,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     drawCard(ctx,{kind:'creature',tribe:original?.tribe,badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
       color:sample?.source.color??(original?cardColor(original):Object.values(colors)[position%3]),
       legend:sample?.legend??original?.profile?.gold??position===1,
-      description:[original?.description,description].filter(Boolean).join(' '),
+      description:[effects.burn&&('Горение '+effects.burn+'. В начале хода владельца наносит урон по числу уровней, затем теряет один уровень.'),original?.description,description].filter(Boolean).join(' '),
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
