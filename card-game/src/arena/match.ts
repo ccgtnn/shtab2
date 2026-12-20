@@ -16,8 +16,8 @@ import {Reactions} from './reactions.ts'
 import {launchRecipe} from './recipe.ts'
 import {Duel,Player} from '../domain/duel.ts'
 import {Battlecries,cryTargets} from './battlecry.ts'
-import {lifeDelay} from '../animation/lifeTiming.ts'
-import {drain,type Healing} from './lifesteal.ts'
+import {advanceStrike} from './strikeResolution.ts'
+import type {Healing} from './lifesteal.ts'
 import {AttackTurn} from './attacks.ts'
 import {Aftermath} from './aftermath.ts'
 import {CreatureStates,type Damage} from '../domain/creatureStates.ts'
@@ -357,29 +357,10 @@ export class Match {
     }
     if(!this.strike)return false
     const strike=this.strike
-    const {hit,rows}=strike
-    const fromHP=this.arena.shown[hit.from],toHP=this.arena.shown[hit.to]
-    for(const contact of this.arena.advance(dt,h=>sound?.(h,false))){
-      sound?.(contact,true)
-      this.history.attack(hit,strike.power,this.arena.enemyHero)
-      if(hit.from===this.arena.ownHero)this.gear.strike(this,contact,toHP)
-      drain(this.arena,this.states,contact,fromHP,toHP,event=>{
-        const arrival=hit.times.contact+lifeDelay(this.lifeSpeed)
-        hit.times.release=Math.max(hit.times.release,arrival)
-        hit.times.end=Math.max(hit.times.end,arrival)
-        const pending=strike.healing??=[]
-        pending.push(event)
-        heal?.(event)
-      })
-    }
-    if(strike.healing&&hit.elapsed>=hit.times.contact+lifeDelay(this.lifeSpeed)){
-      for(const {hero,amount} of strike.healing){
-        const restored=this.arena.healHero(hero,amount)
-        if(restored)this.history.heal(hero===this.arena.ownHero,restored)
-      }
-      strike.healing=undefined
-    }
-    return hit.elapsed>=hit.times.end&&this.settle(rows,hit.elapsed-hit.times.end,impact)
+    const remaining=advanceStrike(this,strike,dt,this.lifeSpeed,{
+      sound,heal,weapon:(hit,before)=>this.gear.strike(this,hit,before)
+    })
+    return remaining!==undefined&&this.settle(strike.rows,remaining,impact)
   }
   turn(){
     if(this.play.active||this.locked)return false
