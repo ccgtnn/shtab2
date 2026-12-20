@@ -9,6 +9,8 @@ import type {Match} from './match.ts'
 // queued commands, and every choice uses the new public state after resolution.
 export function opponent(g:Match,update:()=>void){
   const banner=document.getElementById('botMove')!
+  let bonus:((g:Match)=>number)|undefined
+  function setEvaluation(value:typeof bonus){bonus=value}
   let previous:Match['duel']
   let turn=0,delay=0
   let last:Action|undefined
@@ -38,7 +40,7 @@ export function opponent(g:Match,update:()=>void){
     if(g.locked||g.play.active||g.strike||g.casting)return true
     delay-=Math.min(dt,100)
     if(delay>0)return true
-    thinking??=search(observe(g),96,g.secrets.count(g.arena.enemyHero)>0)
+    thinking??=search(observe(g),96,g.secrets.count(g.arena.enemyHero)>0,bonus)
     const start=performance.now()
     let result=thinking.next()
     while(!result.done&&performance.now()-start<6)result=thinking.next()
@@ -54,5 +56,5 @@ export function opponent(g:Match,update:()=>void){
     update()
     return true
   }
-  return {active,tick}
+  return {active,tick,setEvaluation}
 }

@@ -1,0 +1,231 @@
+import {archive,empty,loadArchive,title,type Entry} from '../ai/archive.ts'
+import {validate} from '../ai/model.ts'
+import {artPath,artIds} from '../domain/gallery.ts'
+import {profiles,pairing} from './schedule.ts'
+import type {EventData,Job} from './worker.ts'
+import type {Frame} from './series.ts'
+
+const get=(id:string)=>document.getElementById(id)!
+const button=(id:string)=>get(id) as HTMLButtonElement
+const select=(id:string)=>get(id) as HTMLSelectElement
+const number=(id:string)=>Number(select(id).value)
+const say=(text:string)=>get('phase').textContent=text
+const config=get('config') as HTMLFieldSetElement
+const run=button('run'),stop=button('stop'),mode=select('mode'),left=select('left'),right=select('right')
+const seek=get('seek') as HTMLInputElement,play=button('play')
+const file=get('file') as HTMLInputElement
+let state=empty(),worker:Worker|undefined,paused=false,started=0,completed=0,pauseAt=0
+let frames:Frame[]=[],labels:string[]=[],timer=0,recording=''
+let saves=Promise.resolve()
+const chosen=(s:HTMLSelectElement)=>state.models.find(m=>m.id===s.value)
+const nextId=()=>1+Number(state.models.at(-1)?.id??0)
+for(const id of ['a','b']){
+  select(id).add(new Option('Ротация','-1'))
+  profiles.forEach(({name},i)=>select(id).add(new Option(name,String(i))))
+}
+function controls(){
+  const training=mode.value==='train'
+  if(!frames.length&&!worker)preview()
+  get('opponent').hidden=training
+  get('cyclesLabel').hidden=!training
+  get('role').textContent=training?'Исходная модель':'Участник А'
+  get('hint').textContent=training?'За цикл проходит серия самоигры, затем контроль против тактика и родительской модели, если она есть.':'Результат считается для участника А. После каждой партии боты меняются колодами и очерёдностью хода.'
+  config.disabled=!!worker
+  button('export').disabled=!!worker||!chosen(left)
+  button('import').disabled=!!worker
+  run.disabled=false
+  run.textContent=worker?paused?'Продолжить':'Пауза':training?'Начать обучение':'Начать серию'
+  stop.hidden=!worker
+  const entry=chosen(left)
+  get('gen').textContent=String(entry?.model.generation??0)
+  get('size').textContent=entry?(new Blob([JSON.stringify(entry.model)]).size/1024).toFixed(1)+' КБ':'—'
+}
+function refresh(id=left.value){
+  const opponent=right.value
+  for(const s of [left,right]){
+    s.replaceChildren(new Option(title(),''))
+    for(const e of state.models.slice().reverse())s.add(new Option(title(e),e.id))
+  }
+  left.value=id
+  right.value=opponent
+  controls()
+  get('games').textContent=String(state.games)
+  get('positions').textContent=String(state.positions)
+  const chart=get('chart'),reports=get('reports')
+  chart.replaceChildren()
+  reports.replaceChildren()
+  if(!state.history.length)reports.textContent='Здесь появятся результаты контрольных матчей и соревнований.'
+  for(const [i,r] of state.history.slice(-20).entries()){
+    const percent=Math.round(100*r.w/(r.w+r.l+r.d))
+    const bar=document.createElement('div'),fill=document.createElement('em')
+    bar.textContent=percent+'%'
+    bar.title=r.label+' / '+r.opponent
+    fill.style.height=Math.max(2,percent*.75)+'px'
+    bar.append(fill)
+    bar.append(String(state.history.length-Math.min(20,state.history.length)+i+1))
+    chart.append(bar)
+    const detail=document.createElement('details'),summary=document.createElement('summary')
+    summary.textContent=(state.history.length-Math.min(20,state.history.length)+i+1)+'. '+bar.title+'　·　'+[r.w,r.l,r.d].join(' / ')+'　·　'+percent+'%'
+    detail.append(summary)
+    const note=document.createElement('p')
+    note.textContent='Код '+r.seed+' · поиск '+r.budget+' · '+(r.thinking/r.decisions).toFixed(1)+' мс на решение · '+Object.entries(r.byDeck).map(([deck,v])=>deck+' '+v.join('/')).join(' · ')
+    detail.append(note)
+    reports.prepend(detail)
+  }
+}
+function persist(){
+  const snapshot=structuredClone(state)
+  saves=saves.then(async()=>{await archive(snapshot)}).catch(()=>{get('storage').hidden=false})
+}
+function portrait(art:string|undefined,hp:number,attack?:number){
+  const el=document.createElement('div')
+  el.className=attack===undefined?'portrait':'unit'
+  const file=art&&(artIds.has(art)||['serafina','irga'].includes(art))?artPath(art):
+    art==='fireball'?'fire/fire-core.jpg':art==='spark'?'lightning/lightning-flash.jpg':
+    art==='bolt'?'lightning/lightning-streak.jpg':'lightning/lightning-orb.jpg'
+  el.style.backgroundImage='url("'+import.meta.env.BASE_URL+'art/'+file+'")'
+  for(const n of [hp,attack])if(n!==undefined){
+    const tag=document.createElement('i')
+    tag.textContent=String(n)
+    el.append(tag)
+  }
+  return el
+}
+function preview(){
+  const pair=pairing(0,Math.max(1,Math.floor(number('seed')||1)),number('a'),number('b'))
+  for(const [i,key] of [pair.first,pair.second].entries()){
+    const profile=profiles[key]
+    const hero=document.createElement('div')
+    hero.className='hero'
+    const name=document.createElement('strong')
+    name.textContent=profile.name+' · '+title(chosen(i&&mode.value==='match'?right:left))
+    hero.append(name,portrait(profile.face,30))
+    get(i?'upper':'lower').replaceChildren(hero)
+  }
+}
+config.oninput=()=>{if(!frames.length&&!worker)preview()}
+function draw(index:number){
+  const f=frames[index]
+  if(!f)return
+  seek.value=String(index)
+  get('turn').textContent='Ход '+f.turn
+  get('action').textContent=(f.seat?'↑ ':'↓ ')+f.text
+  f.players.forEach((p,i)=>{
+    const hero=document.createElement('div'),row=document.createElement('div')
+    hero.className='hero'
+    row.className='row'
+    const name=document.createElement('strong')
+    name.textContent=labels[i]
+    hero.append(name,'Мана '+p.mana+'/'+p.max,portrait(p.face,p.hp),'Броня '+p.armor+' · Карт '+p.cards)
+    for(const unit of p.units){
+      const el=portrait(unit.art,unit.hp,unit.attack)
+      el.title=unit.name??''
+      row.append(el)
+    }
+    get(i?'upper':'lower').replaceChildren(hero,row)
+  })
+}
+function halt(){
+  clearInterval(timer)
+  timer=0
+  play.textContent='Повтор'
+}
+function finish(message:string){
+  worker?.terminate()
+  worker=undefined
+  paused=false
+  controls()
+  say(message)
+  play.disabled=seek.disabled=!frames.length
+}
+function receive(data:EventData){
+  if(data.kind==='error')return finish(data.message)
+  if(data.kind==='done')return finish('Серия завершена')
+  if(data.kind==='save'){
+    if(data.model){
+      state.models.push(data.model)
+      select('seed').value=String(1+(data.reports[0].seed+number('count')/2-1)%99999999)
+    }
+    state.games+=data.games
+    state.positions+=data.positions
+    state.history.push(...data.reports)
+    completed+=data.games
+    get('speed').textContent=(60000*completed/Math.max(1,performance.now()-started)).toFixed(1)
+    refresh(data.model?.id)
+    persist()
+    return
+  }
+  const key=[data.phase,data.pair.seed,data.pair.seat].join('/')
+  if(recording!==key){frames=[];recording=key}
+  labels=data.names
+  if(data.replay)frames=data.replay
+  frames.push(data.frame)
+  seek.max=String(frames.length-1)
+  draw(frames.length-1)
+  if(!paused)say(data.phase+' · '+data.n+'/'+data.total)
+}
+run.onclick=()=>{
+  if(worker){
+    paused=!paused
+    if(paused){pauseAt=performance.now();say('На паузе')}
+    else{started+=performance.now()-pauseAt;say('Продолжаем…')}
+    worker.postMessage(paused)
+    controls()
+    return
+  }
+  const seed=number('seed')
+  if(!Number.isInteger(seed)||seed<1||seed>99999999)return say('Код раздачи от 1 до 99 999 999')
+  halt()
+  recording=''
+  frames=[]
+  seek.disabled=play.disabled=true
+  started=performance.now()
+  completed=0
+  say('Запуск симулятора…')
+  const job:Job={mode:mode.value==='train'?'train':'match',seed,count:number('count'),cycles:number('cycles'),
+    budget:number('budget'),a:number('a'),b:number('b'),left:chosen(left),right:chosen(right),id:nextId()}
+  worker=new Worker(new URL('./worker.ts',import.meta.url),{type:'module'})
+  worker.onmessage=({data})=>receive(data)
+  worker.onerror=()=>finish('Ошибка запуска симулятора')
+  worker.postMessage(job)
+  controls()
+}
+stop.onclick=()=>finish('Остановлено · сохранены завершённые циклы')
+seek.oninput=()=>{halt();draw(Number(seek.value))}
+play.onclick=()=>{
+  if(timer)return halt()
+  if(seek.value===seek.max)draw(0)
+  play.textContent='Пауза'
+  timer=window.setInterval(()=>{
+    draw(Number(seek.value)+1)
+    if(seek.value===seek.max)halt()
+  },700)
+}
+mode.onchange=left.onchange=controls
+button('export').onclick=()=>{
+  const entry=chosen(left)!
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(entry.model)],{type:'application/json'}))
+  a.download='VoidBreakers-AI-'+entry.id+'.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+button('import').onclick=()=>file.click()
+file.onchange=async()=>{
+  const f=file.files?.[0]
+  if(!f)return
+  try{
+    if(f.size>1000000)throw Error('Размер файла превышает 1 МБ')
+    const model=validate(JSON.parse(await f.text()))
+    if(worker)return say('Завершите серию перед импортом')
+    const entry:Entry={id:String(nextId()),model}
+    state.models.push(entry)
+    refresh(entry.id)
+    persist()
+    say('Модель импортирована')
+  }catch{say('Файл повреждён или несовместим')}
+  file.value=''
+}
+loadArchive().then(saved=>{state=saved;say('Готово к запуску')})
+  .catch(()=>{get('storage').hidden=false;say('Временная сессия')})
+  .finally(()=>refresh(state.models.at(-1)?.id))

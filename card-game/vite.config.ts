@@ -12,5 +12,5 @@ export default defineConfig(({mode})=>({
     : mode==='summon' ? 'sandbox/summon/index.html'
     : mode==='heroes' ? 'sandbox/heroes/index.html'
     : mode==='creatures' ? 'sandbox/creatures/index.html'
-    : ['index.html','collection/index.html','decks/index.html','arena/index.html','arena/lab.html','sandbox/editor/index.html','sandbox/creatures/index.html','sandbox/index.html','sandbox/heroes/index.html','sandbox/cards/index.html','sandbox/summon/index.html'] } },
+    : ['index.html','lab/index.html','collection/index.html','decks/index.html','arena/index.html','arena/lab.html','sandbox/editor/index.html','sandbox/creatures/index.html','sandbox/index.html','sandbox/heroes/index.html','sandbox/cards/index.html','sandbox/summon/index.html'] } },
 }))
