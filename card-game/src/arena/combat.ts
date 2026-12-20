@@ -1,5 +1,5 @@
 import type {burnPaint} from './burnPaint.ts'
-import {actionPainter} from '../scene/actionFx.ts'
+import type {actionPainter} from '../scene/actionFx.ts'
 import {exitDuration} from '../animation/cardExit.ts'
 import {chipPose} from '../animation/chip.ts'
 import type {duelEffects} from './duelEffects.ts'
@@ -101,7 +101,7 @@ function gainFrame(match:Match,hero?:number):Frame|undefined{
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
-export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,burns:ReturnType<typeof burnPaint>,onDeath:(id:number)=>void){
+export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,burns:ReturnType<typeof burnPaint>,actions:ReturnType<typeof actionPainter>,onDeath:(id:number)=>void){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
   let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
@@ -109,7 +109,6 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
   const underlay=auraUnderlay(b,art)
-  const actions=actionPainter(art)
   return (c:Pen,t:number,drops?:ReadonlyMap<number,number>,flying?:ReadonlySet<number>)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)

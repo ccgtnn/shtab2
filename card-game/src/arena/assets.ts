@@ -10,7 +10,7 @@ import {windLayer} from '../scene/creature/wind.ts'
 import {windPreset} from '../scene/creature/windPreset.ts'
 import {windChange} from './wind.ts'
 import {poisonFill,poisonLayer} from '../scene/creature/poison.ts'
-import type {Demos} from '../scene/states/model.ts'
+import {veilPhase,type Previews as Demos} from '../scene/creature/veil.ts'
 import type {CreatureState} from '../domain/creatureStates.ts'
 import {unitArt} from './strike.ts'
 import type {Arena} from '../animation/arena.ts'
@@ -107,6 +107,10 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       const old=rendered.get(id)
       if(old?.key===key)return old.paint
       const demos:Demos={...old?.demos}
+      if(old&&!!old.effects.cloak!==cloak){
+        const from=veilPhase({cloak:!cloak,cloakSpeed:look.cloakSpeed},old.demos.cloak,now).level
+        demos.cloak={start:now,action:cloak?'apply':'remove',from}
+      }
       if(!freeze)delete demos.freeze
       else if(old&&!old.effects.freeze)demos.freeze={start:now,action:'apply'}
       for(const effect of ['divine','barrier'] as const){

@@ -31,9 +31,12 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
     const victim=target&&fx.visual==='destroy'?deathSource(layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
     return {p,layer,target,victim}
   })
-  const actions=actionPainter(art)
+  const background=canvas.cloneNode() as HTMLCanvasElement
+  const pen=background.getContext('2d')!
+  pen.fillStyle=backdrop;pen.fillRect(0,0,620,canvas.height)
+  const actions=actionPainter(art,background)
   function paint(ms:number){
-    c.fillStyle=backdrop;c.fillRect(0,0,620,canvas.height)
+    c.drawImage(background,0,0)
     c.save()
     c.translate(0,margin)
     if(wide&&!several){c.translate(31,11);c.scale(.9,.9)}

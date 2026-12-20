@@ -8,7 +8,7 @@ import {restore} from '../heroes/settings.ts'
 export function appearance(read:(key:string)=>string|null){
   const {settings:unit,byRarity}=profileData(read(storageKey('phone')),'phone')
   unit.poisonIcon='B'
-  unit.lifesteal=unit.aura=unit.bleed=false
+  unit.cloak=unit.lifesteal=unit.aura=unit.bleed=false
   const silence=unit.silence==='off'?'A':unit.silence
   unit.silence='off'
   let hero=restore(null)

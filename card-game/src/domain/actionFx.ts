@@ -1,5 +1,6 @@
 import {chains,endings} from './combatFx.ts'
-export const visuals={fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
+export const cloakStyles={A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}
+export const visuals={cloak:'Маскировка',fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',barrier:'Рунический барьер',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
   lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
@@ -7,6 +8,7 @@ export const families={secret:'Раскрытие секрета',silence:'Не�
   shield:'Броня и защита',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export type Family=keyof typeof families
 export const variants={
+  cloak:cloakStyles,
   silence:chains,
   freeze:{shell:'Ледяная корка',wave:'Ледяная волна',blizzard:'Метель',volley:'Ледяной залп'},
   burn:{veil:'Завеса',embers:'Угли',crown:'Венец'},
@@ -21,6 +23,7 @@ export const variants={
 }
 export type LayerFx={
   variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones
+  cloakPower?:number,cloakSpeed?:number,transparency?:number
   barrierPower?:number,barrierSpeed?:number,guardVoice?:'A'|'B'|'C'
 }
 export type ActionFx=LayerFx&{
@@ -48,18 +51,19 @@ export function family(op:string,step?:Decorated):Family|undefined{
   }
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
-  const sound=visual==='barrier'?'shield':visual==='burn'?'fire':visual==='silence'?'debuff':visual==='freeze'?'ice':visual
-  return {visual,color:{barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
+  const sound=visual==='cloak'?'off':visual==='barrier'?'shield':visual==='burn'?'fire':visual==='silence'?'debuff':visual==='freeze'?'ice':visual
+  return {visual,color:{cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound}
 }
 function validLayer(v:unknown):v is LayerFx{
   if(!v||typeof v!=='object'||Array.isArray(v))return false
   const f=v as LayerFx
-  if(!Object.keys(f).every(k=>['visual','color','ms','sound','variant','barrierPower','barrierSpeed','guardVoice'].includes(k)))return false
-  for(const key of ['barrierPower','barrierSpeed'] as const){
+  if(!Object.keys(f).every(k=>['visual','color','ms','sound','variant','cloakPower','cloakSpeed','transparency','barrierPower','barrierSpeed','guardVoice'].includes(k)))return false
+  for(const key of ['barrierPower','barrierSpeed','cloakPower','cloakSpeed','transparency'] as const){
     if(!(key in f))continue
     const n=f[key]
-    if(f.visual!=='barrier'||typeof n!=='number'||!Number.isInteger(n)||n<0||n>(key==='barrierPower'?100:200))return false
+    const visual=key.startsWith('barrier')?'barrier':'cloak'
+    if(f.visual!==visual||typeof n!=='number'||!Number.isInteger(n)||n<0||n>(key.endsWith('Speed')?200:100))return false
   }
   if('guardVoice' in f&&(f.sound!=='shield'||typeof f.guardVoice!=='string'||!['A','B','C'].includes(f.guardVoice)))return false
   return typeof f.visual==='string'&&Object.hasOwn(visuals,f.visual)&&

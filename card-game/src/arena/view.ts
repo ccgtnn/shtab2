@@ -38,10 +38,11 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const effects=duelEffects(match,art.style.hero,()=>paused)
   const audio=impactAudio(match.arena,art.style.unit)
   const summon=playback(art)
-  const actions=actionPainter(art)
   const burns=burnPaint(match,art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
+  const actions=actionPainter(art,layer,target=>target===match.field.points[match.arena.ownHero]||
+    target===match.field.points[match.arena.enemyHero])
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
   let wake=()=>{},resume=()=>{}
   function pause(flag:boolean){
@@ -183,7 +184,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     inspect.layout(b)
     hand.layout(b,bot?.active())
     aim.layout(b)
-    const fight=combat(b,match,actors,aim,art,effects,burns,id=>audio.death(id,art.style.unit))
+    const fight=combat(b,match,actors,aim,art,effects,burns,actions,id=>audio.death(id,art.style.unit))
     const {field,play}=match
     let lastTime=clock.seconds()
     let running=false,idle=false

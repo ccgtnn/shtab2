@@ -1,5 +1,6 @@
 import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
+import {cloakAction} from './creature/veil.ts'
 import {freeze} from './states/freeze.ts'
 import {barrier} from './states/barrier.ts'
 import {stateActionPhase} from './states/model.ts'
@@ -61,6 +62,11 @@ function hue(color:string){
   const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
   return Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b)
 }
+function tint(c:Pen,fx:ActionFx){
+  const original=preset(fx.visual).color
+  if(fx.color!==original)c.filter='hue-rotate('+(hue(fx.color)-hue(original))+'rad)'
+  return original
+}
 function fire(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
   const kind=fx.variant==='meteor'?'meteor':'fireball',timing=fireTiming[kind]
   const time=elapsed/fx.ms*(timing.charge+timing.flight)
@@ -94,10 +100,17 @@ function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
 }
 
 // The rules already chose the recipients. A simultaneous cast paints one storm.
-export function actionPainter(art:Art){
+export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(target:Circle)=>boolean=()=>false){
   const groups:{fx:ActionFx,from:Circle,elapsed:number,row:Circle[]}[]=[]
   function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
     if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
+    if(fx.visual==='cloak'){
+      c.save()
+      tint(c,fx)
+      cloakAction(c,background,to,art.style.unit,fx,elapsed,isHero(to))
+      c.restore()
+      return
+    }
     if(fx.visual==='freeze'&&fx.variant&&isFrost(fx.variant)){
       const group=groups.find(g=>g.fx===fx&&g.from===from&&g.elapsed===elapsed)
       if(group)group.row.push(to)
@@ -116,10 +129,9 @@ export function actionPainter(art:Art){
 function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,victim:ReturnType<typeof deathSource>|undefined,instance:object,row?:Circle[]){
   const unit=art.style.unit,variant=fx.variant
   const t=elapsed/(fx.ms+400)
-  const original=preset(fx.visual).color
   const from=a.x===b.x&&a.y===b.y?{...a,y:a.y-2.5*a.r}:a
   c.save()
-  if(fx.color!==original)c.filter='hue-rotate('+(hue(fx.color)-hue(original))+'rad)'
+  const original=tint(c,fx)
   switch(fx.visual){
     case 'burn':burnAction(c,art,b,variant,t);break
     case 'fire':fire(c,art,from,b,fx,elapsed);break

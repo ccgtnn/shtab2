@@ -1,3 +1,4 @@
+import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
 import {placementSizes} from '../animation/abilityCue.ts'
 import {motifs,hues} from '../scene/creature/markArt.ts'
@@ -18,6 +19,7 @@ const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
 export {chains}
 export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
 const mount={A:'Медальон',B:'Герб',C:'Кристалл'}
+export const workshopCloak=[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]] as const
 export const choices={
   placementStyle:{A:'Вспышка',B:'Печать',C:'Крылья',D:'Гроза',E:'Кометы',F:'Кристаллы'},placementColor:hues,
   reaction:{lethal:'Смертельный удар',damage:'Получить урон',absorb:'Поглощение',break:'Сломать броню',pierce:'Пробитие',heal:'Лечение',boost:'Усилить здоровье',guard:'Получить броню',buff:'Усилить атаку'},
@@ -33,7 +35,7 @@ export const choices={
   lifestealIcon:motifs.lifesteal,lifestealColor:hues,lifestealStyle:mount,
   poisonIcon:motifs.poison,rattleIcon:motifs.rattle,rebirthIcon:motifs.rebirth,
   poisonColor:hues,rattleColor:hues,rebirthColor:hues,
-  poisonStyle:mount,rattleStyle:mount,rebirthStyle:mount,cloakStyle:{A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
+  poisonStyle:mount,rattleStyle:mount,rebirthStyle:mount,cloakStyle:cloakStyles, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
   divineMotion:{classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'},
   dropMotion:{flow:'Стекание',beat:'Сердцебиение',drip:'Капель'},
   divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:{A:'Алая',B:'Рубин',C:'Багровая'}}
@@ -51,7 +53,7 @@ export const groups={
   'Аура':[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraEdge','Выступ ауры',0,25],['auraSpread','Дальность волны',0,100]],
   'Похищение жизни':[...markFields('lifesteal'),['lifeSpeed','Скорость потока',50,180],['lifePower','Яркость потока',15,100]],
   'Яд':[...markFields('poison'),['poisonScale','Размер эффекта',60,140],['poisonSpeed','Скорость',25,200]],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
-  'Маскировка':[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]],
+  'Маскировка':workshopCloak,
   'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],
     ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]],
   'Неуязвимость':[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],

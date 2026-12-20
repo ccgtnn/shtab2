@@ -1,4 +1,4 @@
-import {choices as workshop} from '../creatures/settings.ts'
+import {workshopCloak,choices as workshop} from '../creatures/settings.ts'
 import {families,family,preset,variants,visuals,tones,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
 import {actionKey,readActions} from '../workshop/fxDefaults.ts'
 import {previewAction} from './actionPreview.ts'
@@ -64,6 +64,8 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Эффекты не добавляют урон и не меняют выбор целей.'
     body.append(note)
     if(group==='secret')body.append('Оба слоя и звук запускаются при раскрытии секрета. Розыгрыш остаётся скрытым.')
+    if(fx?.visual==='cloak'||fx?.extra?.effect.visual==='cloak')
+      body.append('Покров плавно исчезает. Скрывает от выбора цели только способность «Маскировка».')
     if(fx?.visual==='barrier'||fx?.extra?.effect.visual==='barrier')
       body.append('Руны показывают эффект. Вид защиты и её срок определяет способность карты.')
     if(group==='silence')body.append('При попадании цель сначала теряет способности, затем получает урон. Постоянные цепи берутся из мастерской.')
@@ -77,7 +79,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     function layerFields(layer:LayerFx,second:boolean,update:(value:LayerFx)=>void){
       const choices=variants[layer.visual]
       if(Object.keys(choices).length){
-        const label=['rattle','shield','destroy','silence'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
+        const label=['rattle','shield','destroy','silence','cloak'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
           if(variant)next.variant=variant
@@ -85,20 +87,22 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
           update(next)
         })
       }
-      if(layer.visual==='barrier'){
-        const unit=art.style.unit
-        slider(second?'Яркость рун второго эффекта':'Яркость рун',layer.barrierPower??unit.barrierPower,0,100,
-          barrierPower=>update({...layer,barrierPower}),'%')
-        slider(second?'Темп рун второго эффекта':'Темп рун',layer.barrierSpeed??unit.barrierSpeed,0,200,
-          barrierSpeed=>update({...layer,barrierSpeed}),'%')
-        if(layer.barrierPower!==undefined||layer.barrierSpeed!==undefined){
+      if(layer.visual==='barrier'||layer.visual==='cloak'){
+        const cloak=layer.visual==='cloak'
+        const fields=cloak?workshopCloak:[
+          ['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]
+        ] as const
+        for(const [key,label,min,max] of fields){
+          slider(label+(second?' второго эффекта':''),layer[key]??art.style.unit[key],min,max,
+            value=>update({...layer,[key]:value}),'%')
+        }
+        if(fields.some(([key])=>layer[key]!==undefined)){
           const reset=document.createElement('button')
           reset.type='button'
-          reset.textContent='Вернуть настройки рун из мастерской'
+          reset.textContent='Вернуть настройки '+(cloak?'маскировки':'рун')+' из мастерской'
           reset.onclick=()=>{
             const next={...layer}
-            delete next.barrierPower
-            delete next.barrierSpeed
+            for(const [key] of fields)delete next[key]
             update(next)
           }
           body.append(reset)
