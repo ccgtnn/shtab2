@@ -6,7 +6,7 @@ export const pigments={
   jade:['#68ffca','#0c996c','#00392d'],rose:['#ffa6d5','#cc387e','#4a0b36']
 } as const
 export type Pigment=keyof typeof pigments
-export const hues:Record<Pigment,string>={white:'Белый',acid:'Лайм',ivory:'Кость',ice:'Лёд',ruby:'Рубин',orchid:'Аметист',gold:'Золото',jade:'Нефрит',rose:'Роза'}
+export {hues} from '../../domain/traitFx.ts'
 export const motifs={
   lifesteal:{A:'Сердце',B:'Капля',C:'Крылья'},
   poison:{A:'Клыки',B:'Флакон',C:'Змея'},

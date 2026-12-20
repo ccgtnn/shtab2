@@ -67,13 +67,13 @@ export function windLayer(cache:ReturnType<typeof layerCache>,s:Wind,density:num
   const aspect=geometry(s).rx/136
   const direction=s.windDirection==='cw'?1:-1
   const [color]=pigments[s.windColor]
-  return (c:Pen,time:number,slot:number)=>{
+  return (c:Pen,time:number,slot:number,opacity=1)=>{
     const frame=windFrame(s,time,cue)
     if(!frame.left&&!frame.burst){
       // Quiet remnants keep the ability identifiable without signalling readiness.
       c.save()
       c.scale(aspect*s.windRadius/100,direction*s.windRadius/100)
-      c.globalAlpha=.18*s.windPower/100
+      c.globalAlpha=opacity*.18*s.windPower/100
       c.rotate(-.4)
       trail(c)
       c.rotate(Math.PI)
@@ -98,7 +98,7 @@ export function windLayer(cache:ReturnType<typeof layerCache>,s:Wind,density:num
       }
       c.rotate(angle+direction*(release?1.65*kick:.22*kick))
       c.scale(radius,radius*direction)
-      const alpha=s.windPower/100*(release||1)
+      const alpha=opacity*s.windPower/100*(release||1)
       c.globalAlpha=alpha
       trail(c)
       c.globalCompositeOperation='lighter'

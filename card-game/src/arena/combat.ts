@@ -118,6 +118,16 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       c.translate(m.dx*m.shake,m.dy*m.shake)
     }
     const shot=match.shot
+    const ice=match.cries.ice.shot
+    if(ice?.fx)actions.behind(c,ice.fx,field.points[ice.to],ice.elapsed)
+    for(const track of arena.tracks){
+      const fx=track.pulse?.fx
+      if(fx&&track.elapsed<track.times.contact)actions.behind(c,fx,field.points[track.to],track.elapsed)
+    }
+    for(const [id,{hit,age}] of match.spells.contacts){
+      const fx=hit.pulse?.fx
+      if(fx)actions.behind(c,fx,field.points[id],fx.ms+age)
+    }
     if(match.casting)storm(c,match,b,art)
     const gain=gainFrame(match),recipient=match.cries.gain?.to
     const death=match.cries.death
@@ -274,7 +284,6 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     const frost=match.cries.frost.cast
     if(frost)drawFrost(c,frost,field.points,b.w,b.h,true)
-    const ice=match.cries.ice.shot
     if(ice){
       if(ice.fx)actions.draw(c,ice.fx,field.points[ice.from],field.points[ice.to],ice.elapsed,undefined,ice)
       else drawIce(c,ice,field.points[ice.from],field.points[ice.to])

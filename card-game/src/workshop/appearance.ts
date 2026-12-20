@@ -8,7 +8,8 @@ import {restore} from '../heroes/settings.ts'
 export function appearance(read:(key:string)=>string|null){
   const {settings:unit,byRarity}=profileData(read(storageKey('phone')),'phone')
   unit.poisonIcon='B'
-  unit.cloak=unit.lifesteal=unit.aura=unit.bleed=false
+  unit.taunt='none'
+  unit.windfury=unit.cloak=unit.lifesteal=unit.aura=unit.bleed=false
   const silence=unit.silence==='off'?'A':unit.silence
   unit.silence='off'
   let hero=restore(null)
@@ -19,6 +20,11 @@ export function appearance(read:(key:string)=>string|null){
 
 export function mobileAppearance(){
   return appearance(key=>{try{return localStorage.getItem(key)}catch{return null}})
+}
+
+export function traitProfile(style:ReturnType<typeof appearance>,legend:boolean){
+  const tier=style.byRarity[legend?'legend':'normal']
+  return {...style.unit,...tier.taunts,...tier.windfury,legend}
 }
 
 export function placementFor(style:ReturnType<typeof appearance>,card?:Creature){

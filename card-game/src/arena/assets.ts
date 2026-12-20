@@ -1,3 +1,4 @@
+import {traitProfile} from '../workshop/appearance.ts'
 import {heroLayers} from './heroLayers.ts'
 import {portrait} from './portraits.ts'
 import {artLoader} from './artLoader.ts'
@@ -7,7 +8,6 @@ import {heroFrame,type DeckLook} from '../shared/deckLook.ts'
 import {heroFace,crops} from '../shared/heroFace.ts'
 import type {Player} from '../domain/duel.ts'
 import {windLayer} from '../scene/creature/wind.ts'
-import {windPreset} from '../scene/creature/windPreset.ts'
 import {windChange} from './wind.ts'
 import {poisonFill,poisonLayer} from '../scene/creature/poison.ts'
 import {veilPhase,type Previews as Demos} from '../scene/creature/veil.ts'
@@ -90,6 +90,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     }
     const cache=layerCache()
     const look=style.unit
+    const normal=traitProfile(style,false),gold=traitProfile(style,true)
     const venom=poisonLayer(cache,look,.85)
     const rendered=new Map<number,{key:string,paint:ReturnType<typeof surface>,effects:CreatureState,demos:Demos,wind:ReturnType<typeof windChange>}>()
     function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature,before?:{hp:number,armor:number}){
@@ -117,7 +118,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         if(effects[effect])delete demos[effect]
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}
       }
-      const appearance={...look,...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,
+      const appearance={...(legend?gold:normal),...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,
         side:enemy!==activeTop?'enemy':'ally',hp,baseHP,attack,armor,legend,state,silence:silenced?style.silence:'off',
         taunt:taunt?'active':suppressed?'suppressed':'none',cloak,freeze,divine,barrier,poison,rattle:!!rattle,rebirth} as const
       const tint=poisoned&&look.poisonEffect==='A'?poisonFill(appearance,look):undefined
@@ -125,7 +126,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       const marks=state==='ready'&&(poison||rattle||rebirth||lifesteal)?places(appearance):[]
       const readyY=marks.reduce((y,p)=>Math.max(y,p.y+p.r+3-106),look.readyY)
       const wind=windChange(left,now,old?.wind)
-      const orbit=wind&&windLayer(cache,{...appearance,...windPreset(legend),windfury:true},.85,scale,wind)
+      const orbit=wind&&windLayer(cache,{...appearance,windfury:true},.85,scale,wind)
       const paint=surface(cache,pictures.get(face)!,{...appearance,readyY},.85,demos,now,tint,orbit)
       rendered.set(id,{key,paint,effects,demos,wind})
       return paint

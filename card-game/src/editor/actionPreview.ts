@@ -10,7 +10,8 @@ import type {ActionFx,Family} from '../domain/actionFx.ts'
 export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,group:Family,projectile:boolean){
   const solo=group==='secret',self=solo||group==='rattle'
   const canvas=document.createElement('canvas'),button=document.createElement('button')
-  const wide=[fx,fx.extra?.effect].some(layer=>layer?.visual==='freeze'&&layer.variant&&isFrost(layer.variant))
+  const trait=(layer?:ActionFx)=>layer?.visual==='taunt'||layer?.visual==='windfury'
+  const wide=[fx,fx.extra?.effect].some(layer=>trait(layer)||layer?.visual==='freeze'&&layer.variant&&isFrost(layer.variant))
   const margin=wide?48:0
   canvas.width=620;canvas.height=(several?320:220)+2*margin
   button.type='button';button.textContent='▶ Показать эффект'
@@ -40,6 +41,10 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
     c.save()
     c.translate(0,margin)
     if(wide&&!several){c.translate(31,11);c.scale(.9,.9)}
+    for(const x of plan){
+      actions.behind(c,x.fx,x.to,ms-x.start)
+      if(x.fx.extra)actions.behind(c,x.fx.extra.effect,x.to,ms-x.start-extraStart(x.fx))
+    }
     for(const {p,layer,target,victim} of actors){
       if(victim&&target&&ms>=target.start)continue
       c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
@@ -60,7 +65,8 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
   const focus=plan.length>1&&fx.spread?plan[1]:plan[0]
   const ms=focus.fx.ms
   const sample=focus.start+(fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'||fx.visual==='freeze'?ms*.78:(ms+400)*.42)
-  paint(sample)
+  const extra=focus.fx.extra
+  paint(extra?.at==='impact'&&trait(extra.effect)?focus.start+ms+190:sample)
   let generation=0,frame=0
   function stop(){generation++;cancelAnimationFrame(frame)}
   button.onclick=async()=>{

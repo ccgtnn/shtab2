@@ -42,7 +42,12 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
   const actions=actionPainter(art,layer,target=>target===match.field.points[match.arena.ownHero]||
-    target===match.field.points[match.arena.enemyHero])
+    target===match.field.points[match.arena.enemyHero],target=>{
+    const id=match.field.points.indexOf(target)
+    if(id<0||match.arena.hero(id))return false
+    const card=match.arena.card(id)
+    return card?art.artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):id%match.arena.count===1
+  })
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
   let wake=()=>{},resume=()=>{}
   function pause(flag:boolean){
@@ -235,6 +240,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       flights.advance(match.decisions.pending?0:dt)
       const burnDt=paused||match.decisions.pending?0:Math.max(0,dt)
       burns.begin(burnDt)
+      for(const x of abilityEffects)actions.behind(c,x.fx,field.points[x.to]??x.anchor,x.elapsed)
       motion=fight(c,t,drops,flights.ids)||motion
       motion=flights.paint(c,b,t,actors)||motion
       for(let i=abilityEffects.length-1;i>=0;i--){

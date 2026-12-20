@@ -1,6 +1,7 @@
+import {shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
 import {chains,endings} from './combatFx.ts'
 export const cloakStyles={A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}
-export const visuals={cloak:'Маскировка',fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
+export const visuals={taunt:'Провокация',windfury:'Неистовство ветра',cloak:'Маскировка',fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',barrier:'Рунический барьер',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
   lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
@@ -8,7 +9,7 @@ export const families={secret:'Раскрытие секрета',silence:'Не�
   shield:'Броня и защита',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export type Family=keyof typeof families
 export const variants={
-  cloak:cloakStyles,
+  taunt:shields,windfury:windStyles,cloak:cloakStyles,
   silence:chains,
   freeze:{shell:'Ледяная корка',wave:'Ледяная волна',blizzard:'Метель',volley:'Ледяной залп'},
   burn:{veil:'Завеса',embers:'Угли',crown:'Венец'},
@@ -21,7 +22,7 @@ export const variants={
   rattle:{A:'Череп',B:'Надгробие',C:'Песочные часы'},
   barrier:{},heal:{},debuff:{}
 }
-export type LayerFx={
+export type LayerFx=TraitOptions & {
   variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones
   cloakPower?:number,cloakSpeed?:number,transparency?:number
   barrierPower?:number,barrierSpeed?:number,guardVoice?:'A'|'B'|'C'
@@ -51,14 +52,14 @@ export function family(op:string,step?:Decorated):Family|undefined{
   }
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
-  const sound=visual==='cloak'?'off':visual==='barrier'?'shield':visual==='burn'?'fire':visual==='silence'?'debuff':visual==='freeze'?'ice':visual
-  return {visual,color:{cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
+  const sound=visual==='taunt'||visual==='windfury'||visual==='cloak'?'off':visual==='barrier'?'shield':visual==='burn'?'fire':visual==='silence'?'debuff':visual==='freeze'?'ice':visual
+  return {visual,color:{taunt:'#aac2d9',windfury:'#94ffff',cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound}
 }
 function validLayer(v:unknown):v is LayerFx{
   if(!v||typeof v!=='object'||Array.isArray(v))return false
   const f=v as LayerFx
-  if(!Object.keys(f).every(k=>['visual','color','ms','sound','variant','cloakPower','cloakSpeed','transparency','barrierPower','barrierSpeed','guardVoice'].includes(k)))return false
+  if(!Object.keys(f).every(k=>['visual','color','ms','sound','variant','cloakPower','cloakSpeed','transparency','barrierPower','barrierSpeed','guardVoice'].includes(k)||validTraitOption(f.visual,k,Reflect.get(f,k))))return false
   for(const key of ['barrierPower','barrierSpeed','cloakPower','cloakSpeed','transparency'] as const){
     if(!(key in f))continue
     const n=f[key]

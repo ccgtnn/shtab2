@@ -1,5 +1,6 @@
 import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
+import {traitPainter} from './creature/traitAction.ts'
 import {cloakAction} from './creature/veil.ts'
 import {freeze} from './states/freeze.ts'
 import {barrier} from './states/barrier.ts'
@@ -100,10 +101,23 @@ function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
 }
 
 // The rules already chose the recipients. A simultaneous cast paints one storm.
-export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(target:Circle)=>boolean=()=>false){
+export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(target:Circle)=>boolean=()=>false,
+  isLegend:(target:Circle)=>boolean=()=>false){
+  const trait=traitPainter(art.style)
+  function paintTrait(c:Pen,fx:ActionFx,to:Circle,elapsed:number){
+    c.save()
+    tint(c,fx)
+    trait(c,fx,to,elapsed,isHero(to),isLegend(to))
+    c.restore()
+  }
+  function behind(c:Pen,fx:ActionFx,to:Circle|undefined,elapsed:number){
+    if(fx.visual==='taunt'&&to&&elapsed>=0&&elapsed<fx.ms+400)paintTrait(c,fx,to,elapsed)
+  }
   const groups:{fx:ActionFx,from:Circle,elapsed:number,row:Circle[]}[]=[]
   function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
     if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
+    if(fx.visual==='taunt')return
+    if(fx.visual==='windfury')return paintTrait(c,fx,to,elapsed)
     if(fx.visual==='cloak'){
       c.save()
       tint(c,fx)
@@ -123,7 +137,7 @@ export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(targe
     for(const {fx,from,elapsed,row} of groups)drawAction(c,fx,from,row[0],elapsed,art,undefined,fx,row)
     groups.length=0
   }
-  return {draw,flush}
+  return {behind,draw,flush}
 }
 
 function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,victim:ReturnType<typeof deathSource>|undefined,instance:object,row?:Circle[]){

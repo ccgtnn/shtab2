@@ -1,3 +1,5 @@
+import {traitProfile} from '../workshop/appearance.ts'
+import {windFields,guardFields} from '../domain/traitFx.ts'
 import {workshopCloak,choices as workshop} from '../creatures/settings.ts'
 import {families,family,preset,variants,visuals,tones,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
 import {actionKey,readActions} from '../workshop/fxDefaults.ts'
@@ -64,6 +66,8 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Эффекты не добавляют урон и не меняют выбор целей.'
     body.append(note)
     if(group==='secret')body.append('Оба слоя и звук запускаются при раскрытии секрета. Розыгрыш остаётся скрытым.')
+    if([fx,fx?.extra?.effect].some(layer=>layer?.visual==='taunt'||layer?.visual==='windfury'))
+      body.append('Щит и вихрь временные. Они не меняют выбор цели и число атак.')
     if(fx?.visual==='cloak'||fx?.extra?.effect.visual==='cloak')
       body.append('Покров плавно исчезает. Скрывает от выбора цели только способность «Маскировка».')
     if(fx?.visual==='barrier'||fx?.extra?.effect.visual==='barrier')
@@ -79,7 +83,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     function layerFields(layer:LayerFx,second:boolean,update:(value:LayerFx)=>void){
       const choices=variants[layer.visual]
       if(Object.keys(choices).length){
-        const label=['rattle','shield','destroy','silence','cloak'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
+        const label=['rattle','shield','destroy','silence','cloak','taunt','windfury'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
           if(variant)next.variant=variant
@@ -87,22 +91,34 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
           update(next)
         })
       }
-      if(layer.visual==='barrier'||layer.visual==='cloak'){
-        const cloak=layer.visual==='cloak'
-        const fields=cloak?workshopCloak:[
+      const visual=layer.visual
+      if(visual==='barrier'||visual==='cloak'||visual==='taunt'||visual==='windfury'){
+        const fields=visual==='taunt'?guardFields:visual==='windfury'?windFields:visual==='cloak'?workshopCloak:[
           ['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]
         ] as const
+        const unit=traitProfile(art.style,false)
+        const options=visual==='taunt'?['finish'] as const:visual==='windfury'?['windColor','windDirection'] as const:[]
+        for(const key of options){
+          const name={finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение'}[key]
+          select(name+(second?' второго эффекта':''),{'':'По профилю мастерской',...workshop[key]},layer[key]??'',v=>{
+            const next={...layer}
+            if(v)Object.assign(next,{[key]:v})
+            else delete next[key]
+            update(next)
+          })
+        }
         for(const [key,label,min,max] of fields){
-          slider(label+(second?' второго эффекта':''),layer[key]??art.style.unit[key],min,max,
+          slider(label+(second?' второго эффекта':''),layer[key]??unit[key],min,max,
             value=>update({...layer,[key]:value}),'%')
         }
-        if(fields.some(([key])=>layer[key]!==undefined)){
+        if(fields.some(([key])=>layer[key]!==undefined)||options.some(key=>layer[key]!==undefined)){
           const reset=document.createElement('button')
           reset.type='button'
-          reset.textContent='Вернуть настройки '+(cloak?'маскировки':'рун')+' из мастерской'
+          reset.textContent='Вернуть настройки '+({cloak:'маскировки',barrier:'рун',taunt:'провокации',windfury:'ветра'})[visual]+' из мастерской'
           reset.onclick=()=>{
             const next={...layer}
             for(const [key] of fields)delete next[key]
+            for(const key of options)delete next[key]
             update(next)
           }
           body.append(reset)

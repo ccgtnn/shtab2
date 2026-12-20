@@ -1,3 +1,5 @@
+import {shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
+export {classic,knights,shields,finishes} from '../domain/traitFx.ts'
 import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
 import {placementSizes} from '../animation/abilityCue.ts'
@@ -12,12 +14,8 @@ export const styles={A:'Круглые',B:'Объёмные',C:'Символы'}
 export const shapes={circle:'Круг',oval:'Овал',card:'Карта'}
 export const states={normal:'Обычное',ready:'Готово к атаке',chosen:'Выбрано для атаки',target:'Цель атаки',harmful:'Вредное заклинание',beneficial:'Полезное заклинание',tired:'Только призван',spent:'Уже атаковал'}
 export const legends={L1:'L1 · Классическое золото',L2:'L2 · Драгоценная оправа',L3:'L3 · Энергия Разлома'}
-export const knights={A:'Арка',B:'Шеврон',C:'Турнирный',D:'Лилия',E:'Капля',F:'Орден'}
-export const classic={T1:'Рыцарский',T2:'Бастион',T3:'Крылатый'}
-export const shields={...classic,...knights}
 const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
 export {chains}
-export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
 const mount={A:'Медальон',B:'Герб',C:'Кристалл'}
 export const workshopCloak=[['transparency','Прозрачность',0,100],['cloakPower','Сила дымки',0,100],['cloakSpeed','Скорость',0,200]] as const
 export const choices={
@@ -28,8 +26,8 @@ export const choices={
   guardVoice:{A:'A · Сталь',B:'B · Чары',C:'C · Энергия'},
   breakVoice:{A:'A · Разрыв металла',B:'B · Раскол щита',C:'C · Тяжёлый слом'},
   sleepPath:{A:'Качание',B:'Разлёт',C:'Спираль'},
-  windStyle:{A:'Орбита',B:'Переплетение',C:'Вихрь'},windColor:hues,
-  windLeft:{'2':'Две','1':'Одна','0':'Исчерпаны'},windDirection:{cw:'По часовой',ccw:'Против часовой'},
+  windStyle:windStyles,windColor:hues,
+  windLeft:{'2':'Две','1':'Одна','0':'Исчерпаны'},windDirection:directions,
   auraStyle:{A:'Волна',B:'Руны',C:'Искры'},auraColor:hues,
   poisonEffect:{A:'Пузырьки',B:'Клыки',C:'Вихрь'},
   lifestealIcon:motifs.lifesteal,lifestealColor:hues,lifestealStyle:mount,
@@ -46,10 +44,7 @@ export const groups={
   'При размещении':[['placementSize','Размер эффекта',placementSizes.min,placementSizes.max],['placementPower','Яркость',10,100],['placementSpeed','Скорость',25,200]],
   'Реакции':[['amount','Величина',1,50],['reactionPower','Сила эффекта',0,100],['reactionShake','Встряска',0,100],['reactionSpeed','Скорость',25,200],['armorVolume','Звук брони',0,100]],
   'Ход и атака':[['readyY','Стрелка по Y',-60,60],['sleepShade','Затемнение',0,85],['sleepSize','Размер Z',65,140],['sleepSwing','Размах Z',0,150],['sleepY','Сдвиг Z по Y',-25,50],['turnLight','Яркость',30,100],['turnWidth','Толщина контура',60,150],['turnSpeed','Темп анимации',0,200]],
-  'Неистовство ветра':[
-    ['windSpeed','Скорость полёта',0,220],['windRadius','Радиус',92,114],['windLength','Длина следа',40,140],
-    ['windWidth','Толщина',40,180],['windWave','Размах волны',0,150],['windPower','Яркость',10,100],
-    ['windGlow','Свечение',0,100],['windBurst','Импульс',0,150],['windTempo','Темп демо',40,200]],
+  'Неистовство ветра':windFields,
   'Аура':[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraEdge','Выступ ауры',0,25],['auraSpread','Дальность волны',0,100]],
   'Похищение жизни':[...markFields('lifesteal'),['lifeSpeed','Скорость потока',50,180],['lifePower','Яркость потока',15,100]],
   'Яд':[...markFields('poison'),['poisonScale','Размер эффекта',60,140],['poisonSpeed','Скорость',25,200]],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
@@ -60,7 +55,7 @@ export const groups={
   'Заморозка':[['freezePower','Плотность льда',0,100],['freezeSpeed','Темп мерцания',0,200]],
   'Капля крови':[['dropX','Капля X',-100,100],['bleedRounds','Раундов',1,99],['bleedPower','Яркость капли',0,100],['flowSpeed','Темп капли',0,200],['dropTravel','Ход капли',0,150],['countSize','Размер цифр',65,110],['dropY','Капля Y',-100,100],['dropSize','Размер капли',40,180],['dropGlow','Сияние',0,100]],
   'Безмолвие':[['chainSize','Размер звеньев',65,140],['chainY','Сдвиг по Y',-45,45],['chainLight','Свечение',0,100],['chainSpeed','Скорость',0,200]],
-  'Щит провокации':[['relief','Глубина рельефа',0,100],['guardWidth','Ширина',90,115],['guardHeight','Высота',90,115],['ghost','Видимость при безмолвии',0,60]],
+  'Щит провокации':[...guardFields,['ghost','Видимость при безмолвии',0,60]],
   'Легендарное оформление':[
     ['goldWidth','Толщина золота',60,140],
     ['goldGlow','Свечение',0,150],['glint','Внутренний блик',0,100],['orbitPower','Потоки',0,100],['goldSpeed','Скорость',0,200]],
