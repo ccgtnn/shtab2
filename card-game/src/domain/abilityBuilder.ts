@@ -6,13 +6,13 @@ export const keywords={
  taunt:'Провокация',ward:'Защита от выбора заклинанием',cloak:'Маскировка',charge:'Рывок',rush:'Натиск',windfury:'Неистовство ветра',
  divine:'Божественный щит',poison:'Яд',lifesteal:'Похищение жизни',rebirth:'Перерождение',barrier:'Неуязвимость до конца хода'
 }
-export const tribes={beast:'Зверь',spore:'Спора',void:'Порождение'}
+export const tribes={machine:'Механизм',soldier:'Солдат',beast:'Зверь',spore:'Спора',void:'Порождение'}
 export const cries={heal:'Лечение персонажа',boost:'Атака до конца хода',destroy:'Уничтожение по атаке',
  freeze:'Заморозка персонажа',freezeUnit:'Заморозка существа',frostWave:'Урон и заморозка вражеского ряда'}
 export const rattles={hero:'Урон герою врага',random:'Урон случайному врагу',summon:'Призыв токена'}
 export const auras={neighbors:'Атака соседей',otherBeasts:'Бонус атаки другим существам',beastCharge:'Рывок',
  void:'Усиление Порождений и защита героя',discount:'Скидка на заклинания',tax:'Удорожание заклинаний врага'}
-export const auraTargets:Record<AuraTarget,string>={beast:'Звери',spore:'Споры',void:'Порождения',all:'Все ваши существа'}
+export const auraTargets:Record<AuraTarget,string>={machine:'Механизмы',soldier:'Солдаты',beast:'Звери',spore:'Споры',void:'Порождения',all:'Все ваши существа'}
 export function hasAuraTarget(kind?:string){
  return kind==='beastCharge'||kind==='otherBeasts'
 }

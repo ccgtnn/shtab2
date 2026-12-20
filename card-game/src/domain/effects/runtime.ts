@@ -79,6 +79,7 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(s.action==='create')return creationText(s)
   if(s.action==='copyStats')return 'скопируйте '+parts[s.part]+' выбранного существа'+scope
   if(s.action==='cleanse')return 'снимите с выбранного существа '+removable[s.part]+scope
+  if(s.action==='grantShield')return 'дайте случайному союзному существу божественный щит'
   if(s.action==='returnSelf')return 'верните его в руку игрока, который управлял им перед гибелью'
   if(s.action==='burn')return 'наложите горение ('+s.amount+') на '+burnGroups[s.target]
   if(s.action==='sequence')return sequenceText(s,bonus)

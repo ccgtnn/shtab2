@@ -30,6 +30,7 @@ export type Step=
   | DrawStep
   | import('./creation.ts').Creation
   | import('./unitChanges.ts').UnitChange
+  | {action:'grantShield',target:'randomAllyUnit',amount?:never}
   | {action:'returnSelf',target:'self',amount?:never}
   | {action:'burn',target:'enemies'|'enemyUnits'|'allies'|'everyone',amount:number}
   | {action:'attack',target:'self',amount:number,duration:'turn'|'board'}

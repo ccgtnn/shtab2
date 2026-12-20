@@ -72,6 +72,7 @@ function steps(items:unknown,depth=0):boolean{
       filter(s.test,unit)&&restricted(s.test)&&steps(s.then,1)&&steps(s.else,1)
     if(s.action==='copyStats'||s.action==='cleanse')return !depth&&s.target==='chosenUnit'&&
       exact(s,'action','target','part',...extra)&&validPart(s.action,s.part)
+    if(s.action==='grantShield')return !depth&&s.target==='randomAllyUnit'&&exact(s,'action','target')
     if(s.action==='returnSelf')return !depth&&s.target==='self'&&exact(s,'action','target')
     if(s.action==='burn')return !depth&&typeof s.target==='string'&&Object.hasOwn(burnGroups,s.target)&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='freeze')return exact(s,'action','target',...extra)&&s.target==='chosenUnit'
@@ -153,7 +154,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='chooseCard'||s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
         if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
           s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
-        if(s.action==='returnSelf')return v.version===3&&e.when==='death'
+        if(s.action==='grantShield'||s.action==='returnSelf')return v.version===3&&e.when==='death'
         if(s.action==='burn'||'part' in s)return v.version===3&&e.when==='enter'
         return true
       })&&

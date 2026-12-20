@@ -63,6 +63,18 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
           grantArmor(g,name,true,n)
           previous=n
           break
+        case 'attack':
+          g.states.modify([to],{action:'groupStats',target:'allUnits',attack:n,health:0,duration:'board'},arena.ownHero)
+          previous=n
+          history.step(name+' · атака цели +'+n)
+          break
+        case 'shield':
+          if(!g.states.get(to).divine){
+            g.states.grant(to,{divine:true})
+            previous=1
+            history.step(name+' · божественный щит')
+          }
+          break
         case 'health':
           grow(g,to,n)
           previous=n

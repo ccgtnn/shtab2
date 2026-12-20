@@ -1,3 +1,4 @@
+import {sun} from './sun.ts'
 import {secondCatalog} from '../domain/release2.ts'
 import {baseCard,type Edits} from '../domain/edits.ts'
 import {supported} from '../domain/effects/runtime.ts'
@@ -28,4 +29,4 @@ export function compileSecond(entries:readonly Entry[]){
   return {edits,active}
 }
 
-export const second=compileSecond([])
+export const second=compileSecond(sun)

@@ -36,6 +36,7 @@ function make(key:string,when:Trigger,n=1):Step{
     case 'create':return newCreation()
     case 'copyStats':return {action:'copyStats',target:'chosenUnit',part:'both'}
     case 'cleanse':return {action:'cleanse',target:'chosenUnit',part:'all'}
+    case 'grantShield':return {action:'grantShield',target:'randomAllyUnit'}
     case 'returnSelf':return {action:'returnSelf',target:'self'}
     case 'burn':return {action:'burn',target:'enemies',amount:n}
     case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
@@ -87,6 +88,8 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       }
       filterFields(ui,s)
     }
+    else if(s.action==='grantShield')ui.note('Щит получает одно случайное выжившее союзное существо.')
+    else if(s.action==='restoreShield')ui.note('Щит возвращается существу, которое его потеряло.')
     else if(s.action==='returnSelf')ui.note('В руку владельца вернётся исходная карта без временных усилений, если есть место.')
     else if(s.action==='burn'){
       ui.pick('Наложить на',burnGroups,s.target,v=>s.target=v as typeof s.target)

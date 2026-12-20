@@ -120,6 +120,15 @@ export class Aftermath {
       copyCards(ctx,effect.step,ally)
       return
     }
+    if(typeof effect==='object'&&effect.kind==='grantShield'){
+      const pool=arena.row(ally?0:1)
+      if(pool.length){
+        const to=pool[Math.floor(ctx.random()*pool.length)]
+        states.grant(to,{divine:true})
+        history.step('Божественный щит · '+arena.card(to)?.name)
+      }
+      return
+    }
     if(typeof effect==='object'&&effect.kind==='returnSelf'){
       const card=arena.card(id)
       if(card)returnCard(ctx,ally,card)

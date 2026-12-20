@@ -57,6 +57,13 @@ export class BattleGear extends Equipment{
     const a=g.arena,seat=this.seat(g,true)
     const result=this.contact(seat,heroHit(a.hero(hit.to)?'hero':'creature',before,hit.direct!))
     for(const s of gearRules(result.weapon?.recipe)){
+      if(s.kind==='inspire'){
+        const allies=a.row(0)
+        if(!allies.length)continue
+        const id=allies[Math.floor(g.random()*allies.length)]
+        g.states.modify([id],{action:'groupStats',target:'allUnits',attack:s.amount,health:s.amount,duration:'board'},a.ownHero)
+        g.history.step((result.weapon?.name??'Оружие')+' · +'+s.amount+'/+'+s.amount)
+      }
       if(s.kind==='kill'&&result.kill){
         this.bonuses.push({seat,amount:s.amount,ends:2})
         g.history.step('Атака героя +'+s.amount+' до конца следующего хода')

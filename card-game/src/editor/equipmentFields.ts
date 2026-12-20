@@ -11,7 +11,7 @@ export function equipmentFields(ui:Controls,draft:CreatureRecipe,weapon:boolean)
     rows.forEach((s,i)=>{
       ui.group('gear',()=>gearText(s),true,()=>{
         ui.pick('Эффект',options,s.kind,v=>s.kind=v as GearRule['kind'])
-        ui.number(s.kind==='excess'?'Броня за единицу урона':s.kind==='scrap'?'Атака и здоровье':s.kind==='repair'||s.kind==='sabotage'?'Прочность':'Атака',s.amount,v=>s.amount=v)
+        ui.number(s.kind==='excess'?'Броня за единицу урона':s.kind==='scrap'||s.kind==='inspire'?'Атака и здоровье':s.kind==='repair'||s.kind==='sabotage'?'Прочность':'Атака',s.amount,v=>s.amount=v)
         ui.tools(i?()=>{rows.splice(i-1,0,...rows.splice(i,1))}:undefined,()=>{
           rows.splice(i,1)
           if(!rows.length)delete draft.equipment

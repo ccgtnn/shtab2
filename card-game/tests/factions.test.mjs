@@ -1,3 +1,4 @@
+import {second} from '../src/release/second.ts'
 import {library,firstPrototype,localEdits,inGroup,changed} from "../src/editor/library.ts"
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -50,7 +51,7 @@ test('editor · release defaults stay out of exports and unrelated trial decks',
  const saved={[id]:{template:'blank',name:'Моя карта'},eyra:{name:'Архив'}}
  const edits=library(saved)
  const visible=collection(edits,'','all',{}).filter(k=>inGroup(k,'all',edits))
- assert.equal(visible.length,95)
+ assert.equal(visible.length,95+second.active.size)
  assert.ok(visible.includes(id)&&!visible.includes('eyra'))
  assert.ok(inGroup('eyra','archive',edits))
  assert.equal(changed(firstPrototype,edits),false)

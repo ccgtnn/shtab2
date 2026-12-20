@@ -6,6 +6,7 @@ import {changeTarget,filterFields} from './targetFilters.ts'
 import type {Controls} from './recipeControls.ts'
 
 function amountFields(ui:Controls,s:Operation,values:Partial<Record<Source,string>>){
+  if(s.op==='shield')return
   const amount=s.amount
   if(s.op==='returnHand'){
     priceChange(ui,typeof amount==='number'?amount:0,n=>s.amount=n)
@@ -48,6 +49,7 @@ export function sequenceFields(ui:Controls,seq:Sequence){
       if(depends)ui.note(()=>'Зависит от шага '+i+' · '+operationText(steps[i-1],steps[i-2]))
       ui.pick('Действие',ops,s.op,v=>{
         if(s.op==='returnHand')s.amount=1
+        if(v==='shield')s.amount=1
         if(v==='returnHand')s.amount=0
         s.op=v as Operation['op']
         if(!scoped(s.op))delete s.scope
@@ -62,7 +64,7 @@ export function sequenceFields(ui:Controls,seq:Sequence){
       })
       amountFields(ui,s,values)
       if(steps.slice(0,i).some(x=>x.op==='returnHand'&&!x.when)&&
-        (s.op==='returnHand'||s.op==='heal'||s.op==='health'||scoped(s.op)&&s.scope!=='enemies'))
+        (s.op==='attack'||s.op==='shield'||s.op==='returnHand'||s.op==='heal'||s.op==='health'||scoped(s.op)&&s.scope!=='enemies'))
         ui.note('После возврата выбранной цели на поле уже нет. Этот шаг будет пропущен.')
       const move=(by:-1|1)=>moveStep(seq,i,by,false)?()=>{
         moveStep(seq,i,by)

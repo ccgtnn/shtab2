@@ -22,7 +22,7 @@ test('summon art accepts every token, distinguishes both beasts and rejects non-
 })
 
 test('no second release activation leaks into the existing 94 cards or local saves',()=>{
-  assert.equal(discoveryCatalog({}).length,94)
+  assert.equal(discoveryCatalog({}).length,94+second.active.size)
   assert.deepEqual(localEdits(originals),{})
   for(let i=1;i<=94;i++){
     const n=String(i).padStart(3,'0')
@@ -31,7 +31,7 @@ test('no second release activation leaks into the existing 94 cards or local sav
 })
 
 import {secondCatalog} from '../src/domain/release2.ts'
-import {compileSecond} from '../src/release/second.ts'
+import {compileSecond,second} from '../src/release/second.ts'
 import {releaseArt} from '../src/domain/gallery.ts'
 
 test('stable slots cover exactly twenty main cards per faction',()=>{
@@ -41,7 +41,7 @@ test('stable slots cover exactly twenty main cards per faction',()=>{
     for(let slot=1;slot<=20;slot++){
       const id='VB-B2000'+(100+i*20+slot)
       assert.equal(releaseArt(id),'vb2-'+f+'-'+String(slot).padStart(2,'0'))
-      assert.ok(!Object.hasOwn(originals,id))
+      assert.equal(Object.hasOwn(originals,id),second.active.has(releaseArt(id)))
     }
   }
 })
