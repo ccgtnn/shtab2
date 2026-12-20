@@ -1,3 +1,4 @@
+import {cardType} from '../workshop/lettering.ts'
 import type {Card} from '../domain/cards.ts'
 import {archetypes,factionNames,rarities} from '../domain/factions.ts'
 import {cardArt} from '../workshop/cardArt.ts'
@@ -67,6 +68,7 @@ export function gallery(root:HTMLElement){
         const button=document.createElement('button')
         button.className='face'
         button.setAttribute('aria-label','Открыть '+card.name)
+        button.setAttribute('aria-description',cardType(card))
         button.onclick=()=>inspect(card)
         byButton.set(button,card)
         tile.append(button);root.append(tile);observer.observe(button)

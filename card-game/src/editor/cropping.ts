@@ -29,7 +29,7 @@ export function cropping(art:CardArt,el:(id:string)=>HTMLElement,commit:(patch:E
   let values:Crop={...centered}
   function paint(){
     const image=art.thumbnail(card.art)
-    if(!image.naturalWidth){
+    if(!image.complete||!image.naturalWidth){
       const pending=++revision
       image.decode().then(()=>{if(revision===pending)paint()}).catch(()=>{
         if(revision===pending)target.textContent='Не удалось загрузить арт'

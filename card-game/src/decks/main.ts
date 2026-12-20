@@ -9,7 +9,7 @@ import {readDecks,saveDecks} from '../shared/deckStore.ts'
 import {discoveryCatalog} from '../release/cardPool.ts'
 import {releaseDecks} from '../release/duelDecks.ts'
 import {loadEdits} from '../workshop/cardStore.ts'
-import {cardText} from '../workshop/cardText.ts'
+import {matchesCard} from '../workshop/cardText.ts'
 import {gallery} from '../shared/gallery.ts'
 
 const uid=()=>'custom-'+crypto.getRandomValues(new Uint32Array(4)).join('-')
@@ -70,7 +70,7 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],initial:s
     const cards=library.filter(c=>eligible(c,draft.faction)&&
       (!cost.value||Math.min(c.cost,7)===Number(cost.value))&&(!type.value||c.kind===type.value)&&
       (!side.value||(side.value==='own'?c.faction===draft.faction:c.faction==='neutral'))&&
-      (c.name+' '+cardText(c,true)).toLowerCase().includes(query)).sort(order)
+      matchesCard(c,query)).sort(order)
     galleryView.show(cards,c=>{
       const id=c.cardId!,n=counts.get(id)??0,limit=copyLimit(c)
       const button=node('button',n+'/'+limit+(total<deckSize&&n<limit?'　＋':''))

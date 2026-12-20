@@ -1,3 +1,4 @@
+import {cardType} from './lettering.ts'
 import {deltaText} from '../domain/effects/groupStats.ts'
 import {presenceText} from '../domain/effects/filters.ts'
 import {activeAuras} from '../domain/auras.ts'
@@ -44,4 +45,10 @@ export function cardText(card:Card,printed=false){
   const text=abilities(card.abilities??{},undefined,printed)
     .replace('Неуязвимость','Неуязвимость до конца хода')
   return [card.description,text].filter(Boolean).join(card.recipe&&card.description?.endsWith('.')?' ':' · ')
+}
+
+const normalized=(text:string)=>text.toLowerCase().replaceAll('ё','е')
+export function matchesCard(card:Card,query:string){
+  if(!query)return true
+  return normalized(card.name+' '+cardText(card,true)+' '+cardType(card)).includes(normalized(query))
 }

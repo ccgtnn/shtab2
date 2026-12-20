@@ -15,12 +15,32 @@ export function miniSize(w:number,h:number){
   return {width:348*scale,height:528*scale}
 }
 
+const dangling=/^(?:а|в|во|и|из|к|на|не|но|о|от|по|с|со|у|за|до|для|или|при|без|под|боевой|предсмертный|[+−-]?\d+)$/i
+
+// Minimize line count first, then raggedness. Measure each word once per size.
 export function wrap(text:string,width:number,measure:(s:string)=>number){
-  const lines:string[]=[]
-  for(const word of text.split(' ')){
-    const line=lines.at(-1)
-    if(line && measure(line+' '+word)<=width) lines[lines.length-1]+=' '+word
-    else lines.push(word)
+  if(!text.trim())return []
+  const words=text.trim().split(/\s+/),n=words.length
+  const space=measure(' '),sizes=words.map(word=>measure(word))
+  const cost=[0],rows=[0],previous:number[]=[]
+  for(let end=1;end<=n;end++){
+    let length=0
+    rows[end]=Infinity
+    for(let start=end-1;start>=0;start--){
+      length+=sizes[start]+(start===end-1?0:space)
+      if(start<end-1&&length>width)break
+      const count=rows[start]+1
+      if(count>rows[end])continue
+      const awkward=start>0&&(dangling.test(words[start-1])||words[start]==='·')
+      const score=cost[start]+(width-length)**2+(awkward?width**2:0)
+      if(count<rows[end]||score<cost[end]){
+        cost[end]=score
+        rows[end]=count
+        previous[end]=start
+      }
+    }
   }
-  return lines
+  const lines:string[]=[]
+  for(let end=n;end;end=previous[end])lines.push(words.slice(previous[end],end).join(' '))
+  return lines.reverse()
 }

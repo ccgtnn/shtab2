@@ -51,7 +51,7 @@ export async function cardArt(handText=false){
     const sample=card.kind==='spell'?card:undefined
     const id=card.art
     const image=thumbnail(id)
-    const face:Face={crop:card.profile?.crop,rarity:card.rarity,title:card.name,tribe:card.kind==='creature'?card.tribe:undefined,description:cardText(card,true),
+    const face:Face={school:card.school,crop:card.profile?.crop,rarity:card.rarity,title:card.name,tribe:card.kind==='creature'?card.tribe:undefined,description:cardText(card,true),
       badges:card.kind==='creature'&&card.abilities?{style:style.unit,effects:card.abilities}:undefined,
       legend:!!(card.rarity==='legendary'||card.kind==='creature'&&card.legend||card.profile?.gold),kind:card.kind,
       color:cardColor(card),
