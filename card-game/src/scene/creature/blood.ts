@@ -25,8 +25,8 @@ export function blood(s:Blood,demo:Demo|undefined,ratio:number){
   if(!s.bleedPower||(!s.bleed&&!demo))return
   const effect=bleed[s.bleedStyle],layer=stamp(effect)
   const local={...s,dropX:0,dropY:0}
-  return (c:Pen,time:number,slot:number)=>{
-    const {running,level,burst}=bleedPhase(s.bleed,demo,time)
+  return (c:Pen,time:number,slot:number,phase=time)=>{
+    const {running,level,burst}=bleedPhase(s.bleed,demo,phase)
     if(!s.bleed&&!running)return false
     const {dy,tail,bead,alpha,zoom}=dropMotion(s,time,slot)
     const t=time*s.flowSpeed/100

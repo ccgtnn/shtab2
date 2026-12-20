@@ -36,7 +36,21 @@ export function mobileAppearance(){
 
 export function traitProfile(style:ReturnType<typeof appearance>,legend:boolean){
   const tier=style.byRarity[legend?'legend':'normal']
-  return {...style.unit,...tier.taunts,...tier.windfury,legend}
+  return {...style.unit,...tier.taunts,...tier.windfury,...tier.rattle,legend}
+}
+
+// Keep the editor sliders and the live layers on the same rarity profile.
+export function actionProfile(style:ReturnType<typeof appearance>,visual:string,legend:boolean,phone:boolean){
+  const tier=style.byRarity[legend?'legend':'normal']
+  const unit=traitProfile(style,legend)
+  switch(visual){
+    case 'bleed':return Object.assign(unit,tier.bleed)
+    case 'aura':return Object.assign(unit,style.aura(legend,phone))
+    case 'lifesteal':case 'lifestealMark':return Object.assign(unit,tier.lifesteal)
+    case 'rebirthMark':return Object.assign(unit,tier.rebirth)
+    case 'poison':case 'poisonMark':return Object.assign(unit,{poisonIcon:style.poisonIcon},tier.poison)
+    default:return unit
+  }
 }
 
 export function placementFor(style:ReturnType<typeof appearance>,card?:Creature){

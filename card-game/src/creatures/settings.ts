@@ -1,4 +1,4 @@
-import {lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
+import {bleedFields,bleedStyles,dropMotions,lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
 export {classic,knights,shields,finishes} from '../domain/traitFx.ts'
 import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
@@ -33,8 +33,8 @@ export const choices={
   poisonColor:hues,rattleColor:hues,rebirthColor:hues,
   poisonStyle:mount,rattleStyle:mount,rebirthStyle:mount,cloakStyle:cloakStyles, legendStyle:legends,frame:frames,shape:shapes,style:styles,state:states,face:faces,side:{ally:'Союзник',enemy:'Противник'},taunt:taunts,tauntStyle:shields,finish:finishes,silence:{off:'Нет',...chains},
   divineMotion:{classic:'Перелив',pulse:'Дыхание',orbit:'Световые дуги'},
-  dropMotion:{flow:'Стекание',beat:'Сердцебиение',drip:'Капель'},
-  divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:{A:'Алая',B:'Рубин',C:'Багровая'}}
+  dropMotion:dropMotions,
+  divineStyle:{A:'Классика',B:'Стекло',C:'Магия'},bleedStyle:bleedStyles}
 export const groups={
   'При размещении':[['placementSize','Размер эффекта',placementSizes.min,placementSizes.max],['placementPower','Яркость',10,100],['placementSpeed','Скорость',25,200]],
   'Реакции':[['amount','Величина',1,50],['reactionPower','Сила эффекта',0,100],['reactionShake','Встряска',0,100],['reactionSpeed','Скорость',25,200],['armorVolume','Звук брони',0,100]],
@@ -48,7 +48,7 @@ export const groups={
     ['divineSpeed','Темп щита',0,200],['divineDepth','Размах',0,100],['divineGlow','Ореол',0,100]],
   'Неуязвимость':[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],
   'Заморозка':[['freezePower','Плотность льда',0,100],['freezeSpeed','Темп мерцания',0,200]],
-  'Капля крови':[['dropX','Капля X',-100,100],['bleedRounds','Раундов',1,99],['bleedPower','Яркость капли',0,100],['flowSpeed','Темп капли',0,200],['dropTravel','Ход капли',0,150],['countSize','Размер цифр',65,110],['dropY','Капля Y',-100,100],['dropSize','Размер капли',40,180],['dropGlow','Сияние',0,100]],
+  'Капля крови':bleedFields,
   'Безмолвие':[['chainSize','Размер звеньев',65,140],['chainY','Сдвиг по Y',-45,45],['chainLight','Свечение',0,100],['chainSpeed','Скорость',0,200]],
   'Щит провокации':[...guardFields,['ghost','Видимость при безмолвии',0,60]],
   'Легендарное оформление':[

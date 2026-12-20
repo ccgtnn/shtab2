@@ -13,6 +13,12 @@ export const guardFields=[['relief','Глубина рельефа',0,100],['gua
 
 export const auraStyles={A:'Волна',B:'Руны',C:'Искры'}
 export const poisonEffects={A:'Пузырьки',B:'Клыки',C:'Вихрь'}
+export const bleedStyles={A:'Алая',B:'Рубин',C:'Багровая'}
+export const dropMotions={flow:'Стекание',beat:'Сердцебиение',drip:'Капель'}
+export const rattleIcons={A:'Череп',B:'Надгробие',C:'Песочные часы'}
+export const bleedFields=[['dropX','Капля X',-100,100],['bleedRounds','Раундов',1,99],['bleedPower','Яркость капли',0,100],
+  ['flowSpeed','Темп капли',0,200],['dropTravel','Ход капли',0,150],['countSize','Размер цифр',65,110],
+  ['dropY','Капля Y',-100,100],['dropSize','Размер капли',40,180],['dropGlow','Сияние',0,100]] as const
 export const lifeIcons={A:'Сердце',B:'Капля',C:'Крылья'}
 export const rebirthIcons={A:'Феникс',B:'Пламя',C:'Вечный круг'}
 export const lifeFields=[['lifeSpeed','Скорость потока',50,180],['lifePower','Яркость потока',15,100]] as const
@@ -26,7 +32,11 @@ export function markFields<K extends string>(key:K){
 }
 
 // Form controls and import validation share the same field ownership and limits.
+const [rattleSize,rattleY]=markFields('rattle')
 export const traitControls={
+  bleed:{name:'капли крови',fields:bleedFields,options:['dropMotion']},
+  rattleMark:{name:'знака хрипа',fields:markFields('rattle'),options:['rattleColor','rattleStyle']},
+  rattle:{name:'импульса хрипа',fields:[rattleSize,rattleY],options:['rattleColor']},
   taunt:{name:'провокации',fields:guardFields,options:['finish']},
   windfury:{name:'ветра',fields:windFields,options:['windColor','windDirection']},
   aura:{name:'ауры',fields:auraFields,options:['auraColor']},
@@ -38,11 +48,12 @@ export const traitControls={
   cloak:{name:'маскировки',fields:workshopCloak,options:[]},
   barrier:{name:'рун',fields:[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],options:[]}
 } as const
-const choices={lifestealColor:hues,lifestealStyle:mounts,rebirthColor:hues,rebirthStyle:mounts,
+const choices={dropMotion:dropMotions,rattleColor:hues,rattleStyle:mounts,
+  lifestealColor:hues,lifestealStyle:mounts,rebirthColor:hues,rebirthStyle:mounts,
   finish:finishes,windColor:hues,windDirection:directions,auraColor:hues,poisonColor:hues,poisonStyle:mounts}
 type Control=typeof traitControls[keyof typeof traitControls]
 type NumericKey=Control['fields'][number][0]
-export type TraitOptions=Partial<Record<NumericKey,number>>&{
+export type TraitOptions={dropPulse?:boolean}&Partial<Record<NumericKey,number>>&{
   [K in keyof typeof choices]?:keyof typeof choices[K]
 }
 
@@ -52,6 +63,7 @@ export function controlsFor(visual:string){
 export function validTraitOption(visual:string,key:string,value:unknown){
   const controls=controlsFor(visual)
   if(!controls)return false
+  if(key==='dropPulse')return visual==='bleed'&&typeof value==='boolean'
   if(typeof value==='string')return controls.options.some(id=>key===id&&Object.hasOwn(choices[id],value))
   return typeof value==='number'&&Number.isInteger(value)&&controls.fields.some(
     ([id,,min,max])=>key===id&&value>=min&&value<=max)

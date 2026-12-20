@@ -2,7 +2,7 @@ import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
 import {lifeAction} from './creature/lifeFlow.ts'
 import {rebirthActionPhase,returnFire} from './creature/rebirth.ts'
-import {traitPainter} from './creature/traitAction.ts'
+import {traitPainter,isFrontTrait} from './creature/traitAction.ts'
 import {cloakAction} from './creature/veil.ts'
 import {freeze} from './states/freeze.ts'
 import {barrier} from './states/barrier.ts'
@@ -25,16 +25,13 @@ import {bindings} from './creature/silence.ts'
 import {sphereMotion} from './creature/sphere.ts'
 import {divine} from './states/divine.ts'
 import {stamp} from './states/shared.ts'
-import {rattleLayer} from './creature/rattle.ts'
 import {layerCache} from './creature/cache.ts'
-import {places} from './creature/marks.ts'
 import {cutFrame,deathEffect,type Fragments} from './matchDeath.ts'
 
 type Art=Pick<CardArt,'flames'|'fire'|'trail'|'rock'|'burst'|'flash'|'ring'|'orb'|'style'|'clouds'>
 type Pen=CanvasRenderingContext2D
 const cache=layerCache()
 const seals=new WeakMap<Art,Map<Style,ReturnType<typeof bindings>>>()
-const pulses=new WeakMap<Art,Map<Style,ReturnType<typeof rattleLayer>>>()
 function style(value:string|undefined,fallback:Style){
   return value==='A'||value==='B'||value==='C'?value:fallback
 }
@@ -119,8 +116,7 @@ export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(targe
   function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
     if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
     if(fx.visual==='taunt'||fx.visual==='aura')return
-    if(fx.visual==='windfury'||fx.visual==='poison'||fx.visual==='poisonMark'||
-      fx.visual==='lifestealMark'||fx.visual==='rebirthMark')return paintTrait(c,fx,to,elapsed)
+    if(isFrontTrait(fx.visual))return paintTrait(c,fx,to,elapsed)
     // A real return already paints the fire around the rising portrait.
     if(fx.visual==='rebirth'&&traits(to).returning)return
     if(fx.visual==='lifesteal'||fx.visual==='rebirth'){
@@ -219,19 +215,6 @@ function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,v
       c.globalAlpha=unit.divinePower/100
       sphereMotion(c,unit,time,level)
       shell.paint(c,stamp(shell),time,level,0,unit)
-      break
-    }
-    case 'rattle':{
-      const icon=style(variant,unit.rattleIcon)
-      if(!pulses.has(art))pulses.set(art,new Map())
-      const map=pulses.get(art)!
-      if(!map.has(icon)){
-        const s={...unit,rattle:true,rattleIcon:icon}
-        const origin=places(s).find(p=>p.key==='rattle')!
-        map.set(icon,rattleLayer(cache,s,origin,2))
-      }
-      c.translate(b.x,b.y);c.scale(b.r/173,b.r/173)
-      map.get(icon)!(c,t)
       break
     }
     case 'destroy':{

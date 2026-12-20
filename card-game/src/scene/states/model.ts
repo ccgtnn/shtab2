@@ -30,6 +30,11 @@ export function demoPhase(enabled:boolean,demo:Demo|undefined,time:number){
   return {level,burst,running:true}
 }
 
+// Fit the workshop impulse peak to contact, leaving the action tail for release.
+export function bleedActionTime(elapsed:number,ms:number){
+  return elapsed<ms?.5*elapsed/ms:.5+.7*(elapsed-ms)/400
+}
+
 // The drop stays visible during a trigger. Only a temporary preview fades back out.
 export function bleedPhase(enabled:boolean,demo:Demo|undefined,time:number){
   if(demo?.action!=='play')return {...demoPhase(enabled,demo,time),burst:0}

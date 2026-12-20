@@ -1,3 +1,4 @@
+import {isFrontTrait} from '../scene/creature/traitAction.ts'
 import {isFrost} from '../animation/frost.ts'
 import {layerCache} from '../scene/creature/cache.ts'
 import {surface} from '../scene/creature/render.ts'
@@ -10,7 +11,7 @@ import type {ActionFx,Family} from '../domain/actionFx.ts'
 export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,group:Family,projectile:boolean){
   const solo=group==='secret',self=solo||group==='rattle'
   const canvas=document.createElement('canvas'),button=document.createElement('button')
-  const trait=(layer?:ActionFx)=>layer&&['taunt','windfury','aura','poison','poisonMark','lifestealMark','rebirthMark','lifesteal','rebirth'].includes(layer.visual)
+  const trait=(layer?:ActionFx)=>layer&&(isFrontTrait(layer.visual)||['taunt','aura','lifesteal','rebirth'].includes(layer.visual))
   const wide=[fx,fx.extra?.effect].some(layer=>trait(layer)||layer?.visual==='freeze'&&layer.variant&&isFrost(layer.variant))
   const margin=[fx,fx.extra?.effect].some(layer=>layer?.visual==='aura')?72:wide?48:0
   canvas.width=620;canvas.height=(several?320:220)+2*margin
@@ -27,7 +28,7 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
     const face=['06','12','02','13'][i]
     const target=plan.find(x=>x.to===p)
     const look={...unit,face,state:'normal',side:p===a?'ally':'enemy',hp:5,baseHP:5,attack:3,armor:0,
-      rattle:!!target&&fx.visual==='rattle',taunt:'none',rebirth:false,poison:false,legend:false} as const
+      rattle:false,taunt:'none',rebirth:false,poison:false,legend:false} as const
     const layer=surface(cache,art.pictures.get(face)!,look,.85)
     const victim=target&&fx.visual==='destroy'?deathSource(layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
     return {p,layer,target,victim}
@@ -64,7 +65,7 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
   }
   const focus=plan.length>1&&fx.spread?plan[1]:plan[0]
   const ms=focus.fx.ms
-  const sample=focus.start+(fx.visual==='lifesteal'?ms*.5:fx.visual==='rebirth'?ms*.85:fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'||fx.visual==='freeze'?ms*.78:(ms+400)*.42)
+  const sample=focus.start+(fx.visual==='bleed'?ms:fx.visual==='lifesteal'?ms*.5:fx.visual==='rebirth'?ms*.85:fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'||fx.visual==='freeze'?ms*.78:(ms+400)*.42)
   const extra=focus.fx.extra
   paint(extra?.at==='impact'&&trait(extra.effect)?focus.start+ms+Math.min(300,extra.effect.ms*.55):sample)
   let generation=0,frame=0

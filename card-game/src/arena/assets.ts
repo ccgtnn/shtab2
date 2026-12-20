@@ -118,7 +118,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         if(effects[effect])delete demos[effect]
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}
       }
-      const appearance={...(legend?gold:normal),...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,
+      const appearance={...(legend?gold:normal),...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:(legend?gold:normal).rattleSize*boost,rebirthSize:look.rebirthSize*boost,
         side:enemy!==activeTop?'enemy':'ally',hp,baseHP,attack,armor,legend,state,silence:silenced?style.silence:'off',
         taunt:taunt?'active':suppressed?'suppressed':'none',cloak,freeze,divine,barrier,poison,rattle:!!rattle,rebirth} as const
       const tint=poisoned&&look.poisonEffect==='A'?poisonFill(appearance,look):undefined

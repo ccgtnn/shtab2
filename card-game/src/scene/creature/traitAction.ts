@@ -1,30 +1,42 @@
 import type {LayerFx} from '../../domain/actionFx.ts'
-import {traitProfile} from '../../workshop/appearance.ts'
+import {actionProfile} from '../../workshop/appearance.ts'
 import type {Circle} from '../aim.ts'
 import {smooth} from '../../animation/summon.ts'
 import {guard,guardGlint} from './guard.ts'
 import {poisonActionPhase} from '../../animation/poison.ts'
 import {poisonFill,poisonLayer} from './poison.ts'
+import {geometry} from './geometry.ts'
+import {blood} from './blood.ts'
+import {bleedActionTime} from '../states/model.ts'
+import {rattleLayer} from './rattle.ts'
 import {paintMarks,places} from './marks.ts'
 import {auraPaint} from './aura.ts'
 import {windLayer} from './wind.ts'
 import {layerCache} from './cache.ts'
 
 type Pen=CanvasRenderingContext2D
-type Profile=Parameters<typeof traitProfile>[0]
+type Profile=Parameters<typeof actionProfile>[0]
 
 // A cosmetic pulse never reads or spends attack counters.
 export function traitLevel(elapsed:number,ms:number){
   return smooth(Math.min(elapsed/Math.min(ms,300),(ms+400-elapsed)/400))
 }
 
+function markFor(visual:LayerFx['visual']){
+  switch(visual){
+    case 'poisonMark':return 'poison'
+    case 'lifestealMark':return 'lifesteal'
+    case 'rebirthMark':return 'rebirth'
+    case 'rattle':case 'rattleMark':return 'rattle'
+  }
+}
+export function isFrontTrait(visual:LayerFx['visual']){
+  return !!markFor(visual)||visual==='bleed'||visual==='windfury'||visual==='poison'
+}
+
 type Target={legend:boolean,guarded:boolean}
 function prepare(ctx:Pen,phone:boolean,style:Profile,fx:LayerFx,{legend,guarded}:Target,hero:boolean,scale:number){
-  const tier=style.byRarity[legend?'legend':'normal']
-  const options=fx.visual==='aura'?style.aura(legend,phone):
-    fx.visual==='lifestealMark'?tier.lifesteal:fx.visual==='rebirthMark'?tier.rebirth:
-    fx.visual==='poison'||fx.visual==='poisonMark'?{poisonIcon:style.poisonIcon,...tier.poison}:undefined
-  const unit={...traitProfile(style,legend),...options,...fx}
+  const unit={...actionProfile(style,fx.visual,legend,phone),...fx}
   if(hero)unit.shape='circle'
   const cache=layerCache()
   if(fx.visual==='aura'){
@@ -32,12 +44,21 @@ function prepare(ctx:Pen,phone:boolean,style:Profile,fx:LayerFx,{legend,guarded}
     const paint=auraPaint(ctx,{...unit,auraStyle,taunt:guarded?'active':'none'},320)
     return (_c:Pen,time:number,level:number)=>paint(time,0,level)
   }
-  if(fx.visual==='poisonMark'||fx.visual==='lifestealMark'||fx.visual==='rebirthMark'){
-    const mark=fx.visual==='poisonMark'?'poison':fx.visual==='lifestealMark'?'lifesteal':'rebirth'
+  if(fx.visual==='bleed'){
+    const bleedStyle=(fx.variant??unit.bleedStyle) as typeof unit.bleedStyle
+    const drop=blood({...unit,bleedStyle,bleed:false},{start:0,action:'play'},geometry(unit).rx/136)
+    return (c:Pen,time:number)=>drop?.(c,time,0,bleedActionTime(time*1000,fx.ms))
+  }
+  const mark=markFor(fx.visual)
+  if(mark){
     const s={...unit,poison:false,rebirth:false,lifesteal:false,rattle:false,armor:0}
     s[mark]=true
     if(fx.variant==='A'||fx.variant==='B'||fx.variant==='C')s[`${mark}Icon`]=fx.variant
     const row=places(s)
+    if(fx.visual==='rattle'){
+      const pulse=rattleLayer(cache,s,row[0],2)
+      return (c:Pen,time:number)=>pulse(c,time*1000/(fx.ms+400))
+    }
     const emblem=cache.get([mark],1.5,c=>paintMarks(c,s,row),210)
     return (c:Pen,_time:number,level:number)=>{
       c.globalAlpha=level

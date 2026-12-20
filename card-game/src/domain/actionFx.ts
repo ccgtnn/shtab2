@@ -1,7 +1,8 @@
-import {lifeIcons,rebirthIcons,auraStyles,poisonEffects,poisonIcons,shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
+import {bleedStyles,rattleIcons,lifeIcons,rebirthIcons,auraStyles,poisonEffects,poisonIcons,shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
 import {chains,endings} from './combatFx.ts'
 export const cloakStyles={A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}
 export const visuals={
+  bleed:'Капля крови',rattleMark:'Знак предсмертного хрипа',
   lifestealMark:'Знак похищения жизни',lifesteal:'Поток жизни',rebirthMark:'Знак перерождения',rebirth:'Огонь перерождения',
   aura:'Аура',poisonMark:'Знак яда',poison:'Срабатывание яда',
   taunt:'Провокация',windfury:'Неистовство ветра',cloak:'Маскировка',fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
@@ -24,7 +25,7 @@ export const variants={
   buff:{buff:'Получение атаки',boost:'Усиление здоровья',guard:'Получение брони'},
   shield:{A:'Классика',B:'Стекло',C:'Магия'},
   destroy:endings,
-  rattle:{A:'Череп',B:'Надгробие',C:'Песочные часы'},
+  bleed:bleedStyles,rattleMark:rattleIcons,rattle:rattleIcons,
   barrier:{},heal:{},debuff:{}
 }
 export type LayerFx=TraitOptions & {
@@ -56,14 +57,14 @@ export function family(op:string,step?:Decorated):Family|undefined{
   }
 }
 const soundFor:Record<LayerFx['visual'],LayerFx['sound']>={
-  lifestealMark:'off',lifesteal:'off',rebirthMark:'off',rebirth:'off',
+  bleed:'off',rattleMark:'off',lifestealMark:'off',lifesteal:'off',rebirthMark:'off',rebirth:'off',
   aura:'off',poison:'off',poisonMark:'off',taunt:'off',windfury:'off',cloak:'off',
   barrier:'shield',burn:'fire',silence:'debuff',freeze:'ice',fire:'fire',ice:'ice',heal:'heal',
   lightning:'lightning',buff:'buff',debuff:'debuff',shield:'shield',destroy:'destroy',rattle:'rattle'
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
   const sound=soundFor[visual]
-  return {visual,color:{lifestealMark:'#ffa6d5',lifesteal:'#ffa6d5',rebirthMark:'#94ffff',rebirth:'#ff6316',
+  return {visual,color:{bleed:'#e60b2b',rattleMark:'#fff4d7',lifestealMark:'#ffa6d5',lifesteal:'#ffa6d5',rebirthMark:'#94ffff',rebirth:'#ff6316',
     aura:'#68ffca',poison:'#bcff64',poisonMark:'#bcff64',taunt:'#aac2d9',windfury:'#94ffff',cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound}
 }

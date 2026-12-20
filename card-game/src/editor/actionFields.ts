@@ -1,4 +1,4 @@
-import {traitProfile} from '../workshop/appearance.ts'
+import {actionProfile} from '../workshop/appearance.ts'
 import {controlsFor} from '../domain/traitFx.ts'
 import {choices as workshop} from '../creatures/settings.ts'
 import {families,family,preset,variants,visuals,tones,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
@@ -65,6 +65,10 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     const note=document.createElement('p')
     note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Эффекты не добавляют урон и не меняют выбор целей.'
     body.append(note)
+    if(fx?.visual==='bleed'||fx?.extra?.effect.visual==='bleed')
+      body.append('Число на капле служит подписью. Оно не задаёт длительность эффекта и не наносит урон.')
+    if(fx?.visual==='rattleMark'||fx?.extra?.effect.visual==='rattleMark')
+      body.append('Для срабатывания добавь «Предсмертный хрип» отдельным слоем. Знак не меняет способности карты.')
     if(group==='secret')body.append('Оба слоя и звук запускаются при раскрытии секрета. Розыгрыш остаётся скрытым.')
     if([fx,fx?.extra?.effect].some(layer=>layer?.visual==='taunt'||layer?.visual==='windfury'))
       body.append('Щит и вихрь временные. Они не меняют выбор цели и число атак.')
@@ -101,13 +105,20 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       const controls=controlsFor(visual)
       if(controls){
         const {fields,options}=controls
-        const unit=traitProfile(art.style,false)
-        if(visual==='aura')Object.assign(unit,art.style.aura(false,innerWidth<innerHeight))
-        if(visual==='poison'||visual==='poisonMark')Object.assign(unit,art.style.byRarity.normal.poison)
-        if(visual==='lifesteal'||visual==='lifestealMark')Object.assign(unit,art.style.byRarity.normal.lifesteal)
-        if(visual==='rebirthMark')Object.assign(unit,art.style.byRarity.normal.rebirth)
+        const unit=actionProfile(art.style,visual,false,innerWidth<innerHeight)
+        const pulse=visual==='bleed'
+        if(pulse){
+          select('Пульсация'+(second?' второго эффекта':''),{'':'По профилю мастерской',on:'Вкл.',off:'Выкл.'},
+            layer.dropPulse===undefined?'':layer.dropPulse?'on':'off',v=>{
+              const next={...layer}
+              if(v)next.dropPulse=v==='on'
+              else delete next.dropPulse
+              update(next)
+            })
+        }
         for(const key of options){
-          const name={lifestealColor:visual==='lifesteal'?'Цвет потока':'Цвет знака',rebirthColor:'Цвет знака',
+          const name={dropMotion:'Движение капли',rattleColor:visual==='rattle'?'Цвет импульса':'Цвет знака',rattleStyle:'Оправа знака',
+            lifestealColor:visual==='lifesteal'?'Цвет потока':'Цвет знака',rebirthColor:'Цвет знака',
             lifestealStyle:'Оправа знака',rebirthStyle:'Оправа знака',finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение',auraColor:'Цвет ауры',poisonColor:'Цвет яда',poisonStyle:'Оправа знака'}[key]
           select(name+(second?' второго эффекта':''),{'':'По профилю мастерской',...workshop[key]},layer[key]??'',v=>{
             const next={...layer}
@@ -117,15 +128,16 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
           })
         }
         for(const [key,label,min,max] of fields){
-          slider(label+(second?' второго эффекта':''),layer[key]??unit[key],min,max,
-            value=>update({...layer,[key]:value}),key.endsWith('Y')?' ед.':'%')
+          slider((key==='bleedRounds'?'Число на капле':label)+(second?' второго эффекта':''),layer[key]??unit[key],min,max,
+            value=>update({...layer,[key]:value}),key==='bleedRounds'?'':key==='dropX'||key.endsWith('Y')?' ед.':'%')
         }
-        if(fields.some(([key])=>layer[key]!==undefined)||options.some(key=>layer[key]!==undefined)){
+        if(layer.dropPulse!==undefined||fields.some(([key])=>layer[key]!==undefined)||options.some(key=>layer[key]!==undefined)){
           const reset=document.createElement('button')
           reset.type='button'
           reset.textContent='Вернуть настройки '+controls.name+' из мастерской'
           reset.onclick=()=>{
             const next={...layer}
+            if(pulse)delete next.dropPulse
             for(const [key] of fields)delete next[key]
             for(const key of options)delete next[key]
             update(next)
