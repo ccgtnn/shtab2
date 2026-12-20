@@ -3,6 +3,9 @@ import { posix as path } from 'node:path'
 
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
+  'hounds-weapons': ['Гончие · оружие и атака героя','arena/equipment','acceptance',
+    'src/{arena/{equipment,strikeResolution,battleSession,groupStats},domain/effects/{equipment,weapons}}.ts',
+    'tests/{hounds-weapons,weapons,equipment,strike-resolution}.test.mjs'],
   'hounds-wounds': ['Гончие · ранение и выбор цели','arena/battlecry','acceptance',
     'content/release1/{cards,recipes}.json src/{arena/{battlecry,targets,targeting,recipe,area},domain/effects/{filters,runtime,plan}}.ts',
     'tests/{hounds-wounds,target-conditions,battle-cries}.test.mjs'],

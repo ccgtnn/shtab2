@@ -1,6 +1,6 @@
 import {abilityTemplate} from './abilityTemplate.ts'
 export const template=`
-<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.13.48</small><h1>Редактор карт</h1></div>
+<div class="head"><div><small><a id="editorHome" href="../../index.html">‹ Меню</a>　0.13.49</small><h1>Редактор карт</h1></div>
 <div class="tools"><button id="importEdits">Импорт</button><input type="file" id="jsonFile" accept=".json" hidden>
 <button id="exportEdits">Экспорт JSON</button></div></div>
 <div class="workspace">
