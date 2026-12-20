@@ -1,7 +1,9 @@
-import {auraStyles,poisonEffects,poisonIcons,shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
+import {lifeIcons,rebirthIcons,auraStyles,poisonEffects,poisonIcons,shields,windStyles,validTraitOption,type TraitOptions} from './traitFx.ts'
 import {chains,endings} from './combatFx.ts'
 export const cloakStyles={A:'Туман',B:'Силуэт',C:'Искажение',D:'Живой туман'}
-export const visuals={aura:'Аура',poisonMark:'Знак яда',poison:'Срабатывание яда',
+export const visuals={
+  lifestealMark:'Знак похищения жизни',lifesteal:'Поток жизни',rebirthMark:'Знак перерождения',rebirth:'Огонь перерождения',
+  aura:'Аура',poisonMark:'Знак яда',poison:'Срабатывание яда',
   taunt:'Провокация',windfury:'Неистовство ветра',cloak:'Маскировка',fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
   lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',barrier:'Рунический барьер',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
@@ -10,6 +12,7 @@ export const families={secret:'Раскрытие секрета',silence:'Не�
   shield:'Броня и защита',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export type Family=keyof typeof families
 export const variants={
+  lifestealMark:lifeIcons,lifesteal:{},rebirthMark:rebirthIcons,rebirth:{},
   aura:auraStyles,poisonMark:poisonIcons,poison:poisonEffects,
   taunt:shields,windfury:windStyles,cloak:cloakStyles,
   silence:chains,
@@ -53,13 +56,15 @@ export function family(op:string,step?:Decorated):Family|undefined{
   }
 }
 const soundFor:Record<LayerFx['visual'],LayerFx['sound']>={
+  lifestealMark:'off',lifesteal:'off',rebirthMark:'off',rebirth:'off',
   aura:'off',poison:'off',poisonMark:'off',taunt:'off',windfury:'off',cloak:'off',
   barrier:'shield',burn:'fire',silence:'debuff',freeze:'ice',fire:'fire',ice:'ice',heal:'heal',
   lightning:'lightning',buff:'buff',debuff:'debuff',shield:'shield',destroy:'destroy',rattle:'rattle'
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
   const sound=soundFor[visual]
-  return {visual,color:{aura:'#68ffca',poison:'#bcff64',poisonMark:'#bcff64',taunt:'#aac2d9',windfury:'#94ffff',cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
+  return {visual,color:{lifestealMark:'#ffa6d5',lifesteal:'#ffa6d5',rebirthMark:'#94ffff',rebirth:'#ff6316',
+    aura:'#68ffca',poison:'#bcff64',poisonMark:'#bcff64',taunt:'#aac2d9',windfury:'#94ffff',cloak:'#b3d3e8',barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound}
 }
 function validLayer(v:unknown):v is LayerFx{

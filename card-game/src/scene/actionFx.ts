@@ -1,5 +1,7 @@
 import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
+import {lifeAction} from './creature/lifeFlow.ts'
+import {rebirthActionPhase,returnFire} from './creature/rebirth.ts'
 import {traitPainter} from './creature/traitAction.ts'
 import {cloakAction} from './creature/veil.ts'
 import {freeze} from './states/freeze.ts'
@@ -102,7 +104,7 @@ function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
 
 // The rules already chose the recipients. A simultaneous cast paints one storm.
 export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(target:Circle)=>boolean=()=>false,
-  traits:(target:Circle)=>{legend:boolean,guarded:boolean}=()=>({legend:false,guarded:false})){
+  traits:(target:Circle)=>{legend:boolean,guarded:boolean,returning?:boolean}=()=>({legend:false,guarded:false})){
   const trait=traitPainter(art.style)
   function paintTrait(c:Pen,fx:ActionFx,to:Circle,elapsed:number){
     c.save()
@@ -117,7 +119,30 @@ export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(targe
   function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
     if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
     if(fx.visual==='taunt'||fx.visual==='aura')return
-    if(fx.visual==='windfury'||fx.visual==='poison'||fx.visual==='poisonMark')return paintTrait(c,fx,to,elapsed)
+    if(fx.visual==='windfury'||fx.visual==='poison'||fx.visual==='poisonMark'||
+      fx.visual==='lifestealMark'||fx.visual==='rebirthMark')return paintTrait(c,fx,to,elapsed)
+    // A real return already paints the fire around the rising portrait.
+    if(fx.visual==='rebirth'&&traits(to).returning)return
+    if(fx.visual==='lifesteal'||fx.visual==='rebirth'){
+      c.save()
+      tint(c,fx)
+      if(fx.visual==='lifesteal'){
+        const tier=art.style.byRarity[traits(to).legend?'legend':'normal'].lifesteal
+        const unit=art.style.unit
+        lifeAction(c,from,to,elapsed,fx.ms,{
+          lifePower:fx.lifePower??tier?.lifePower??unit.lifePower,
+          lifeSpeed:fx.lifeSpeed??tier?.lifeSpeed??unit.lifeSpeed,
+          lifestealColor:fx.lifestealColor??tier?.lifestealColor??unit.lifestealColor
+        })
+      }else{
+        const hero=isHero(to),scale=to.r*(hero?.89/136:1/173)
+        c.translate(to.x,to.y-(hero?to.r*.05:0))
+        c.scale(scale,scale)
+        returnFire(c,art.flames(),rebirthActionPhase(elapsed,fx.ms),()=>{})
+      }
+      c.restore()
+      return
+    }
     if(fx.visual==='cloak'){
       c.save()
       tint(c,fx)

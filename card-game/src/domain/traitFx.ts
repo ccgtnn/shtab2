@@ -13,6 +13,9 @@ export const guardFields=[['relief','Глубина рельефа',0,100],['gua
 
 export const auraStyles={A:'Волна',B:'Руны',C:'Искры'}
 export const poisonEffects={A:'Пузырьки',B:'Клыки',C:'Вихрь'}
+export const lifeIcons={A:'Сердце',B:'Капля',C:'Крылья'}
+export const rebirthIcons={A:'Феникс',B:'Пламя',C:'Вечный круг'}
+export const lifeFields=[['lifeSpeed','Скорость потока',50,180],['lifePower','Яркость потока',15,100]] as const
 export const poisonIcons={A:'Клыки',B:'Флакон',C:'Змея'}
 export const mounts={A:'Медальон',B:'Герб',C:'Кристалл'}
 export const auraFields=[['auraPower','Яркость',10,100],['auraSpeed','Скорость',0,200],['auraEdge','Выступ ауры',0,25],['auraSpread','Дальность волны',0,100]] as const
@@ -28,11 +31,15 @@ export const traitControls={
   windfury:{name:'ветра',fields:windFields,options:['windColor','windDirection']},
   aura:{name:'ауры',fields:auraFields,options:['auraColor']},
   poison:{name:'яда',fields:poisonFields,options:['poisonColor']},
+  lifesteal:{name:'потока жизни',fields:lifeFields,options:['lifestealColor']},
+  lifestealMark:{name:'знака похищения жизни',fields:markFields('lifesteal'),options:['lifestealColor','lifestealStyle']},
+  rebirthMark:{name:'знака перерождения',fields:markFields('rebirth'),options:['rebirthColor','rebirthStyle']},
   poisonMark:{name:'знака яда',fields:markFields('poison'),options:['poisonColor','poisonStyle']},
   cloak:{name:'маскировки',fields:workshopCloak,options:[]},
   barrier:{name:'рун',fields:[['barrierPower','Яркость рун',0,100],['barrierSpeed','Темп рун',0,200]],options:[]}
 } as const
-const choices={finish:finishes,windColor:hues,windDirection:directions,auraColor:hues,poisonColor:hues,poisonStyle:mounts}
+const choices={lifestealColor:hues,lifestealStyle:mounts,rebirthColor:hues,rebirthStyle:mounts,
+  finish:finishes,windColor:hues,windDirection:directions,auraColor:hues,poisonColor:hues,poisonStyle:mounts}
 type Control=typeof traitControls[keyof typeof traitControls]
 type NumericKey=Control['fields'][number][0]
 export type TraitOptions=Partial<Record<NumericKey,number>>&{

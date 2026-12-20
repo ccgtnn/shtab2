@@ -21,8 +21,9 @@ export function traitLevel(elapsed:number,ms:number){
 type Target={legend:boolean,guarded:boolean}
 function prepare(ctx:Pen,phone:boolean,style:Profile,fx:LayerFx,{legend,guarded}:Target,hero:boolean,scale:number){
   const tier=style.byRarity[legend?'legend':'normal']
-  const options=fx.visual==='aura'?style.aura(legend,phone):fx.visual==='poison'||fx.visual==='poisonMark'?
-    {poisonIcon:style.poisonIcon,...tier.poison}:undefined
+  const options=fx.visual==='aura'?style.aura(legend,phone):
+    fx.visual==='lifestealMark'?tier.lifesteal:fx.visual==='rebirthMark'?tier.rebirth:
+    fx.visual==='poison'||fx.visual==='poisonMark'?{poisonIcon:style.poisonIcon,...tier.poison}:undefined
   const unit={...traitProfile(style,legend),...options,...fx}
   if(hero)unit.shape='circle'
   const cache=layerCache()
@@ -31,11 +32,13 @@ function prepare(ctx:Pen,phone:boolean,style:Profile,fx:LayerFx,{legend,guarded}
     const paint=auraPaint(ctx,{...unit,auraStyle,taunt:guarded?'active':'none'},320)
     return (_c:Pen,time:number,level:number)=>paint(time,0,level)
   }
-  if(fx.visual==='poisonMark'){
-    const poisonIcon=(fx.variant??unit.poisonIcon) as typeof unit.poisonIcon
-    const s={...unit,poisonIcon,poison:true,rebirth:false,lifesteal:false,rattle:false,armor:0}
+  if(fx.visual==='poisonMark'||fx.visual==='lifestealMark'||fx.visual==='rebirthMark'){
+    const mark=fx.visual==='poisonMark'?'poison':fx.visual==='lifestealMark'?'lifesteal':'rebirth'
+    const s={...unit,poison:false,rebirth:false,lifesteal:false,rattle:false,armor:0}
+    s[mark]=true
+    if(fx.variant==='A'||fx.variant==='B'||fx.variant==='C')s[`${mark}Icon`]=fx.variant
     const row=places(s)
-    const emblem=cache.get(['poisonMark'],1.5,c=>paintMarks(c,s,row),210)
+    const emblem=cache.get([mark],1.5,c=>paintMarks(c,s,row),210)
     return (c:Pen,_time:number,level:number)=>{
       c.globalAlpha=level
       emblem(c)

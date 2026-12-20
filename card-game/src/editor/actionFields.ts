@@ -70,6 +70,10 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       body.append('Щит и вихрь временные. Они не меняют выбор цели и число атак.')
     if([fx,fx?.extra?.effect].some(layer=>layer?.visual==='poison'||layer?.visual==='poisonMark'||layer?.visual==='aura'))
       body.append('Временный эффект не даёт ауру и не отравляет цель. Знак яда и срабатывание можно сочетать в двух слоях.')
+    if([fx,fx?.extra?.effect].some(layer=>layer?.visual==='lifesteal'||layer?.visual==='lifestealMark'))
+      body.append('Поток идёт от цели к источнику действия. Здоровье восстанавливает только способность карты.')
+    if([fx,fx?.extra?.effect].some(layer=>layer?.visual==='rebirth'||layer?.visual==='rebirthMark'))
+      body.append('Знак и огонь не возвращают существо на поле. Для этого нужна способность «Перерождение».')
     if(fx?.visual==='cloak'||fx?.extra?.effect.visual==='cloak')
       body.append('Покров плавно исчезает. Скрывает от выбора цели только способность «Маскировка».')
     if(fx?.visual==='barrier'||fx?.extra?.effect.visual==='barrier')
@@ -100,8 +104,11 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         const unit=traitProfile(art.style,false)
         if(visual==='aura')Object.assign(unit,art.style.aura(false,innerWidth<innerHeight))
         if(visual==='poison'||visual==='poisonMark')Object.assign(unit,art.style.byRarity.normal.poison)
+        if(visual==='lifesteal'||visual==='lifestealMark')Object.assign(unit,art.style.byRarity.normal.lifesteal)
+        if(visual==='rebirthMark')Object.assign(unit,art.style.byRarity.normal.rebirth)
         for(const key of options){
-          const name={finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение',auraColor:'Цвет ауры',poisonColor:'Цвет яда',poisonStyle:'Оправа знака'}[key]
+          const name={lifestealColor:visual==='lifesteal'?'Цвет потока':'Цвет знака',rebirthColor:'Цвет знака',
+            lifestealStyle:'Оправа знака',rebirthStyle:'Оправа знака',finish:'Фактура',windColor:'Цвет следа',windDirection:'Вращение',auraColor:'Цвет ауры',poisonColor:'Цвет яда',poisonStyle:'Оправа знака'}[key]
           select(name+(second?' второго эффекта':''),{'':'По профилю мастерской',...workshop[key]},layer[key]??'',v=>{
             const next={...layer}
             if(v)Object.assign(next,{[key]:v})
@@ -111,7 +118,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         }
         for(const [key,label,min,max] of fields){
           slider(label+(second?' второго эффекта':''),layer[key]??unit[key],min,max,
-            value=>update({...layer,[key]:value}),key==='poisonY'?' ед.':'%')
+            value=>update({...layer,[key]:value}),key.endsWith('Y')?' ед.':'%')
         }
         if(fields.some(([key])=>layer[key]!==undefined)||options.some(key=>layer[key]!==undefined)){
           const reset=document.createElement('button')

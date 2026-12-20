@@ -1,6 +1,6 @@
-import {impact} from '../animation/summon'
-import {fade,light,noise,tau,type Pen} from '../summon/stage'
-import {halo} from '../summon/effects'
+import {impact} from '../animation/summon.ts'
+import {fade,light,noise,tau,type Pen} from '../summon/stage.ts'
+import {halo} from '../summon/effects.ts'
 
 export type FlameArt={trail:HTMLCanvasElement,burst:HTMLCanvasElement}
 

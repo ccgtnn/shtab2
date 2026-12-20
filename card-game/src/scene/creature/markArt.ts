@@ -1,4 +1,4 @@
-import {poisonIcons} from '../../domain/traitFx.ts'
+import {lifeIcons,rebirthIcons,poisonIcons} from '../../domain/traitFx.ts'
 export const pigments={
   white:['#ffffff','#dce3ee','#566274'],
   acid:['#bcff64','#488615','#102a12'],ivory:['#fff4d7','#a36c4e','#31182a'],
@@ -9,10 +9,10 @@ export const pigments={
 export type Pigment=keyof typeof pigments
 export {hues} from '../../domain/traitFx.ts'
 export const motifs={
-  lifesteal:{A:'Сердце',B:'Капля',C:'Крылья'},
+  lifesteal:lifeIcons,
   poison:poisonIcons,
   rattle:{A:'Череп',B:'Надгробие',C:'Песочные часы'},
-  rebirth:{A:'Феникс',B:'Пламя',C:'Вечный круг'}
+  rebirth:rebirthIcons
 } as const
 const original={
   poison:'M-17 -15 Q-16 4 -7 14 L-4 -6 L0 -2 L4 -6 L7 14 Q16 4 17 -15 Q0 -6 -17 -15 Z M0 1 Q-10 14 0 16 Q10 14 0 1Z',

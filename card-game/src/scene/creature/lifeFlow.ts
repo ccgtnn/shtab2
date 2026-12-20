@@ -1,11 +1,22 @@
-import {lifeTiming} from '../../animation/lifeTiming.ts'
+import {lifeActionTime,lifeTiming} from '../../animation/lifeTiming.ts'
 import {pigments,type Pigment} from './markArt.ts'
 import type {Circle} from '../aim.ts'
 
 type Style={lifestealColor:Pigment,lifePower:number,lifeSpeed:number}
 export function lifeFlow(c:CanvasRenderingContext2D,from:Circle,to:Circle,amount:number,age:number,s:Style){
-  const t=age*s.lifeSpeed/100
-  if(t<0||t>=lifeTiming.end||amount<=0)return false
+  if(amount<=0)return false
+  return drawFlow(c,from,to,age*s.lifeSpeed/100,s,amount)
+}
+
+type Pen=CanvasRenderingContext2D
+export function lifeAction(c:Pen,source:Circle,target:Circle,elapsed:number,ms:number,s:Style){
+  // A self effect starts at the lower medallion, not a zero-length path.
+  const from=source.x===target.x&&source.y===target.y?{...target,y:target.y+target.r*136/173}:target
+  return drawFlow(c,from,source,lifeActionTime(elapsed,ms,s.lifeSpeed),s)
+}
+
+function drawFlow(c:Pen,from:Circle,to:Circle,t:number,s:Style,amount?:number){
+  if(t<0||t>=lifeTiming.end)return false
   const [light,mid]=pigments[s.lifestealColor]
   const dx=to.x-from.x,dy=to.y-from.y
   const length=Math.max(1,Math.hypot(dx,dy))
@@ -45,9 +56,10 @@ export function lifeFlow(c:CanvasRenderingContext2D,from:Circle,to:Circle,amount
     const v=(t-lifeTiming.arrival)/(lifeTiming.end-lifeTiming.arrival)
     c.translate(to.x,to.y)
     c.globalAlpha=Math.min(1,v*6)*(1-v)*s.lifePower/100
-    c.strokeStyle='#70ffb8'
+    c.strokeStyle=amount===undefined?light:'#70ffb8'
     c.lineWidth=unit*.86
     c.beginPath();c.arc(0,0,to.r*(.75+.6*v),0,Math.PI*2);c.stroke()
+    if(amount===undefined){c.restore();return true}
     for(let i=0;i<8;i++){
       c.rotate(Math.PI/4)
       const r=to.r*(.8+.4*v)

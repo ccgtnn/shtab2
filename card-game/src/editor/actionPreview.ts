@@ -10,7 +10,7 @@ import type {ActionFx,Family} from '../domain/actionFx.ts'
 export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,group:Family,projectile:boolean){
   const solo=group==='secret',self=solo||group==='rattle'
   const canvas=document.createElement('canvas'),button=document.createElement('button')
-  const trait=(layer?:ActionFx)=>layer&&['taunt','windfury','aura','poison','poisonMark'].includes(layer.visual)
+  const trait=(layer?:ActionFx)=>layer&&['taunt','windfury','aura','poison','poisonMark','lifestealMark','rebirthMark','lifesteal','rebirth'].includes(layer.visual)
   const wide=[fx,fx.extra?.effect].some(layer=>trait(layer)||layer?.visual==='freeze'&&layer.variant&&isFrost(layer.variant))
   const margin=[fx,fx.extra?.effect].some(layer=>layer?.visual==='aura')?72:wide?48:0
   canvas.width=620;canvas.height=(several?320:220)+2*margin
@@ -64,9 +64,9 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
   }
   const focus=plan.length>1&&fx.spread?plan[1]:plan[0]
   const ms=focus.fx.ms
-  const sample=focus.start+(fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'||fx.visual==='freeze'?ms*.78:(ms+400)*.42)
+  const sample=focus.start+(fx.visual==='lifesteal'?ms*.5:fx.visual==='rebirth'?ms*.85:fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'||fx.visual==='freeze'?ms*.78:(ms+400)*.42)
   const extra=focus.fx.extra
-  paint(extra?.at==='impact'&&trait(extra.effect)?focus.start+ms+190:sample)
+  paint(extra?.at==='impact'&&trait(extra.effect)?focus.start+ms+Math.min(300,extra.effect.ms*.55):sample)
   let generation=0,frame=0
   function stop(){generation++;cancelAnimationFrame(frame)}
   button.onclick=async()=>{

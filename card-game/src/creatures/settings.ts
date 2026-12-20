@@ -1,4 +1,4 @@
-import {markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
+import {lifeFields,markFields,workshopCloak,poisonFields,auraFields,poisonEffects,auraStyles,mounts as mount,shields,finishes,windStyles,directions,windFields,guardFields} from '../domain/traitFx.ts'
 export {classic,knights,shields,finishes} from '../domain/traitFx.ts'
 import {cloakStyles} from '../domain/actionFx.ts'
 import {chains} from '../domain/combatFx.ts'
@@ -41,7 +41,7 @@ export const groups={
   'Ход и атака':[['readyY','Стрелка по Y',-60,60],['sleepShade','Затемнение',0,85],['sleepSize','Размер Z',65,140],['sleepSwing','Размах Z',0,150],['sleepY','Сдвиг Z по Y',-25,50],['turnLight','Яркость',30,100],['turnWidth','Толщина контура',60,150],['turnSpeed','Темп анимации',0,200]],
   'Неистовство ветра':windFields,
   'Аура':auraFields,
-  'Похищение жизни':[...markFields('lifesteal'),['lifeSpeed','Скорость потока',50,180],['lifePower','Яркость потока',15,100]],
+  'Похищение жизни':[...markFields('lifesteal'),...lifeFields],
   'Яд':[...markFields('poison'),...poisonFields],'Предсмертный хрип':markFields('rattle'),'Перерождение':markFields('rebirth'),
   'Маскировка':workshopCloak,
   'Божественный щит':[['divinePower','Яркость щита',0,100],['divineSize','Размер сферы',105,135],

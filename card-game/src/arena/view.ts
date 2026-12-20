@@ -47,7 +47,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     if(id<0||match.arena.hero(id))return {legend:false,guarded:false}
     const card=match.arena.card(id)
     const legend=card?art.artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):id%match.arena.count===1
-    return {legend,guarded:!!match.states.get(id).taunt}
+    return {legend,guarded:!!match.states.get(id).taunt,returning:match.aftermath?.rise(id)!==undefined}
   })
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
   let wake=()=>{},resume=()=>{}
