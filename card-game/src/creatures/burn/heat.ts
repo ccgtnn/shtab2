@@ -23,13 +23,14 @@ function turbulence(){
   }
   return field
 }
-const field=turbulence()
+let field:Float32Array
 function sample(x:number,y:number){
   const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j
   const a=i&255,b=(i+1)&255,c=(j&255)<<8,d=((j+1)&255)<<8
   return (field[a+c]*(1-u)+field[b+c]*u)*(1-v)+(field[a+d]*(1-u)+field[b+d]*u)*v
 }
 export function heat(){
+  field??=turbulence()
   const layer=document.createElement('canvas')
   const w=layer.width=192,h=layer.height=224
   const ctx=layer.getContext('2d')!,frame=ctx.createImageData(w,h)

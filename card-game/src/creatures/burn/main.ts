@@ -1,9 +1,9 @@
+import {veilContact,veilPower} from '../../animation/burnVeil.ts'
 import {frameClock} from '../../heroes/timeline.ts'
 import {layerCache} from '../../scene/creature/cache.ts'
 import {surface} from '../../scene/creature/render.ts'
 import {lightTexture} from '../../scene/lightTexture.ts'
 import {damage} from '../../arena/combat.ts'
-import {fade} from '../../summon/stage.ts'
 import {defaults} from '../settings.ts'
 import {heat,type Kind} from './heat.ts'
 import {mark} from './marks.ts'
@@ -38,8 +38,8 @@ async function start(){
     previous=t
     if(t-start>4.6&&loop.checked)start=t
     const dt=t-start
-    const power=fade(dt,0,.52)*(1-fade(dt,.64,1.54))
-    const dealt=dt>=.45&&dt<2.7
+    const power=veilPower(dt)
+    const dealt=dt>=veilContact&&dt<2.7
     const label=dealt?'−2 ОЗ　·　Остался один уровень':'Два уровня горения'
     if(status.textContent!==label)status.textContent=label
     screens.forEach((c,index)=>{
@@ -65,7 +65,7 @@ async function start(){
       c.scale(r,r)
       mark(c,k,dealt?1:2,r)
       c.restore()
-      damage(c,{x:0,y:-r*.12,r:r*.57},2,(dt-.45)*1000,'strike')
+      damage(c,{x:0,y:-r*.12,r:r*.57},2,(dt-veilContact)*1000,'strike')
     })
     return true
   }],100)

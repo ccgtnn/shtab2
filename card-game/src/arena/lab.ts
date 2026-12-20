@@ -123,7 +123,6 @@ function setup(){
   get('log').onclick=()=>{
     showHistory(info,match)
   }
-  get('turn').addEventListener('pointerdown',()=>draw.connect(),{once:true})
   get('turn').onclick=()=>{
     if(match.resolving)return
     if(match.arena.closed){restart=match.duel?'duel':'demo';schedule()}

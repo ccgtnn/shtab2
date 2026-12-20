@@ -1,3 +1,4 @@
+import type {burnPaint} from './burnPaint.ts'
 import {drawAction} from '../scene/actionFx.ts'
 import {exitDuration} from '../animation/cardExit.ts'
 import {chipPose} from '../animation/chip.ts'
@@ -100,7 +101,7 @@ function gainFrame(match:Match,hero?:number):Frame|undefined{
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
-export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,onDeath:(id:number)=>void){
+export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,burns:ReturnType<typeof burnPaint>,onDeath:(id:number)=>void){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
   let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
@@ -138,7 +139,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const heroId=enemy?arena.enemyHero:arena.ownHero
       const state=match.states.get(heroId)
       const player=enemy?match.duel?.rival:match.duel?.active
-      const portrait=actors.hero(Number(side.top),arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId))
+      const before=burns.before(heroId)
+      const portrait=actors.hero(Number(side.top),before?.hp??arena.shown[heroId],arena.baseHP[heroId],before?.armor??state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId),burns.has(heroId))
       if(!enemy&&match.canAttack(heroId)){
         c.save()
         c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'
@@ -146,6 +148,14 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
       }
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
+      if(burns.has(heroId)&&arena.shown[heroId]){
+        c.save()
+        c.translate(x,y-r*.05)
+        burns.paint(c,heroId,r*.89,r*.89)
+        c.restore()
+        const front=actors.front(Number(side.top))
+        if(front)c.drawImage(front,x-r*1.26,y-r*1.26,r*2.52,r*2.52)
+      }
       if(state.barrier||state.damageGuard){
         actors.immunity?.(c,x,y-r*.05,r,t)
         active=true
@@ -219,7 +229,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const state=preview?'chosen':aim.state(id)??(effects.freeze||!ally||match.enemyTurn||attacking||arena.closed?'normal':
         match.readiness(id))
       const poisoned=!!(attacking?hit?.reply:hit?.to===id?hit.direct:undefined)?.poison
-      const layer=actors.unit(arena,id,state,effects,t,poisoned,p.r/173,effects.windfury?windCount(match,id,attacking&&age<0):undefined,preview)
+      const layer=actors.unit(arena,id,state,effects,t,poisoned,p.r/173,effects.windfury?windCount(match,id,attacking&&age<0):undefined,preview,burns.before(id))
       const deathAge=poisoned?age-battlePoison.death:age
       const progress=poisoned?Math.min(1,Math.max(0,(age-battlePoison.onset)/battlePoison.duration)):1
       const rise=match.aftermath?.rise(id)
@@ -235,7 +245,13 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
           deaths.set(id,demise(layer,style,art.style.unit.reactionPower,!separate))
         }
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
-      }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
+      }else{
+        const overlay=burns.has(id)?(ctx:Pen,u:number)=>{
+          if(poisoned)actors.venom(ctx,u)
+          burns.paint(ctx,id,136,136*scale)
+        }:poisoned?actors.venom:undefined
+        active=layer(c,t,id,recipient===id?gain:undefined,progress,overlay)||active
+      }
       if(arena.shown[id]&&effects.drawMarks?.length)drawMark(c,effects.drawMarks.length)
       c.restore()
     }

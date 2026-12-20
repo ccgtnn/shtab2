@@ -1,86 +1,105 @@
-import {fireTiming} from '../animation/firePath.ts'
-import {rebirthFire} from '../scene/rebirthFire.ts'
+import {heat} from '../creatures/burn/heat.ts'
+import {beforeContact,veilContact,veilEnd,veilPower} from '../animation/burnVeil.ts'
+import {mark} from '../creatures/burn/marks.ts'
 import type {Circle} from '../scene/aim.ts'
 import type {Art} from './assets.ts'
 import type {Match} from './match.ts'
 import type {BurnHit} from './burning.ts'
-import {damage} from './combat.ts'
-import {projectileFx} from './fireball.ts'
 
 type Pen=CanvasRenderingContext2D
+type Hit=BurnHit&{hp:number,anchor?:Circle,painted?:boolean}
 
-// The number is the remaining stack, not damage after mitigation.
-function marker(c:Pen,p:Circle,count:number){
-  const r=Math.max(10,p.r*.265)
-  c.save()
-  c.translate(p.x+p.r*.59,p.y-p.r*.59)
-  c.scale(r,r)
-  const fire=c.createLinearGradient(0,-1.8,0,1)
-  fire.addColorStop(0,'#fff6a1')
-  fire.addColorStop(.4,'#ffad16')
-  fire.addColorStop(.72,'#ff4f08')
-  fire.addColorStop(1,'#a11504')
-  c.beginPath()
-  c.moveTo(-.2,-1.83)
-  c.bezierCurveTo(.55,-1.55,.36,-.87,.67,-.62)
-  c.quadraticCurveTo(.83,-.87,.76,-1.15)
-  c.bezierCurveTo(1.48,-.19,1.07,.99,0,1)
-  c.bezierCurveTo(-1.06,1,-1.37,.05,-.85,-1.05)
-  c.quadraticCurveTo(-.82,-.72,-.62,-.6)
-  c.bezierCurveTo(-.65,-1.12,-.04,-1.25,-.2,-1.83)
-  c.closePath()
-  c.shadowColor='#ff4400'
-  c.shadowBlur=r*.55
-  c.lineJoin='round'
-  c.strokeStyle='#430e05';c.lineWidth=.2;c.stroke()
-  c.shadowBlur=0
-  c.fillStyle=fire;c.fill()
-  c.strokeStyle='#ffdd79';c.lineWidth=.067;c.stroke()
-  c.beginPath()
-  c.arc(0,.15,.79,0,2*Math.PI)
-  c.fillStyle='#571207';c.fill()
-  c.font='900 1.34px Arial, sans-serif'
-  c.textAlign='center';c.textBaseline='middle'
-  c.fillStyle='#fff9e3'
-  c.fillText(String(count),0,.21,1.45)
-  c.restore()
+// Share one workshop frame per phase, even when a spell ignites both rows.
+function sheet(art:Art){
+  const paint=heat()
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=320
+  const c=canvas.getContext('2d')!
+  c.setTransform(100,0,0,100,160,160)
+  let frame=-1
+  return (target:Pen,t:number,power:number)=>{
+    const index=Math.floor(t*30)
+    if(frame!==index){
+      frame=index
+      c.clearRect(-1.6,-1.6,3.2,3.2)
+      paint(c,2,t,power,art.flames().trail)
+    }
+    target.drawImage(canvas,-1.6,-1.6,3.2,3.2)
+  }
 }
 
-const tail=fireTiming.fireball.tail
-export function burnPaint(g:Match,art:Art,sound:()=>void){
-  let live:(BurnHit&{anchor?:Circle})[]=[],age=0
+export function burnPaint(g:Match,art:Art){
+  const live=new Map<number,Hit>()
+  let rest:ReturnType<typeof sheet>|undefined,impact:typeof rest
+  let age=0,clock=0,visible=false
   g.onBurn=hits=>{
-    age=0
-    live=hits.map(hit=>({...hit,anchor:g.field.points[hit.id]}))
+    live.clear()
+    // Keep lethal contact visible even when the row immediately closes.
+    age=hits.some(hit=>!g.arena.shown[hit.id]) ? veilContact:0
+    impact=undefined
+    for(const hit of hits)live.set(hit.id,{...hit,hp:g.arena.shown[hit.id],anchor:g.field.points[hit.id]&&{...g.field.points[hit.id]}})
+  }
+  function paint(c:Pen,id:number,r:number,screenRadius:number){
+    const hit=live.get(id)
+    const state=g.states.get(id),count=state.burn??0
+    if(!hit&&!count)return
+    visible=true
+    c.save()
+    c.scale(r,r)
+    if(hit){
+      hit.painted=true
+      impact??=sheet(art)
+      impact(c,clock,veilPower(age))
+    }else (rest??=sheet(art))(c,clock,0)
+    const stacks=hit&&age<veilContact?hit.burn:count
+    if(stacks){
+      if(state.poison||state.rebirth||state.rattle||state.lifesteal)c.translate(0,-.19)
+      mark(c,2,stacks,screenRadius)
+    }
+    c.restore()
   }
   return {
-    get active(){return live.length>0},
-    draw(c:Pen,dt:number){
-      const {arena,field,states}=g
-      // The pass dialog may redraw while paused. Start sound only on resume.
-      if(live.length&&age===0&&dt>0)sound()
-      for(const hit of live){
-        const p=field.points[hit.id]??hit.anchor
+    get active(){return live.size>0},
+    has(id:number){return live.has(id)||!!g.states.get(id).burn},
+    before(id:number){
+      const hit=live.get(id)
+      if(hit)return beforeContact(age,hit,g.arena.shown[id],g.states.get(id).armor??0)
+    },
+    begin(dt:number){
+      visible=false
+      clock+=dt/1000
+      for(const [id,hit] of live){
+        hit.painted=false
+        // Formation.reset recycles dead slots. Keep only the original position
+        // during the brief fade, never sample a replacement or a hero slot.
+        if(!g.arena.hero(id)&&!g.arena.shown[id]){
+          if(age>=veilContact+.28)live.delete(id)
+          continue
+        }
+        const p=g.field.points[id]
+        if(p)hit.anchor={...p}
+      }
+    },
+    paint,
+    finish(c:Pen,dt:number,damage:(p:Circle,age:number,hit:Hit)=>void){
+      for(const [id,hit] of live){
+        const p=hit.anchor
         if(!p)continue
-        hit.anchor=p
-        const at={...p,r:p.r*.48}
-        projectileFx(c,{kind:'fireball',head:at,charge:0,trail:[],age,impact:true,hit:{elapsed:0}},at,at,art)
-        c.save()
-        c.translate(p.x,p.y)
-        rebirthFire(c,art.flames(),p.r*.69,.33+.67*age/tail,.54,()=>{})
-        c.restore()
-        damage(c,{...p,x:p.x-p.r*.18},0,age,'spell',hit.loss)
+        // A lethal tick may remove the unit before the flame has risen.
+        const r=p.r*(g.arena.hero(id) ? .89:136/173)
+        if(!hit.painted){
+          c.save()
+          c.translate(p.x,p.y)
+          if(!g.arena.shown[id])c.globalAlpha*=Math.max(0,1-(age-veilContact)/.28)
+          paint(c,id,r,r)
+          c.restore()
+        }
+        damage({x:p.x,y:p.y-r*.12,r:r*.57},(age-veilContact)*1000,hit)
       }
-      const painted=live.length>0
-      if(painted){
-        age+=Math.max(0,dt)
-        if(age>=tail)live=[]
-      }
-      for(const id of [arena.ownHero,arena.enemyHero,...arena.row(0),...arena.row(1)]){
-        const burn=states.get(id).burn,p=field.points[id]
-        if(burn&&p)marker(c,p,burn)
-      }
-      return painted
+      const running=visible||live.size>0
+      age+=dt/1000
+      if(age>=veilEnd)live.clear()
+      return running
     }
   }
 }

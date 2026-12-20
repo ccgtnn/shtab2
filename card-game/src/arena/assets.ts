@@ -71,40 +71,41 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     return ctx.canvas
   }
   function portraits(looks:readonly DeckLook[]=[],activeTop=false){
-    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0){
+    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement,front?:HTMLCanvasElement}>()
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,burning=false){
       const old=heroes.get(side),face=heroFace(player,side)
       const frame=player?looks[player.seat]?.frame:undefined
-      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets)return old.canvas
+      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets&&!!old.front===burning)return old.canvas
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=520
       const pen=canvas.getContext('2d')!
       pen.translate(260,260);pen.scale(1.35,1.35)
       const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
-      const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
+      const overlay=freeze||burning?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
       overlay?.setTransform(pen.getTransform())
       drawHero(pen,heroImages.get(face)!,look,overlay)
       if(overlay){
-        stateLayer(look,{},0)?.(pen,0,-8,frameRadius,0)
+        if(freeze)stateLayer(look,{},0)?.(pen,0,-8,frameRadius,0)
         pen.resetTransform()
         pen.drawImage(overlay.canvas,0,0)
       }
-      heroes.set(side,{frame,face,secrets,hp,baseHP,armor,attack,freeze,canvas})
+      heroes.set(side,{frame,face,secrets,hp,baseHP,armor,attack,freeze,canvas,front:burning?overlay?.canvas:undefined})
       return canvas
     }
     const cache=layerCache()
     const look=style.unit
     const venom=poisonLayer(cache,look,.85)
     const rendered=new Map<number,{key:string,paint:ReturnType<typeof surface>,effects:CreatureState,demos:Demos,wind:ReturnType<typeof windChange>}>()
-    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature){
+    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature,before?:{hp:number,armor:number}){
       const boost=Math.min(1.3,smallBoost(scale))
       const card=preview??arena.card(id)
       const enemy=!preview&&!arena.friendly(id)
       const i=enemy?id-arena.count:id
       const face=preview?.art??unitArt(arena,id)
-      const hp=preview?.health??arena.shown[id],baseHP=preview?.health??arena.baseHP[id],attack=preview?.attack??arena.power(id)
+      const hp=preview?.health??before?.hp??arena.shown[id],baseHP=preview?.health??arena.baseHP[id],attack=preview?.attack??arena.power(id)
       const legend=card?artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):i===1
-      const {lifesteal=false,silenced=false,suppressed=false,rattle=0,rebirth=false,armor=0,poison=false,taunt=false,cloak=false,freeze=false,divine=false,barrier=false}=effects
+      const {lifesteal=false,silenced=false,suppressed=false,rattle=0,rebirth=false,poison=false,taunt=false,cloak=false,freeze=false,divine=false,barrier=false}=effects
+      const armor=before?.armor??effects.armor??0
       const enhanced=!preview&&attack>arena.basePower(id)
       const key=[card?.cardId,face,hp,attack,enhanced,baseHP,state,legend,lifesteal,taunt,cloak,freeze,divine,barrier,armor,poison,poisoned,rattle,rebirth,boost,silenced,suppressed,left,scale<.3].join('/')
       const old=rendered.get(id)
@@ -130,7 +131,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       return paint
     }
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
-    return {hero,unit,venom,immunity}
+    return {hero,unit,venom,immunity,front:(side:number)=>heroes.get(side)?.front}
   }
   return {thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }

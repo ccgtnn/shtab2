@@ -19,7 +19,7 @@ import {fireAudio,prepareFire,mixer,pauseAudio,tokenArrival} from '../audio.ts'
 import {impactAudio} from './impactAudio.ts'
 import {inspection} from './inspect.ts'
 import {aimLayer} from './aimLayer.ts'
-import {combat} from './combat.ts'
+import {combat,damage} from './combat.ts'
 import {targeting} from './targeting.ts'
 import type {Match} from './match.ts'
 import {drawCarry,drawGap} from '../summon/scene.ts'
@@ -37,7 +37,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const effects=duelEffects(match,art.style.hero)
   const audio=impactAudio(match.arena,art.style.unit)
   const summon=playback(art)
-  const burns=burnPaint(match,art,()=>fireAudio.cue({id:-1,kind:'fireball'},'contact',1))
+  const burns=burnPaint(match,art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
@@ -159,7 +159,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     inspect.layout(b)
     hand.layout(b,bot?.active())
     aim.layout(b)
-    const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit))
+    const fight=combat(b,match,actors,aim,art,effects,burns,id=>audio.death(id,art.style.unit))
     const {field,play}=match
     let lastTime=clock.seconds()
     let running=false,idle=false
@@ -208,6 +208,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         return phase
       })
       flights.advance(match.decisions.pending?0:dt)
+      const burnDt=paused||match.decisions.pending?0:Math.max(0,dt)
+      burns.begin(burnDt)
       motion=fight(c,t,drops,flights.ids)||motion
       motion=flights.paint(c,b,t,actors)||motion
       for(let i=abilityEffects.length-1;i>=0;i--){
@@ -222,7 +224,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true
       }
-      motion=burns.draw(c,paused||match.decisions.pending?0:dt)||motion
+      motion=burns.finish(c,burnDt,(p,age,hit)=>damage(c,p,0,age,'strike',hit.loss))||motion
       motion=heals.draw(c,field.points,t)||motion
       for(let i=tracks.length-1;i>=0;i--){
         const {owner,unit,target,enemy,image}=tracks[i]
