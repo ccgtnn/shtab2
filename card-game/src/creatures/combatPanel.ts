@@ -1,7 +1,7 @@
 import {isStrike,showsRebirth} from './combat.ts'
 import {ArmorAudio} from '../armorAudio.ts'
 import {play,playAbsorb,unlockImpact} from '../audio.ts'
-import bank from '../heroes/armor.mp3?inline'
+import bank from '../heroes/armor.mp3'
 import type {Frame} from '../animation/reaction.ts'
 import {choices,type Settings} from './settings.ts'
 

@@ -27,7 +27,7 @@ const modules = {
   fire: ['Огонь', 'animation/fire', 'fire', 'src/**/fire*.ts src/magicPanel.ts public/audio/fire/mix.json'],
   storm: ['Гроза', 'animation/tempest', 'storm',
     'src/**/{tempest,thunder,electricity,cloudArt,lightningArt,magic,magicPanel,stormMixer}.ts public/audio/storm/mix.json'],
-  audio: ['Звук и микшеры', 'audio', 'storm fire standalone', 'src/{audio,fireAudio,stormMixer,soundPanel}.ts public/audio/*/mix.json'],
+  audio: ['Звук и микшеры', 'audio', 'storm fire standalone', 'src/{audio,audioBuffer,armorAudio,actionSound,fireAudio,stormMixer,soundPanel}.ts src/heroes/matchSound.ts src/frost/audio.ts src/arena/{impactAudio,duelEffects}.ts public/audio/*/mix.json'],
 }
 
 const arg = process.argv[2]?.replaceAll('\\', '/').replace(/^\.\//, '')

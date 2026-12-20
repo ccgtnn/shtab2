@@ -4,7 +4,7 @@ import {ranges} from '../ranges.ts'
 import {matchFields,matchAudioFields,type Settings} from './settings.ts'
 import {matchView} from './matchView.ts'
 import {MatchSound} from './matchSound.ts'
-import bank from './match.mp3?inline'
+import bank from './match.mp3'
 
 export function matchControls(current:()=>Settings,seconds:()=>number,render:()=>void,stage:HTMLElement){
   const track=new MatchTrack()

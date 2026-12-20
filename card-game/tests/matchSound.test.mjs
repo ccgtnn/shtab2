@@ -69,3 +69,17 @@ test('audio choices are independent from effects and validated on restore',()=>{
   assert.equal(restore({matchVolume:101}).matchVolume,defaults.matchVolume)
   assert.equal(restore({matchVolume:0}).matchVolume,0)
 })
+
+test('preparing the entrance respects mute and never plays before its cue',async()=>{
+  const {sound,starts,decodes}=setup()
+  sound.setVolume(0)
+  await sound.prepare()
+  assert.equal(decodes(),0)
+  sound.setVolume(85)
+  await sound.prepare()
+  assert.equal(decodes(),1)
+  assert.equal(starts.length,0)
+  await sound.cue({effect:'entrance',accent:false},'A')
+  assert.equal(starts.length,1)
+  assert.equal(decodes(),1)
+})

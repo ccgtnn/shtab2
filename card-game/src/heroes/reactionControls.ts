@@ -1,7 +1,7 @@
 import {Reaction,cloakLevel,type Frame} from '../animation/reaction.ts'
 import {play,playAbsorb,unlockImpact} from '../audio.ts'
 import {ArmorAudio} from '../armorAudio.ts'
-import bank from './armor.mp3?inline'
+import bank from './armor.mp3'
 import {ranges} from '../ranges.ts'
 import {reactions,armorFields,reactionFields,criticalFields,cloakFields,type Settings} from './settings.ts'
 

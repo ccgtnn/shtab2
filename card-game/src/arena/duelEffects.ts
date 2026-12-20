@@ -1,7 +1,7 @@
 import {MatchTrack,type Pose} from '../animation/heroMatch.ts'
 import {unlockImpact} from '../audio.ts'
 import {MatchSound} from '../heroes/matchSound.ts'
-import bank from '../heroes/match.mp3?inline'
+import bank from '../heroes/match.mp3'
 import crestUrl from '../heroes/divine.webp?inline'
 import {cutFrame,type Fragments} from '../scene/matchDeath.ts'
 import {paintMoment} from '../scene/matchEffects.ts'
@@ -47,5 +47,10 @@ export function duelEffects(match:Match,settings:Art['style']['hero']){
     paintMoment(c,{live:image,base:image,crest,fragments},pose,settings)
     c.restore()
   }
-  return {frame,hero,connect(){sound.connect(unlockImpact());sound.setVolume(settings.matchVolume)}}
+  function connect(){
+    sound.connect(unlockImpact())
+    sound.setVolume(settings.matchVolume)
+    void sound.prepare()?.catch(()=>{})
+  }
+  return {frame,hero,connect}
 }

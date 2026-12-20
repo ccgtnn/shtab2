@@ -1,3 +1,4 @@
+import {audioBuffer} from './audioBuffer.ts'
 import type {ArmorSound,Style} from './animation/reaction.ts'
 
 type Output={ctx:AudioContext,mix:AudioNode}
@@ -12,7 +13,6 @@ const fracture={A:[3.134,.946],B:[4.134,1.146],C:[5.334,1.046]} as const
 const body:Clip=[6.434,.326]
 
 export class ArmorAudio {
-  private bank?:Promise<AudioBuffer>
   private generation=0
   private fade?:()=>void
   private volume?:GainNode
@@ -26,9 +26,7 @@ export class ArmorAudio {
       this.volume.gain.value=this.level
       this.volume.connect(mix)
     }
-    return this.bank??=fetch(this.url).then(response=>response.arrayBuffer())
-      .then(bytes=>ctx.decodeAudioData(bytes))
-      .catch(error=>{this.bank=undefined;throw error})
+    return audioBuffer(ctx,this.url)
   }
   setVolume(percent:number){
     if(this.level===percent/100)return

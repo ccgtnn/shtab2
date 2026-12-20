@@ -88,6 +88,7 @@ const { output } = await build({
   base: './',
   plugins: [resources],
   build: {
+    assetsInlineLimit: file => file.endsWith('.mp3') ? true : undefined,
     write: false, copyPublicDir: false, modulePreload: false, cssCodeSplit: false,
     rollupOptions: { output: { inlineDynamicImports: true } },
   },

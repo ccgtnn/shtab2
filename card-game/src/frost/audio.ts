@@ -1,16 +1,17 @@
-import shard from './shard.mp3?inline'
-import chip from './chip.mp3?inline'
-import stream from './stream.mp3?inline'
-import rime from './rime.mp3?inline'
-import snow from './snow.mp3?inline'
-import drift from './drift.mp3?inline'
+import {audioBuffer} from '../audioBuffer.ts'
+import shard from './shard.mp3'
+import chip from './chip.mp3'
+import stream from './stream.mp3'
+import rime from './rime.mp3'
+import snow from './snow.mp3'
+import drift from './drift.mp3'
 import {gather,type Ice} from '../animation/ice.ts'
-import wave from './wave.mp3?inline'
-import blizzard from './blizzard.mp3?inline'
-import volley from './volley.mp3?inline'
-import fracture from './fracture.mp3?inline'
-import chime from './chime.mp3?inline'
-import splinter from './splinter.mp3?inline'
+import wave from './wave.mp3'
+import blizzard from './blizzard.mp3'
+import volley from './volley.mp3'
+import fracture from './fracture.mp3'
+import chime from './chime.mp3'
+import splinter from './splinter.mp3'
 import {defaults,type Frost} from '../animation/frost.ts'
 import {unlockImpact} from '../audio.ts'
 
@@ -18,9 +19,8 @@ const clips={
   shard:{cast:shard,hit:chip},stream:{cast:stream,hit:rime},snow:{cast:snow,hit:drift},
   wave:{cast:wave,hit:fracture},blizzard:{cast:blizzard,hit:chime},volley:{cast:volley,hit:splinter}}
 function voice(enabled:()=>boolean,speed:()=>number){
-  const buffers=new Map<string,Promise<AudioBuffer>>()
   const active=new Set<AudioBufferSourceNode>()
-  let session=0
+  let session=0,contacts=0
   function stop(){
     session++
     for(const node of active)node.stop()
@@ -28,16 +28,16 @@ function voice(enabled:()=>boolean,speed:()=>number){
   }
   function play(pair:{cast:string,hit:string},key:'cast'|'hit',volume:number,rate:number,hitGain:number,current:()=>boolean){
     if(key==='cast')stop()
+    else contacts++
     if(!enabled()||!volume||document.hidden)return
     const audio=unlockImpact()
     if(!audio)return
-    const {ctx,mix}=audio,stamp=session
-    function load(url:string){
-      if(!buffers.has(url))buffers.set(url,fetch(url).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)))
-      return buffers.get(url)!
-    }
-    if(key==='cast')void load(pair.hit).catch(()=>buffers.delete(pair.hit))
-    load(pair[key]).then(buffer=>{
+    const {ctx,mix}=audio,stamp=session,atLaunch=contacts
+    const clip=audioBuffer(ctx,pair[key])
+    if(key==='cast')void audioBuffer(ctx,pair.hit).catch(()=>{})
+    clip.then(buffer=>{
+      // A slow cast must never start after its impact.
+      if(key==='cast'&&contacts!==atLaunch)return
       if(session!==stamp||document.hidden||!enabled()||!current()||ctx.state!=='running')return
       const node=ctx.createBufferSource(),gain=ctx.createGain()
       node.buffer=buffer
@@ -48,7 +48,7 @@ function voice(enabled:()=>boolean,speed:()=>number){
       active.add(node)
       node.onended=()=>{active.delete(node);node.disconnect();gain.disconnect()}
       node.start()
-    }).catch(()=>buffers.delete(pair[key]))
+    }).catch(()=>{})
   }
   return {play,stop}
 }

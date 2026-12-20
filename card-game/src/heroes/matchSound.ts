@@ -1,3 +1,4 @@
+import {audioBuffer} from '../audioBuffer.ts'
 import type {Cue,Effect} from '../animation/heroMatch.ts'
 import type {Style} from '../animation/reaction.ts'
 
@@ -18,7 +19,6 @@ export function accentAt(effect:Effect,voice:Style){
 
 export class MatchSound {
   private url:string
-  private bank?:Promise<AudioBuffer>
   private output?:Output
   private volume?:GainNode
   private level=1
@@ -50,12 +50,13 @@ export class MatchSound {
     }
     this.sources.clear()
   }
+  prepare(){
+    if(this.level&&this.output)return audioBuffer(this.output.ctx,this.url)
+  }
   private async play(parts:[Clip,number][]){
     if(!this.level||!this.output)return
     const {ctx}=this.output,id=this.generation
-    this.bank??=fetch(this.url).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
-      .catch(error=>{this.bank=undefined;throw error})
-    const buffer=await this.bank
+    const buffer=await audioBuffer(ctx,this.url)
     if(id!==this.generation||!this.level)return
     const now=ctx.currentTime
     for(const [[offset,duration],delay] of parts){

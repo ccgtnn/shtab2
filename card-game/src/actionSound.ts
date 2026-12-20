@@ -4,7 +4,7 @@ import {isIce} from './animation/ice.ts'
 import type {Strike} from './animation/magic.ts'
 import {iceCue} from './frost/audio.ts'
 import {ArmorAudio} from './armorAudio.ts'
-import bank from './heroes/armor.mp3?inline'
+import bank from './heroes/armor.mp3'
 import type {Settings} from './creatures/settings.ts'
 import type {ActionFx} from './domain/actionFx.ts'
 
