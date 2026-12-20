@@ -19,6 +19,15 @@ export function appearance(read:(key:string)=>string|null){
   let hero=restore(null)
   try{hero=restore(JSON.parse(read('voidbreakers.sandbox.heroes.phone')??'null'))}catch{}
   hero.freeze=hero.bleed=hero.divine=hero.barrier=hero.cloak=false
+  let desktopHero:typeof hero|undefined
+  function heroChange(phone:boolean){
+    if(phone)return hero
+    if(!desktopHero){
+      try{desktopHero=restore(JSON.parse(read('voidbreakers.sandbox.heroes.desktop')??'null'),hero)}
+      catch{desktopHero=hero}
+    }
+    return desktopHero
+  }
   let desktop:ReturnType<typeof profileData>|undefined
   function aura(legend:boolean,phone:boolean){
     if(!phone&&!desktop){
@@ -30,7 +39,7 @@ export function appearance(read:(key:string)=>string|null){
     const {auraStyle,auraSpread,auraEdge,auraSpeed,auraColor,auraPower}={...(profile?.settings??unit),...override}
     return {auraStyle,auraSpread,auraEdge,auraSpeed,auraColor,auraPower}
   }
-  return {...strikeProfiles(read),unit,hero,silence,byRarity,poisonIcon,aura,ice:iceProfiles(read),magic:magicProfiles(read)}
+  return {...strikeProfiles(read),unit,hero,heroChange,silence,byRarity,poisonIcon,aura,ice:iceProfiles(read),magic:magicProfiles(read)}
 }
 
 export function mobileAppearance(){

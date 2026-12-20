@@ -22,6 +22,8 @@ import {smallBoost} from '../scene/creature/flow.ts'
 import {faces} from '../creatures/settings.ts'
 import {frameRadius} from '../heroes/markers.ts'
 import {stateLayer} from '../scene/states/index.ts'
+import type {HeroSample} from '../animation/heroChanges.ts'
+import {heroTransition} from './heroTransition.ts'
 import {drawHero} from '../heroes/render.ts'
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
@@ -63,15 +65,17 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
-  const portraitFor=heroLayers((side,{face,frame,hp,baseHP,armor,freeze,attack,secrets,burning})=>{
+  const portraitFor=heroLayers((side,{face,frame,hp,baseHP,armor,freeze,attack,secrets,burning,changing})=>{
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=520
     const pen=canvas.getContext('2d')!
     pen.translate(260,260);pen.scale(1.35,1.35)
     const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
-    const overlay=freeze||burning?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
+    const overlay=freeze||burning||changing?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
     overlay?.setTransform(pen.getTransform())
     drawHero(pen,heroImages.get(face)!,look,overlay)
+    if(changing&&overlay)return {canvas,front:burning?overlay.canvas:undefined,
+      animate:heroTransition(pen,overlay.canvas,heroImages.get(face)!,look)}
     if(overlay){
       if(freeze)stateLayer(look,{},0)?.(pen,0,-8,frameRadius,0)
       pen.resetTransform()
@@ -82,11 +86,11 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   function portraits(looks:readonly DeckLook[]=[],activeTop=false){
     const practice={}
     const fronts:(HTMLCanvasElement|undefined)[]=[]
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,burning=false){
-      const face=heroFace(player,side),frame=player?looks[player.seat]?.frame:undefined
-      const layer=portraitFor(player??practice,side,{face,frame,hp,baseHP,armor,freeze,attack,secrets,burning})
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,burning=false,change?:HeroSample,settings=style.hero){
+      const face=change?.face??heroFace(player,side),frame=player?looks[player.seat]?.frame:undefined
+      const layer=portraitFor(player??practice,side,{face,changing:!!change?.frame,frame,hp,baseHP,armor,freeze,attack,secrets,burning})
       fronts[side]=layer.front
-      return layer.canvas
+      return change?.frame&&layer.animate?layer.animate(change.frame,settings):layer.canvas
     }
     const cache=layerCache()
     const look=style.unit

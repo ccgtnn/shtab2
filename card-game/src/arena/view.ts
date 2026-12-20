@@ -1,3 +1,5 @@
+import {heroFace} from '../shared/heroFace.ts'
+import type {Kind} from '../animation/heroChange.ts'
 import {materialFor} from '../animation/material.ts'
 import {preset} from '../domain/actionFx.ts'
 import {pairedSpell,extraStart,extraCue,primaryCue} from '../animation/actionTiming.ts'
@@ -154,6 +156,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   function leave(){
     pause(true)
     resume=wake=()=>{}
+    effects.changes.sync()
     effects.stop()
     clearEffects(true)
     stopActionSound()
@@ -162,6 +165,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   }
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
+    effects.changes.sync(match.duel??match.hand)
     if(session!==match.hand)clearEffects()
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop);previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
@@ -205,7 +209,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       // A turn can change between the last layout and its queued animation frame.
       if(bot&&b.activeTop!==bot.active()){update();return false}
       const dt=(t-lastTime)*1000
-      const passive=!burns.active&&!abilityEffects.length&&!flights.active&&!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
+      const passive=!effects.changes.running&&!burns.active&&!abilityEffects.length&&!flights.active&&!exits.active&&!tracks.length&&!match.cries.ice.shot&&!match.aftermath&&!match.strike&&!match.casting&&!play.active&&!field.moving&&
         aim.selected===undefined&&!match.motion.active&&!hand.dirty
       if(idle&&passive&&dt>0&&dt<1000/30-.6)return true
       idle=passive
@@ -302,5 +306,12 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     paint(clock.seconds())
     if(!paused)resume()
   }
-  return Object.assign(redraw,{pause,leave,connect(){effects.connect();void prepareFire()}})
+  function replaceHero(seat:0|1,face:string,kind?:Kind){
+    const player=match.duel?.players[seat]
+    if(!art.heroImages.has(face)||match.arena.finished)return false
+    const ok=effects.changes.replace(seat,heroFace(player,seat),face,clock.seconds(),art.style.heroChange(previous==='phone'),kind)
+    if(ok)wake()
+    return ok
+  }
+  return Object.assign(redraw,{pause,leave,replaceHero,connect(){effects.connect();void prepareFire()}})
 }

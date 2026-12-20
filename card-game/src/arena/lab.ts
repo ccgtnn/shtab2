@@ -1,3 +1,4 @@
+import {heroChangePanel} from './heroChangePanel.ts'
 import {powerInput} from './powerInput.ts'
 import {heroPower} from './heroPower.ts'
 import {factionNames,type Faction} from '../domain/factions.ts'
@@ -68,6 +69,7 @@ function update(){
   for(const k of kinds)get(k).setAttribute('aria-pressed',String(k===s.kind))
   sync(profile)
   get('practiceLabel').hidden=!!match.duel
+  get('heroChange').hidden=!!match.duel
   powerUi(scene,false)
   draw(scene,s)
 }
@@ -203,6 +205,7 @@ async function start(){
   update()
   document.querySelector('output')!.hidden=true
   if(location.hash==='#duel'){get('settings').click();get('decks').scrollIntoView({block:'nearest'})}
+  heroChangePanel(panel,match,art,draw)
   new ResizeObserver(schedule).observe(canvas)
 }
 if(location.hash==='#editor')location.replace(editorUrl())

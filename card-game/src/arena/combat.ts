@@ -144,6 +144,17 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     const scene=effects.frame(t)
     if(scene?.running)active=true
+    const changes=effects.changes
+    const profile=art.style.heroChange(b.phone)
+    const first=changes.sample(0,t),second=changes.sample(1,t)
+    if(first?.frame||second?.frame){
+      const energy=Math.max(first?.frame?.energy??0,second?.frame?.energy??0)
+      c.save()
+      c.fillStyle='rgba(0,0,0,'+energy*profile.dimming/100+')'
+      c.fillRect(0,0,b.w,b.h)
+      c.restore()
+      active=true
+    }
     function drawHero(side:Board['sides'][number]){
       const enemy=side.side===1
       const pivot=enemy&&hit?.to===arena.enemyHero?m?.target:!enemy&&hit?.from===arena.ownHero?m?.attacker:side
@@ -152,7 +163,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const state=match.states.get(heroId)
       const player=enemy?match.duel?.rival:match.duel?.active
       const before=burns.before(heroId)
-      const portrait=actors.hero(Number(side.top),before?.hp??arena.shown[heroId],arena.baseHP[heroId],before?.armor??state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId),burns.has(heroId))
+      const change=(player?.seat??side.side)?second:first
+      const portrait=actors.hero(Number(side.top),before?.hp??arena.shown[heroId],arena.baseHP[heroId],before?.armor??state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId),burns.has(heroId),change,profile)
       if(!enemy&&match.canAttack(heroId)){
         c.save()
         c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'

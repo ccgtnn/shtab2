@@ -1,3 +1,4 @@
+import {heroChanges} from '../animation/heroChanges.ts'
 import {duelPlayback} from './duelPlayback.ts'
 import type {Pose} from '../animation/heroMatch.ts'
 import {unlockImpact} from '../audio.ts'
@@ -36,5 +37,5 @@ export function duelEffects(match:Match,settings:Art['style']['hero'],paused:()=
     sound.setVolume(settings.matchVolume)
     void sound.prepare()?.catch(()=>{})
   }
-  return {...duelPlayback(match,settings,sound,paused),hero,connect}
+  return {changes:heroChanges(),...duelPlayback(match,settings,sound,paused),hero,connect}
 }

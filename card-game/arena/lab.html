@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Тестовая арена · 0.13.39</title>
+<title>VoidBreakers II · Тестовая арена · 0.13.40</title>
 <link rel="stylesheet" href="../src/arena/style.css"></head>
 <body>
 
@@ -14,7 +14,7 @@
 <div id="result" role="status" hidden></div>
 <div id="notice" role="status" hidden></div><output>Загрузка арены…</output>
 </main>
-<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.13.39</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
+<dialog id="panel"><header><div><small>VOIDBREAKERS II　·　0.13.40</small><h1>Компоновка арены</h1></div><button aria-label="Закрыть" class="close">×</button></header>
 <p id="device"></p><div id="modes"></div><p id="help"></p>
 <section id="decks">
 <h2>Двое за одним устройством</h2>
@@ -29,6 +29,16 @@
 <button id="duel">Начать партию</button>
 </section>
 <a id="mainMenu" href="../index.html">‹　Главное меню</a>
+<details id="heroChange">
+<summary>Превращение героя</summary>
+<p>Меняется только портрет. Здоровье, броня и сила героя сохраняются.</p>
+<label>Сторона<select id="changeSeat"><option value="0">Союзник</option><option value="1">Соперник</option></select></label>
+<label>Новый герой<select id="changeFace"></select></label>
+<label>Эффект<select id="changeStyle"><option value="">Из мастерской</option></select></label>
+<button type="button">Заменить героя</button>
+<a href="../sandbox/heroes/#change" target="_blank" rel="noopener">Мастерская героев</a>
+<p role="status"></p>
+</details>
 <label id="practiceLabel">Сила героя в свободном бою<select id="practicePower"></select></label>
 <button id="powerDemo">Урон от заклинаний · новый бой</button>
 <button id="lifeDemo">Похищение жизни · новый бой</button>

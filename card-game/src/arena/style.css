@@ -82,10 +82,10 @@ button[id$="Demo"]{width:100%;margin-bottom:10px;color:#c3e7ff;border-color:#547
 body:has(#pass[open]) main{visibility:hidden}
 
 #result{position:absolute;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;color:#ffe2ab;font-size:clamp(19px,3.2vw,40px);padding:10px 24px;background:linear-gradient(90deg,transparent,#090e20ed 14% 86%,transparent);text-shadow:0 2px 6px #050916}
-#decks{padding:12px;margin:0 0 12px;border:1px solid #526578;border-radius:10px;background:#0b1524}
+#heroChange,#decks{padding:12px;margin:0 0 12px;border:1px solid #526578;border-radius:10px;background:#0b1524}
 #decks h2{font:17px Georgia,serif;margin:0 0 8px}
 #panel #decks label{grid-template-columns:62px minmax(0,1fr);font-size:13px;min-height:44px}
-#decks select,#decks input{font:13px system-ui;min-width:0;width:100%;height:38px;border:1px solid #47576b;border-radius:6px;color:#ffdfac;background:#18273b;padding:0 6px}
+#heroChange select,#decks select,#decks input{font:13px system-ui;min-width:0;width:100%;height:38px;border:1px solid #47576b;border-radius:6px;color:#ffdfac;background:#18273b;padding:0 6px}
 #decks summary{cursor:pointer;color:#82e5ee;padding:8px 0;font:13px system-ui}
 #rosters{max-height:29dvh;overflow:auto;font:13px/1.7 system-ui;color:#d4dfee}
 #rosters strong{display:block;position:sticky;top:0;padding:4px 0;background:#0b1524;color:#ffdfac}
@@ -114,3 +114,8 @@ body:has(#pass[open]) main{visibility:hidden}
 #panel #practiceLabel{display:block;margin:0 0 12px}
 #panel #practiceLabel[hidden]{display:none}
 #practicePower{width:100%;font-size:12px;margin-top:4px}
+#heroChange summary{cursor:pointer;font-size:17px}
+#panel #heroChange label{grid-template-columns:30% minmax(0,1fr);margin:6px 0}
+#heroChange button{width:100%;margin:6px 0 10px}
+#heroChange a{color:#87e4ed;font:13px system-ui}
+#heroChange [role=status]:empty{display:none}

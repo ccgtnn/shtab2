@@ -1,7 +1,7 @@
 import type {DeckLook} from '../shared/deckLook.ts'
 
 type Portrait={
-  face:string,frame?:DeckLook['frame'],hp:number,baseHP:number,armor:number,
+  face:string,changing?:boolean,frame?:DeckLook['frame'],hp:number,baseHP:number,armor:number,
   freeze:boolean,attack:number,secrets:number,burning:boolean
 }
 
@@ -16,7 +16,7 @@ export function heroLayers<T>(render:(side:number,state:Portrait)=>T){
     }
     const entry=sides[side]
     const old=entry?.state
-    if(old&&old.face===state.face&&old.frame===state.frame&&old.hp===state.hp&&
+    if(old&&old.face===state.face&&old.changing===state.changing&&old.frame===state.frame&&old.hp===state.hp&&
       old.baseHP===state.baseHP&&old.armor===state.armor&&old.freeze===state.freeze&&
       old.attack===state.attack&&old.secrets===state.secrets&&old.burning===state.burning)return entry.layer
     const layer=render(side,state)

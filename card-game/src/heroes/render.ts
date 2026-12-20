@@ -196,6 +196,20 @@ export function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof marker
   }
 }
 
+export function cropHero(result:HTMLCanvasElement,image:HTMLImageElement|HTMLCanvasElement,r:number){
+  const c=result.getContext('2d')!
+  const zoom=result.width/(2*r)
+  c.setTransform(zoom,0,0,zoom,result.width/2-160*zoom,result.height/2-152*zoom)
+  paintFace(c,image)
+}
+export function portraitRadius(s:Settings){
+  return frameRadius-(s.variant==='A'?4.5:styles[s.variant].width*s.frame/200+1.5)
+}
+export function changeShake(c:Context,frame:ChangeFrame<unknown>,s:Settings){
+  const shake=s.shake*.095*frame.energy**3
+  c.translate(shake*Math.sin(frame.t*106),shake*Math.cos(frame.t*83))
+}
+
 type Combat={plan?:Preview,level:(now:number)=>number,frame:()=>Frame|undefined}
 type Transfer={other:HTMLImageElement,frame:()=>ChangeFrame<Settings['face']>|undefined}
 // Each surface reuses its layers across both directions and all automatic repeats.
@@ -215,10 +229,7 @@ export function heroSurface(canvas:HTMLCanvasElement){
       result.width=result.height=544
       crops.set(image,result)
     }
-    const c=result.getContext('2d')!
-    const zoom=result.width/(2*r)
-    c.setTransform(zoom,0,0,zoom,272-160*zoom,272-152*zoom)
-    paintFace(c,image)
+    cropHero(result,image,r)
     return result
   }
   function clear(c:Context){
@@ -237,7 +248,7 @@ export function heroSurface(canvas:HTMLCanvasElement){
     clear(base)
     clear(overlay)
     const width=styles.C.width*s.frame/100
-    const radius=frameRadius-(s.variant==='A'?4.5:styles[s.variant].width*s.frame/200+1.5)
+    const radius=portraitRadius(s)
     if(transfer){
       alternate??=layer()
       clear(alternate)
@@ -262,10 +273,7 @@ export function heroSurface(canvas:HTMLCanvasElement){
       const changed=frame&&frame.face!==s.face
       target.save()
       if(reaction)recoil(target,reaction,radius,s.reactionShake)
-      if(frame?.energy){
-        const shake=s.shake*.095*frame.energy**3
-        target.translate(shake*Math.sin(frame.t*106),shake*Math.cos(frame.t*83))
-      }
+      if(frame?.energy)changeShake(target,frame,s)
       target.drawImage(changed?alternate!.canvas:base.canvas,-224,-224,448,448)
       if(frame&&transfer){
         const portrait=crops.get(changed?transfer.other:image)!
