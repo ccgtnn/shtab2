@@ -6,7 +6,7 @@ import type {Arena} from './arena.ts'
 import type {HandMotion} from './hand.ts'
 import type {HandArea} from './handLayout.ts'
 import type {Formation} from './reflow.ts'
-import {arrival,CardCarry,insertion,type Arrival,type Variant} from './summon.ts'
+import {arrival,CardCarry,insertion,nearestSlot,type Arrival,type Variant} from './summon.ts'
 
 export class ArenaSummon extends CardCarry {
   private arena:Arena
@@ -15,6 +15,7 @@ export class ArenaSummon extends CardCarry {
   private cursor?:Point
   private slot=-1
   minY=0
+  maxY?:number
   arrival?:Arrival
   clock=0
   arriving?:number
@@ -48,8 +49,12 @@ export class ArenaSummon extends CardCarry {
     if(this.arrival&&this.arriving!==undefined)this.arrival.unit.pose=this.field.points[this.arriving]
     const p=this.cursor
     if(!p)return
-    const slot=p.y>=this.minY&&p.y<this.field.height&&p.x>=0&&p.x<=this.area.w&&this.arena.canInsert(0)
-      ?insertion(this.field.expanded(),p):-1
+    let slot=-1
+    if(p.y>=this.minY&&p.y<(this.maxY??this.field.height)&&p.x>=0&&p.x<=this.area.w&&this.arena.canInsert(0)){
+      const points=this.field.expanded()
+      // The standalone workshop has no player halves and still uses the row.
+      slot=this.maxY===undefined?insertion(points,p):nearestSlot(points,p.x)
+    }
     this.slot=slot
     this.field.preview(slot)
   }

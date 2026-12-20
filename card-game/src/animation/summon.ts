@@ -22,7 +22,12 @@ export function insertion(points:Circle[],p:Point){
   const middle=(Math.min(...points.map(s=>s.y))+Math.max(...points.map(s=>s.y)))/2
   if(Math.abs(p.y-middle)>Math.max(44,r*2.3)||
      p.x<points[0].x-r*1.65||p.x>points.at(-1)!.x+r*1.65)return -1
-  return points.reduce((best,s,i)=>Math.abs(p.x-s.x)<Math.abs(p.x-points[best].x)?i:best,0)
+  return nearestSlot(points,p.x)
+}
+
+// Use horizontal order even when seven units stagger vertically on phones.
+export function nearestSlot(points:Circle[],x:number){
+  return points.length?points.reduce((best,s,i)=>Math.abs(x-s.x)<Math.abs(x-points[best].x)?i:best,0):-1
 }
 
 type Unit={card:Card,pose:Circle}
