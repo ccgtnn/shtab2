@@ -2,7 +2,7 @@ import {globSync,readFileSync,statSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 
 const base='/shtab2/card-game/preview/'
-for(const entry of ['','arena/','lab/','decks/','collection/']){
+for(const entry of ['','arena/','lab/','decks/','collection/','sandbox/boosters/']){
   const html=readFileSync('dist/'+entry+'index.html','utf8')
   assert.match(html,/VoidBreakers II/i)
   for(const [,url] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g)){

@@ -3,6 +3,7 @@ import { posix as path } from 'node:path'
 
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
+  boosters: ['Песочница бустеров','boosters/main','profile','sandbox/boosters/index.html src/boosters/* src/shared/cardBack.ts src/workshop/cardArt.ts','tests/boosters.test.mjs'],
   profile: ['Профиль игрока и статистика PvE','profile/menu','profile','index.html src/profile/* src/arena/{main,duelUi}.ts','tests/profile.test.mjs'],
   'hounds-weapons': ['Гончие · оружие и атака героя','arena/equipment','acceptance',
     'src/{arena/{equipment,strikeResolution,battleSession,groupStats},domain/effects/{equipment,weapons}}.ts',

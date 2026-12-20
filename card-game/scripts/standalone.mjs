@@ -15,6 +15,7 @@ if(section==='menu'){
   const js=output.find(item=>item.type==='chunk').code
   const css=output.find(item=>item.fileName.endsWith('.css')).source
   const menu=readFileSync('index.html','utf8')
+    .replace(/<a href="sandbox\/boosters\/">[^<]*<\/a>/,'')
     .replace('<script type="module" src="./src/profile/menu.ts"></script>',()=>'<style>'+css+'</style><script>'+js+'</script>')
     .replace('href="lab/"','href="ai.html"')
     .replace('href="arena/"','href="battle.html"')
