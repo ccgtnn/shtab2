@@ -6,7 +6,7 @@ import type {Match} from './match.ts'
 export type Pair={decks:[DuelDeck,DuelDeck],code:string}
 const key='voidbreakers.duel.presets.1'
 
-export function deckPicker(panel:HTMLElement,match:Match,start:(selection:Pair)=>void,display?:(seat:0|1,deck:DuelDeck)=>void){
+export function deckPicker(panel:HTMLElement,match:Pick<Match,'library'>,start:(selection:Pair)=>void,display?:(seat:0|1,deck:DuelDeck)=>void){
   const presets=releaseDecks(match.library)
   const defaults:DuelDeck[]=presets
   let options=defaults

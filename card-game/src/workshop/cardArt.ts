@@ -26,12 +26,14 @@ export async function load(file:string){
   return img
 }
 export async function cardArt(handText=false){
-  const textures=await loadFrames(load)
-  const pictures=new Map<string,HTMLImageElement>(await Promise.all(portraits.map(async name=>[name,await load(name+'.webp')] as const)))
-  const fire=await load('fire/fire-core.jpg')
-  const [burst,trail]=await Promise.all([load('fire/fire-burst.jpg'),load('fire/fire-trail.jpg')])
-  const [rock,flash,orb,ring,streak]=await Promise.all([load('fire/meteor-rock.webp'),
-    ...['flash','orb','ring','streak'].map(key=>load('lightning/lightning-'+key+'.jpg'))])
+  const [textures,faces,fire,burst,trail,rock,flash,orb,ring,streak]=await Promise.all([
+    loadFrames(load),
+    Promise.all(portraits.map(async name=>[name,await load(name+'.webp')] as const)),
+    load('fire/fire-core.jpg'),load('fire/fire-burst.jpg'),load('fire/fire-trail.jpg'),
+    load('fire/meteor-rock.webp'),load('lightning/lightning-flash.jpg'),load('lightning/lightning-orb.jpg'),
+    load('lightning/lightning-ring.jpg'),load('lightning/lightning-streak.jpg')
+  ])
+  const pictures=new Map<string,HTMLImageElement>(faces)
   pictures.set('placeholder',orb)
   const clouds=cloudPlates()
   const style=mobileAppearance()

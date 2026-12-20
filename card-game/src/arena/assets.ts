@@ -1,6 +1,10 @@
+import {portrait} from './portraits.ts'
+import {bounded} from './loading.ts'
+import {duelArt} from './duelArt.ts'
+import {artPath} from '../domain/gallery.ts'
 import {instanceSurfaces} from './instanceSurfaces.ts'
 import {heroFrame,type DeckLook} from '../shared/deckLook.ts'
-import {heroFace,crops,cropFace} from '../shared/heroFace.ts'
+import {heroFace,crops} from '../shared/heroFace.ts'
 import type {Player} from '../domain/duel.ts'
 import {windLayer} from '../scene/creature/wind.ts'
 import {windPreset} from '../scene/creature/windPreset.ts'
@@ -26,25 +30,28 @@ import {layerCache} from '../scene/creature/cache.ts'
 import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
 
 export async function assets(deck:Card[],library:readonly Card[]=[]){
-  const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=await cardArt(true)
-  await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
-  const heroImages=new Map<string,HTMLImageElement|HTMLCanvasElement>(pictures)
-  await Promise.all(Object.keys(crops).map(async key=>{
-    const image=thumbnail(key)
-    await image.decode()
-    heroImages.set(key,cropFace(image,key))
-  }))
+  const keys=['serafina','irga',...Object.keys(crops)]
+  const [resources,loaded]=await Promise.all([cardArt(true),Promise.all(keys.map(portrait))])
+  const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=resources
+  const heroImages=new Map(keys.map((key,i)=>[key,loaded[i]]))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
-  const required=new Set<string>()
-  for(const card of [...deck,...library]){
-    required.add(card.art)
-    for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
-      if('action' in step&&step.action==='create'&&'token' in step)required.add(step.token.art)
-    }
-    const r=card.kind==='creature'&&card.abilities?.rattle
-    if(r&&typeof r==='object'&&r.kind==='summon')required.add(r.card.art)
+  const ready=new Set<string>()
+  async function prepare(cards:readonly Card[],pool:readonly Card[],progress?:(done:number,total:number)=>void){
+    const ids=[...duelArt(cards,pool)].filter(id=>!ready.has(id))
+    let done=0
+    await Promise.all(ids.map(async id=>{
+      try{
+        await bounded(thumbnail(id).decode(),9000,id)
+      }catch(error){
+        // A smaller copy of the same illustration is shipped for every release card.
+        if(!id.startsWith('vb2-')){pictures.delete(id);throw error}
+        pictures.set(id,await bounded(load(artPath(id,'tokens')),6000,id))
+      }
+      ready.add(id)
+      progress?.(++done,ids.length)
+    }))
   }
-  await Promise.all([...required].map(id=>thumbnail(id).decode()))
+  await prepare([...deck,...library],library)
   const cards=deck.slice(0,10).map(surfaceFor)
   const artwork=new WeakMap(cards.map(c=>[c.instance.card,c]))
   const facesByCard=new WeakMap(cards.map(c=>[c.instance.card,c.source]))
@@ -133,6 +140,6 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
     return {hero,unit,venom,immunity,front:(side:number)=>heroes.get(side)?.front}
   }
-  return {thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {prepare,thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

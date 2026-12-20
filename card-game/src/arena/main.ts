@@ -3,7 +3,7 @@ import {powerInput} from './powerInput.ts'
 import {deckLook,type DeckLook} from '../shared/deckLook.ts'
 import {opponent} from './pve.ts'
 import {touchButton} from './touchButton.ts'
-import {deckPicker,type Pair} from './deckPicker.ts'
+import type {Pair} from './deckPicker.ts'
 import {shuffleSource} from '../release/duelDecks.ts'
 import {battleCards} from '../workshop/fxDefaults.ts'
 import {discoveryCatalog} from './discovery.ts'
@@ -14,8 +14,8 @@ import {assets} from './assets.ts'
 import {view} from './view.ts'
 import {device,read,type Device} from './layout.ts'
 import {get,handoffText,showHistory,layoutHud} from './duelUi.ts'
-import {heroFace} from './heroHud.ts'
-import {factionNames} from '../domain/factions.ts'
+import {openLobby} from './lobby.ts'
+import {bounded} from './loading.ts'
 
 const lobby=get('lobby')
 const stage=document.querySelector('main')!
@@ -51,10 +51,11 @@ function profile(d:Device){
   catch{return read(null,d)}
 }
 async function init(){
-  const choose=pve?await modelPicker(lobby):undefined
+  const choose=pve?modelPicker(lobby):undefined
   const edits=loadEdits()
   const library=battleCards(discoveryCatalog(edits)),deck=arenaDeck(library)
-  const art=await assets(deck,library)
+  const ready=openLobby(lobby,library)
+  const art=await bounded(assets([]),20000,'Превышено время загрузки арены')
   const match=new Match(deck,art.style.unit.lifeSpeed,library)
   const profiles={phone:profile('phone'),desktop:profile('desktop')}
   let pair:Pair
@@ -95,19 +96,10 @@ async function init(){
     match.startDuel(a.cards,b.cards,shuffleSource(pair.code),[a.faction,b.faction])
     lobby.hidden=true
     stage.hidden=false
-    if(pve){draw.connect();draw.pause(false)}
+    if(pve)draw.pause(false)
     else handoff()
     schedule()
   }
-  deckPicker(lobby,match,begin,(seat,choice)=>{
-    const label=get('deck'+(seat+1)).closest('label')!
-    const portrait=label.querySelector('canvas')!
-    const face=heroFace({seat,faction:choice.faction??'neutral'},seat)
-    const img=art.heroImages.get(face)!
-    const size=Math.min(img.width,img.height)
-    portrait.getContext('2d')!.drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,256,256)
-    label.querySelector('strong')!.textContent=choice.faction?factionNames[choice.faction]:'Классика'
-  })
   for(const button of stage.querySelectorAll<HTMLButtonElement>(':scope > button'))touchButton(button)
   pass.oncancel=e=>e.preventDefault()
   pass.querySelector('button')!.onclick=()=>{pass.close();draw.connect();draw.pause(false)}
@@ -149,8 +141,7 @@ async function init(){
   get('stay').onclick=()=>confirmExit.close()
   new ResizeObserver(schedule).observe(canvas)
   stage.querySelector('output')!.hidden=true
-  start.disabled=false
-  start.textContent='Начать партию'
+  ready(art,begin,pve?()=>draw.connect():undefined)
 }
 init().catch(error=>{
   console.error(error)
