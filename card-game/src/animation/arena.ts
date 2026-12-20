@@ -1,3 +1,4 @@
+import {ArenaRows} from '../domain/arenaRows.ts'
 import {total} from '../domain/effects/groupStats.ts'
 import {bonuses,none,continuousEffects,adjustHealth} from '../domain/auras.ts'
 import {battlePoison} from './poison.ts'
@@ -25,7 +26,7 @@ export class Arena {
   shown:number[]=[]
   baseHP:number[]=[]
   private heroMax:[number,number]=[30,30]
-  private rows:number[][]=[[],[]]
+  private readonly rows=new ArenaRows(id=>this.shown[id]>0)
   private summoned=new Map<number,Creature>()
   private hp:number[]=[]
   private powers:number[]=[]
@@ -39,7 +40,7 @@ export class Arena {
   copyBoard(source:Arena){
     this.count=source.count
     this.reversed=source.reversed
-    this.rows=source.rows.map(row=>row.slice())
+    this.rows.copyFrom(source.rows)
     this.hp=source.shown.slice()
     this.shown=source.shown.slice()
     this.baseHP=source.baseHP.slice()
@@ -48,7 +49,6 @@ export class Arena {
     this.discounts=source.discounts.slice()
     this.spent=new Set(source.spent)
     this.summoned=new Map(source.summoned)
-    this.borrowed=new Set(source.borrowed)
     for(const [id,n] of source.healthBonus)this.healthBonus.set(id,n)
     for(const [id,n] of source.healthCopies)this.healthCopies.set(id,n)
   }
@@ -64,8 +64,7 @@ export class Arena {
     this.spent.clear()
     this.count=count
     this.summoned.clear()
-    this.borrowed.clear()
-    this.rows=[0,1].map(side=>Array.from({length:count},(_,i)=>side*count+i))
+    this.rows.reset(count)
     this.hp=Array.from({length:count*2},(_,i)=>i<count?4:i===count?2:5)
     this.heroMax=[30,30]
     this.hp.push(...this.heroMax)
@@ -77,8 +76,7 @@ export class Arena {
   setupRows(ally:number,foe:number,stats:readonly {attack:number,health:number}[],enemyHP:number){
     this.reset(stats.length)
     for(const side of [0,1] as const){
-      this.rows[side].length=side?foe:ally
-      this.rows[side].forEach((id,i)=>{
+      this.rows.setup(side,side?foe:ally,(id,i)=>{
         this.powers[id]=stats[i].attack
         this.hp[id]=stats[i].health
       })
@@ -172,15 +170,11 @@ export class Arena {
     if(!this.shown[id])this.refreshAuras()
   }
   withdraw(id:number){
-    const row=this.rows[this.friendly(id)?0:1]
-    const index=row.indexOf(id)
-    if(index<0||!this.shown[id])return false
-    row.splice(index,1)
+    if(!this.rows.withdraw(id))return false
     this.hp[id]=this.shown[id]=0
     this.spent.delete(id)
     this.healthBonus.delete(id)
     this.healthCopies.delete(id)
-    this.forgetControl(id)
     this.summoned.delete(id)
     this.refreshAuras()
     return true
@@ -196,10 +190,8 @@ export class Arena {
     this.refreshAuras()
     if(this.friendly(id))this.spent.add(id)
   }
-  row(side:0|1){
-    return this.rows[side].filter(id=>this.shown[id]>0&&(!side||!this.borrowed.has(id)))
-  }
-  friendly(id:number){return this.rows[0].includes(id)}
+  row(side:0|1){return this.rows.visible(side)}
+  friendly(id:number){return this.rows.friendly(id)}
   hero(id:number){return id===this.enemyHero||id===this.ownHero}
   card(id:number){return this.summoned.get(id)}
   bonus(id:number){
@@ -221,72 +213,44 @@ export class Arena {
     return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
       total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }
-  // A loan leaves an invisible anchor in the owner's raw row. Neighbor changes
-  // move the anchor naturally. Only the controller sees the unit in row().
-  private borrowed=new Set<number>()
-  room(side:0|1){
-    return 7-this.rows[side].filter(id=>this.shown[id]>0).length
-  }
-  forgetControl(id:number){
-    if(!this.borrowed.delete(id))return
-    const index=this.rows[1].indexOf(id)
-    if(index>=0)this.rows[1].splice(index,1)
-  }
+  room(side:0|1){return this.rows.room(side)}
+  forgetControl(id:number){this.rows.forgetControl(id)}
   canTakeControl(id:number,side:0|1,reserved=0){
-    if(this.closed||!this.shown[id]||!this.row(side?0:1).includes(id))return false
-    // Reclaiming an outstanding loan needs no additional place.
-    return this.room(side)+(side&&this.borrowed.has(id)?1:0)>reserved
+    return !this.closed&&this.rows.canTakeControl(id,side,reserved)
   }
   takeControl(id:number,side:0|1,temporary=false,ready=false){
-    if(temporary&&side!==0||!this.canTakeControl(id,side))return false
-    const from=this.rows[side?0:1]
-    const reclaim=this.borrowed.has(id)
-    if(temporary)this.borrowed.add(id)
-    else from.splice(from.indexOf(id),1)
-    if(reclaim)this.borrowed.delete(id)
-    else this.rows[side].push(id)
+    if(this.closed||!this.rows.takeControl(id,side,temporary))return false
     if(side===1||ready)this.spent.delete(id)
     else this.spent.add(id)
     this.refreshAuras()
     return true
   }
   returnControl(){
-    const returned:number[]=[]
-    for(const id of this.borrowed){
-      if(!this.shown[id]){this.forgetControl(id);continue}
-      this.rows[0].splice(this.rows[0].indexOf(id),1)
-      this.borrowed.delete(id)
-      this.spent.delete(id)
-      returned.push(id)
-    }
+    const returned=this.rows.returnControl()
+    for(const id of returned)this.spent.delete(id)
     if(returned.length)this.refreshAuras()
     return returned
   }
   canInsert(slot:number){
-    const n=this.row(0).length
-    return !this.paused&&!this.closed&&n<7&&Number.isInteger(slot)&&slot>=0&&slot<=n
+    return !this.paused&&!this.closed&&this.rows.canInsert(slot)
   }
   insert(card:Creature,slot:number,readyOnArrival=false){
-    if(!this.canInsert(slot))return
-    const next=this.row(0)[slot]
-    const row=this.rows[0]
-    return this.place(card,row,next===undefined?row.length:row.indexOf(next),readyOnArrival)
+    if(this.paused||this.closed||!this.rows.insert(this.hp.length,slot))return
+    return this.place(card,readyOnArrival)
   }
-  // Dead units stay in the internal row as anchors until every trigger has resolved.
   placeRight(side:0|1,card:Creature){
-    if(this.paused||this.closed||this.room(side)<=0)return
-    const row=this.rows[side]
-    return this.place(card,row,row.length,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
+    if(this.paused||this.closed||!this.rows.append(side,this.hp.length))return
+    return this.place(card,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
   }
   spawnAfter(source:number,card:Creature){
-    const side=this.friendly(source)?0:1,row=this.rows[side],index=row.indexOf(source)
-    if(index<0||this.paused||this.closed||this.room(side)<=0)return
-    return this.place(card,row,index+1,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
+    if(this.paused||this.closed)return
+    const side=this.rows.spawnAfter(source,this.hp.length)
+    if(side===undefined)return
+    return this.place(card,!!side||!!card.abilities?.rush||!!card.abilities?.charge)
   }
   onPlaced?:(id:number,owner:number,card:Creature)=>void
-  private place(card:Creature,row:number[],at:number,readyOnArrival:boolean){
+  private place(card:Creature,readyOnArrival:boolean){
     const id=this.hp.length
-    row.splice(at,0,id)
     this.hp.push(card.health)
     this.baseHP.push(card.health)
     this.shown.push(card.health)
