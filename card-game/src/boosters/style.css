@@ -16,7 +16,7 @@ small{font-size:11px;letter-spacing:.3em;color:#91dadd}
 small:before,small:after{content:'◆';font-size:8px;color:#cfaa6a;margin:0 14px;vertical-align:2px}
 h1,h2{font:normal clamp(26px,4.6vh,48px) Georgia,serif;margin:6px 0;text-shadow:0 4px 10px #000}
 main{isolation:isolate;overflow:clip;position:relative;perspective:1250px;min-height:130px}
-#case,#orbit,#flare,.slot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0;border:0;background:none}
+#case,#orbit,.slot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0;border:0;background:none}
 #case{height:82%;max-height:560px;max-width:74vw;aspect-ratio:360/484;transform-style:preserve-3d}
 #case svg{width:100%;height:100%;overflow:visible;pointer-events:none;transition:transform .16s ease-out;will-change:transform}
 #case:not(:disabled) svg{filter:drop-shadow(0 7px 1px #081220) drop-shadow(0 10px 16px #0009)}
@@ -25,16 +25,21 @@ main{isolation:isolate;overflow:clip;position:relative;perspective:1250px;min-he
 #orbit{height:min(96%,95vw);aspect-ratio:1;max-width:96vw;border-radius:50%;border:1px solid #9fcde838;box-shadow:0 0 0 8px #09142b55,0 0 0 9px #d2be8d42,inset 0 0 60px #53c8ff24;pointer-events:none}
 #orbit:after,#orbit:before{content:'';position:absolute;inset:3%;border-radius:50%;border:1px dashed #ffe6b333}
 #orbit:after{inset:9%;border:1px solid #61ebfc55;box-shadow:0 0 30px #00d5ff38}
-#flare{width:min(105vw,110vh);aspect-ratio:1;background:center/contain no-repeat url('/art/lightning/lightning-flash.jpg');mix-blend-mode:screen;pointer-events:none;opacity:0}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 .slot{transform-style:preserve-3d;--light:#b7cbda}
 .slot.rare{--light:#3fa5ff}
 .slot.epic{--light:#d574ff}
 .slot.legendary{--light:#ffad3d}
 .slot canvas{position:absolute;display:block;inset:0;width:100%;height:100%;backface-visibility:hidden;border-radius:6%}
-.slot .reverse{box-shadow:0 0 15px var(--light)}
+.slot{touch-action:none;user-select:none;-webkit-touch-callout:none}
+.slot>*{pointer-events:none}
+.sleeve{position:absolute;inset:0;backface-visibility:hidden;border-radius:6%;box-shadow:0 5px 9px #0008;transition:transform .18s ease-out,box-shadow .14s}
+.sleeve::after{content:'';position:absolute;inset:1%;border-radius:6%;opacity:0;transition:opacity .16s;background:radial-gradient(ellipse at var(--sx) var(--sy),#fff9,transparent 49%);mix-blend-mode:screen}
+.slot.covered.lit:enabled .sleeve{transform:perspective(780px) rotateX(var(--pitch)) rotateY(var(--yaw)) scale(1.045);box-shadow:0 0 3px 2px var(--light),0 0 19px var(--light),0 0 42px -9px var(--light)}
+.slot.covered.lit:enabled .sleeve::after{opacity:.85}
+.slot.covered.lit:enabled{z-index:9!important}
+@media(prefers-reduced-motion:reduce){.slot.covered.lit:enabled .sleeve{transform:none}}
 .slot .front{transform:rotateY(180deg);filter:drop-shadow(0 4px 8px #000b)}
-.slot.legendary .front{filter:drop-shadow(0 0 8px #efa33788)}
 .slot span{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%) rotateY(180deg);font:clamp(11px,1.4vw,16px) Georgia;color:var(--light);text-shadow:0 2px 4px #000;backface-visibility:hidden}
 #status{font-size:14px;color:#cbdfef;min-height:20px;margin:6px auto 12px}
 #open{background:linear-gradient(#367184,#16445c 50%,#123149 51%,#1c4f66);border:1px solid #ffdf99;box-shadow:inset 0 0 0 3px #081929,0 3px 0 #574229,0 4px 28px #00deff30;font:21px Georgia;min-width:255px;padding:14px 24px}

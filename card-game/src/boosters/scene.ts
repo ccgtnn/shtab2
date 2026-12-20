@@ -1,3 +1,4 @@
+import {currents,flight,flightTime} from './flight.ts'
 import {gems} from '../shared/cardSymbols.ts'
 import {back,glow} from '../shared/cardBack.ts'
 import type {Back} from '../shared/deckLook.ts'
@@ -58,7 +59,10 @@ export function tile(front:HTMLCanvasElement,style:Back,rarity:Rarity){
   reverse.className='reverse';front.className='front'
   const label=document.createElement('span')
   label.textContent=rarities[rarity]
-  button.append(reverse,front,label)
+  const sleeve=document.createElement('div')
+  sleeve.className='sleeve'
+  sleeve.append(reverse)
+  button.append(sleeve,front,label)
   button.hidden=true
   return button
 }
@@ -66,7 +70,7 @@ export function tile(front:HTMLCanvasElement,style:Back,rarity:Rarity){
 export function scene(){
   const el=(id:string)=>document.getElementById(id)!
   const stage=el('stage'),fx=el('fx') as HTMLCanvasElement
-  const box=el('case'),flare=el('flare'),orbit=el('orbit')
+  const box=el('case'),orbit=el('orbit'),streams=currents()
   const halo=el('halo')
   const seal=el('seal'),left=el('left'),right=el('right')
   let w=0,h=0,c:CanvasRenderingContext2D,spots:ReturnType<typeof layout>
@@ -87,30 +91,35 @@ export function scene(){
       node.setAttribute('transform','translate('+dir*split*390+' 0) rotate('+dir*split*24+')')
     }
     orbit.style.opacity=String(1-.8*split)
-    flare.style.opacity=String(ease((t-200)/310)*(1-ease((t-530)/720)))
     halo.hidden=true
     if(!pack)return
+    streams(c,w,h,spots,t)
     vent(c,w/2,h/2,Math.min(w,h)*.8,t)
-    burst(c,w/2,h/2,Math.min(w,h)*.72,(t-485)/950,'#88f4ff')
+    if(t>450&&t<1160){
+      const flash=1-ease((t-490)/670)
+      glow(c,w/2,h/2,Math.min(w,h)*.24*flash,'#81fcff')
+    }
     buttons.forEach((b,i)=>{
-      const spot=spots[i],fly=clamp((t-800-i*90)/675)
+      const spot=spots[i],fly=clamp(flightTime(t,i))
       b.hidden=fly===0
       if(!fly)return
       const age=t-pack.starts[i],legend=pack.cards[i].rarity==='legendary'
       const hero=legend?ease(age/480)*(1-ease((age-1370)/620)):0
       const flip=legend?ease((age-390)/680):ease(age/640)
-      const travel=1-(1-fly)**3
-      const x=spot.x*travel*(1-hero),y=(spot.y*travel-Math.sin(fly*Math.PI)*h*.2)*(1-hero)
-      const scale=(.24+fly*.76+Math.sin(fly*Math.PI)*.16)*(1+hero*(Math.min(w*.65,h*.53)/spot.w-1))
+      const pose=flight(spot,i,h,fly)
+      const lift=legend?0:Math.sin(Math.PI*flip)
+      const x=pose.x*(1-hero),y=pose.y*(1-hero)-spot.w*.065*lift
+      const scale=pose.scale*(1+.1*lift+hero*(Math.min(w*.65,h*.53)/spot.w-1))
       if(hero>0){
         halo.hidden=false
         halo.style.opacity=String(hero)
         halo.style.setProperty('--ray',age*.025+'deg')
       }
-      const angle=flip*180+360*(fly-1)
+      const angle=flip*180+pose.yaw
+      b.classList.toggle('covered',pack.ready&&pack.starts[i]===Infinity)
       b.style.width=spot.w+'px';b.style.height=spot.h+'px'
       b.style.zIndex=hero>0?'16':String(6-i)
-      b.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) rotateZ('+((i-2)*15*(1-fly))+'deg) scale('+scale+') rotateY('+angle+'deg)'
+      b.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) rotateZ('+pose.bank+'deg) scale('+scale+') rotateY('+angle+'deg)'
       b.disabled=!pack.ready||pack.spotlight||age>=0&&age<pack.duration(i)
       const ink=gems[pack.cards[i].rarity!].color
       burst(c,x+w/2,y+h/2,legend?Math.min(w,h)*.65:spot.w*.96,(age-(legend?730:320))/(legend?1220:670),ink)

@@ -65,3 +65,25 @@ test('pack · roll toward the pointer, clamped to the original hit area',async()
   assert.deepEqual(tilt(1,0),[-11,-15])
   assert.deepEqual(tilt(-1,2),[11,15])
 })
+test('pack · banking never exposes a face during flight, every card settles flat',async()=>{
+  const {flight}=await import('../src/boosters/flight.ts')
+  for(const [w,h] of [[1366,480],[390,535]]){
+    layout(w,h).forEach((spot,i)=>{
+      const at=t=>flight(spot,i,h,t)
+      for(let t=0;t<=1;t+=.025){
+        const p=at(t)
+        assert.ok(Math.abs(p.yaw)<80&&Number.isFinite(p.x+p.y))
+      }
+      const end=at(1)
+      assert.ok(Math.hypot(end.x-spot.x,end.y-spot.y)<.001)
+      assert.ok(Math.abs(end.yaw)+Math.abs(end.bank)<.001)
+      assert.equal(end.scale,1)
+    })
+  }
+})
+test('pack · holding to inspect a back does not consume a tap',async()=>{
+  const {isPreview}=await import('../src/boosters/tilt.ts')
+  assert.ok(isPreview(480,1))
+  assert.ok(isPreview(100,25))
+  assert.ok(!isPreview(160,3))
+})

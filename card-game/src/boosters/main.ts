@@ -1,7 +1,7 @@
 import {abilityTone,chipKnock,play,silence,tokenArrival,unlockImpact} from '../audio.ts'
 import {presets} from '../animation/presets.ts'
 import {backs,type Back} from '../shared/deckLook.ts'
-import {bindTilt} from './tilt.ts'
+import {bindTilt,bindBacks} from './tilt.ts'
 import {preparePack} from './prepare.ts'
 import {discoveryCatalog} from '../release/cardPool.ts'
 import {loadEdits} from '../workshop/cardStore.ts'
@@ -32,7 +32,7 @@ reflect()
 function save(){
   try{localStorage.setItem(key,JSON.stringify({sound:enabled,...Object.fromEntries(controls.map(s=>[s.id,s.value]))}))}catch{}
 }
-const settle=bindTilt(box)
+const settle=bindTilt(box),clearBack=bindBacks(root)
 const prepare=preparePack(pool)
 let round=0,loading=false,pack:Pack|undefined
 const next=()=>prepare(round,select('kind').value==='legend')
@@ -95,6 +95,7 @@ function reset(){
   cancelAnimationFrame(frame);frame=0
   silence()
   pack=undefined;buttons=[]
+  clearBack()
   root.replaceChildren()
   update()
 }
@@ -136,6 +137,7 @@ action.onclick=()=>{
   if(!pack){void open();return}
   if(pack.done){reset();void open();return}
   if(enabled)unlockImpact()
+  clearBack()
   pack.all()
   update();wake()
 }
