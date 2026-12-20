@@ -3,7 +3,7 @@ import type {Identity} from './factions.ts'
 export type Tribe='machine'|'soldier'|'beast'|'spore'|'void'
 export type AuraTarget=Tribe|'all'
 // Existing saves without a target use the original Beast rule.
-export type Aura=import('./effects/modifiers.ts').Multiplier|{kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,target?:AuraTarget,self?:boolean}
+export type Aura=import('./effects/modifiers.ts').Multiplier|{kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,health?:number,rush?:true,target?:AuraTarget,self?:boolean}
   |{kind:'beastCharge',target?:AuraTarget,self?:boolean}
   |{kind:'void',attack:number,health:number}|{kind:'discount'|'tax',amount:number}
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>

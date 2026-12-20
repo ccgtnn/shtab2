@@ -27,7 +27,7 @@ function aimed(step:Step):boolean{
   return step.target==='chosenUnit'&&(step.action==='freeze'||step.action==='damage')
 }
 export const automaticTargets={
-  randomEnemy:'случайному противнику',randomEnemyUnit:'случайному вражескому существу',
+  allEnemies:'всем противникам',randomEnemy:'случайному противнику',randomEnemyUnit:'случайному вражескому существу',
   enemyUnits:'всем вражеским существам',allOthers:'всем остальным существам'
 }
 export function automaticHit(s:Step){

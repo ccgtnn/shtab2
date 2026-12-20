@@ -5,7 +5,7 @@ import {Match} from '../src/arena/match.ts'
 import {catalog} from '../src/arena/catalog.ts'
 import {read} from '../src/arena/layout.ts'
 import {discoveryCatalog} from '../src/arena/discovery.ts'
-import {releaseDecks,shuffleSource} from '../src/release/duelDecks.ts'
+import {playDecks,releaseDecks,shuffleSource} from '../src/release/duelDecks.ts'
 
 const library=discoveryCatalog({})
 const presets=releaseDecks(library)
@@ -86,4 +86,12 @@ test('first release · complete duels with equal outcomes on both clocks and lay
     }
   }
   assert.deepEqual(library.filter(c=>!second.active.has(c.art)&&!used.has(c.cardId)).map(c=>c.name),[])
+})
+
+test('Sun presets finish on both clocks against each other and the first release',()=>{
+  const all=playDecks(library)
+  for(const left of all.filter(d=>d.faction==='sun'))for(const [i,right] of all.entries()){
+    const seed=100+i
+    assert.deepEqual(run(left,right,seed,true,1000),run(left,right,seed,false,83),left.id+' vs '+right.id)
+  }
 })

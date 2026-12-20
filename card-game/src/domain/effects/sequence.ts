@@ -2,6 +2,7 @@ import {validDelta} from './price.ts'
 import type {Filter} from './model.ts'
 
 export const operations={
+  setPower:'Установить атаку',unitBuff:'Усилить, если цель — существо',
   attack:'Прибавка к атаке',shield:'Дать божественный щит',
   returnHand:'Вернуть в руку того, кто им управляет',
   burn:'Наложить горение',extinguish:'Снять горение',damage:'Урон',area:'Урон всем существам',heal:'Лечение цели',restore:'Лечение своего героя',
@@ -40,16 +41,16 @@ export function evaluate(amount:Operation['amount'],v:Values){
 }
 
 export const scoped=(op:Operation['op'])=>op==='damage'||op==='burn'||op==='extinguish'
-export const usesTarget=(op:Operation['op'])=>op==='attack'||op==='shield'||op==='returnHand'||scoped(op)||op==='heal'||op==='health'
+export const usesTarget=(op:Operation['op'])=>op==='setPower'||op==='unitBuff'||op==='attack'||op==='shield'||op==='returnHand'||scoped(op)||op==='heal'||op==='health'
 export function available(target:Sequence['target'],i:number){
   const unit=target==='chosenUnit',aim=target!=='free'
   const ops={...operations} as Partial<typeof operations>
   const values={...sources} as Partial<typeof sources>
   const checks={...guards} as Partial<typeof guards>
   if(!i){delete values.previous;delete checks.positive}
-  if(!unit){delete ops.attack;delete ops.shield;delete ops.returnHand;delete ops.health;delete values.base;delete values.attack}
+  if(!unit){delete ops.setPower;delete ops.attack;delete ops.shield;delete ops.returnHand;delete ops.health;delete values.base;delete values.attack}
   if(!aim){
-    delete ops.heal;delete values.burn;delete checks.burning
+    delete ops.unitBuff;delete ops.heal;delete values.burn;delete checks.burning
     delete checks.full;delete checks.wounded;delete checks.frozen
     delete values.hp;delete values.max;delete values.missing
   }

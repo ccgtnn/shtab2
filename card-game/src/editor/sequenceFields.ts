@@ -1,6 +1,6 @@
 import {insertStep,moveStep,removeStep} from './stepOrder.ts'
 import {priceChange} from './priceFields.ts'
-import {scoped,scopes,available,validOperations,type Sequence,type Operation,type Source} from '../domain/effects/sequence.ts'
+import {usesTarget,scoped,scopes,available,validOperations,type Sequence,type Operation,type Source} from '../domain/effects/sequence.ts'
 import {operationText} from '../domain/effects/sequenceText.ts'
 import {changeTarget,filterFields} from './targetFilters.ts'
 import type {Controls} from './recipeControls.ts'
@@ -64,7 +64,7 @@ export function sequenceFields(ui:Controls,seq:Sequence){
       })
       amountFields(ui,s,values)
       if(steps.slice(0,i).some(x=>x.op==='returnHand'&&!x.when)&&
-        (s.op==='attack'||s.op==='shield'||s.op==='returnHand'||s.op==='heal'||s.op==='health'||scoped(s.op)&&s.scope!=='enemies'))
+        usesTarget(s.op)&&s.scope!=='enemies')
         ui.note('После возврата выбранной цели на поле уже нет. Этот шаг будет пропущен.')
       const move=(by:-1|1)=>moveStep(seq,i,by,false)?()=>{
         moveStep(seq,i,by)

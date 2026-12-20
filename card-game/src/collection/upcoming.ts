@@ -1,4 +1,4 @@
-import {second} from '../release/second.ts'
+import {activeExtras,second} from '../release/second.ts'
 import {upcoming,previewTypes} from '../domain/upcoming.ts'
 import {archetypes} from '../domain/factions.ts'
 import {artPath} from '../domain/gallery.ts'
@@ -10,7 +10,7 @@ detail.onclick=e=>{if(e.target===detail)detail.close()}
 
 export function previews(root:HTMLElement,faction:string,query:string,type:string,cost:string,rarity:string){
   const set=upcoming.filter(row=>!second.active.has(row[0])&&(!faction||row[1]===faction))
-  if(!set.length)return 0
+  if(!set.length)return {count:0,extras:0}
   const rows=set.filter(([, ,kind,name,mana,,rules,legend,path])=>
     (!type||type===(kind==='minion'?'creature':kind))&&
     (!cost||mana!==null&&Number(cost)===Math.min(mana,7))&&
@@ -29,7 +29,7 @@ export function previews(root:HTMLElement,faction:string,query:string,type:strin
     const label=document.createElement('span')
     label.textContent=[mana===null?'':'Мана '+mana,previewTypes[kind],stats].filter(Boolean).join(' · ')
     const badge=document.createElement('small')
-    badge.textContent='Предпросмотр'
+    badge.textContent=activeExtras.has(id)?'В игре':'Предпросмотр'
     tile.append(img,title,label,badge)
     tile.onclick=()=>{
       detail.innerHTML='<button aria-label="Закрыть">×</button><img alt=""><h2></h2><div></div><p></p>'
@@ -42,5 +42,6 @@ export function previews(root:HTMLElement,faction:string,query:string,type:strin
     }
     root.append(tile)
   }
-  return rows.length
+  const extras=rows.filter(([art])=>activeExtras.has(art)).length
+  return {count:rows.length-extras,extras}
 }

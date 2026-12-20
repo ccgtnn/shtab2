@@ -119,7 +119,7 @@ test('Recruit and capsule spawn only up to row capacity, barracks use owner turn
 })
 
 test('Sun catalogue exactly matches activated slots, printed stats and discovery pool',()=>{
-  const slots=[1,2,3,4,5,7,9,10,11,12,13,14,15,16,20]
+  const slots=Array.from({length:20},(_,i)=>i+1)
   const pool=discoveryCatalog({})
   for(const {row,id,releaseId} of secondCatalog.filter(x=>x.row[1]==='sun')){
     const [art,,,name,cost,stats]=row

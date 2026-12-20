@@ -63,6 +63,17 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
           grantArmor(g,name,true,n)
           previous=n
           break
+        case 'setPower':
+          g.states.setPower(to,n,arena.basePower(to))
+          previous=n
+          history.step(name+' · атака цели '+arena.power(to))
+          break
+        case 'unitBuff':
+          if(arena.hero(to))break
+          g.states.modify([to],{action:'groupStats',target:'allUnits',attack:n,health:n,duration:'board'},arena.ownHero)
+          previous=n
+          history.step(name+' · +'+n+'/+'+n)
+          break
         case 'attack':
           g.states.modify([to],{action:'groupStats',target:'allUnits',attack:n,health:0,duration:'board'},arena.ownHero)
           previous=n

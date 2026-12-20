@@ -90,7 +90,7 @@ function steps(items:unknown,depth=0):boolean{
     if(!exact(s,'action','target','amount',...extra))return false
     const n=s.amount
     if(s.action==='draw')return (s.target==='deck'||s.target==='spellDeck'||s.target==='expensiveDeck')&&amount(n)
-    if(s.action==='damage')return ['randomEnemy','randomEnemyUnit','enemyUnits','allOthers','chosenCharacter','chosenUnit'].some(t=>t===s.target)&&amount(n)
+    if(s.action==='damage')return ['allEnemies','randomEnemy','randomEnemyUnit','enemyUnits','allOthers','chosenCharacter','chosenUnit'].some(t=>t===s.target)&&amount(n)
     if(s.action==='health')return depth===0&&s.target==='chosenUnit'&&amount(n)
     if(s.action==='armor')return s.target==='ownHero'&&amount(n)
     return s.action==='heal'&&(s.target==='chosenCharacter'||s.target==='ownHero')&&
@@ -108,7 +108,12 @@ function validAura(a:unknown){
     case 'void':return exact(a,'kind','attack','health')&&amount(a.attack)&&amount(a.health)
     case 'beastCharge':case 'otherBeasts':{
       const keys=['kind']
-      if(a.kind==='otherBeasts'){if(!amount(a.attack))return false;keys.push('attack')}
+      if(a.kind==='otherBeasts'){
+        if(!amount(a.attack))return false
+        keys.push('attack')
+        if('health' in a){if(!amount(a.health))return false;keys.push('health')}
+        if('rush' in a){if(a.rush!==true)return false;keys.push('rush')}
+      }
       if('self' in a){if(typeof a.self!=='boolean')return false;keys.push('self')}
       if('target' in a){
         if(typeof a.target!=='string'||!Object.hasOwn(auraTargets,a.target))return false
@@ -152,6 +157,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='groupStats')return e.when==='play'?s.target==='allUnits':
           v.version===3&&e.when!=='death'&&!(e.when==='turnEnd'&&s.duration==='turn')
         if(s.action==='chooseCard'||s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
+        if(s.action==='create'&&'beforeBuff' in s)return e.when==='play'
         if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
           s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
         if(s.action==='grantShield'||s.action==='returnSelf')return v.version===3&&e.when==='death'

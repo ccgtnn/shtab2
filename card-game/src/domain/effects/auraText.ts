@@ -11,5 +11,5 @@ export function auraText(a:Aura){
     a.kind==='tax'?'Вражеские заклинания стоят на '+a.amount+' маны больше.':
     a.kind==='discount'?'Ваши заклинания стоят на '+a.amount+' маны меньше, но не меньше 1.':
     a.kind==='neighbors'?'Соседние существа получают +'+a.attack+' к атаке.':
-    a.kind==='otherBeasts'?who+recipients+' получают +'+a.attack+' к атаке.':who+recipients+' обладают Рывком.'
+    a.kind==='otherBeasts'?who+recipients+' получают +'+a.attack+(a.health?'/+'+a.health:' к атаке')+(a.rush?' и натиск':'')+'.':who+recipients+' обладают Рывком.'
 }

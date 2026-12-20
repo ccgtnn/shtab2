@@ -3,8 +3,8 @@ import type {Step,Recipe,Filter} from './model.ts'
 
 export type HitStep=Extract<Step,{action:'damage'}>
 
-export const unitOnly=(target:unknown)=>target!=='chosenCharacter'&&target!=='randomEnemy'
-export const fixedEnemy=(target:unknown)=>target==='enemyUnits'||target==='randomEnemy'||target==='randomEnemyUnit'
+export const unitOnly=(target:unknown)=>target!=='chosenCharacter'&&target!=='randomEnemy'&&target!=='allEnemies'
+export const fixedEnemy=(target:unknown)=>target==='allEnemies'||target==='enemyUnits'||target==='randomEnemy'||target==='randomEnemyUnit'
 
 export function directed(step?:Step):step is HitStep&{target:'chosenUnit'|'chosenCharacter'}{
   return !!step&&'action' in step&&step.action==='damage'&&(step.target==='chosenUnit'||step.target==='chosenCharacter')

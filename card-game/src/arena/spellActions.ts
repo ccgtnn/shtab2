@@ -37,7 +37,7 @@ export function blockedSpell(g:Match,id:number,s?:Step){
       if(!copyPool(g,s,true,{hand:id}).length)return 'Нет подходящих карт для копирования'
       break
     case 'create':
-      if(s.zone==='board'&&g.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
+      if(s.zone==='board'&&!g.arena.room(0)&&!('token' in s&&s.beforeBuff&&g.arena.row(0).length))return 'В ряду уже семь отрядов'
       if('grave' in s&&!g.graveyard.some(x=>qualifies(x,hero,s.grave)))return 'На кладбище нет подходящих существ'
       break
     case 'groupStats':
@@ -100,7 +100,11 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
     case 'copyCards':return ()=>{copyCards(g,s,true)}
     case 'groupStats':return ()=>{applyGroup(g,s,g.arena.ownHero)}
     case 'destroy':return ()=>{resolveDestroy(g,s,g.arena.ownHero,to)}
-    case 'create':return ()=>{createUnits(g,s,true,undefined,to)}
+    case 'create':return ()=>{
+      if('token' in s&&s.beforeBuff)applyGroup(g,{action:'groupStats',target:'allUnits',duration:'board',
+        filter:{side:'ally',health:'any'},attack:s.beforeBuff,health:s.beforeBuff},g.arena.ownHero)
+      createUnits(g,s,true,undefined,to)
+    }
     case 'setAttack':return ()=>{
       const before=g.arena.power(to)
       const value=s.from==='hp'?g.arena.shown[to]:g.arena.maxHealth(to)

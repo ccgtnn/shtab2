@@ -1,3 +1,5 @@
+import {templates,type Token} from '../domain/effects/creation.ts'
+import {createUnits} from './creation.ts'
 import type {Faction} from '../domain/factions.ts'
 import type {Match} from './match.ts'
 import {accepts} from './targets.ts'
@@ -5,8 +7,9 @@ import {presets} from '../animation/presets.ts'
 import {grantArmor} from './recipe.ts'
 
 export const powerCost=2
-type Power={kind:'armor'|'damage'|'heal',name:string,amount:number,description:string}
+type Power={name:string,amount:number,description:string}&({kind:'armor'|'damage'|'heal'}|{kind:'summon',token:Token,art:string})
 const powers:Partial<Record<Faction,Power>>={
+  sun:{kind:'summon',name:'Всеобщая мобилизация',amount:1,description:'Призовите солдата Империи 1/1',token:templates.soldier,art:'vb2-sun-22'},
   legions:{kind:'armor',name:'Стальная защита',amount:2,description:'Получите 2 брони'},
   college:{kind:'damage',name:'Искра стихий',amount:1,description:'Нанесите 1 урон персонажу'},
   arcanum:{kind:'heal',name:'Резонанс света',amount:2,description:'Восстановите 2 здоровья персонажу'}
@@ -18,6 +21,7 @@ export function powerTargets(g:Match){
   if(!p||p.powerUsed||g.hand.mana<powerCost||g.locked||g.play.active||g.play.drag||g.motion.holding||g.enemyTurn)return []
   const power=heroPower(p.faction)
   if(!power)return []
+  if(power.kind==='summon')return g.arena.room(0)?[-1]:[]
   if(power.kind==='armor')return [-1]
   const a=g.arena
   const own=[a.ownHero,...a.row(0)],enemy=[a.enemyHero,...a.row(1)]
@@ -29,6 +33,12 @@ export function activatePower(g:Match,to:number){
   const power=heroPower(p.faction)!
   const a=g.arena
   const {name,amount,kind}=power
+  if(kind==='summon'){
+    if(!a.room(0))return false
+    const id=createUnits(g,{action:'create',target:'free',zone:'board',token:power.token,amount})
+    if(id===undefined)return false
+    g.history.step(name)
+  }
   if(kind==='armor')grantArmor(g,name,true,amount)
   if(kind==='heal'){
     const restored=a.heal(to,amount)

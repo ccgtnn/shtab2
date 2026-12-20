@@ -39,7 +39,7 @@ export type Step=
   | {action:'setAttack',target:'chosenUnit',from:'hp'|'maxHP',duration:'turn',amount?:never,filter?:Filter}
   | {action:'health',target:'chosenUnit',amount:number,enemyWard?:'nextStart',filter?:Filter}
   | {action:'heal',target:'chosenCharacter'|'ownHero',amount:Amount,filter?:Filter}
-  | {action:'damage',previous?:import('./playHistory.ts').Previous,target:'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
+  | {action:'damage',previous?:import('./playHistory.ts').Previous,target:'allEnemies'|'randomEnemy'|'randomEnemyUnit'|'enemyUnits'|'allOthers'|'chosenUnit'|'chosenCharacter',amount:number,filter?:Filter}
   | {action:'freeze',target:'chosenUnit',filter?:Filter}
   | {action:'armor',target:'ownHero',amount:number}
   | {if:'matches',target:'chosenCharacter'|'chosenUnit',test:Filter,filter?:Filter,then:Step[],else:Step[]}

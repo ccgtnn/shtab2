@@ -119,7 +119,7 @@ export class Arena {
       for(const id of row){
         const aura=this.card(id)?.tribe==='void'?effects.spawnHealth(id):0
         const state=states.get(id)
-        const bonus=aura+(state.growth??0)+total(state.deltas,'health',1)
+        const bonus=aura+(bonuses(row,id,this.card(id),states).health??0)+(state.growth??0)+total(state.deltas,'health',1)
         // Penalties cap HP without dealing damage. Removing a cap never triggers healing.
         const penalty=total(state.deltas,'health',-1)
         const prior=this.healthBonus.get(id)??0
@@ -205,7 +205,8 @@ export class Arena {
   }
   effective(id:number){
     const state=this.defense?.get(id)??{}
-    return this.bonus(id).charge?{...state,charge:true}:state
+    const {charge,rush}=this.bonus(id)
+    return charge?{...state,charge:true}:rush?{...state,rush:true}:state
   }
   equipmentPower?:(id:number)=>number
   basePower(id:number){
@@ -215,7 +216,7 @@ export class Arena {
   power(id:number){
     const unit=this.defense?.get(id)
     if(unit?.attackOverride)return unit.attackOverride.from==='hp'?this.shown[id]:this.maxHealth(id)
-    return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
+    return Math.max(0,(unit?.copiedAttack??unit?.fixedPower?.value??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
       total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }
   // Temporary control reserves the original slot until the turn ends or the unit leaves play.
@@ -278,7 +279,7 @@ export class Arena {
     this.shown.push(card.health)
     this.summoned.set(id,card)
     this.onPlaced?.(id,this.friendly(id)?this.ownHero:this.enemyHero,card)
-    if(card.tribe==='void')this.refreshAuras()
+    this.refreshAuras()
     if(!readyOnArrival)this.spent.add(id)
     return id
   }

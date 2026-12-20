@@ -23,7 +23,7 @@ import type {Controls} from './recipeControls.ts'
 const isHit=(s:Step)=>'action' in s&&s.action==='damage'
 
 export const groups={randomEnemy:'Случайный противник',randomEnemyUnit:'Случайное существо врага',
-  enemyUnits:'Все существа врага',allOthers:'Все остальные существа'}
+  allEnemies:'Все противники, включая героя',enemyUnits:'Все существа врага',allOthers:'Все остальные существа'}
 
 export function draw(ui:Controls,s:DrawStep,replace:(next:DrawStep)=>void){
   ui.pick('Из колоды',{deck:'Верхняя карта',spellDeck:'Заклинание',expensiveDeck:'Стоимость от 5 маны',search:'По свойствам'},
@@ -118,7 +118,7 @@ export function spellMode(ui:Controls,steps:Step[]){
   if('action' in s&&s.action==='copyCards'){copyFields(ui,s);return true}
   if('action' in s&&s.action==='groupStats'){groupFields(ui,s,'play');return true}
   if('action' in s&&s.action==='destroy'){destroyFields(ui,s,true);return true}
-  if('action' in s&&s.action==='create'){creationFields(ui,s,next=>steps[0]=next);return true}
+  if('action' in s&&s.action==='create'){creationFields(ui,s,next=>steps[0]=next,true,false,true);return true}
   if('action' in s&&s.action==='sequence'){sequenceFields(ui,s);return true}
   if('action' in s&&s.action==='setAttack'){
     filterFields(ui,s)

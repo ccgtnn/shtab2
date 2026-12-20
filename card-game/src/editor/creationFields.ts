@@ -17,7 +17,7 @@ function graveFields(ui:Controls,f:GraveFilter){
     (f.order==='lowest'||f.order==='highest'?' При равной стоимости берётся последнее погибшее существо.':''))
 }
 
-export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>void,copy=true,death=false){
+export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>void,copy=true,death=false,spell=false){
   const sources:Record<string,string>={free:'Настраиваемый токен',grave:'Кладбище · воскрешение'}
   if(copy)sources.chosenUnit='Копия существа на поле'
   ui.pick('Источник существа',sources,'grave' in s?'grave':s.target,v=>{
@@ -26,7 +26,10 @@ export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>v
     if(v==='grave')replace({...base,target:'free',grave:{side:'ally',order:'latest'}})
     else replace(v==='free'?{...newCreation(),amount,zone}:{...base,target:'chosenUnit'})
   })
-  if(!death)ui.pick('Куда добавить',{board:'На своё поле',hand:'В свою руку'},s.zone,v=>s.zone=v as Creation['zone'])
+  if(!death)ui.pick('Куда добавить',{board:'На своё поле',hand:'В свою руку'},s.zone,v=>{
+    s.zone=v as Creation['zone']
+    if(v==='hand'&&'token' in s)delete s.beforeBuff
+  })
   ui.number('grave' in s?'Количество копий':'Количество',s.amount,n=>s.amount=n,1,7)
   ui.note(s.zone==='board'?'До заполнения ряда. Боевой клич при призыве не срабатывает.':'В руку попадут только те карты, для которых есть место.')
   if(!('token' in s)){
@@ -44,6 +47,10 @@ export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>v
     ui.note('Копируются способности карты без ран и эффектов, полученных в бою.')
     return
   }
+  if(spell&&s.zone==='board')ui.number('Атака и здоровье союзных существ до призыва · 0 без усиления',s.beforeBuff??0,n=>{
+    if(n)s.beforeBuff=n
+    else delete s.beforeBuff
+  },0)
   const t=s.token
   ui.group('token',()=>t.name+' · '+t.attack+'/'+t.health+' · '+t.cost+' ед. маны',true,()=>{
     ui.pick('Шаблон',{'':'Выбрать заготовку',...Object.fromEntries(Object.entries(templates).map(([key,x])=>[key,x.name]))},'',v=>{

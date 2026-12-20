@@ -133,7 +133,7 @@ export function emblem(c:Pen,b:Board){
 export function weaponHud(c:Pen,b:Board,g:Match,art:Art){
   for(const side of b.sides){
     const player=side.side?g.duel?.rival:g.duel?.active
-    if(player)powerIcon(c,heroSlot(b,side,'power'),player,!side.side,art)
+    if(player)powerIcon(c,heroSlot(b,side,'power'),player,!side.side,art,g.arena.room(0))
     const slot=g.gear.slot(g.gear.seat(g,!side.side))
     if(!slot&&side.side&&!g.duel)continue
     const {x,y,r}=heroSlot(b,side,'weapon')
@@ -148,9 +148,9 @@ export function weaponHud(c:Pen,b:Board,g:Match,art:Art){
   }
 }
 
-function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:boolean,art:Art){
+function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:boolean,art:Art,room:number){
   const power=heroPower(player.faction)
-  const ready=power&&active&&!player.powerUsed&&player.hand.mana>=powerCost
+  const ready=power&&(power.kind!=='summon'||room>0)&&active&&!player.powerUsed&&player.hand.mana>=powerCost
   c.save()
   c.translate(p.x,p.y)
   c.scale(p.r/32,p.r/32)
@@ -162,6 +162,7 @@ function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:bool
   c.clip()
   if(!ready)c.globalAlpha=player.powerUsed ? .28 : .65
   if(power?.kind==='damage')c.drawImage(art.fire,-34,-34,68,68)
+  else if(power?.kind==='summon')c.drawImage(art.heroImages.get(power.art)!,-32,-32,64,64)
   else if(power?.kind==='armor'){
     const outline=[0,-22,19,-15,16,4,10,13,0,20,-10,13,-16,4,-19,-15,0,-22]
     line(c,outline,'#325485',1,true)

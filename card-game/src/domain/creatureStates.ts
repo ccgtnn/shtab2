@@ -3,6 +3,7 @@ import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
 export type CreatureState=UnitAbilities & Readonly<{
+  fixedPower?:{value:number,negative:boolean}
   attackOverride?:{from:'hp'|'maxHP',negative:boolean}
   drawMarks?:readonly {owner:number,amount:number,name:string}[]
   enemyWardOwners?:readonly number[]
@@ -59,6 +60,11 @@ export class CreatureStates {
     const owners=this.get(id).enemyWardOwners??[]
     if(!owners.includes(owner))this.grant(id,{enemyWardOwners:[...owners,owner]})
   }
+  setPower(id:number,value:number,base:number){
+    const deltas=this.get(id).deltas?.filter(d=>d.health).map(d=>({...d,attack:0}))
+    this.grant(id,{fixedPower:{value,negative:value<base},attackOverride:undefined,
+      copiedAttack:undefined,attackBonus:undefined,turnAttack:undefined,deltas})
+  }
   boost(id:number,amount:number){
     this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
   }
@@ -73,6 +79,7 @@ export class CreatureStates {
   cleanse(id:number,part:keyof typeof import('./effects/unitChanges.ts').removable,innate:UnitAbilities={}){
     const state={...this.units.get(id)}
     if(state.deltas)state.deltas=state.deltas.filter(d=>part==='buffs'?(d.attack||d.health)<0:part==='debuffs'&&(d.attack||d.health)>0)
+    if(state.fixedPower&&(part==='all'||state.fixedPower.negative===(part==='debuffs')))delete state.fixedPower
     if(state.attackOverride&&(part==='all'||state.attackOverride.negative===(part==='debuffs')))delete state.attackOverride
     if(part!=='debuffs'){
       delete state.enemyWardOwners

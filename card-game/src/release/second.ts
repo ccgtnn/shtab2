@@ -30,3 +30,6 @@ export function compileSecond(entries:readonly Entry[]){
 }
 
 export const second=compileSecond(sun)
+
+// Playable outside the deck. Keep their artwork accessible in the collection.
+export const activeExtras=new Set<string>(['vb2-sun-21','vb2-sun-22','vb2-sun-23'])

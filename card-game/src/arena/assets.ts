@@ -35,7 +35,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     heroImages.set(key,cropFace(image,key))
   }))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
-  const required=new Set<string>()
+  const required=new Set<string>(['vb2-sun-23'])
   for(const card of [...deck,...library]){
     required.add(card.art)
     for(const effect of card.recipe?.effects??[])for(const step of effect.steps){

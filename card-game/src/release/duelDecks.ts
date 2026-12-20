@@ -11,10 +11,22 @@ const lists=[
   ['arcanum','memory',53,61,[66,70,74,82,91,93,94]]
 ] as const
 
+const sunLists=[
+  ['sun','machine',101,117,[65,71,72,73,81,84,88]],
+  ['sun','fanatics',109,117,[68,69,77,80,83,87,92]]
+] as const
+
 export type DuelDeck={id:string,name:string,faction?:Faction,cards:Card[]}
 export function releaseDecks(library:readonly Card[]):DuelDeck[]{
+  return buildDecks(library,lists)
+}
+// Training schedules retain the original six profiles and their indices.
+export function playDecks(library:readonly Card[]){
+  return buildDecks(library,[...lists,...sunLists])
+}
+function buildDecks(library:readonly Card[],rows:readonly (typeof lists[number]|typeof sunLists[number])[]):DuelDeck[]{
   const pool=new Map(library.filter(c=>!c.token).map(c=>[c.cardId,c]))
-  return lists.map(([faction,id,start,shared,neutral])=>{
+  return rows.map(([faction,id,start,shared,neutral])=>{
     const cards:Card[]=[]
     function add(n:number,copies:number){
       const c=pool.get('VB-B2000'+String(n).padStart(3,'0'))

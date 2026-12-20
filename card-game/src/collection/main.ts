@@ -20,8 +20,9 @@ function render(){
   document.querySelector('#cards')!.scrollTop=0
   document.querySelectorAll('#cards .upcoming').forEach(el=>el.remove())
   view.show(cards)
-  const count=previews(document.querySelector('#cards')!,faction.value,query,type.value,cost.value,rarity.value)
-  if(count)document.querySelector('#found')!.textContent=(cards.length?'Карты　'+cards.length+' · ':'')+'Предпросмотр　'+count
+  const {count,extras}=previews(document.querySelector('#cards')!,faction.value,query,type.value,cost.value,rarity.value)
+  if(count||extras)document.querySelector('#found')!.textContent=[cards.length&&'Карты　'+cards.length,
+    extras&&'Доп.　'+extras,count&&'Предпросмотр　'+count].filter(Boolean).join(' · ')
 }
 search.oninput=type.oninput=render
 document.querySelector<HTMLButtonElement>('#clear')!.onclick=()=>{
