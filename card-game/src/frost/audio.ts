@@ -53,6 +53,7 @@ function voice(enabled:()=>boolean,speed:()=>number){
   return {play,stop}
 }
 const action=voice(()=>true,()=>1)
+export const stopIceCue=action.stop
 export function iceCue(variant:import('../animation/ice.ts').IceKind,key:'cast'|'hit',ms:number){
   action.play(clips[variant],key,72,{shard:440,stream:580,snow:800}[variant]/ms,variant==='snow'?.36:.95,()=>true)
 }

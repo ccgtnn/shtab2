@@ -2,13 +2,17 @@ import {ending,pairedVoice} from './domain/combatFx.ts'
 import {abilityTone,fireAudio,mixer,playEnding,prepareFire,unlock,unlockImpact} from './audio.ts'
 import {isIce} from './animation/ice.ts'
 import type {Strike} from './animation/magic.ts'
-import {iceCue} from './frost/audio.ts'
+import {iceCue,stopIceCue} from './frost/audio.ts'
 import {ArmorAudio} from './armorAudio.ts'
 import bank from './heroes/armor.mp3'
 import type {Settings} from './creatures/settings.ts'
 import type {ActionFx} from './domain/actionFx.ts'
 
 const armor=new ArmorAudio(bank)
+export function stopActionSound(){
+  stopIceCue()
+  armor.stop(true)
+}
 export function prepareSound(fx:ActionFx){
   if(fx.sound==='fire')return prepareFire()
   if(fx.sound==='lightning')return unlock()

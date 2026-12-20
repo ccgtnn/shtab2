@@ -56,5 +56,11 @@ export function opponent(g:Match,update:()=>void){
     update()
     return true
   }
-  return {active,tick,setEvaluation}
+  function reset(){
+    previous=undefined
+    thinking=undefined
+    last=undefined
+    bonus=undefined
+  }
+  return {active,tick,setEvaluation,reset}
 }

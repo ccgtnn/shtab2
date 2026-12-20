@@ -8,8 +8,9 @@ const modules = {
   decks: ['Конструктор колод', 'decks/main', 'sections', 'decks/* src/decks/* src/shared/* src/domain/deckBuilder.ts src/release/*.ts'],
   battle: ['Боевая арена', 'arena/main', 'battle-architecture arena standalone', 'src/arena/** arena/*'],
   'battle-start': ['Загрузка и выбор колод', 'arena/main', 'startup', 'src/arena/{main,lobby,modelPicker,deckPicker,portraits,assets,loading,artLoader,duelArt}.ts src/workshop/cardArt.ts arena/index.html'],
+  'battle-session': ['Пауза, выход и новая партия', 'arena/main', 'startup', 'src/arena/{main,view,pve,duelEffects,duelPlayback,impactAudio}.ts src/{actionSound,armorAudio,heroes/matchSound,heroes/timeline,frost/audio}.ts'],
   'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,battlecry,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/{creatureStates,auras}.ts src/animation/{poison,ice}.ts'],
-  'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,hand,instanceSurfaces,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,lab,duelUi,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
+  'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,hand,instanceSurfaces,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,lab,duelUi,duelEffects,duelPlayback,pve,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
   app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],
   editor: ['Редактор карт', 'editor/main', 'cards battle-architecture', 'sandbox/editor/* src/editor/* src/domain/{cards,catalog,collection,abilityBuilder,spellCards,edits,factions,gallery,crop}.ts src/workshop/{cardArt,cardStore}.ts src/arena/catalog.ts'],
   catalog: ['Каталог и демо-раздача', 'domain/catalog', 'battle-architecture', 'src/domain/{cards,catalog,collection,abilityBuilder,spellCards,factions,edits,gallery,crop}.ts src/arena/{catalog,appearance,assets,stateDemo}.ts'],
@@ -27,7 +28,7 @@ const modules = {
   fire: ['Огонь', 'animation/fire', 'fire', 'src/**/fire*.ts src/magicPanel.ts public/audio/fire/mix.json'],
   storm: ['Гроза', 'animation/tempest', 'storm',
     'src/**/{tempest,thunder,electricity,cloudArt,lightningArt,magic,magicPanel,stormMixer}.ts public/audio/storm/mix.json'],
-  audio: ['Звук и микшеры', 'audio', 'storm fire standalone', 'src/{audio,audioBuffer,armorAudio,actionSound,fireAudio,stormMixer,soundPanel}.ts src/heroes/matchSound.ts src/frost/audio.ts src/arena/{impactAudio,duelEffects}.ts public/audio/*/mix.json'],
+  audio: ['Звук и микшеры', 'audio', 'storm fire standalone', 'src/{audio,audioBuffer,armorAudio,actionSound,fireAudio,stormMixer,soundPanel}.ts src/heroes/matchSound.ts src/frost/audio.ts src/arena/{impactAudio,duelEffects,duelPlayback}.ts public/audio/*/mix.json'],
 }
 
 const arg = process.argv[2]?.replaceAll('\\', '/').replace(/^\.\//, '')

@@ -1,7 +1,7 @@
 import {extraStart,extraCue} from '../animation/actionTiming.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 import {deathSource,drawAction} from '../scene/actionFx.ts'
-import {actionSound} from '../actionSound.ts'
+import {actionSound,stopActionSound} from '../actionSound.ts'
 import {deckFlights} from './deckFlights.ts'
 import {cardExits} from './cardExits.ts'
 import {unitDrop} from '../animation/cardSummon.ts'
@@ -15,7 +15,7 @@ import {burnPaint} from './burnPaint.ts'
 import {duelEffects} from './duelEffects.ts'
 import {frostAudio} from '../frost/audio.ts'
 import {healPaint} from './healPaint.ts'
-import {fireAudio,prepareFire,mixer,pauseAudio,tokenArrival} from '../audio.ts'
+import {fireAudio,prepareFire,mixer,pauseAudio,silence,tokenArrival} from '../audio.ts'
 import {impactAudio} from './impactAudio.ts'
 import {inspection} from './inspect.ts'
 import {aimLayer} from './aimLayer.ts'
@@ -34,14 +34,14 @@ import type {Board,Options,Device} from './layout.ts'
 export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void,looks:readonly DeckLook[]=[],bot?:ReturnType<typeof opponent>){
   const c=canvas.getContext('2d')!
   const clock=frameClock()
-  const effects=duelEffects(match,art.style.hero)
+  let paused=false
+  const effects=duelEffects(match,art.style.hero,()=>paused)
   const audio=impactAudio(match.arena,art.style.unit)
   const summon=playback(art)
   const burns=burnPaint(match,art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
-  let paused=false
   let wake=()=>{},resume=()=>{}
   function pause(flag:boolean){
     if(paused===flag)return
@@ -122,9 +122,27 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   }
   let previous:Device|undefined
   let actors:ReturnType<Art['portraits']>
+  function clearEffects(immediate=false){
+    audio.stop(immediate)
+    summon.stop()
+    stopFrost()
+    heals.clear()
+    exits.clear()
+    tracks.length=0
+    abilityEffects.length=0
+  }
+  function leave(){
+    pause(true)
+    resume=wake=()=>{}
+    effects.stop()
+    clearEffects(true)
+    stopActionSound()
+    silence()
+    session=undefined
+  }
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();exits.clear();tracks.length=0;abilityEffects.length=0}
+    if(session!==match.hand)clearEffects()
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop);previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -260,5 +278,5 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     paint(clock.seconds())
     if(!paused)resume()
   }
-  return Object.assign(redraw,{pause,connect(){effects.connect();void prepareFire()}})
+  return Object.assign(redraw,{pause,leave,connect(){effects.connect();void prepareFire()}})
 }

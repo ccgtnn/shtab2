@@ -83,3 +83,10 @@ test('preparing the entrance respects mute and never plays before its cue',async
   assert.equal(starts.length,1)
   assert.equal(decodes(),1)
 })
+
+test('leaving a suspended battle stops the recording without a tail on resume',async()=>{
+  const {sound,stops}=setup()
+  await sound.cue({effect:'entrance'},'A')
+  sound.stop(true)
+  assert.deepEqual(stops,[0])
+})

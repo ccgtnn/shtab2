@@ -14,7 +14,7 @@ const body:Clip=[6.434,.326]
 
 export class ArmorAudio {
   private generation=0
-  private fade?:()=>void
+  private fade?:(immediate:boolean)=>void
   private volume?:GainNode
   private level=1
   private readonly url:string
@@ -34,9 +34,9 @@ export class ArmorAudio {
     const node=this.volume
     if(node)node.gain.setTargetAtTime(this.level,node.context.currentTime,.008)
   }
-  stop(){
+  stop(immediate=false){
     this.generation++
-    this.fade?.()
+    this.fade?.(immediate)
     this.fade=undefined
   }
   async play(output:Output,cue:Cue,choices:Choices){
@@ -68,10 +68,10 @@ export class ArmorAudio {
     }
     layer(clip,0,.92)
     if(cue==='pierce')layer(body,.085,.67)
-    this.fade=()=>{
+    this.fade=immediate=>{
       const t=ctx.currentTime
       voice.gain.setTargetAtTime(0,t,.006)
-      for(const source of sources)source.stop(t+.03)
+      for(const source of sources)source.stop(immediate?t:t+.03)
     }
   }
 }

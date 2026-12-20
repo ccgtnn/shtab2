@@ -23,7 +23,7 @@ export function impactAudio(arena:Arena,style:Settings){
     const output=unlockImpact()
     if(output)void guard.play(output,'guard',settings).catch(()=>{})
   }
-  let cue=0
+  let cue=0,generation=0
   function sound(hit:Hit,contact:boolean){
     const level=contact?Math.max(strength(hit.direct),strength(hit.reply)):0
     cue=Math.max(cue,level)
@@ -49,8 +49,9 @@ export function impactAudio(arena:Arena,style:Settings){
     cue=0
     if(level===1)return playAbsorb(settings.armorVolume)
     const output=unlockImpact()
+    const stamp=generation
     if(output)void armor.play(output,level===3?'pierce':'break',settings)
-      .catch(()=>playAbsorb(settings.armorVolume))
+      .catch(()=>{if(generation===stamp)playAbsorb(settings.armorVolume)})
   }
   // Preserve the cue across resizes. Rebirth re-arms the same slot.
   const played=new Set<number>()
@@ -64,5 +65,5 @@ export function impactAudio(arena:Arena,style:Settings){
   function sync(){
     for(const id of played)if(arena.shown[id])played.delete(id)
   }
-  return {sound,rattle,flush,gain,death,sync,stop(){cue=0;guard.stop();armor.stop();played.clear()}}
+  return {sound,rattle,flush,gain,death,sync,stop(immediate=false){generation++;cue=0;guard.stop(immediate);armor.stop(immediate);played.clear()}}
 }

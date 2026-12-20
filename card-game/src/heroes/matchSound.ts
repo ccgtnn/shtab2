@@ -40,13 +40,13 @@ export class MatchSound {
     const node=this.volume
     if(node)node.gain.setTargetAtTime(level,node.context.currentTime,.008)
   }
-  stop(){
+  stop(immediate=false){
     this.generation++
     this.current=undefined
     for(const [source,node] of this.sources){
       const t=node.context.currentTime
       node.gain.setTargetAtTime(0,t,.006)
-      source.stop(t+.032)
+      source.stop(immediate?t:t+.032)
     }
     this.sources.clear()
   }

@@ -87,6 +87,10 @@ async function init(){
     handoffText(pass,match,pair)
     pass.showModal()
   }
+  function endBattle(){
+    draw.leave()
+    bot?.reset()
+  }
   function begin(selection:Pair){
     pair=selection
     const [a,b]=pair.decks
@@ -105,7 +109,7 @@ async function init(){
   pass.querySelector('button')!.onclick=()=>{pass.close();draw.connect();draw.pause(false)}
   get('turn').onclick=()=>{
     if(match.resolving)return
-    if(match.arena.closed){begin(pair);return}
+    if(match.arena.closed){endBattle();begin(pair);return}
     if(!bot?.active()&&match.turn()){
       if(!pve&&!match.arena.closed)handoff()
       schedule()
@@ -121,6 +125,7 @@ async function init(){
   pause.onclose=confirmExit.onclose=resume
   let leave=false
   function finish(){
+    endBattle()
     stage.hidden=true
     confirmExit.close()
     pause.close()
