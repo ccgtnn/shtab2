@@ -16,6 +16,7 @@ export function storm(c:CanvasRenderingContext2D,match:Match,b:Board,art:Art){
   const {charge,dash,tail}=spells.tempest
   const ms=charge+(cast?-cast.wait:flight?flight.elapsed:dash+age!)
   const power=clamp(ms/350)*(1-clamp((ms-charge-dash)/tail))**1.35
+  if(!power)return
   const hot=age===undefined?0:surge(age)
   const flicker=ms>350&&ms<650?Math.sin(Math.PI*(ms-350)/300)**2*(.56+.44*Math.sin(ms*.051)):0
   const hero=match.field.points[match.arena.enemyHero]
@@ -30,7 +31,7 @@ export function storm(c:CanvasRenderingContext2D,match:Match,b:Board,art:Art){
     const height=Math.min(width*.52,h*(i?.29:.39))
     c.globalAlpha=power*.67
     c.drawImage(art.clouds[(i+j)%2],x-width/2,y-height/2,width,height)
-    if(!i){
+    if(!i&&(flicker||hot)){
       c.globalCompositeOperation='lighter'
       c.globalAlpha=(flicker*.65+hot*.45)*power*.72
       c.drawImage(art.flash,x-width*.4,y-height*.5,width*.8,height)

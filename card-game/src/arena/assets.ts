@@ -1,3 +1,4 @@
+import {heroLayers} from './heroLayers.ts'
 import {portrait} from './portraits.ts'
 import {artLoader} from './artLoader.ts'
 import {duelArt} from './duelArt.ts'
@@ -64,27 +65,30 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
+  const portraitFor=heroLayers((side,{face,frame,hp,baseHP,armor,freeze,attack,secrets,burning})=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=520
+    const pen=canvas.getContext('2d')!
+    pen.translate(260,260);pen.scale(1.35,1.35)
+    const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
+    const overlay=freeze||burning?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
+    overlay?.setTransform(pen.getTransform())
+    drawHero(pen,heroImages.get(face)!,look,overlay)
+    if(overlay){
+      if(freeze)stateLayer(look,{},0)?.(pen,0,-8,frameRadius,0)
+      pen.resetTransform()
+      pen.drawImage(overlay.canvas,0,0)
+    }
+    return {canvas,front:burning?overlay?.canvas:undefined}
+  })
   function portraits(looks:readonly DeckLook[]=[],activeTop=false){
-    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement,front?:HTMLCanvasElement}>()
+    const practice={}
+    const fronts:(HTMLCanvasElement|undefined)[]=[]
     function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,burning=false){
-      const old=heroes.get(side),face=heroFace(player,side)
-      const frame=player?looks[player.seat]?.frame:undefined
-      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets&&!!old.front===burning)return old.canvas
-      const canvas=document.createElement('canvas')
-      canvas.width=canvas.height=520
-      const pen=canvas.getContext('2d')!
-      pen.translate(260,260);pen.scale(1.35,1.35)
-      const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
-      const overlay=freeze||burning?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
-      overlay?.setTransform(pen.getTransform())
-      drawHero(pen,heroImages.get(face)!,look,overlay)
-      if(overlay){
-        if(freeze)stateLayer(look,{},0)?.(pen,0,-8,frameRadius,0)
-        pen.resetTransform()
-        pen.drawImage(overlay.canvas,0,0)
-      }
-      heroes.set(side,{frame,face,secrets,hp,baseHP,armor,attack,freeze,canvas,front:burning?overlay?.canvas:undefined})
-      return canvas
+      const face=heroFace(player,side),frame=player?looks[player.seat]?.frame:undefined
+      const layer=portraitFor(player??practice,side,{face,frame,hp,baseHP,armor,freeze,attack,secrets,burning})
+      fronts[side]=layer.front
+      return layer.canvas
     }
     const cache=layerCache()
     const look=style.unit
@@ -125,7 +129,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       return paint
     }
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
-    return {hero,unit,venom,immunity,front:(side:number)=>heroes.get(side)?.front}
+    return {hero,unit,venom,immunity,front:(side:number)=>fronts[side]}
   }
   return {prepare,thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
