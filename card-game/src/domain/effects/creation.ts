@@ -11,12 +11,13 @@ type Stats={attack:number,health:number}
 export type Token=Stats&{name:string,art:string,cost:number,tribe?:Tribe,keywords:Trait[]}
 export type Grant={side:'ally'|'enemy',op:'min'|'max',hp:number,keyword:Trait}
 export type Creation={action:'create',amount:number,zone:'board'|'hand'}&(
-  {target:'free',token:Token,grant?:Grant,beforeBuff?:number}|{target:'free',grave:GraveFilter,stats?:Stats}|{target:'chosenUnit',filter?:Filter,stats?:Stats})
+  {target:'free',token:Token,grant?:Grant,beforeBuff?:number,emptyDraw?:number}|{target:'free',grave:GraveFilter,stats?:Stats}|{target:'chosenUnit',filter?:Filter,stats?:Stats})
 export const tokenArt:Record<string,string>={
   ...Object.fromEntries(illustrations.filter(x=>x[2]==='minion').map(x=>[x[0],x[3]])),
   ...Object.fromEntries(upcoming.filter(x=>x[2]==='token').map(([art,,,name,,stats])=>[art,name+' · '+stats]))
 }
 export const templates:Record<string,Token>={
+  spore:{name:'Спора',art:'vb2-growth-23',cost:0,attack:1,health:1,tribe:'spore',keywords:[]},
   soldier:{name:'Солдат Империи',art:'vb2-sun-23',cost:1,attack:1,health:1,tribe:'soldier',keywords:[]},
   recruit:{name:'Новобранец',art:'02',cost:1,attack:1,health:1,keywords:[]},
   pirate:{name:'Пират Гончих',art:'06',cost:1,attack:1,health:1,keywords:['rush']},
@@ -37,9 +38,10 @@ export function validCreation(s:Row){
   const grave=s.target==='free'&&'grave' in s
   if(grave||s.target==='chosenUnit')return only(s,[...base,grave?'grave':'filter','stats'])&&(!grave||validGrave(s.grave))&&
     (!('stats' in s)||row(s.stats)&&only(s.stats,['attack','health'])&&stats(s.stats))
+  if('emptyDraw' in s&&(s.zone!=='board'||!number(s.emptyDraw,1,10)))return false
   if('beforeBuff' in s&&(s.zone!=='board'||!number(s.beforeBuff)))return false
   const t=s.token
-  if(s.target!=='free'||!only(s,[...base,'token','grant','beforeBuff'])||!row(t)||!stats(t)||!number(t.cost,0,10)||
+  if(s.target!=='free'||!only(s,[...base,'token','grant','beforeBuff','emptyDraw'])||!row(t)||!stats(t)||!number(t.cost,0,10)||
     !only(t,['name','art','cost','attack','health','tribe','keywords'])||
     typeof t.name!=='string'||!t.name.trim()||t.name.length>40||typeof t.art!=='string'||!Object.hasOwn(tokenArt,t.art)||
     'tribe' in t&&(typeof t.tribe!=='string'||!Object.hasOwn(tribes,t.tribe))||
@@ -71,6 +73,7 @@ export function creationText(s:Creation){
   const t=s.token,g=s.grant
   const tags=[t.tribe&&tribes[t.tribe],...t.keywords.map(k=>keywords[k])].filter(Boolean)
   return prefix+'«'+t.name+'» '+t.attack+'/'+t.health+(tags.length?' ('+tags.join(', ')+')':'')+
+    (s.emptyDraw?'. Если до призыва на вашей стороне не было существ, возьмите '+(s.emptyDraw===1?'карту':s.emptyDraw+' карт'):'')+
     (s.zone==='hand'?' за '+t.cost+' ед. маны':'')+
     (g?'. Если у '+(g.side==='enemy'?'вражеского':'вашего')+' героя '+g.hp+' ОЗ или '+(g.op==='max'?'меньше':'больше')+
       ', '+(s.amount===1?'это существо получает':'эти существа получают')+' «'+keywords[g.keyword]+'»':'')

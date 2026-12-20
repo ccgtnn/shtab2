@@ -45,13 +45,18 @@ export class Player {
   }
   get remaining(){return this.pile.length}
   draw():Draw
-  draw(step:DrawStep,used:Set<School>):Draw|'miss'
-  draw(step?:DrawStep,used=new Set<School>()):Draw|'miss'{
+  draw(step:DrawStep,used:Set<School>,random?:()=>number):Draw|'miss'
+  draw(step?:DrawStep,used=new Set<School>(),random=Math.random):Draw|'miss'{
     let index=this.pile.length-1
     if(step&&step.target!=='deck'){
       const matches=(c:Card)=>step.target==='search'?qualifiesDraw(c,step,used):
         step.target==='spellDeck'?c.kind==='spell':c.cost>=5
-      while(index>=0&&!matches(this.pile[index]))index--
+      if(step.target==='search'&&step.random){
+        const choices:number[]=[]
+        for(let i=index;i>=0;i--)if(matches(this.pile[i]))choices.push(i)
+        if(!choices.length)return 'miss'
+        index=choices[choices.length===1?0:Math.floor(random()*choices.length)]
+      }else while(index>=0&&!matches(this.pile[index]))index--
       if(index<0)return 'miss'
     }
     const card=this.pile.splice(index,1)[0]

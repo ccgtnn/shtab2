@@ -368,6 +368,10 @@ export class Match {
         this.reactions.emit(this,'hitHero',ownHero,hit.from)
       if(hit.from===ownHero&&hit.to!==enemyHero&&contact.reply?.hp)
         this.reactions.emit(this,'hitHero',enemyHero,hit.to)
+      if(hit.from!==ownHero&&hit.to!==enemyHero){
+        if(toHP&&!this.arena.shown[hit.to])this.reactions.emit(this,'killUnit',ownHero,hit.from)
+        if(fromHP&&!this.arena.shown[hit.from])this.reactions.emit(this,'killUnit',enemyHero,hit.to)
+      }
       if(hit.from===this.arena.ownHero)this.gear.strike(this,contact,toHP)
       drain(this.arena,this.states,contact,fromHP,toHP,event=>{
         const arrival=hit.times.contact+lifeDelay(this.lifeSpeed)
@@ -439,7 +443,13 @@ export class Match {
   }
   layout(w:number,h:number,s:Options,activeTop=false){
     this.options=s
-    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,this.reflow,this.aftermath?.tokens,activeTop)
+    const rows=[this.ids(0),this.ids(1)]
+    // Death animations retain the old slots until the new summons are revealed.
+    const move=this.reflow&&rows.every((row,i)=>{
+      const live=this.arena.row(i?1:0)
+      return row.length===live.length&&row.every((id,j)=>id===live[j])
+    })
+    const b=this.formation.layout(w,h,s,rows,activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,move,this.aftermath?.tokens,activeTop)
     this.reflow=false
     this.frame={width:w,height:b.hand.field}
     this.fire.resize(this.arena,this.field.points,this.frame)

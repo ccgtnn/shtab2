@@ -6,9 +6,10 @@ export const drawKinds={any:'Любая карта',spell:'Заклинание'
 export const costOps={min:'Не меньше',max:'Не больше',equal:'Ровно'}
 export type SearchDraw={
   action:'draw',target:'search',amount:number,kind:keyof typeof drawKinds,
-  school?:School|'distinct',cost?:{op:keyof typeof costOps,value:number},delta?:number
+  random?:true,school?:School|'distinct',cost?:{op:keyof typeof costOps,value:number},delta?:number
 }
 export function validSearch(s:Record<string,unknown>){
+  if('random' in s&&s.random!==true)return false
   if(typeof s.kind!=='string'||!Object.hasOwn(drawKinds,s.kind))return false
   if('school' in s&&(s.kind!=='spell'||typeof s.school!=='string'||s.school!=='distinct'&&!Object.hasOwn(schools,s.school)))return false
   if('delta' in s&&!validDelta(s.delta))return false
@@ -17,7 +18,7 @@ export function validSearch(s:Record<string,unknown>){
     if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).length!==2||typeof c.op!=='string'||
       !Object.hasOwn(costOps,c.op)||!Number.isInteger(c.value)||c.value<0||c.value>99)return false
   }
-  return Object.keys(s).every(k=>['action','target','amount','kind','school','cost','delta'].includes(k))
+  return Object.keys(s).every(k=>['action','target','amount','kind','random','school','cost','delta'].includes(k))
 }
 export function qualifiesDraw(card:Card,s:SearchDraw,used:ReadonlySet<School>){
   if(s.kind!=='any'&&card.kind!==s.kind)return false

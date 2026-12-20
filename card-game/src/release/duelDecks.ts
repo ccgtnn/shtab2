@@ -11,9 +11,11 @@ const lists=[
   ['arcanum','memory',53,61,[66,70,74,82,91,93,94]]
 ] as const
 
-const sunLists=[
+const secondLists=[
   ['sun','machine',101,117,[65,71,72,73,81,84,88]],
-  ['sun','fanatics',109,117,[68,69,77,80,83,87,92]]
+  ['sun','fanatics',109,117,[68,69,77,80,83,87,92]],
+  ['growth','expansion',121,137,[69,72,75,78,80,90,92]],
+  ['growth','swarm',129,137,[65,71,72,73,81,84,88]]
 ] as const
 
 export type DuelDeck={id:string,name:string,faction?:Faction,cards:Card[]}
@@ -22,9 +24,9 @@ export function releaseDecks(library:readonly Card[]):DuelDeck[]{
 }
 // Training schedules retain the original six profiles and their indices.
 export function playDecks(library:readonly Card[]){
-  return buildDecks(library,[...lists,...sunLists])
+  return buildDecks(library,[...lists,...secondLists])
 }
-function buildDecks(library:readonly Card[],rows:readonly (typeof lists[number]|typeof sunLists[number])[]):DuelDeck[]{
+function buildDecks(library:readonly Card[],rows:readonly (typeof lists[number]|typeof secondLists[number])[]):DuelDeck[]{
   const pool=new Map(library.filter(c=>!c.token).map(c=>[c.cardId,c]))
   return rows.map(([faction,id,start,shared,neutral])=>{
     const cards:Card[]=[]

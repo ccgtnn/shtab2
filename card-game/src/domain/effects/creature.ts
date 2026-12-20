@@ -8,6 +8,7 @@ function deathAction(s:Step):SimpleRattle{
     if(s.action==='create'&&s.target==='free')return 'grave' in s?{kind:'resurrect',step:s}:{kind:'summon',card:tokenCard(s.token),count:s.amount,step:s}
     if(s.action==='control'&&s.target==='randomEnemyUnit')return {kind:'control',step:s}
     if(s.action==='copyCards')return {kind:'copyCards',step:s}
+    if(s.action==='mana'&&s.mode==='empty')return {kind:'mana',step:s}
     if(s.action==='grantShield')return {kind:'grantShield'}
     if(s.action==='returnSelf')return {kind:'returnSelf'}
     if(s.action==='draw')return {kind:'draw',step:s}

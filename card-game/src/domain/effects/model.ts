@@ -13,6 +13,10 @@ export type DrawStep=
   | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
   | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | import('./combined.ts').Combined
+  | {action:'buffUnit',target:'chosenUnit',amount:number,filter?:Filter}
+  | import('./mana.ts').Mana
+  | {action:'healSelf',target:'self',amount:number}
   | {action:'secret',target:'free',threshold:number,amount?:never}
   | {action:'restoreShield',target:'shieldedUnit',amount?:never}
   | {action:'healGrowth',target:'healedUnit',amount:number}

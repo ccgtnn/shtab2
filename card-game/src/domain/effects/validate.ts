@@ -1,5 +1,7 @@
 import {bonusSpells} from './drawText.ts'
 import {validControl} from './control.ts'
+import {combined,validCombined} from './combined.ts'
+import {validMana} from './mana.ts'
 import {validSearch} from './drawSearch.ts'
 import {validFrost} from './frostGroup.ts'
 import {validSchoolPrice} from './schoolPrice.ts'
@@ -46,6 +48,10 @@ function steps(items:unknown,depth=0):boolean{
       if(depth!==0||!filter(s.filter,unit))return false
       if(!direct&&s.action!=='groupStats'&&s.action!=='destroy'&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
     }
+    if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return !depth&&validCombined(s)
+    if(s.action==='buffUnit')return !depth&&s.target==='chosenUnit'&&amount(s.amount)&&exact(s,'action','target','amount',...extra)
+    if(s.action==='mana')return !depth&&validMana(s)
+    if(s.action==='healSelf')return !depth&&s.target==='self'&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='secret')return !depth&&s.target==='free'&&amount(s.threshold)&&exact(s,'action','target','threshold')
     if(s.action==='restoreShield')return !depth&&s.target==='shieldedUnit'&&exact(s,'action','target')
     if(s.action==='healGrowth')return !depth&&s.target==='healedUnit'&&amount(s.amount)&&exact(s,'action','target','amount')
@@ -144,6 +150,10 @@ export function validRecipe(v:unknown):v is Recipe{
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return e.when==='play'
+        if(s.action==='buffUnit')return e.when==='enter'&&v.version===3
+        if(s.action==='mana')return e.when==='play'||v.version===3&&e.when==='death'&&s.mode==='empty'
+        if(s.action==='healSelf')return v.version===3&&e.when==='killUnit'
         if(s.action==='secret')return e.when==='play'&&v.version===2&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1&&exact(e,'when','steps')
         if(s.action==='restoreShield')return v.version===3&&e.when==='shieldLost'
         if(s.action==='healGrowth')return v.version===3&&e.when==='allyHealed'
@@ -157,7 +167,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='groupStats')return e.when==='play'?s.target==='allUnits':
           v.version===3&&e.when!=='death'&&!(e.when==='turnEnd'&&s.duration==='turn')
         if(s.action==='chooseCard'||s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
-        if(s.action==='create'&&'beforeBuff' in s)return e.when==='play'
+        if(s.action==='create'&&('beforeBuff' in s||'emptyDraw' in s))return e.when==='play'
         if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
           s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
         if(s.action==='grantShield'||s.action==='returnSelf')return v.version===3&&e.when==='death'

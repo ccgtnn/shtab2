@@ -1,13 +1,8 @@
-import type {CreatureRecipe,Effect,Recipe,Step} from '../domain/effects/model.ts'
+import {creature,spell} from './recipes.ts'
+import type {Recipe} from '../domain/effects/model.ts'
 import {templates,type Creation} from '../domain/effects/creation.ts'
 import type {Operation} from '../domain/effects/sequence.ts'
 
-function creature(keywords:CreatureRecipe['keywords'],...effects:Effect[]):CreatureRecipe{
-  return {version:3,keywords,auras:[],effects}
-}
-function spell(step:Step):Recipe{
-  return {version:2,keywords:[],effects:[{when:'play',steps:[step]}]}
-}
 function blessing(attack:number,health=0){
   const steps:Operation[]=[{op:'attack',amount:attack}]
   if(health)steps.push({op:'health',amount:health})

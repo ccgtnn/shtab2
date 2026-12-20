@@ -1,3 +1,6 @@
+import {combined,isCombined} from '../domain/effects/combined.ts'
+import {combinedFields,initialCombined} from './combinedFields.ts'
+import {modes,type Mana} from '../domain/effects/mana.ts'
 import {bonusSpells} from '../domain/effects/drawText.ts'
 import {controlLabel} from '../domain/effects/control.ts'
 import {controlFields} from './controlFields.ts'
@@ -34,6 +37,10 @@ export function draw(ui:Controls,s:DrawStep,replace:(next:DrawStep)=>void){
     })
   ui.number('Количество карт',s.amount,n=>s.amount=n)
   if(s.target!=='search')return
+  ui.pick('Порядок поиска',{top:'Сверху вниз',random:'Случайно'},s.random?'random':'top',v=>{
+    if(v==='random')s.random=true
+    else delete s.random
+  })
   ui.pick('Тип карты',drawKinds,s.kind,v=>{
     s.kind=v as SearchDraw['kind']
     if(v!=='spell')delete s.school
@@ -52,7 +59,7 @@ export function draw(ui:Controls,s:DrawStep,replace:(next:DrawStep)=>void){
     if(n)s.delta=n
     else delete s.delta
   },-99)
-  ui.note('Поиск сверху вниз. Для скидки укажите отрицательное число. Если совпадений нет, усталость не растёт.')
+  ui.note('Для скидки укажите отрицательное число. Если совпадений нет, усталость не растёт.')
   if(s.school==='distinct')ui.note('По одному заклинанию каждой школы. Заклинания без школы пропускаются.')
 }
 
@@ -65,10 +72,12 @@ export function destroyFields(ui:Controls,s:Destroy,spell:boolean){
 
 export function spellMode(ui:Controls,steps:Step[]){
   const s=steps[0]
-  const mode='action' in s&&['secret','splash','armorVolley','markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
+  const mode='action' in s&&[...Object.keys(combined),'mana','secret','splash','armorVolley','markDraw','setAttack','control','freezeGroup','chooseCard','copyCards','groupStats','destroy','create','sequence','health','draw'].includes(s.action)?s.action:
     isHit(s)&&!directed(s)?'auto':'aim'
-  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',secret:'Секрет · защита героя',splash:'Урон противнику и соседям',armorVolley:'Два залпа с расходом брони',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
+  ui.pick('Тип эффекта',{aim:'Урон или заморозка по цели',mana:'Мана и кристаллы',...combined,secret:'Секрет · защита героя',splash:'Урон противнику и соседям',armorVolley:'Два залпа с расходом брони',control:controlLabel,freezeGroup:frostLabel,destroy:'Уничтожить существо',groupStats:groupLabel,copyCards:copyLabel,chooseCard:choiceLabel,create:'Создание и копирование существ',health:'Увеличение здоровья существа',setAttack:'Атака равна здоровью',auto:'Урон без выбора цели',draw:'Добор карт',markDraw:'Метка с добором после гибели',sequence:'Последовательность действий'},mode,v=>{
     const amount='action' in s&&s.action==='damage'?s.amount:3
+    if(Object.hasOwn(combined,v)){steps[0]=initialCombined(v as keyof typeof combined);return}
+    if(v==='mana'){steps[0]={action:'mana',target:'free',mode:'empty',amount:1};return}
     if(v==='secret'){steps[0]={action:'secret',target:'free',threshold:8};return}
     if(v==='splash'){steps[0]={action:'splash',target:'chosenCharacter',amount,adjacent:2};return}
     if(v==='armorVolley'){steps[0]={action:'armorVolley',target:'allOthers',amount,armor:4,extra:2};return}
@@ -93,7 +102,19 @@ export function spellMode(ui:Controls,steps:Step[]){
     steps[0]=v==='health'?{action:'health',target:'chosenUnit',amount}:v==='draw'?{action:'draw',target:'deck',amount:1}:
       {action:'damage',target:v==='aim'?'chosenUnit':'enemyUnits',amount}
   })
+  if('action' in s&&isCombined(s)){combinedFields(ui,s);return true}
   if(mode==='aim')return false
+  if('action' in s&&s.action==='mana'){
+    ui.pick('Эффект',modes,s.mode,v=>{
+      const mode=v as Mana['mode']
+      const base={action:'mana' as const,target:'free' as const,amount:s.amount}
+      steps[0]=mode==='choice'||mode==='overflow'?{...base,mode,draw:'draw' in s?s.draw:1}:{...base,mode}
+    })
+    ui.number(s.mode==='temporary'?'Единиц маны':'Пустых кристаллов',s.amount,n=>s.amount=n,1,10)
+    if('draw' in s)ui.number('Добор карт',s.draw,n=>s.draw=n,1,10)
+    ui.note('Предел маны и кристаллов — 10. Пустые кристаллы заполняются в начале следующего хода.')
+    return true
+  }
   if('action' in s&&s.action==='secret'){
     ui.number('Порог здоровья героя',s.threshold,n=>s.threshold=n)
     ui.note('Секрет раскрывается после несмертельного урона при остатке ОЗ не выше порога. До конца хода герой больше не получает урон.')

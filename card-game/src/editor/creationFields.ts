@@ -28,7 +28,7 @@ export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>v
   })
   if(!death)ui.pick('Куда добавить',{board:'На своё поле',hand:'В свою руку'},s.zone,v=>{
     s.zone=v as Creation['zone']
-    if(v==='hand'&&'token' in s)delete s.beforeBuff
+    if(v==='hand'&&'token' in s){delete s.beforeBuff;delete s.emptyDraw}
   })
   ui.number('grave' in s?'Количество копий':'Количество',s.amount,n=>s.amount=n,1,7)
   ui.note(s.zone==='board'?'До заполнения ряда. Боевой клич при призыве не срабатывает.':'В руку попадут только те карты, для которых есть место.')
@@ -51,6 +51,10 @@ export function creationFields(ui:Controls,s:Creation,replace:(next:Creation)=>v
     if(n)s.beforeBuff=n
     else delete s.beforeBuff
   },0)
+  if(spell&&s.zone==='board')ui.number('Добор, если до призыва ряд пуст',s.emptyDraw??0,n=>{
+    if(n)s.emptyDraw=n
+    else delete s.emptyDraw
+  },0,10)
   const t=s.token
   ui.group('token',()=>t.name+' · '+t.attack+'/'+t.health+' · '+t.cost+' ед. маны',true,()=>{
     ui.pick('Шаблон',{'':'Выбрать заготовку',...Object.fromEntries(Object.entries(templates).map(([key,x])=>[key,x.name]))},'',v=>{

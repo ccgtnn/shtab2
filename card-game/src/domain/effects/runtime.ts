@@ -1,3 +1,5 @@
+import {combinedText,isCombined} from './combined.ts'
+import {manaText} from './mana.ts'
 import {controlText} from './control.ts'
 import {frostText} from './frostGroup.ts'
 import {schoolPriceText} from './schoolPrice.ts'
@@ -42,7 +44,7 @@ export function supported(card:Card,value:unknown):value is Recipe{
   if(card.kind==='spell'){
     if(value.version!==2||value.passive||value.keywords.length||value.effects.length!==1||!['spark','bolt','fireball'].includes(card.spell))return false
     const {when,steps}=value.effects[0],s=steps[0]
-    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='secret'||s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
+    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(isCombined(s)||s.action==='mana'||s.action==='secret'||s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
   }
   if(value.version===2&&value.effects.filter(e=>e.when==='death').length>1)return false
   const entries=value.effects.filter(e=>e.when==='enter').flatMap(e=>e.steps)
@@ -63,6 +65,10 @@ export function describe(s:Step,bonus=0,spell=false):string{
   }
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
+  if(isCombined(s))return combinedText(s,bonus)
+  if(s.action==='buffUnit')return 'дайте другому существу +'+s.amount+'/+'+s.amount+scope
+  if(s.action==='mana')return manaText(s)
+  if(s.action==='healSelf')return 'восстанавливает себе '+s.amount+' здоровья'
   if(s.action==='secret')return 'секрет. Если после получения урона у вашего героя осталось от 1 до '+s.threshold+' ОЗ, предотвратите весь последующий урон герою до конца хода'
   if(s.action==='restoreShield')return 'восстановите этому существу божественный щит'
   if(s.action==='healGrowth')return 'увеличьте его максимальное и текущее здоровье на величину восстановленного здоровья'+(s.amount===1?'':' × '+s.amount)

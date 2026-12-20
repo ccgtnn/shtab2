@@ -162,7 +162,7 @@ function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:bool
   c.clip()
   if(!ready)c.globalAlpha=player.powerUsed ? .28 : .65
   if(power?.kind==='damage')c.drawImage(art.fire,-34,-34,68,68)
-  else if(power?.kind==='summon')c.drawImage(art.heroImages.get(power.art)!,-32,-32,64,64)
+  else if(power&&'art' in power)c.drawImage(art.heroImages.get(power.art)!,-32,-32,64,64)
   else if(power?.kind==='armor'){
     const outline=[0,-22,19,-15,16,4,10,13,0,20,-10,13,-16,4,-19,-15,0,-22]
     line(c,outline,'#325485',1,true)

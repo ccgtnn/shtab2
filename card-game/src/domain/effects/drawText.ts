@@ -16,7 +16,8 @@ export function drawText(s:DrawStep){
       s.school==='none'?' без школы':s.school?' школы «'+schools[s.school]+'»':''
     const cost=s.cost?' стоимостью '+s.cost.value+({min:' или больше',max:' или меньше',equal:''}[s.cost.op]):''
     const price=s.delta?'. '+(n===1?'Взятая карта':'Каждая взятая карта')+' '+priceText(s.delta):''
-    return 'возьмите '+n+' '+what+school+cost+price
+    const random=noun(s.kind==='any'||s.kind==='weapon'?'случайную ':'случайное ','случайных ','случайных ')
+    return 'возьмите '+n+' '+(s.random?random:'')+what+school+cost+price
   }
   const bonus=s.target==='deck'&&s.frozenBonus?'. Если есть замороженный противник, получите «'+bonusSpells[s.frozenBonus]+'»':''
   return 'возьмите '+n+' '+(s.target==='spellDeck'?noun('заклинание','заклинания','заклинаний'):

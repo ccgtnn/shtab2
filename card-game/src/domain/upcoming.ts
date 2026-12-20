@@ -46,7 +46,7 @@ export const upcoming=[
   ["vb2-growth-20","growth","spell","Переработка",6,"","Уничтожьте существо. Призовите на стороне его владельца двух спор 1/1.",false,"shared"],
   ["vb2-growth-21","growth","hero","Вирид",null,"","",false,"shared"],
   ["vb2-growth-22","growth","power","Адаптация",2,"","Ваш герой получает +1 к атаке до конца хода и 1 ед. брони.",false,"shared"],
-  ["vb2-growth-23","growth","token","Спора",null,"1/1","",false,"shared"],
+  ["vb2-growth-23","growth","token","Спора",0,"1/1","",false,"shared"],
   ["vb2-mirage-01","mirage","minion","Карманник",1,"1/2","Когда наносит урон вражескому герою, возьмите карту.",false,"blades"],
   ["vb2-mirage-02","mirage","spell","Удар исподтишка",0,"","Нанесите 2 урона существу с полным здоровьем.",false,"blades"],
   ["vb2-mirage-03","mirage","minion","Танцовщица клинков",2,"2/2","Маскировка. Серия приёмов — получает +1/+1.",false,"blades"],

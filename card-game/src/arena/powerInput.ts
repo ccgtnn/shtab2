@@ -25,7 +25,7 @@ export function powerInput(g:Match,stage:HTMLElement,update:()=>void){
     if(!power)return
     const ids=powerTargets(g)
     if(!ids.length)return
-    if(power.kind==='armor'||power.kind==='summon'){use(-1);return}
+    if(ids.length===1&&ids[0]===-1){use(-1);return}
     const cancel=document.createElement('button')
     cancel.textContent=power.description+'　×'
     cancel.className='powerCancel'

@@ -88,6 +88,7 @@ export function execute(g:Match,move:Action,b:Board){
 }
 
 export function answer(offer:Offer){
+  if(offer.skip&&offer.preferSkip)return null
   const values=offer.cards.map(c=>c.cost===unknown.cost?0:c.cost)
   return values.indexOf(Math.max(...values))
 }

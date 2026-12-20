@@ -68,6 +68,7 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 export function cryChoice(card:Creature){
   const hit=directedCry(card.recipe)
   if(hit&&'action' in hit&&hit.action==='destroy')return {intent:'harmful' as const,target:'creature' as const,hit,prompt:'Кого уничтожить?'}
+  if(hit&&'action' in hit&&hit.action==='buffUnit')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого усилить?'}
   if(hit&&'action' in hit&&hit.action==='create')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого скопировать?'}
   if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
     prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
@@ -189,6 +190,11 @@ export class Battlecries {
         if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true}
         if(cmd.action==='chooseCard')offerCards(g,cmd,id)
         if(cmd.action==='copyCards')copyCards(g,cmd,true,id)
+        if(cmd.action==='buffUnit'&&choice){
+          g.states.modify([choice.to],{action:'groupStats',target:'allUnits',attack:cmd.amount,health:cmd.amount,duration:'board'},g.arena.ownHero)
+          this.gain={to:choice.to,amount:cmd.amount,kind:'buff',age:0}
+          g.history.step(card.name+' · '+label(g,choice.to)+' +'+cmd.amount+'/+'+cmd.amount)
+        }
         if(cmd.action==='groupStats')applyGroup(g,cmd,id)
         if(cmd.action==='destroy')resolveDestroy(g,cmd,id,choice?.to)
         if(cmd.action==='create')anchor=createUnits(g,cmd,true,anchor,choice?.to)

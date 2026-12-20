@@ -1,3 +1,4 @@
+import {templates} from '../domain/effects/creation.ts'
 import {instanceSurfaces} from './instanceSurfaces.ts'
 import {heroFrame,type DeckLook} from '../shared/deckLook.ts'
 import {heroFace,crops,cropFace} from '../shared/heroFace.ts'
@@ -39,6 +40,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   for(const card of [...deck,...library]){
     required.add(card.art)
     for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
+      if('template' in step)required.add(templates[step.template].art)
       if('action' in step&&step.action==='create'&&'token' in step)required.add(step.token.art)
     }
     const r=card.kind==='creature'&&card.abilities?.rattle
