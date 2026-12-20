@@ -1,11 +1,11 @@
-export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',expansion:'Разрастание',swarm:'Споровый рой',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
+export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',awakening:'Пробуждение Спящего',ritual:'Кровавый ритуал',expansion:'Разрастание',swarm:'Споровый рой',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
 export const schools={none:'Без школы',fire:'Огонь',ice:'Лёд',water:'Вода',air:'Воздух'}
 export const factions={
   arcanum:{name:'Арканум',color:'#926BBB',paths:['genesis','memory']},
   sun:{name:'Орден Солнца',color:'#C58C32',paths:['machine','fanatics']},
   legions:{name:'Вольные легионы',color:'#94394F',paths:['hounds','mammoths']},
   college:{name:'Коллегия стихий',color:'#326CB5',paths:['ice','flame']},
-  cult:{name:'Культ Бездны',color:'#663A87',paths:[]},
+  cult:{name:'Культ Бездны',color:'#663A87',paths:['awakening','ritual']},
   growth:{name:'Поросль',color:'#268456',paths:['expansion','swarm']},
   depths:{name:'Глубинники',color:'#B55C2C',paths:[]},
   mirage:{name:'Мираж',color:'#157270',paths:[]},
