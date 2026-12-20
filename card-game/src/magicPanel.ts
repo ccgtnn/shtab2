@@ -52,7 +52,7 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
     document.querySelector('#magic-percent')!.textContent=power.value+'%'
     start.disabled=ice?false:burning(select.value)?!fireAvailable:!available
     info.textContent=start.disabled?'Текстуры недоступны. Попробуйте обновить страницу.':
-      group?'Выбери эффект в шапке для повтора. Настройки каждого варианта сохраняются до закрытия страницы.':
+      group?'Для повтора выбери эффект в шапке. «В конструктор» сохранит настройки этого варианта в браузере.':
       ice?'«Запустить» — выбери врага от лица героя. Кнопки в шапке показывают клич отряда без урона.':
       select.value==='tempest'?'Удар по всем живым существам противника.':
       'Нажмите на врага или протяните стрелку от своего героя. Пустое поле отменяет выбор.'
@@ -128,10 +128,16 @@ export function magicPanel(arena:Arena,timeline:Timeline,available:boolean,
     button.onclick=()=>show(button.dataset.ice as IceKind|School)
   }
   function previewIce(){
+    const chosen=new URLSearchParams(location.search).get('ice')??''
     const group=document.body.hasAttribute('data-frost-lab')
-    if(!group&&!document.body.hasAttribute('data-ice-lab'))return
+    if(!group&&!document.body.hasAttribute('data-ice-lab')&&!isFrost(chosen)&&!frozen(chosen))return
     document.title='VoidBreakers II · Магия льда'
     document.getElementById('magic-tab')!.click()
+    if(isFrost(chosen)||frozen(chosen)){
+      show(chosen,true)
+      document.querySelector<HTMLDetailsElement>('#tuning')!.open=true
+      return
+    }
     if(group)return show('wave',true)
     show('snow',true)
   }

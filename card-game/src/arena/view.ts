@@ -1,3 +1,4 @@
+import {pairedIce} from '../domain/iceFx.ts'
 import {extraStart,extraCue,primaryCue} from '../animation/actionTiming.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 import {deathSource,actionPainter} from '../scene/actionFx.ts'
@@ -36,7 +37,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const clock=frameClock()
   let paused=false
   const effects=duelEffects(match,art.style.hero,()=>paused)
-  const audio=impactAudio(match.arena,art.style.unit)
+  const audio=impactAudio(match.arena,art.style)
   const summon=playback(art)
   const burns=burnPaint(match,art)
   const heals=healPaint(art.style.unit)
@@ -88,7 +89,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     }
     second(fx,source,to,quiet,extraStart(fx))
     abilityEffects.push({scope:effectScope(source,to),fx,source,to,elapsed:0,quiet,victim,anchor:point&&{...point}})
-    if(!quiet&&!primaryCue(fx))actionSound(fx,art.style.unit)
+    if(!quiet&&!primaryCue(fx))actionSound(fx,art.style)
   }
   const flights=deckFlights(match,art)
   const exits=cardExits(match,art,looks)
@@ -115,7 +116,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let last=''
   let session:Match['hand']|undefined
   match.arena.onAbilityLaunch=(fx,source,to,quiet)=>{
-    if(!quiet)actionSound(fx,art.style.unit,true)
+    if(!quiet)actionSound(fx,art.style,true)
     if(fx.extra?.at==='start')second(fx,source,to,quiet)
   }
   const launchIce=match.cries.ice.onLaunch
@@ -127,7 +128,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   match.cries.ice.onContact=id=>{
     const fx=match.cries.ice.shot?.fx
     if(fx){
-      actionSound(fx,art.style.unit)
+      actionSound(fx,art.style)
       if(fx.extra?.at==='impact')second(fx,match.cries.ice.shot!.from,id)
     }
     else contactIce?.(id)
@@ -251,8 +252,9 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         if(!match.decisions.pending){
           const before=x.elapsed
           x.elapsed+=dt
+          if(!x.quiet&&before<=0&&x.elapsed>0&&pairedIce(x.fx))actionSound(x.fx,art.style,true,x.extra)
           const cue=x.extra?extraCue(x.fx):primaryCue(x.fx)
-          if((x.extra||cue)&&!x.quiet&&before<=cue&&x.elapsed>cue)actionSound(x.fx,art.style.unit,false,x.extra)
+          if((x.extra||cue)&&!x.quiet&&before<=cue&&x.elapsed>cue)actionSound(x.fx,art.style,false,x.extra)
         }
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true

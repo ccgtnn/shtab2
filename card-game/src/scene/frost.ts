@@ -102,6 +102,7 @@ function volley(c:Pen,s:Cast,a:Circle,row:Circle[],u:number){
 }
 
 export function drawFrost(c:Pen,s:Cast,points:Circle[],w:number,h:number,aimRow=false){
+  if(!s.intensity||!s.targets.length)return
   const a=typeof s.from==='number'?points[s.from]:s.from,row=s.targets.map(id=>points[id])
   const left=Math.min(...row.map(b=>b.x-b.r)),right=Math.max(...row.map(b=>b.x+b.r))
   const top=Math.min(...row.map(b=>b.y-b.r)),bottom=Math.max(...row.map(b=>b.y+b.r))

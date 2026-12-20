@@ -9,6 +9,7 @@ import {ArmorAudio} from '../armorAudio.ts'
 import bank from '../heroes/armor.mp3'
 import type {Hit} from '../animation/arena.ts'
 import type {Damage} from '../domain/creatureStates.ts'
+import type {appearance} from '../workshop/appearance.ts'
 import type {Settings} from '../creatures/settings.ts'
 
 function strength(loss?:Damage){
@@ -16,7 +17,7 @@ function strength(loss?:Damage){
 }
 
 // A reciprocal strike or a whole row of simultaneous impacts shares one armor cue.
-export function impactAudio(arena:Arena,style:Settings){
+export function impactAudio(arena:Arena,style:ReturnType<typeof appearance>){
   const armor=new ArmorAudio(bank)
   const guard=new ArmorAudio(bank)
   function gain(settings:Pick<Settings,'armorVolume'|'guardVoice'|'breakVoice'>){

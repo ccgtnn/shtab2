@@ -8,6 +8,7 @@ export function soundFields(layer:LayerFx,second:boolean,update:(value:LayerFx)=
   body:HTMLElement,volume:number,select:Select,slider:Slider){
   select(second?'Звук второго эффекта':'Звук действия',tones,layer.sound,s=>{
     const next={...layer,sound:s as LayerFx['sound']}
+    if(s!=='ice')delete next.iceVolume
     if(!armorSound(s))delete next.armorVolume
     delete next.guardVoice
     delete next.breakVoice

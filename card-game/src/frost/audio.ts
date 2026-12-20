@@ -55,11 +55,12 @@ function voice(enabled:()=>boolean,speed:()=>number){
 function groupCue(play:ReturnType<typeof voice>['play'],variant:School,key:'cast'|'hit',volume:number,ms:number,current:()=>boolean){
   play(clips[variant],key,volume,defaults(variant).flightMs/ms,variant==='wave'?.59:.93,current)
 }
-const action=voice(()=>true,()=>1)
-export const stopIceCue=action.stop
-export function iceCue(variant:import('../animation/ice.ts').IceKind|School,key:'cast'|'hit',ms:number){
-  if(isFrost(variant))return groupCue(action.play,variant,key,defaults(variant).volume,ms,()=>true)
-  action.play(clips[variant],key,72,{shard:440,stream:580,snow:800}[variant]/ms,variant==='snow'?.36:.95,()=>true)
+const primary=voice(()=>true,()=>1),secondary=voice(()=>true,()=>1)
+export function stopIceCue(){primary.stop();secondary.stop()}
+export function iceCue(variant:import('../animation/ice.ts').IceKind|School,key:'cast'|'hit',ms:number,volume=72,second=false){
+  const action=second?secondary:primary
+  if(isFrost(variant))return groupCue(action.play,variant,key,volume,ms,()=>true)
+  action.play(clips[variant],key,volume,{shard:440,stream:580,snow:800}[variant]/ms,variant==='snow'?.36:.95,()=>true)
 }
 export function frostAudio(frost:Frost,ice:Ice,enabled:()=>boolean,speed:()=>number){
   const {play,stop}=voice(enabled,speed)

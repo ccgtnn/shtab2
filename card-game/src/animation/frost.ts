@@ -2,9 +2,9 @@ import type {Arena} from './arena.ts'
 import type {Circle,Point} from '../scene/aim.ts'
 import {afterIce} from './ice.ts'
 
+import type {School} from '../domain/iceFx.ts'
+export {isFrost,type School} from '../domain/iceFx.ts'
 export const frostTail=780
-export type School='wave'|'blizzard'|'volley'
-export const isFrost=(kind:string):kind is School=>kind==='wave'||kind==='blizzard'||kind==='volley'
 export function defaults(variant:School){
   return {format:'voidbreakers.frost.v1' as const,variant,flightMs:{wave:840,blizzard:1320,volley:760}[variant],
     intensity:100,density:100,volume:72,fresh:true}

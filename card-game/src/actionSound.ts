@@ -6,7 +6,7 @@ import type {Strike} from './animation/magic.ts'
 import {iceCue,stopIceCue} from './frost/audio.ts'
 import {ArmorAudio} from './armorAudio.ts'
 import bank from './heroes/armor.mp3'
-import type {Settings} from './creatures/settings.ts'
+import type {appearance} from './workshop/appearance.ts'
 import type {ActionFx} from './domain/actionFx.ts'
 
 const primary=new ArmorAudio(bank),secondary=new ArmorAudio(bank)
@@ -21,12 +21,13 @@ export function prepareSound(fx:ActionFx){
   if(fx.sound!=='off')unlockImpact()
 }
 
-export function actionSound(fx:ActionFx,unit:Settings,launch=false,second=false){
+export function actionSound(fx:ActionFx,style:ReturnType<typeof appearance>,launch=false,second=false){
+  const unit=style.unit
   const variant=fx.sound===fx.visual?fx.variant:undefined
   if(fx.sound==='off')return
   if(fx.sound==='ice'&&fx.visual==='freeze'&&fx.variant&&isFrost(fx.variant))
-    return iceCue(fx.variant,launch?'cast':'hit',fx.ms)
-  if(fx.sound==='ice')return iceCue(variant&&isIce(variant)?variant:'shard',launch?'cast':'hit',fx.ms)
+    return iceCue(fx.variant,launch?'cast':'hit',fx.ms,style.ice(fx).volume,second)
+  if(fx.sound==='ice')return iceCue(variant&&isIce(variant)?variant:'shard',launch?'cast':'hit',fx.ms,style.ice(fx).volume,second)
   if(fx.sound==='fire'){
     const shot={id:-1,kind:variant==='meteor'?'meteor' as const:'fireball' as const}
     fireAudio.cue(shot,launch?'start':'contact',1)
@@ -41,8 +42,8 @@ export function actionSound(fx:ActionFx,unit:Settings,launch=false,second=false)
   }
   if(launch)return
   if(fx.sound==='destroy'){
-    const style=ending(variant,unit.deathStyle)
-    return playEnding(pairedVoice(style),fx.ms+400)
+    const endingStyle=ending(variant,unit.deathStyle)
+    return playEnding(pairedVoice(endingStyle),fx.ms+400)
   }
   if(fx.sound==='absorb')return playAbsorb(fx.armorVolume??unit.armorVolume)
   if(fx.sound==='fracture'||fx.sound==='shield'||fx.sound==='pierce'){

@@ -163,15 +163,17 @@ function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,v
         // Fit the workshop tail to the shared cosmetic window. No fullscreen
         // dimmer here: a chain may have several beams active in the same frame.
         const age=Math.max(0,elapsed-fx.ms)
-        drawFrost(c,{...defaults(variant),flightMs:fx.ms,from,targets:row.map((_,i)=>i),
+        drawFrost(c,{...defaults(variant),...art.style.ice(fx),flightMs:fx.ms,from,targets:row.map((_,i)=>i),
           elapsed:Math.min(elapsed,fx.ms)+age*frostTail/400},row,0,0,true)
       }
       break
     }
-    case 'ice':
-      drawIce(c,{variant:variant&&isIce(variant)?variant:'shard',from:0,to:1,
-        elapsed,power:1,flight:fx.ms-gather},from,b)
+    case 'ice':{
+      const power=art.style.ice(fx).intensity/100
+      if(power)drawIce(c,{variant:variant&&isIce(variant)?variant:'shard',from:0,to:1,
+        elapsed,power,flight:fx.ms-gather},from,b)
       break
+    }
     case 'lightning':storm(c,art,from,b,fx,elapsed);break
     case 'destroy':{
       const kind=ending(variant,unit.deathStyle)

@@ -1,3 +1,4 @@
+import {pairedIce} from '../domain/iceFx.ts'
 import {isFrontTrait,behindPortrait} from '../scene/creature/traitAction.ts'
 import {isFrost} from '../animation/frost.ts'
 import {layerCache} from '../scene/creature/cache.ts'
@@ -67,7 +68,7 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
   const ms=focus.fx.ms
   const sample=focus.start+(fx.visual==='bleed'?ms:fx.visual==='lifesteal'?ms*.5:fx.visual==='rebirth'?ms*.85:fx.visual==='lightning'?ms+45:fx.visual==='fire'||fx.visual==='ice'||fx.visual==='freeze'?ms*.78:(ms+400)*.42)
   const extra=focus.fx.extra
-  paint(extra?.at==='impact'&&trait(extra.effect)?focus.start+ms+Math.min(300,extra.effect.ms*.55):sample)
+  paint(extra?.at==='impact'&&(trait(extra.effect)||extra.effect.visual==='freeze'||extra.effect.visual==='ice')?focus.start+ms+Math.min(300,extra.effect.ms*.55):sample)
   let generation=0,frame=0
   function stop(){generation++;cancelAnimationFrame(frame)}
   button.onclick=async()=>{
@@ -83,10 +84,11 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
       for(const x of plan){
         if(x.start===0&&x!==plan[0])continue
         const crosses=(at:number)=>before<at&&ms>=at
-        if(projectile&&crosses(x.start))actionSound(x.fx,unit,true)
-        if(crosses(x.start+primaryCue(x.fx,projectile)))actionSound(x.fx,unit)
+        if((projectile||pairedIce(x.fx))&&crosses(x.start))actionSound(x.fx,art.style,true)
+        if(crosses(x.start+primaryCue(x.fx,projectile)))actionSound(x.fx,art.style)
         const extra=x.fx.extra
-        if(extra&&crosses(x.start+extraStart(x.fx)+extraCue(extra.effect)))actionSound(extra.effect,unit,false,true)
+        if(extra&&pairedIce(extra.effect)&&crosses(x.start+extraStart(x.fx)))actionSound(extra.effect,art.style,true,true)
+        if(extra&&crosses(x.start+extraStart(x.fx)+extraCue(extra.effect)))actionSound(extra.effect,art.style,false,true)
       }
       before=ms
       paint(ms<end?ms:sample)

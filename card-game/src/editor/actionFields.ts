@@ -1,3 +1,5 @@
+import {iceSliders} from './iceFields.ts'
+import {clearIce} from '../domain/iceFx.ts'
 import {soundFields} from './soundFields.ts'
 import {actionProfile} from '../workshop/appearance.ts'
 import {controlsFor} from '../domain/traitFx.ts'
@@ -97,6 +99,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         const label=layer.visual!=='freeze'&&(layer.visual==='destroy'||!!controlsFor(layer.visual))?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
+          if(layer.visual==='freeze'||layer.visual==='ice')clearIce(next)
           if(layer.visual==='freeze'&&variant&&variant!=='shell'){
             delete next.freezePower
             delete next.freezeSpeed
@@ -106,6 +109,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
           update(next)
         })
       }
+      iceSliders(body,art,layer,second,slider,update)
       const visual=layer.visual
       const controls=controlsFor(visual,layer.variant)
       if(controls){

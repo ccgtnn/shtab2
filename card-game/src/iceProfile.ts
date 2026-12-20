@@ -2,18 +2,9 @@ import {defaults,isFrost,type Profile as Frost,type School} from './animation/fr
 import {copySettings} from './copySettings.ts'
 import {isIce,shardPreset,type IceKind} from './animation/ice.ts'
 
-const format='voidbreakers.ice.v1'
-type Profile={format:typeof format,variant:IceKind,flightMs:number,intensity:number,fresh:boolean}
-const within=(n:number,min:number,max:number)=>Number.isInteger(n)&&n>=min&&n<=max
-export function readIce(text:string):Profile|Frost{
-  const p=JSON.parse(text)
-  const group=p?.format==='voidbreakers.frost.v1'
-  const valid=group?isFrost(p.variant)&&within(p.volume,0,100)&&within(p.density,10,150):
-    p?.format===format&&isIce(p.variant)
-  if(!valid||!within(p.flightMs,group?400:180,group?1800:900)||p.flightMs%20||
-    !within(p.intensity,0,150)||typeof p.fresh!=='boolean')throw new Error('Неверный профиль льда')
-  return p
-}
+import {format,iceKey,readIce} from './workshop/ice.ts'
+export {readIce} from './workshop/ice.ts'
+type Profile=Extract<ReturnType<typeof readIce>,{format:typeof format}>
 
 export function iceFiles(select:HTMLSelectElement,flight:HTMLInputElement,power:HTMLInputElement,
   fresh:HTMLInputElement,refresh:()=>void){
@@ -34,13 +25,20 @@ export function iceFiles(select:HTMLSelectElement,flight:HTMLInputElement,power:
     return {format,variant:kind as IceKind,flightMs:flight.valueAsNumber,
       intensity:power.valueAsNumber,fresh:fresh.checked}
   }
+  function shared(kind:string){
+    try{
+      const raw=localStorage.getItem(iceKey(kind))
+      const profile=raw?readIce(raw):undefined
+      if(profile?.variant===kind)return profile
+    }catch{}
+  }
   function sync(loaded?:Profile|Frost){
     const kind=select.value
     if(last!==kind||loaded){
       if(isFrost(last)||isIce(last))saved.set(last,current(last))
       else{previous=flight.valueAsNumber;oldPower=power.valueAsNumber;oldFresh=fresh.checked}
       const group=isFrost(kind)
-      const p=loaded??(group?saved.get(kind)??defaults(kind):isIce(kind)?saved.get(kind)??{
+      const p=loaded??(group?saved.get(kind)??shared(kind)??defaults(kind):isIce(kind)?saved.get(kind)??shared(kind)??{
         format,variant:kind,flightMs:kind==='shard'?shardPreset.flightMs:kind==='snow'?660:440,
         intensity:kind==='shard'?shardPreset.intensity:100,fresh:true
       }:undefined)
@@ -65,6 +63,18 @@ export function iceFiles(select:HTMLSelectElement,flight:HTMLInputElement,power:
   density.oninput=volume.oninput=()=>{sync();clear()}
   function clear(){fallback.hidden=true;output.textContent=''}
   fresh.onchange=clear
+  function share(reset:boolean){
+    clear()
+    const data=current()
+    try{
+      if(reset)localStorage.removeItem(iceKey(data.variant))
+      else localStorage.setItem(iceKey(data.variant),JSON.stringify(data))
+      output.textContent=reset?'Профиль варианта сброшен. Открой конструктор заново.':
+        'Сохранено для этого варианта. Открой конструктор заново. Время задаёт карта.'
+    }catch{output.textContent='Не удалось сохранить профиль в браузере.'}
+  }
+  document.getElementById('ice-share')!.onclick=()=>share(false)
+  document.getElementById('ice-reset')!.onclick=()=>share(true)
   document.getElementById('ice-copy')!.onclick=()=>copySettings(current(),output,fallback)
   document.getElementById('ice-save')!.onclick=()=>{
     const data=current()
