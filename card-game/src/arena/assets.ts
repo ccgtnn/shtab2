@@ -29,7 +29,7 @@ import {drawHero} from '../heroes/render.ts'
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
 
-import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
+import {cardArt,load,cardColor,goldFrame} from '../workshop/cardArt.ts'
 
 export async function assets(deck:Card[],library:readonly Card[]=[]){
   const keys=['serafina','irga',...Object.keys(crops)]
@@ -59,9 +59,9 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     const art=unitArt(arena,id)
     const position=arena.friendly(id)?id:id-arena.count
     const ctx=cardSurface(false)
-    drawCard(ctx,{kind:'creature',tribe:original?.tribe,badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
+    drawCard(ctx,{kind:'creature',faction:original?.faction,tribe:original?.tribe,badges:{style:style.unit,effects},crop:original?.profile?.crop,rarity:original?.rarity,title:original?.name??faces[art as keyof typeof faces],
       color:sample?.source.color??(original?cardColor(original):Object.values(colors)[position%3]),
-      legend:sample?.legend??original?.profile?.gold??position===1,
+      legend:sample?.legend??(original?goldFrame(original):position===1),
       description:[effects.burn&&('Горение '+effects.burn+'. В начале хода владельца наносит урон по числу уровней, затем теряет один уровень.'),original?.description,description].filter(Boolean).join(' '),
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
@@ -106,7 +106,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       const i=enemy?id-arena.count:id
       const face=preview?.art??unitArt(arena,id)
       const hp=preview?.health??before?.hp??arena.shown[id],baseHP=preview?.health??arena.baseHP[id],attack=preview?.attack??arena.power(id)
-      const legend=card?artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):i===1
+      const legend=card?artwork.get(card)?.legend??goldFrame(card):i===1
       const {lifesteal=false,silenced=false,suppressed=false,rattle=0,rebirth=false,poison=false,taunt=false,cloak=false,freeze=false,divine=false,barrier=false}=effects
       const armor=before?.armor??effects.armor??0
       const enhanced=!preview&&attack>arena.basePower(id)

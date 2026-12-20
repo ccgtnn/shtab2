@@ -57,7 +57,7 @@ const resources = {
       : dir === 'art' ? 'public/art/{*.webp,cards/*.webp}' : 'public/' + dir + '/*.*'
     const release=dir==='art'&&(gallery||ai||editor||battle)
     const sizes=editor?['cards','large','tokens']:['cards']
-    const files=globSync(release?[...pattern,...sizes.map(size=>'public/art/'+size+'/vb2-*.webp')]:pattern)
+    const files=globSync(release?[...pattern,...sizes.map(size=>'public/art/'+size+'/vb2-*.webp')]:pattern,cards?{exclude:['public/art/cards/vb2-*.webp']}:undefined)
     if(release)for(const size of sizes){
       if(files.filter(f=>f.startsWith('public/art/'+size+'/vb2-')).length!==96)this.error('Неполный набор артов '+size)
     }

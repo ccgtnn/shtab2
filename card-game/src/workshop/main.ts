@@ -1,3 +1,5 @@
+import {factionNames,rarities,tint,type Faction,type Rarity} from '../domain/factions.ts'
+import {gemIcon} from '../shared/cardSymbols.ts'
 import { gallery, kinds, miniSize } from './layout.ts'
 import { cardSurface, drawCard, labels, ornament, colors, loadFrames } from './render.ts'
 
@@ -13,7 +15,7 @@ const long={
 const checkbox=document.querySelector('input')!
 const status=document.querySelector('p')!
 let selected=0
-let color=colors.Бирюзовый
+let silver:Rarity='common'
 
 async function load(file:string){
   const image=new Image()
@@ -38,14 +40,21 @@ async function start(){
   const types=kinds.map((kind,i)=>button('types',labels[kind],()=>{
     selected=i+(gallery[selected].legend?3:0)
   }))
-  const rarities=['Обычная','Легендарная'].map((name,i)=>button('rarity',name,()=>{
-    selected=selected%3+3*i
-  }))
-  const tones=Object.entries(colors).map(([name,tone])=>{
-    const b=button('colors',name,()=>{color=tone})
-    b.style.setProperty('--tone',tone)
-    return b
+  const ranks=(Object.keys(rarities) as Rarity[]).map(id=>{
+    const b=button('rarity',rarities[id],()=>{
+      if(id!=='legendary')silver=id
+      selected=selected%3+(id==='legendary'?3:0)
+    })
+    b.insertAdjacentHTML('afterbegin',gemIcon(id))
+    return {b,id}
   })
+  const home=document.querySelector<HTMLSelectElement>('#faction')!
+  const tone=document.querySelector<HTMLSelectElement>('#tone')!
+  for(const [id,name] of Object.entries(factionNames))home.add(new Option(name,id))
+  for(const [name,color] of Object.entries(colors))tone.add(new Option(name,color))
+  home.value='legions'
+  home.onchange=()=>{tone.value='';render()}
+  tone.onchange=render
   function slot(group:string){
     const ctx=cardSurface(group==='hand')
     const b=button(group,'',()=>{selected=Number(b.dataset.index)})
@@ -59,23 +68,25 @@ async function start(){
     for(const {b} of hand) b.style.width=size.width+'px'
   }
   function render(){
+    const faction=home.value as Faction
+    const color=tone.value||tint({faction})
     document.body.style.setProperty('--accent',color)
     const active=gallery[selected]
     function pressed(b:HTMLButtonElement,on:boolean){
       b.setAttribute('aria-pressed',String(on))
     }
     types.forEach((b,i)=>pressed(b,kinds[i]===active.kind))
-    rarities.forEach((b,i)=>pressed(b,Boolean(i)===active.legend))
-    tones.forEach((b,i)=>pressed(b,Object.values(colors)[i]===color))
+    for(const {b,id} of ranks)pressed(b,id===(active.legend?'legendary':silver))
     const patterns={creature:undefined,spell:ornament(textures.spell,color),weapon:ornament(textures.weapon,color)}
     function paint({b,ctx}:ReturnType<typeof slot>,index:number,mini:boolean){
       const {kind,legend}=gallery[index]
-      const face={kind,legend,color,attack:2,health:5,...samples[kind],...(checkbox.checked?long:{})}
+      const rarity=legend?'legendary':silver
+      const face={kind,legend,color,rarity,faction,attack:2,health:5,...samples[kind],...(checkbox.checked?long:{})}
       b.dataset.index=String(index)
-      b.setAttribute('aria-label',[face.title,labels[kind],legend?'Легендарная':'Обычная',face.description].join('. '))
+      b.setAttribute('aria-label',[face.title,labels[kind],rarities[rarity],factionNames[faction],face.description].join('. '))
       pressed(b,selected===index)
       ctx.clearRect(-24,-48,348,528)
-      drawCard(ctx,face,art[kind],textures,patterns[kind],mini)
+      drawCard(ctx,face,art[kind],textures,patterns[kind],mini?'hand':false)
     }
     cards.forEach((slot,i)=>paint(slot,i,false))
     hand.forEach((slot,i)=>paint(slot,(selected+i+4)%6,true))

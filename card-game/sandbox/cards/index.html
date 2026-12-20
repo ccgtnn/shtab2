@@ -8,11 +8,14 @@
 </head>
 <body>
   <header>
-    <small>VOIDBREAKERS II　 /　 V0.7.3</small>
+    <small>VOIDBREAKERS II　 /　 V0.13.44</small>
     <h1>Мастерская карт</h1>
     <div id="types" role="group" aria-label="Тип карты"></div>
     <div id="rarity" role="group" aria-label="Редкость"></div>
-    <div id="colors" role="group" aria-label="Фракция"></div>
+    <section class="palette">
+      <label>Фракция<select id="faction"></select></label>
+      <label>Цвет канта<select id="tone"><option value="">По фракции</option></select></label>
+    </section>
     <label><input type="checkbox"> Длинный текст</label>
   </header>
   <main>

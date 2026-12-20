@@ -1,3 +1,4 @@
+import {jewel} from './cardFrame.ts'
 import {keywords,tribes} from '../domain/abilityBuilder.ts'
 import {schools,type School,type Rarity} from '../domain/factions.ts'
 import {wrap,type Kind} from './layout.ts'
@@ -19,7 +20,7 @@ export function emphasis(line:string){
 type Pen=CanvasRenderingContext2D
 export type Print=CardType&{title:string,description:string,legend:boolean,color:string,rarity?:Rarity}
 
-function divider(ctx:Pen,face:Print){
+function divider(ctx:Pen,face:Print,hand:boolean){
   const metal=face.legend?'#ffce78':'#c4d6db'
   const ink=ctx.createLinearGradient(35,0,265,0)
   ink.addColorStop(0,'transparent')
@@ -27,6 +28,7 @@ function divider(ctx:Pen,face:Print){
   ink.addColorStop(1,'transparent')
   ctx.fillStyle=ink
   ctx.fillRect(35,308,230,1)
+  if(face.rarity)return jewel(ctx,face.rarity,metal,hand)
   ctx.save()
   ctx.translate(150,308.5)
   ctx.rotate(Math.PI/4)
@@ -35,7 +37,7 @@ function divider(ctx:Pen,face:Print){
   ctx.strokeStyle=metal
   ctx.lineWidth=1
   ctx.strokeRect(-5,-5,10,10)
-  ctx.fillStyle=face.rarity?{common:'#c9d7df',rare:'#49adff',epic:'#bd60ff',legendary:'#ffab38'}[face.rarity]:face.color
+  ctx.fillStyle=face.color
   ctx.fillRect(-3.5,-3.5,7,7)
   ctx.fillStyle='#ffffffac'
   ctx.fillRect(-3.5,-3.5,7,1.5)
@@ -96,7 +98,7 @@ export function lettering(ctx:Pen,face:Print,hand:boolean){
   ctx.font='bold 15px Arial, sans-serif'
   ctx.fillText(cardType(face),150,293,236)
   ctx.shadowBlur=0
-  divider(ctx,face)
+  divider(ctx,face,hand)
   for(let px=hand?21:18;px>=11;px--){
     ctx.font=(hand?'bold ':'')+px+'px Arial, sans-serif'
     const body=wrap(face.description,222,measure)

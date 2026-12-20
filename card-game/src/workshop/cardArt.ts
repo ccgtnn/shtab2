@@ -13,6 +13,9 @@ import {mobileAppearance} from './appearance.ts'
 import {artIds,artPath} from '../domain/gallery.ts'
 import {portraits} from '../domain/edits.ts'
 
+export function goldFrame(card:Card){
+  return !!(card.rarity==='legendary'||card.kind==='creature'&&card.legend||card.profile?.gold)
+}
 export function cardColor(card:Card){
   return card.profile?.manualColor||!card.faction?colors[card.profile?.color??'Бирюзовый']:tint(card)
 }
@@ -51,9 +54,9 @@ export async function cardArt(handText=false){
     const sample=card.kind==='spell'?card:undefined
     const id=card.art
     const image=thumbnail(id)
-    const face:Face={school:card.school,crop:card.profile?.crop,rarity:card.rarity,title:card.name,tribe:card.kind==='creature'?card.tribe:undefined,description:cardText(card,true),
+    const face:Face={faction:card.faction,school:card.school,crop:card.profile?.crop,rarity:card.rarity,title:card.name,tribe:card.kind==='creature'?card.tribe:undefined,description:cardText(card,true),
       badges:card.kind==='creature'&&card.abilities?{style:style.unit,effects:card.abilities}:undefined,
-      legend:!!(card.rarity==='legendary'||card.kind==='creature'&&card.legend||card.profile?.gold),kind:card.kind,
+      legend:goldFrame(card),kind:card.kind,
       color:cardColor(card),
       cost:card.cost,attack:card.kind==='spell'?0:card.attack,health:card.kind==='creature'?card.health:card.kind==='weapon'?card.durability:0}
     const key=face.kind+face.color

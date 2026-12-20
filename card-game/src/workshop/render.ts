@@ -1,3 +1,5 @@
+import {crest,innerRim} from './cardFrame.ts'
+import type {Faction} from '../domain/factions.ts'
 import {paintStats,steel} from '../scene/statPaint.ts'
 import type {Stats} from '../scene/statLayout.ts'
 import {paintMarks,marks,type Marks} from '../scene/creature/marks.ts'
@@ -8,6 +10,7 @@ import {lettering,type Print} from './lettering.ts'
 export {labels} from './lettering.ts'
 
 export type Face = Print & {
+  faction?:Faction,
   badges?:{style:Marks&Stats,effects:UnitAbilities},
   crop?:Crop,
   cost:number, attack:number, health:number
@@ -110,15 +113,12 @@ export function drawCard(ctx:CanvasRenderingContext2D,face:PrintedFace,art:HTMLI
   }
   ctx.restore()
   ctx.drawImage(face.legend?textures.gold:textures.silver,0,0,300,456)
-  ctx.strokeStyle=face.color
-  ctx.lineWidth=mini?5:2
-  ctx.beginPath()
-  ctx.roundRect(11,11,278,434,10)
-  ctx.stroke()
+  innerRim(ctx,face.color,mini,face.legend)
   if(pattern){
     if(face.kind==='spell') ctx.drawImage(pattern,12,12,276,432)
     if(face.kind==='weapon') ctx.drawImage(pattern,10,9,280,438)
   }
+  if(face.faction)crest(ctx,face.faction,face.color,face.legend,!!face.badges?.effects.armor)
   if(!mini||hand) lettering(ctx,face,hand)
   if(face.kind==='creature'&&face.badges){
     const {style,effects}=face.badges
