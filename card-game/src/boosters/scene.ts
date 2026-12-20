@@ -90,6 +90,7 @@ export function scene(){
     flare.style.opacity=String(ease((t-200)/310)*(1-ease((t-530)/720)))
     halo.hidden=true
     if(!pack)return
+    vent(c,w/2,h/2,Math.min(w,h)*.8,t)
     burst(c,w/2,h/2,Math.min(w,h)*.72,(t-485)/950,'#88f4ff')
     buttons.forEach((b,i)=>{
       const spot=spots[i],fly=clamp((t-800-i*90)/675)
@@ -116,4 +117,40 @@ export function scene(){
     })
   }
   return {paint,resize}
+}
+
+// Light travels along the seam, then breaks into two fans of hot fragments.
+function vent(c:CanvasRenderingContext2D,x:number,y:number,r:number,t:number){
+  if(t<=0||t>1190)return
+  const pressure=ease(t/420)*(1-ease((t-490)/290))
+  c.save()
+  c.translate(x,y)
+  c.globalCompositeOperation='lighter'
+  if(pressure){
+    c.globalAlpha=pressure
+    const span=r*.46*pressure
+    glow(c,0,0,r*.17,'#82eaff')
+    for(const side of [-1,1]){
+      const dy=side*span
+      glow(c,0,dy,r*.075,'#63faff')
+      c.fillStyle='#d4fcff'
+      c.fillRect(-1,0,2,dy)
+      c.fillRect(-r*.08,dy,r*.16,1)
+    }
+  }
+  for(let i=0;i<44;i++){
+    const p=(t-480-(i%8)*18)/580
+    if(p<=0||p>=1)continue
+    const vx=(i%2?1:-1)*r*(.32+.44*Math.sin(i*39)**2)
+    const vy=r*.34*Math.cos(i*3.67)
+    const px=vx*p,py=vy*(p+.28)+r*.23*p*p
+    c.globalAlpha=(1-p)**2
+    c.strokeStyle=i%3?'#ffa94c':'#ffe394'
+    c.lineWidth=1+i%3
+    c.beginPath()
+    c.moveTo(px,py)
+    c.lineTo(px-vx*.065,py-(vy+r*.46*p)*.065)
+    c.stroke()
+  }
+  c.restore()
 }

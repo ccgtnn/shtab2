@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VoidBreakers II · Открытие бустеров · 0.14.2</title>
+<title>VoidBreakers II · Открытие бустеров · 0.14.3</title>
 <link rel="stylesheet" href="../../src/boosters/style.css"></head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -13,6 +13,8 @@
 <button id="case" aria-label="Вскрыть контейнер" disabled>
 <svg viewBox="0 0 360 484" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
+<radialGradient id="reflection"><stop stop-color="#fffddd"/><stop offset=".32" stop-color="#91f6ff" stop-opacity=".52"/><stop offset="1" stop-color="#68bbff" stop-opacity="0"/></radialGradient>
+<clipPath id="shell"><path d="M15 56L64 10H296L345 56V428L296 474H64L15 428Z"/></clipPath>
 <linearGradient id="g" x2=".45" y2="1"><stop stop-color="#fff2af"/><stop offset=".17" stop-color="#a46e35"/><stop offset=".36" stop-color="#ffdf98"/><stop offset=".55" stop-color="#81532e"/><stop offset=".76" stop-color="#e6bd77"/><stop offset="1" stop-color="#69401d"/></linearGradient>
 <linearGradient id="steel" x2=".9" y2=".5"><stop stop-color="#102434"/><stop offset=".22" stop-color="#55748c"/><stop offset=".31" stop-color="#233d54"/><stop offset=".8" stop-color="#102134"/><stop offset="1" stop-color="#050b17"/></linearGradient>
 <linearGradient id="slab" x2=".25" y2="1"><stop stop-color="#537797"/><stop offset=".06" stop-color="#1e3c56"/><stop offset=".44" stop-color="#0a182b"/><stop offset=".85" stop-color="#21374d"/><stop offset="1" stop-color="#0b1626"/></linearGradient>
@@ -46,7 +48,9 @@
 <use href="#needle"/><use href="#needle" transform="rotate(90)"/><use href="#needle" transform="rotate(180)"/><use href="#needle" transform="rotate(270)"/>
 <path d="M0-43L33 0L0 43L-33 0Z" fill="url(#core)" stroke="#ffe5a0" stroke-width="4"/>
 <path d="M0-36L-24 0L0 0L21 0Z" fill="#daffff" opacity=".6"/>
-</g></g></svg></button>
+</g></g>
+<ellipse id="shine" cx="180" cy="240" rx="170" ry="185" fill="url(#reflection)" clip-path="url(#shell)"/>
+</svg></button>
 <div id="cards"></div><div id="halo" hidden></div><canvas id="fx" aria-hidden="true"></canvas>
 </main>
 <footer><p id="status" role="status">Подготовка карт…</p><button id="open" disabled>Открыть бустер</button>

@@ -53,9 +53,9 @@ export class Pack{
       time+=285
     }
   }
-  advance(dt:number){
+  advance(dt:number,loaded=true){
     const before=this.elapsed
-    this.elapsed+=dt
+    this.elapsed=loaded?before+dt:Math.max(before,Math.min(before+dt,420))
     return this.starts.map((_,i)=>i).filter(i=>{
       const at=this.starts[i]+(this.cards[i].rarity==='legendary'?730:320)
       return before<at&&this.elapsed>=at

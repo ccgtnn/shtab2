@@ -1,10 +1,11 @@
 import {abilityTone,chipKnock,play,silence,tokenArrival,unlockImpact} from '../audio.ts'
 import {presets} from '../animation/presets.ts'
 import {backs,type Back} from '../shared/deckLook.ts'
-import {cardArt} from '../workshop/cardArt.ts'
+import {bindTilt} from './tilt.ts'
+import {preparePack} from './prepare.ts'
 import {discoveryCatalog} from '../release/cardPool.ts'
 import {loadEdits} from '../workshop/cardStore.ts'
-import {Pack,deal} from './pack.ts'
+import {Pack} from './pack.ts'
 import {scene,tile} from './scene.ts'
 
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -31,7 +32,13 @@ reflect()
 function save(){
   try{localStorage.setItem(key,JSON.stringify({sound:enabled,...Object.fromEntries(controls.map(s=>[s.id,s.value]))}))}catch{}
 }
-let round=0,loading=false,pack:Pack|undefined,art:ReturnType<typeof cardArt>|undefined
+const settle=bindTilt(box)
+const prepare=preparePack(pool)
+let round=0,loading=false,pack:Pack|undefined
+const next=()=>prepare(round,select('kind').value==='legend')
+function warm(){
+  try{next()}catch{ /* The open command reports an invalid catalog. */ }
+}
 let buttons:HTMLButtonElement[]=[],frame=0,last=0
 function wake(){
   if(!frame&&!options.open&&!zoom.open&&!document.hidden){
@@ -48,14 +55,16 @@ function update(){
   const text=!pack?'Пять карт · Коснитесь печати':pack.done?'Все карты открыты · Нажмите на карту для просмотра':
     pack.spotlight?'Легендарная карта':pack.ready?'Выберите карту　·　'+count+' / 5':'Печать открывается'
   if(action.textContent!==label)action.textContent=label
-  if(status.textContent!==text)status.textContent=text
+  const message=loading&&pack?.elapsed===420?'Подготовка карт…':text
+  if(status.textContent!==message)status.textContent=message
 }
 function tick(now:number){
   frame=0
   if(!pack||document.hidden||options.open||zoom.open)return
-  const before=pack.elapsed
-  const cues=pack.advance(Math.max(0,Math.min(100,now-last))*Number(select('speed').value))
+  const before=pack.elapsed,wasDone=pack.done
+  const cues=pack.advance(Math.max(0,Math.min(100,now-last))*Number(select('speed').value),!loading)
   last=now
+  if(pack.done&&!wasDone)warm()
   if(enabled){
     if(before<480&&pack.elapsed>=480)play({params:presets.heavy,material:'metal'},true)
     if(before<770&&pack.elapsed>=770)tokenArrival()
@@ -72,6 +81,7 @@ function tick(now:number){
     else chipKnock()
   }
   update()
+  if(loading&&pack.elapsed>=420)return
   if(!pack.ready||pack.starts.some((t,i)=>Number.isFinite(t)&&pack!.elapsed<t+pack!.duration(i)+360))frame=requestAnimationFrame(tick)
 }
 function inspect(canvas:HTMLCanvasElement){
@@ -92,15 +102,15 @@ async function open(){
   if(loading||pack)return
   loading=true
   if(enabled){unlockImpact();chipKnock()}
-  update()
-  status.textContent='Подготовка карт…'
+  settle()
   const style=select('back').value as Back
   try{
-    const cards=deal(pool,round,select('kind').value==='legend')
-    const graphics=await (art??=cardArt())
-    await Promise.all(cards.map(c=>graphics.thumbnail(c.art).decode()))
+    const {cards,ready}=next()
+    pack=new Pack(cards)
+    update();wake()
+    const faces=await ready
     buttons=cards.map((card,i)=>{
-      const face=graphics.surfaceFor(card).preview()
+      const face=faces[i]
       const button=tile(face,style,card.rarity!)
       button.setAttribute('aria-label','Открыть карту '+(i+1))
       button.onclick=()=>{
@@ -113,12 +123,11 @@ async function open(){
       return button
     })
     root.replaceChildren(...buttons)
-    pack=new Pack(cards)
     round++
     loading=false
     update();wake()
   }catch{
-    loading=false;art=undefined;reset()
+    loading=false;reset()
     status.textContent='Не удалось загрузить карты. Попробуйте ещё раз.'
   }
 }
@@ -137,10 +146,14 @@ sound.onclick=()=>{
   reflect();save()
 }
 get('settings').onclick=()=>options.showModal()
-for(const input of controls)input.onchange=save
+for(const input of controls)input.onchange=()=>{
+  save()
+  if(input.id==='kind'&&(!pack||pack.done))warm()
+}
 options.onclose=wake
 zoom.onclick=()=>zoom.close()
 zoom.onclose=()=>{zoom.querySelector('div')!.replaceChildren();wake()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();else wake()})
 new ResizeObserver(()=>{sceneView.resize();if(!loading)update()}).observe(get('stage'))
 update()
+warm()
