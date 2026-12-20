@@ -1,3 +1,4 @@
+import {strikeControls} from './strikeFields.ts'
 import {magicFields} from './magicFields.ts'
 import {iceSliders} from './iceFields.ts'
 import {clearIce} from '../domain/iceFx.ts'
@@ -36,9 +37,9 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       field.setAttribute('aria-label',name)
       label.append(name,field);body.append(label)
     }
-    function slider(name:string,n:number,min:number,max:number,set:(value:number)=>void,suffix=' мс'){
+    function slider(name:string,n:number,min:number,max:number,set:(value:number)=>void,suffix=' мс',step=suffix===' мс'?10:1){
       const field=document.createElement('input'),value=document.createElement('output')
-      field.type='range';field.min=String(min);field.max=String(max);field.step=suffix===' мс'?'10':'1';field.value=String(n)
+      field.type='range';field.min=String(min);field.max=String(max);field.step=String(step);field.value=String(n)
       const show=()=>value.textContent=field.value+suffix
       show();field.oninput=show
       field.onchange=()=>set(field.valueAsNumber)
@@ -52,6 +53,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       row(name,input)
     }
     function change(value?:ActionFx){
+      if(value)value=art.style.resolveStrike(value)
       if(shared){
         try{
           if(value)defaults[group!]=value
@@ -100,6 +102,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         const label=layer.visual!=='freeze'&&(layer.visual==='destroy'||!!controlsFor(layer.visual))?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
+          if(layer.visual==='strike')delete next.strike
           if(layer.visual==='fire'||layer.visual==='lightning'){
             delete next.magicIntensity
             delete next.boltVoice
@@ -173,7 +176,8 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       color.type='color';color.value=layer.color
       color.onchange=()=>update({...layer,color:color.value})
       row(second?'Цвет второго эффекта':'Цвет',color)
-      slider(second?'Длительность второго эффекта':'Длительность',layer.ms,250,1800,ms=>update({...layer,ms}))
+      strikeControls(body,art,layer,second,update,select,slider)
+      if(layer.visual!=='strike')slider(second?'Длительность второго эффекта':'Длительность',layer.ms,250,1800,ms=>update({...layer,ms}))
       soundFields(layer,second,update,body,art.style.unit.armorVolume,select,slider)
       magicFields(body,art,layer,second,update,select,slider)
     }
@@ -206,7 +210,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         at=>change({...fx,extra:{...extra,at:at as 'start'|'impact'}}))
       layerFields(extra.effect,true,effect=>change({...fx,extra:{...extra,effect}}))
     }
-    stop=previewAction(body,art,fx,several||groupBurn,group,projectile)
+    stop=previewAction(body,art,art.style.resolveStrike(fx),several||groupBurn,group,projectile)
   }
   box.ontoggle=()=>{if(box.open)render();else stop()}
   const current=step.fx??readActions()[group]

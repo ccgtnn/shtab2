@@ -1,3 +1,5 @@
+import {materialFor} from '../animation/material.ts'
+import {preset} from '../domain/actionFx.ts'
 import {pairedSpell,extraStart,extraCue,primaryCue} from '../animation/actionTiming.ts'
 import type {ActionFx} from '../domain/actionFx.ts'
 import {deathSource,actionPainter} from '../scene/actionFx.ts'
@@ -41,13 +43,18 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const burns=burnPaint(match,art)
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
+  match.strikeProfile=variant=>art.style.strike({...preset('strike'),variant}).params
+  function body(id:number){
+    const card=match.arena.card(id)
+    return card?materialFor(card.art,card.material):'flesh'
+  }
   const actions=actionPainter(art,layer,target=>target===match.field.points[match.arena.ownHero]||
     target===match.field.points[match.arena.enemyHero],target=>{
     const id=match.field.points.indexOf(target)
     if(id<0||match.arena.hero(id))return {legend:false,guarded:false}
     const card=match.arena.card(id)
     const legend=card?art.artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):id%match.arena.count===1
-    return {legend,guarded:!!match.states.get(id).taunt,returning:match.aftermath?.rise(id)!==undefined}
+    return {legend,material:body(id),guarded:!!match.states.get(id).taunt,returning:match.aftermath?.rise(id)!==undefined}
   })
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
   let wake=()=>{},resume=()=>{}
@@ -127,7 +134,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   match.cries.ice.onContact=id=>{
     const fx=match.cries.ice.shot?.fx
     if(fx){
-      actionSound(fx,art.style)
+      actionSound(fx,art.style,false,false,body(id))
       if(fx.extra?.at==='impact')second(fx,match.cries.ice.shot!.from,id)
     }
     else contactIce?.(id)
@@ -253,7 +260,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
           x.elapsed+=dt
           if(!x.quiet&&before<=0&&x.elapsed>0&&pairedSpell(x.fx))actionSound(x.fx,art.style,true,x.extra)
           const cue=x.extra?extraCue(x.fx):primaryCue(x.fx)
-          if((x.extra||cue)&&!x.quiet&&before<=cue&&x.elapsed>cue)actionSound(x.fx,art.style,false,x.extra)
+          if((x.extra||cue)&&!x.quiet&&before<=cue&&x.elapsed>cue)actionSound(x.fx,art.style,false,x.extra,body(x.to))
         }
         if(x.elapsed>=x.fx.ms+400)abilityEffects.splice(i,1)
         motion=true

@@ -1,5 +1,6 @@
+import type {Material} from './animation/material.ts'
 import {ending,pairedVoice} from './domain/combatFx.ts'
-import {playAbsorb,abilityTone,fireAudio,mixer,playEnding,prepareFire,unlock,unlockImpact} from './audio.ts'
+import {play,playAbsorb,abilityTone,fireAudio,mixer,playEnding,prepareFire,unlock,unlockImpact} from './audio.ts'
 import {isFrost} from './animation/frost.ts'
 import {isIce} from './animation/ice.ts'
 import type {Strike} from './animation/magic.ts'
@@ -23,10 +24,15 @@ export function prepareSound(fx:ActionFx){
   if(fx.sound!=='off')unlockImpact()
 }
 
-export function actionSound(fx:ActionFx,style:ReturnType<typeof appearance>,launch=false,second=false){
+export function actionSound(fx:ActionFx,style:ReturnType<typeof appearance>,launch=false,second=false,target:Material='flesh'){
   const unit=style.unit
   const variant=fx.sound===fx.visual?fx.variant:undefined
   if(fx.sound==='off')return
+  if(fx.sound==='strike'){
+    const {params,voice}=style.strike(fx,target)
+    const dash=fx.ms*params.dash/(params.windup+params.dash)
+    return play({params:{...params,dash},material:voice},!launch,launch?fx.ms-dash:0)
+  }
   if(fx.sound==='ice'&&fx.visual==='freeze'&&fx.variant&&isFrost(fx.variant))
     return iceCue(fx.variant,launch?'cast':'hit',fx.ms,style.ice(fx).volume,second)
   if(fx.sound==='ice')return iceCue(variant&&isIce(variant)?variant:'shard',launch?'cast':'hit',fx.ms,style.ice(fx).volume,second)

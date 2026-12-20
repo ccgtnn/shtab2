@@ -85,9 +85,9 @@ function noiseBuffer(ctx:AudioContext){
 }
 
 // Web Audio shapes the short one-shot envelopes.
-export function play(hit:Pick<Hit,'material'|'params'|'pulse'>,impact:boolean){
+export function play(hit:Pick<Hit,'material'|'params'|'pulse'>,impact:boolean,delay=0){
   if(!audio||!bus||audio.state!=='running')return
-  const ctx=audio,t=ctx.currentTime
+  const ctx=audio,t=ctx.currentTime+delay/1000
   if(hit.pulse?.kind==='fire')return
   if(hit.pulse?.storm){
     if(impact)mixer.contact(hit.pulse.storm.spell,hit.pulse.index)

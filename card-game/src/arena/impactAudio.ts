@@ -31,7 +31,11 @@ export function impactAudio(arena:Arena,style:ReturnType<typeof appearance>){
     const selected=hit.pulse?.fx?.sound
     if(!selected||!armorSound(selected)||selected==='shield')cue=Math.max(cue,level)
     if(hit.pulse?.fx){
-      if(contact&&(!hit.pulse.index||hit.pulse.fx.spread))actionSound(hit.pulse.fx,style)
+      if(contact&&(!hit.pulse.index||hit.pulse.fx.spread)){
+        const fx=hit.pulse.fx
+        if(fx.sound==='strike'&&hit.direct?.block)play({params:style.strike(fx).params,material:'shield'},true)
+        else if(fx.sound!=='strike'||!level)actionSound(fx,style,false,false,hit.material)
+      }
       return
     }
     if(hit.pulse?.frost)return

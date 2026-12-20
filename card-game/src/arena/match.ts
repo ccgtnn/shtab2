@@ -21,7 +21,7 @@ import type {Healing} from './lifesteal.ts'
 import {AttackTurn} from './attacks.ts'
 import {Aftermath} from './aftermath.ts'
 import {CreatureStates,type Damage} from '../domain/creatureStates.ts'
-import {startStrike,type Strike} from './strike.ts'
+import {startStrike,type Strike,type StrikePreset} from './strike.ts'
 import type {Snapshot} from '../animation/route.ts'
 import {BattleSpells,type CastState} from './spells.ts'
 import {Arena,type Hit} from '../animation/arena.ts'
@@ -47,6 +47,7 @@ export class Match {
   readonly field=this.formation.field
   readonly spells=new BattleSpells(this.arena,this.field)
   aftermath?:Aftermath
+  strikeProfile?:StrikePreset
   strike?:Strike
   private get reflow(){return this.formation.pending}
   readonly play=new ArenaSummon(this.arena,this.field,this.motion)
@@ -190,7 +191,7 @@ export class Match {
   attack(from:number,to:number,snapshot?:Snapshot){
     if(!this.canAttack(from)||!this.formation.options||!accepts(this,'attack',to,from))return false
     this.finishTail()
-    this.strike=startStrike(this.arena,this.field.points,from,to,this.formation.options,snapshot)
+    this.strike=startStrike(this.arena,this.field.points,from,to,this.formation.options,snapshot,this.strikeProfile)
     if(this.strike){
       this.states.attack(from)
       this.attacks.record(from)

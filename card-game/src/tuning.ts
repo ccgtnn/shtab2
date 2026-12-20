@@ -1,3 +1,5 @@
+import {strikeFields,routeFields} from './domain/strikeFx'
+import {strikeSharing} from './strikeSharing'
 import {ranges} from './ranges'
 export {ranges} from './ranges'
 import { palettes, type Palette } from './animation/energy'
@@ -5,22 +7,14 @@ import { deathDefaults,type Choice } from './animation/death'
 import type { Mode } from './animation/route'
 import { createSettings } from './settings'
 import type { ArrowLayer, ArrowStyle } from './scene/aim'
-import { maxParticles, type presets, type Impact } from './animation/presets'
-
-const fields = [
-  ['windup','Замах',40,240,5,' мс'],
-  ['dash','Рывок',60,260,5,' мс'],
-  ['stop','Пауза контакта',0,120,5,' мс'],
-  ['recoil','Отдача',0,.8,.01,''],
-  ['shake','Встряска',0,8,.1,' px'],
-  ['sparks','Частицы удара',0,maxParticles,1,''],
-] as const
+import { type presets, type Impact } from './animation/presets'
 
 export function tuning(){
   const weight=document.querySelector<HTMLSelectElement>('#weight')!
   const panel=document.querySelector<HTMLDetailsElement>('#tuning')!
   const sliders=document.querySelector<HTMLElement>('#sliders')!
-  const {settings,style,routes,resetImpact,resetAim}=createSettings()
+  const state=createSettings()
+  const {settings,style,routes,resetImpact,resetAim}=state
   const tabs=Array.from(panel.querySelectorAll<HTMLButtonElement>('[role=tab]'))
   function activate(selected:HTMLButtonElement){
     for(const tab of tabs){
@@ -62,12 +56,8 @@ export function tuning(){
   const current=()=>settings[key()]
   const route=document.querySelector<HTMLSelectElement>('#route')!
   const profile=()=>routes[key()]
-  const refresh=ranges(sliders,fields,current)
-  const movement=ranges(document.querySelector<HTMLElement>('#route-sliders')!,[
-    ['bend','Выраженность дуги',0,150,5,'%'],
-    ['lean','Наклон существа',0,150,5,'%'],
-    ['trail','Интенсивность следа',0,150,5,'%'],
-  ],profile,name=>name!=='bend'||profile().mode==='arc')
+  const refresh=ranges(sliders,strikeFields,current)
+  const movement=ranges(document.querySelector<HTMLElement>('#route-sliders')!,routeFields,profile,name=>name!=='bend'||profile().mode==='arc')
   route.oninput=()=>{
     profile().mode=route.value as Mode
     movement.forEach(update=>update())
@@ -135,7 +125,8 @@ export function tuning(){
     movement.forEach(update=>update())
     refresh.forEach(update=>update())
   }
-  weight.onchange=sync
+  const refreshShare=strikeSharing(state,key,sync)
+  weight.onchange=()=>{sync();refreshShare()}
   document.querySelector<HTMLButtonElement>('#defaults')!.onclick=()=>{
     resetImpact(key())
     sync()

@@ -1,3 +1,4 @@
+import {strikePainter} from './strikeAction.ts'
 import {traitProfile} from '../workshop/appearance.ts'
 import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
@@ -93,7 +94,8 @@ function storm(c:Pen,art:Art,a:Circle,b:Circle,fx:ActionFx,elapsed:number){
 
 // The rules already chose the recipients. A simultaneous cast paints one storm.
 export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(target:Circle)=>boolean=()=>false,
-  traits:(target:Circle)=>{legend:boolean,guarded:boolean,returning?:boolean}=()=>({legend:false,guarded:false})){
+  traits:(target:Circle)=>{legend:boolean,guarded:boolean,returning?:boolean,material?:import('../animation/material.ts').Material}=()=>({legend:false,guarded:false})){
+  const strike=strikePainter(art.style)
   const trait=traitPainter(art.style)
   const normal=traitProfile(art.style,false),gold=traitProfile(art.style,true)
   function paintTrait(c:Pen,fx:ActionFx,to:Circle,elapsed:number){
@@ -108,6 +110,7 @@ export function actionPainter(art:Art,background:HTMLCanvasElement,isHero:(targe
   const groups:{fx:ActionFx,from:Circle,elapsed:number,row:Circle[]}[]=[]
   function draw(c:Pen,fx:ActionFx,from:Circle,to:Circle,elapsed:number,victim?:ReturnType<typeof deathSource>,instance:object=fx){
     if(!from||!to||elapsed<0||elapsed>=fx.ms+400)return
+    if(fx.visual==='strike')return strike(c,fx,from,to,elapsed,instance,traits(to).material??'flesh')
     if(behindPortrait(fx.visual))return
     if(isFrontTrait(fx.visual,fx.variant))return paintTrait(c,fx,to,elapsed)
     // A real return already paints the fire around the rising portrait.

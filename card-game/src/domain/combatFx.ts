@@ -1,5 +1,5 @@
 export const chains={A:'Крест',B:'Печать',C:'Оковы'}
-const weights={light:'Лёгкий',medium:'Средний',heavy:'Тяжёлый'}
+export const weights={medium:'Средний',light:'Лёгкий',heavy:'Тяжёлый'}
 const sandbox={break:'Разрушение',burn:'Испепеление',mist:'Растворение',void:'Сингулярность',
   rise:'Вознесение',rift:'Разлом',ice:'Ледяной плен',blood:'Кровавый туман',storm:'Электрический распад',shadow:'Пожирание тенью'}
 export const endings={A:'Раскол',B:'Воронка',C:'Пепел',...sandbox}

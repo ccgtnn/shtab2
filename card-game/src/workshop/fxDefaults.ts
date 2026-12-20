@@ -1,3 +1,4 @@
+import {strikeProfiles} from './strike.ts'
 import {compileRattle} from '../domain/effects/creature.ts'
 import {applyActionDefaults,families,validActionFx,type ActionDefaults} from '../domain/actionFx.ts'
 export const actionKey='voidbreakers.action.defaults.1'
@@ -30,12 +31,14 @@ export function readDefaults():Defaults{
 export function battleCards(cards:Card[]){
   const defaults=readDefaults()
   const actions=readActions()
+  const {resolveStrike}=strikeProfiles(key=>localStorage.getItem(key))
   return cards.map(card=>{
     const next=withDefaults(card,defaults)
     if(next.kind==='spell'&&!next.recipe&&next.spell==='silence'&&!next.fx&&actions.silence)next.fx=actions.silence
-    if(next.recipe&&Object.keys(actions).length){
-      next.recipe=applyActionDefaults(next.recipe,actions)
-      if(actions.rattle&&next.kind==='creature'){
+    if(next.kind==='spell'&&next.fx)next.fx=resolveStrike(next.fx)
+    if(next.recipe){
+      next.recipe=applyActionDefaults(next.recipe,actions,resolveStrike)
+      if(next.recipe!==card.recipe&&next.kind==='creature'){
         const rattle=compileRattle(next.recipe)
         if(rattle)next.abilities={...next.abilities,rattle}
       }

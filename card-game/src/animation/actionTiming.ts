@@ -16,7 +16,7 @@ export function volley<T>(fx:ActionFx,source:T,ids:readonly T[]){
   })
 }
 
-export const pairedSpell=(fx:ActionFx)=>pairedIce(fx)||magicSchool(fx.visual)&&fx.visual===fx.sound
+export const pairedSpell=(fx:ActionFx)=>fx.sound==='strike'||pairedIce(fx)||magicSchool(fx.visual)&&fx.visual===fx.sound
 // Only the cosmetic contact moves for instant actions.
 export const primaryCue=(fx:ActionFx,projectile=false)=>projectile||pairedSpell(fx)||fx.sound==='fracture'||fx.sound==='absorb'||fx.sound==='pierce'?fx.ms:0
 

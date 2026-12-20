@@ -1,3 +1,4 @@
+import {strikeProfiles} from './strike.ts'
 import {magicProfiles} from './magic.ts'
 import {iceProfiles} from './ice.ts'
 import type {Creature} from '../domain/cards.ts'
@@ -29,7 +30,7 @@ export function appearance(read:(key:string)=>string|null){
     const {auraStyle,auraSpread,auraEdge,auraSpeed,auraColor,auraPower}={...(profile?.settings??unit),...override}
     return {auraStyle,auraSpread,auraEdge,auraSpeed,auraColor,auraPower}
   }
-  return {unit,hero,silence,byRarity,poisonIcon,aura,ice:iceProfiles(read),magic:magicProfiles(read)}
+  return {...strikeProfiles(read),unit,hero,silence,byRarity,poisonIcon,aura,ice:iceProfiles(read),magic:magicProfiles(read)}
 }
 
 export function mobileAppearance(){

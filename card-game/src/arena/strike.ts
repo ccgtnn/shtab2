@@ -1,7 +1,7 @@
 import type {Healing} from './lifesteal.ts'
 import type {Arena,Hit} from '../animation/arena.ts'
 import {materialFor} from '../animation/material.ts'
-import {presets} from '../animation/presets.ts'
+import {presets,particleCount} from '../animation/presets.ts'
 import {prepare,type Snapshot,type RouteOptions} from '../animation/route.ts'
 import {motion} from '../animation/motion.ts'
 import {palettes} from '../animation/energy.ts'
@@ -17,9 +17,11 @@ export function unitArt(arena:Arena,id:number){
 const modes=['straight','arc','guide'] as const
 export type Strike={power:number,healing?:Healing[],hit:Hit,rows:number[][],route:RouteOptions,snapshot?:Snapshot,chord:Point}
 
-export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:Options,snapshot?:Snapshot):Strike|undefined{
-  const weight=[presets.light,presets.medium,presets.heavy][o.strikeWeight]
-  const params={...weight,shake:weight.shake*o.strikeShake/100,sparks:Math.round(weight.sparks*o.strikeSparks/100)}
+export type StrikePreset=(key:keyof typeof presets)=>typeof presets.medium
+export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:Options,snapshot?:Snapshot,profile?:StrikePreset):Strike|undefined{
+  const key=(['light','medium','heavy'] as const)[o.strikeWeight]
+  const weight=profile?.(key)??presets[key]
+  const params={...weight,shake:weight.shake*o.strikeShake/100,sparks:particleCount(Math.round(weight.sparks*o.strikeSparks/100))}
   const art=arena.hero(to)?undefined:unitArt(arena,to)
   const material=art?materialFor(art,arena.card(to)?.material):'flesh'
   if(!arena.attack(from,to,params,material))return
