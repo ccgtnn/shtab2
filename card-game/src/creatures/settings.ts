@@ -1,3 +1,4 @@
+import {chains} from '../domain/combatFx.ts'
 import {placementSizes} from '../animation/abilityCue.ts'
 import {motifs,hues} from '../scene/creature/markArt.ts'
 import {stateNames} from '../scene/states/model.ts'
@@ -14,7 +15,7 @@ export const knights={A:'Арка',B:'Шеврон',C:'Турнирный',D:'Л
 export const classic={T1:'Рыцарский',T2:'Бастион',T3:'Крылатый'}
 export const shields={...classic,...knights}
 const taunts={none:'Нет',active:'Есть',suppressed:'Снята'}
-export const chains={A:'Крест',B:'Печать',C:'Оковы'}
+export {chains}
 export const finishes={plain:'Гладкий',facet:'Грани',satin:'Шлифовка',hammer:'Чеканка',scale:'Чешуя',damask:'Дамаск'}
 const mount={A:'Медальон',B:'Герб',C:'Кристалл'}
 export const choices={

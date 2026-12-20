@@ -1,4 +1,5 @@
 import type {Card,CardSpell,Creature,AuraTarget,UnitAbilities,Battlecry,Aura} from './cards.ts'
+import {validActionFx,type ActionFx} from './actionFx.ts'
 import {samples,spellDamage,spellText} from './spellCards.ts'
 import {createCard,definitions,type Builtin} from './catalog.ts'
 
@@ -23,7 +24,7 @@ export function passiveKey(k:string){
 export type Rules=Partial<Record<keyof typeof keywords,boolean>>&{
  tribe?:keyof typeof tribes,armor?:number,spellPower?:number,cry?:keyof typeof cries,cryValue?:number,
  rattle?:keyof typeof rattles,rattleValue?:number,count?:number,token?:Builtin,
- aura?:keyof typeof auras,auraTarget?:AuraTarget,auraValue?:number,auraHealth?:number,spell?:CardSpell,damage?:number
+ aura?:keyof typeof auras,auraTarget?:AuraTarget,auraValue?:number,auraHealth?:number,spell?:CardSpell,damage?:number,fx?:ActionFx
 }
 const number=(v:unknown,max=99)=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=max
 const member=(o:object,v:unknown)=>typeof v==='string'&&Object.hasOwn(o,v)
@@ -31,7 +32,10 @@ export function validRules(card:Pick<Card,'kind'|'token'>,value:unknown){
  if(!value||typeof value!=='object'||Array.isArray(value))return false
  const r=value as Rules
  if(card.kind==='weapon')return false
- if(card.kind==='spell')return Object.keys(r).length===2&&member(samples,r.spell)&&number(r.damage)
+ if(card.kind==='spell'){
+   if(!member(samples,r.spell)||!number(r.damage))return false
+   return 'fx' in r?Object.keys(r).length===3&&r.spell==='silence'&&validActionFx(r.fx):Object.keys(r).length===2
+ }
  if(r.charge&&r.rush)return false
  const allowed=new Set([...Object.keys(keywords),'tribe','armor','spellPower','cry','rattle','aura'])
  for(const [key,v] of Object.entries(r))if(Object.hasOwn(keywords,key)&&v!==true)return false
@@ -74,7 +78,7 @@ export function validRules(card:Pick<Card,'kind'|'token'>,value:unknown){
 
 export function toRules(card:Card):Rules{
  if(card.kind==='weapon')return {}
- if(card.kind==='spell')return {spell:card.spell,damage:spellDamage(card.spell,0,card.damage)}
+ if(card.kind==='spell')return {spell:card.spell,damage:spellDamage(card.spell,0,card.damage),...(card.fx?{fx:card.fx}:{})}
  const {rattle,aura,auras:_list,...passives}=card.abilities??{}
  const r:Rules={...passives}
  if(card.tribe)r.tribe=card.tribe
@@ -131,6 +135,8 @@ export function applyRules(card:Card,r:Rules){
  if(card.kind==='spell'){
    card.spell=r.spell!
    card.damage=r.damage
+   if(r.fx)card.fx=r.fx
+   else delete card.fx
    card.description=spellText(card.spell,0,r.damage)
    return
  }

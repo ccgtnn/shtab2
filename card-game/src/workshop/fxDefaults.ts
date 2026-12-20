@@ -30,6 +30,7 @@ export function battleCards(cards:Card[]){
   const actions=readActions()
   return cards.map(card=>{
     const next=withDefaults(card,defaults)
+    if(next.kind==='spell'&&!next.recipe&&next.spell==='silence'&&!next.fx&&actions.silence)next.fx=actions.silence
     if(next.recipe&&Object.keys(actions).length){
       next.recipe=applyActionDefaults(next.recipe,actions)
       if(actions.rattle&&next.kind==='creature'){

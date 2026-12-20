@@ -35,7 +35,7 @@ export type Card = Partial<Identity> & {
   description:string
   art:string
   cost:number
-} & ({kind:'weapon',cardId:string,attack:number,durability:number} | {kind:'spell',spell:CardSpell,damage?:number} | {kind:'creature',material?:import('./combatFx.ts').BodyMaterial,tribe?:Tribe,attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
+} & ({kind:'weapon',cardId:string,attack:number,durability:number} | {kind:'spell',spell:CardSpell,damage?:number,fx?:import('./actionFx.ts').ActionFx} | {kind:'creature',material?:import('./combatFx.ts').BodyMaterial,tribe?:Tribe,attack:number,health:number,battlecry?:Battlecry,legend?:boolean,abilities?:UnitAbilities})
 
 export type Battlecry=
   | {kind:'freeze',target:'character'|'creature'}

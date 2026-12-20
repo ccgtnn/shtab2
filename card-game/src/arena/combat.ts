@@ -288,7 +288,9 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     }
     for(const [id,{hit,age}] of match.spells.contacts){
       const p=hit.pulse!
-      if(p.fx)drawAction(c,p.fx,field.points[p.storm!.source],field.points[id],p.fx.ms+age,art,undefined,hit)
+      // On contact the creature layer takes over the chains. Never draw two sets.
+      if(p.fx&&!(p.silence&&p.fx.visual==='silence'&&arena.shown[id]))
+        drawAction(c,p.fx,field.points[p.storm!.source],field.points[id],p.fx.ms+age,art,undefined,hit)
       damage(c,field.points[id],hit.pulse!.damage,age,hit.pulse!.frost||hit.pulse!.storm?.spell==='tempest'?'storm':'spell',hit.direct)
     }
     const sequence=match.aftermath

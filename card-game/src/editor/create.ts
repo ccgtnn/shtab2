@@ -30,13 +30,22 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
   function sync(){
     effect.replaceChildren()
     effect.add(new Option('Конструктор способностей','blocks'))
+    if(kind.value==='spell')effect.add(new Option('Немота и урон','silence'))
     if(kind.value==='weapon'){name.placeholder='Новое оружие';return}
     for(const [key,preset] of presets)if((preset.template==='blank')===(kind.value==='creature'))
       effect.add(new Option(labels[key],key))
     name.placeholder=kind.value==='spell'?'Новое заклинание':'Новое существо'
   }
   kind.onchange=sync
-  el('newCard').onclick=()=>{name.value='';kind.value='creature';sync();dialog.showModal();name.focus()}
+  function open(silence=false){
+    name.value=''
+    kind.value=silence?'spell':'creature'
+    sync()
+    if(silence)effect.value='silence'
+    dialog.showModal()
+    name.focus()
+  }
+  el('newCard').onclick=()=>open()
   el('cancelCreate').onclick=()=>dialog.close()
   // Embedded viewers may disable form submissions, even ones handled locally.
   name.onkeydown=e=>{
@@ -49,6 +58,8 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
     dialog.close()
     if(kind.value==='weapon'){
       insert({name:title,template:'weapon',recipe:{version:3,keywords:[],effects:[],auras:[]}})
+    }else if(effect.value==='silence'){
+      insert({name:title,template:'silence'})
     }else if(effect.value==='blocks'){
       const spell=kind.value==='spell'
       insert({name:title,template:spell?'spark':'blank',recipe:spell?
@@ -56,4 +67,5 @@ export function creation(el:(id:string)=>HTMLElement,insert:(patch:Edit)=>void){
         {version:3,keywords:[],effects:[],auras:[]}})
     }else if(preset)insert({name:title,template:preset.template,recipe:structuredClone(preset.recipe),school:preset.school})
   }
+  return ()=>open(true)
 }

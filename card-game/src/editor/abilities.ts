@@ -1,5 +1,7 @@
 import {editableRecipe} from '../domain/effects/legacy.ts'
 import {custom} from '../domain/catalog.ts'
+import {actionFields} from './actionFields.ts'
+import type {Decorated} from '../domain/actionFx.ts'
 import {recipeFields} from './recipeFields.ts'
 import type {Card} from '../domain/cards.ts'
 import {auras,auraTargets,hasAuraTarget,cries,keywords,rattles,tokens,toRules,type Rules} from '../domain/abilityBuilder.ts'
@@ -33,6 +35,14 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
     el('keywords').append(label)
   }
   let spell=false,token=false
+  let silence:Decorated={}
+  function spellAnimation(){
+    extra.replaceChildren()
+    extra.hidden=!spell||val('spell')!=='silence'
+    if(!extra.hidden)actionFields(extra,silence,'silence',()=>{
+      if(field('damage').validity.valid)commit(read())
+    })
+  }
   function visible(){
     el('spellFields').hidden=!spell
     el('unitFields').hidden=spell
@@ -51,7 +61,7 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
     label('auraHealth',aura==='void'?'Бонус здоровья':'')
   }
   function read():Rules{
-    if(spell)return {spell:val('spell') as Rules['spell'],damage:field('damage').valueAsNumber}
+    if(spell)return {spell:val('spell') as Rules['spell'],damage:field('damage').valueAsNumber,...(val('spell')==='silence'?silence:{})}
     const rules:Rules={...properties}
     for(const k of flags)if(field('kw-'+k).checked)rules[k]=true
     for(const k of ['cry','rattle','aura','auraTarget','token']){
@@ -73,7 +83,10 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
     }
     if(input.id==='kw-charge'&&input.checked)field('kw-rush').checked=false
     if(input.id==='kw-rush'&&input.checked)field('kw-charge').checked=false
-    if(input.id==='spell')field('damage').value=String(spellDamage(val('spell') as keyof typeof samples,0))
+    if(input.id==='spell'){
+      field('damage').value=String(spellDamage(val('spell') as keyof typeof samples,0))
+      spellAnimation()
+    }
     visible()
     const invalid=Array.from(panel.querySelectorAll<HTMLInputElement>('input[type=number]'))
       .find(n=>!n.closest('[hidden]')&&!n.validity.valid)
@@ -116,6 +129,8 @@ export function abilityFields(el:El,commit:(rules?:Rules,recipe?:Card['recipe'],
       field(k).value=rules[k]??(k==='token'?tokens[0]:'')
     for(const k of ['cryValue','rattleValue','count','auraValue','auraHealth','damage'] as const)
       field(k).value=String(rules[k]??1)
+    silence=rules.fx?{fx:rules.fx}:{}
+    spellAnimation()
     visible()
   }
 }

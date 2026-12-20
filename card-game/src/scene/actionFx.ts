@@ -12,6 +12,7 @@ import {gather,isIce} from '../animation/ice.ts'
 import {drawIce} from './ice.ts'
 import {scenario,type Style} from '../animation/reaction.ts'
 import {reactionLight} from './reaction.ts'
+import {bindings} from './creature/silence.ts'
 import {sphereMotion} from './creature/sphere.ts'
 import {divine} from './states/divine.ts'
 import {stamp} from './states/shared.ts'
@@ -23,6 +24,7 @@ import {cutFrame,deathEffect,type Fragments} from './matchDeath.ts'
 type Art=Pick<CardArt,'flames'|'fire'|'trail'|'rock'|'burst'|'flash'|'ring'|'orb'|'style'|'clouds'>
 type Pen=CanvasRenderingContext2D
 const cache=layerCache()
+const seals=new WeakMap<Art,Map<Style,ReturnType<typeof bindings>>>()
 const pulses=new WeakMap<Art,Map<Style,ReturnType<typeof rattleLayer>>>()
 function style(value:string|undefined,fallback:Style){
   return value==='A'||value==='B'||value==='C'?value:fallback
@@ -102,6 +104,17 @@ export function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,ar
         elapsed,power:1,flight:fx.ms-gather},from,b)
       break
     case 'lightning':storm(c,art,from,b,fx,elapsed);break
+    case 'silence':{
+      const icon=style(variant,art.style.silence)
+      if(!seals.has(art))seals.set(art,new Map())
+      const map=seals.get(art)!
+      if(!map.has(icon))map.set(icon,bindings({...unit,silence:icon},cache.links(2)))
+      c.translate(b.x,b.y)
+      c.scale(b.r/173,b.r/173)
+      c.globalAlpha*=Math.min(1,t*5,(1-t)*4)
+      map.get(icon)!(c,elapsed/1000,0)
+      break
+    }
     case 'shield':{
       const shell=divine[style(variant,unit.divineStyle)]
       const size=b.r*unit.divineSize/10000,time=elapsed*.001*unit.divineSpeed/100

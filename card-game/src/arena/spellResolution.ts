@@ -15,7 +15,7 @@ export function launchSpell(g:Match,id:number,card:Spell,to:number):{cast?:CastS
   const paid=g.hand.play(id,kind=>{
     if(resolve)return true
     if(card.recipe)return launchRecipe(g,card.recipe,to,kind,card.name,cost)
-    return g.spells.start(kind,to,g.spellBonus(kind,to),card.damage)
+    return g.spells.start(kind,to,g.spellBonus(kind,to),card.damage,card.fx)
   })
   if(!paid)return
 

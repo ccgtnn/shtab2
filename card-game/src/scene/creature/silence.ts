@@ -96,7 +96,7 @@ export function bindings(s:Geometry & Silence,links:HTMLCanvasElement){
         light.addColorStop(.53,'#932aff88')
         light.addColorStop(1,'#8000ff00')
         c.globalCompositeOperation='lighter'
-        c.globalAlpha=glow
+        c.globalAlpha*=glow
         c.fillStyle=light
         c.fillRect(x-42,-42,84,84)
       }

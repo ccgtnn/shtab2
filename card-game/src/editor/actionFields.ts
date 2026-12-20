@@ -13,7 +13,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
   box.append(title,body)
   parent.append(box)
   let shared=false,stop=()=>{}
-  const projectile=group==='damage'||group==='freeze'
+  const projectile=group==='damage'||group==='freeze'||group==='silence'
   const groupBurn=key==='burn'&&('target' in step||'scope' in step&&(step.scope==='neighbors'||step.scope==='enemies'))
   const multi=['splash','area','freezeGroup','armorVolley'].includes(key)||
     key==='damage'&&('target' in step&&['enemyUnits','allOthers'].includes(String(step.target))||
@@ -62,6 +62,8 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     const note=document.createElement('p')
     note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Эффекты не добавляют урон и не меняют выбор целей.'
     body.append(note)
+    if(group==='silence')body.append('При попадании цель сначала теряет способности, затем получает урон. Постоянные цепи берутся из мастерской.')
+    else if(fx?.visual==='silence'||fx?.extra?.effect.visual==='silence')body.append('Цепи только показывают эффект. Способности цели сохраняются, если само действие их не снимает.')
     if(group==='burn')body.append('Эффект появляется при добавлении уровней. В начале хода сохраняется «Завеса».')
     select('Анимация действия',{'':shared?'Стандарт игры':'Общая · '+(base?visuals[base.visual]:'Стандарт'),...visuals},own?.visual??'',
       v=>change(v?{...preset(v as ActionFx['visual']),...(fx?.spread?{spread:fx.spread}:{}),...(fx?.extra?{extra:fx.extra}:{})}:undefined))
@@ -69,7 +71,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     function layerFields(layer:LayerFx,second:boolean,update:(value:LayerFx)=>void){
       const choices=variants[layer.visual]
       if(Object.keys(choices).length){
-        const label=['rattle','shield','destroy'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
+        const label=['rattle','shield','destroy','silence'].includes(layer.visual)?'По профилю мастерской':'Стандарт · '+Object.values(choices)[0]
         select(second?'Вариант второго эффекта':'Вариант эффекта',{'':label,...choices},layer.variant??'',variant=>{
           const next={...layer}
           if(variant)next.variant=variant
@@ -85,7 +87,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       select(second?'Звук второго эффекта':'Звук действия',tones,layer.sound,s=>update({...layer,sound:s as ActionFx['sound']}))
     }
     layerFields(fx,false,change)
-    const several=multi||shared&&projectile
+    const several=multi||shared&&projectile&&group!=='silence'
     if(several){
       select('По целям',{all:'Одновременно',wave:'Волна',chain:'Цепь'},fx.spread?.mode??'all',mode=>{
         const next={...fx}

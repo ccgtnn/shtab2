@@ -165,7 +165,7 @@ function editor(art:CardArt,initial:Edits){
     el('abilityTab').focus({preventScroll:true})
     el('editTabs').scrollIntoView({block:matchMedia('(max-width:720px)').matches?'start':'nearest'})
   }
-  creation(el,insert)
+  const newSilence=creation(el,insert)
   releaseView(el,insert)
   el('duplicate').onclick=()=>insert(duplicate(current,edits))
   el('deleteCard').onclick=()=>{
@@ -224,6 +224,7 @@ function editor(art:CardArt,initial:Edits){
   root.showModal()
   show()
   el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  if(params.get('create')==='silence')return newSilence()
   if(current===requested&&params.get('panel')==='death'&&editedCard(current,edits).kind==='creature'){
     tab('fx')
     const event=el('fxEvent') as HTMLSelectElement

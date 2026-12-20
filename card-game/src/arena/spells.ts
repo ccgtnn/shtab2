@@ -39,15 +39,17 @@ export class BattleSpells {
     this.chains.clear()
     this.contacts.clear()
   }
-  start(kind:CardSpell,to:number,bonus=0,base?:number){
+  start(kind:CardSpell,to:number,bonus=0,base?:number,fx?:import('../domain/actionFx.ts').ActionFx){
     const damage=spellDamage(kind,bonus,base)
     const {arena,field}=this
     const params=presets.medium
     if(kind==='silence'){
       const source=arena.ownHero
-      return !!arena.pulse(to,{silence:true,kind:'bolt',chain:0,index:0,origin:field.points[source],
+      const hit=arena.pulse(to,{...(fx?{fx}:{}),silence:true,kind:'bolt',chain:0,index:0,origin:field.points[source],
         damage,neighbors:[],storm:{source,power:1,spell:'spark',count:1}},
-        {...params,dash:160,sparks:0,shake:0,recoil:.07})
+        {...params,dash:fx?.ms??160,sparks:0,shake:0,recoil:.07})
+      if(hit&&fx)arena.onAbilityLaunch?.(fx,source,to,false)
+      return !!hit
     }
     if(kind==='tempest')return to===-1&&this.magic.start(arena,field.points,kind,to,1,params,undefined,damage)
     if(!arena.canTarget(to))return false

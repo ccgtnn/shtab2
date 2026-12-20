@@ -309,3 +309,58 @@ test('burn visual on a damage step never grants burning',()=>{
   g.advance(5000)
   assert.equal(g.states.get(to).burn??0,0)
 })
+
+test('chains are cosmetic on a regular spell, including the second layer',()=>{
+  const e=patch(42)
+  const fx={...preset('silence'),variant:'B',extra:{at:'impact',effect:{...preset('silence'),variant:'C',sound:'off'}}}
+  e.recipe.effects[0].steps[0].fx=fx
+  const g=arena(e),id=g.arena.row(1)[0]
+  g.states.grant(id,{divine:true,taunt:true})
+  const before=g.arena.shown[id]
+  assert.ok(g.cast(1,id))
+  assert.deepEqual(g.arena.tracks[0].pulse.fx,fx)
+  g.advance(2000)
+  assert.equal(g.arena.shown[id],before)
+  assert.ok(g.states.get(id).taunt&&!g.states.get(id).silenced)
+})
+
+test('a configured silence strips protection before damage at exactly one contact',()=>{
+  for(const variant of ['A','B','C']){
+    const fx={...preset('silence'),variant,ms:840}
+    const g=arena({template:'silence',rules:{spell:'silence',damage:1,fx}})
+    const to=g.arena.row(1)[0],before=g.arena.shown[to],launches=[]
+    g.states.grant(to,{divine:true,taunt:true})
+    g.arena.onAbilityLaunch=(...event)=>launches.push(event)
+    assert.equal(g.cast(1,g.arena.enemyHero),false)
+    assert.ok(g.cast(1,to))
+    assert.deepEqual(launches,[[fx,g.arena.ownHero,to,false]])
+    g.advance(839)
+    assert.ok(g.states.get(to).divine)
+    assert.equal(g.arena.shown[to],before)
+    g.advance(1)
+    assert.ok(g.states.get(to).silenced&&g.states.get(to).suppressed)
+    assert.equal(g.arena.shown[to],before-1)
+    g.advance(2500)
+    assert.equal(g.arena.shown[to],before-1)
+  }
+})
+
+test('silence settings reject foreign variants and stay separate from regular damage',async()=>{
+  const {battleCards,actionKey}=await import('../src/workshop/fxDefaults.ts')
+  const {toRules}=await import('../src/domain/abilityBuilder.ts')
+  const fx={...preset('silence'),variant:'A'}
+  const card=arena({template:'silence',rules:{spell:'silence',damage:2,fx}}).deck[0]
+  assert.deepEqual(toRules(card),{spell:'silence',damage:2,fx})
+  assert.throws(()=>arena({template:'silence',rules:{spell:'silence',damage:2,fx:{...fx,variant:'meteor'}}}))
+  assert.throws(()=>arena({template:'spark',rules:{spell:'spark',damage:2,fx}}))
+  const saved=globalThis.localStorage,shared={...fx,variant:'C'}
+  try{
+    globalThis.localStorage={getItem:k=>k===actionKey?JSON.stringify({silence:shared}):null}
+    const plain=arena({template:'silence'}).deck[0]
+    const [own,other,spark]=battleCards([card,plain,arena({template:'spark'}).deck[0]])
+    assert.deepEqual(own.fx,fx)
+    assert.deepEqual(other.fx,shared)
+    assert.equal(plain.fx,undefined)
+    assert.equal(spark.fx,undefined)
+  }finally{globalThis.localStorage=saved}
+})
