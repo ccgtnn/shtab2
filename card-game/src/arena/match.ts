@@ -39,19 +39,17 @@ export class Match {
   random=()=>Math.random()
   readonly states=new CreatureStates()
   readonly arena=new Arena(0,this.states)
-  private frame={width:0,height:0}
   private castState?:CastState
   get casting(){return !!this.castState}
   get fire(){return this.spells.fire}
   get shot(){return this.fire.shots[0]}
   readonly motion=new HandMotion()
-  private formation=new BattleFormation(this.arena)
+  private readonly formation=new BattleFormation(this.arena)
   readonly field=this.formation.field
   readonly spells=new BattleSpells(this.arena,this.field)
   aftermath?:Aftermath
   strike?:Strike
-  private options?:Options
-  private reflow=false
+  private get reflow(){return this.formation.pending}
   readonly play=new ArenaSummon(this.arena,this.field,this.motion)
   gear=new BattleGear()
   readonly attacks=new AttackTurn()
@@ -64,7 +62,7 @@ export class Match {
   private trialOpponent=new Hand()
   trialDeck?:readonly Card[]
   get opposingHand(){return this.duel?.rival.hand??this.trialOpponent}
-  rowChanged(){this.reflow=true;this.syncSummoned()}
+  rowChanged(){this.formation.request();this.syncSummoned()}
   enemyTurn=false
   readonly history=new BattleHistory()
   get log(){return this.history.lines()}
@@ -183,9 +181,8 @@ export class Match {
     this.spells.clear()
     this.castState=undefined
     this.play.reset()
-    this.field.cancelMotion()
+    this.formation.reset()
     this.strike=undefined
-    this.reflow=false
   }
   reset(count=4,hand=10,foe=7){
     this.clearSession()
@@ -218,10 +215,8 @@ export class Match {
   get locked(){return this.resolving||this.reflow||this.field.moving||this.arena.closed||!!this.deckInFlight?.()}
   ids(side:0|1){
     if(this.aftermath?.revealing)return this.arena.row(side)
-    const row=this.cries.death?.rows[side]??this.aftermath?.rows[side]??this.castState?.rows[side]??this.strike?.rows[side]??this.arena.row(side)
-    const p=this.play.preview
-    if(!side&&p)row.splice(p.slot,0,p.source)
-    return row
+    const snapshot=this.cries.death?.rows??this.aftermath?.rows??this.castState?.rows??this.strike?.rows
+    return this.formation.ids(side,snapshot,this.play.preview)
   }
   readiness(id:number){
     const s=this.arena.effective(id)
@@ -242,9 +237,9 @@ export class Match {
     return !this.enemyTurn&&!this.locked&&!this.play.active&&(this.arena.friendly(id)||id===this.arena.ownHero)&&this.arena.ready(id)&&this.readiness(id)==='ready'
   }
   attack(from:number,to:number,snapshot?:Snapshot){
-    if(!this.canAttack(from)||!this.options||!accepts(this,'attack',to,from))return false
+    if(!this.canAttack(from)||!this.formation.options||!accepts(this,'attack',to,from))return false
     this.finishTail()
-    this.strike=startStrike(this.arena,this.field.points,from,to,this.options,snapshot)
+    this.strike=startStrike(this.arena,this.field.points,from,to,this.formation.options,snapshot)
     if(this.strike){
       this.states.attack(from)
       this.attacks.record(from)
@@ -314,10 +309,7 @@ export class Match {
     }
     const done=!this.aftermath||this.aftermath.advance(this,dt,impact)
     if(!done&&(!this.aftermath?.revealing||revealed))return false
-    if(!revealed)this.reflow ||= rows.some((ids,i)=>{
-      const live=this.arena.row(i?1:0)
-      return ids.length!==live.length||ids.some((id,j)=>id!==live[j])
-    })
+    if(!revealed)this.formation.settle(rows)
     if(done){
       this.aftermath=undefined
       this.states.removeDead(this.arena.shown)
@@ -347,7 +339,7 @@ export class Match {
     if(this.aftermath)return this.settle(this.aftermath.rows,dt,impact)
     const cast=this.castState
     if(cast){
-      const done=this.spells.advance(dt,this.frame,hit=>{
+      const done=this.spells.advance(dt,this.formation.frame,hit=>{
         sound?.(hit,true)
         if(hit.pulse?.silence&&this.arena.friendly(hit.to)){
           if(!this.attacks.remaining(hit.to,this.arena.effective(hit.to)))this.arena.spent.add(hit.to)
@@ -396,7 +388,7 @@ export class Match {
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
     for(const id of this.arena.returnControl()){
       this.justSummoned.delete(id)
-      this.reflow=true
+      this.formation.request()
       this.history.step((this.arena.card(id)?.name??'Существо')+' возвращается к владельцу')
     }
     this.gear.endTurn(this.gear.seat(this,!this.enemyTurn))
@@ -441,14 +433,11 @@ export class Match {
     return ''
   }
   layout(w:number,h:number,s:Options,activeTop=false){
-    this.options=s
-    // A loan may return just before start-of-turn burn. Keep the death snapshot
-    // stationary until settle() requests reflow against the surviving rows.
-    const move=this.reflow&&(!this.aftermath||this.aftermath.revealing)
-    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,move,this.aftermath?.tokens,activeTop)
-    this.reflow=false
-    this.frame={width:w,height:b.hand.field}
-    this.fire.resize(this.arena,this.field.points,this.frame)
+    const b=this.formation.layout(w,h,s,{
+      rows:[this.ids(0),this.ids(1)],aftermath:this.aftermath,
+      visibleHand:this.visibleHand.length,opposingHand:this.opposingHand.cards.length
+    },activeTop)
+    this.fire.resize(this.arena,this.field.points,this.formation.frame)
     Object.assign(this.cries.origin,{x:w/2,y:b.mid,r:b.hero*.7})
     this.play.minY=activeTop?b.top:b.mid
     this.play.sync()

@@ -10,6 +10,9 @@ const modules = {
   'battle-start': ['Загрузка и выбор колод', 'arena/main', 'startup', 'src/arena/{main,lobby,modelPicker,deckPicker,portraits,assets,loading,artLoader,duelArt}.ts src/workshop/cardArt.ts arena/index.html'],
   'battle-perf': ['Производительность боя', 'arena/view', 'battle-perf', 'src/arena/{view,combat,assets,heroLayers,storm,lightning}.ts src/animation/tempest.ts src/scene/creature/{cache,render}.ts'],
   'battle-session': ['Пауза, выход и новая партия', 'arena/main', 'startup', 'src/arena/{main,view,pve,duelEffects,duelPlayback,impactAudio}.ts src/{actionSound,armorAudio,heroes/matchSound,heroes/timeline,frost/audio}.ts'],
+  'battle-layout': ['Расстановка и перестроение рядов', 'arena/formation', 'battle-architecture',
+    'src/arena/{match,formation,layout,options}.ts src/animation/{reflow,arenaSummon,handLayout}.ts',
+    'tests/{formation,match-layout,battle-layout,battle-duel,battle-cries,battle-aftermath,battle-spells,ai-trades,duel-series}.test.mjs'],
   'battle-rules': ['Команды и состояние боя', 'arena/match', 'battle-architecture', 'src/arena/{match,battlecry,attacks,catalog,targets,history,spells,formation,strike,stateDemo,aftermath}.ts src/domain/{creatureStates,auras}.ts src/animation/{poison,ice}.ts'],
   'battle-view': ['Поле и управление', 'arena/view', 'battle-architecture', 'src/arena/{view,assets,heroLayers,hand,instanceSurfaces,combat,targeting,aiming,guide,arrowCanvas,layout,options,controls,main,lab,duelUi,duelEffects,duelPlayback,pve,impactAudio,appearance,inspect,aimLayer,silenceArt}.ts arena/*'],
   app: ['Запуск и панели', 'main', 'arena standalone', 'src/* sandbox/index.html vite.config.ts scripts/*.mjs'],
@@ -58,11 +61,12 @@ function show(label, names) {
 }
 const tests = [...files].filter(file => file.startsWith('tests/'))
 if (Object.hasOwn(modules, arg)) {
-  const [, , docs, patterns] = modules[arg]
+  const [, , docs, patterns, focusedTests] = modules[arg]
   const related = new Set(globSync(patterns.split(' ')).filter(file => files.has(file)))
   show('Файлы', related)
-  show('Тесты', tests.filter(test => dependencies(test).some(file => related.has(file))
-    || test === 'tests/boundaries.test.mjs' || (arg === 'app' && test === 'tests/pages.test.mjs')))
+  const selected = focusedTests ? globSync(focusedTests) : tests.filter(test =>
+    dependencies(test).some(file => related.has(file)) || (arg === 'app' && test === 'tests/pages.test.mjs'))
+  show('Тесты', [...selected, 'tests/boundaries.test.mjs'])
   show('Документы', docs.split(' ').map(name => 'docs/' + name + '.md'))
 } else if (files.has(arg)) {
   show('Зависимости', dependencies(arg))
