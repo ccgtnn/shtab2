@@ -1,3 +1,4 @@
+import {secondArt} from './release2.ts'
 import {upcoming} from './upcoming.ts'
 // Existing short IDs keep V0.7.13 editor exports compatible.
 export const illustrations=[
@@ -197,6 +198,7 @@ export const illustrations=[
 ] as const
 export const artIds=new Set<string>(illustrations.map(([id])=>id))
 export function releaseArt(id:string){
+  if(secondArt.has(id))return secondArt.get(id)
   const key='vb2-'+id.slice(-3)
   return id.startsWith('VB-B2000')&&artIds.has(key)?key:undefined
 }

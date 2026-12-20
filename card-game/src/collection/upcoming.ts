@@ -1,3 +1,4 @@
+import {second} from '../release/second.ts'
 import {upcoming,previewTypes} from '../domain/upcoming.ts'
 import {archetypes} from '../domain/factions.ts'
 import {artPath} from '../domain/gallery.ts'
@@ -8,7 +9,7 @@ document.body.append(detail)
 detail.onclick=e=>{if(e.target===detail)detail.close()}
 
 export function previews(root:HTMLElement,faction:string,query:string,type:string,cost:string,rarity:string){
-  const set=upcoming.filter(row=>!faction||row[1]===faction)
+  const set=upcoming.filter(row=>!second.active.has(row[0])&&(!faction||row[1]===faction))
   if(!set.length)return 0
   const rows=set.filter(([, ,kind,name,mana,,rules,legend,path])=>
     (!type||type===(kind==='minion'?'creature':kind))&&

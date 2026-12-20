@@ -1,3 +1,4 @@
+import {upcoming} from '../upcoming.ts'
 import {graveText,validGrave,type GraveFilter} from './graveyard.ts'
 import {keywords,tribes} from '../abilityBuilder.ts'
 import type {Creature,Tribe} from '../cards.ts'
@@ -11,7 +12,10 @@ export type Token=Stats&{name:string,art:string,cost:number,tribe?:Tribe,keyword
 export type Grant={side:'ally'|'enemy',op:'min'|'max',hp:number,keyword:Trait}
 export type Creation={action:'create',amount:number,zone:'board'|'hand'}&(
   {target:'free',token:Token,grant?:Grant}|{target:'free',grave:GraveFilter,stats?:Stats}|{target:'chosenUnit',filter?:Filter,stats?:Stats})
-export const tokenArt=Object.fromEntries(illustrations.filter(x=>x[2]==='minion').map(x=>[x[0],x[3]]))
+export const tokenArt:Record<string,string>={
+  ...Object.fromEntries(illustrations.filter(x=>x[2]==='minion').map(x=>[x[0],x[3]])),
+  ...Object.fromEntries(upcoming.filter(x=>x[2]==='token').map(([art,,,name,,stats])=>[art,name+' · '+stats]))
+}
 export const templates:Record<string,Token>={
   recruit:{name:'Новобранец',art:'02',cost:1,attack:1,health:1,keywords:[]},
   pirate:{name:'Пират Гончих',art:'06',cost:1,attack:1,health:1,keywords:['rush']},
