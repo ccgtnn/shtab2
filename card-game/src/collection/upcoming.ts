@@ -1,0 +1,46 @@
+import {upcoming,previewTypes} from '../domain/upcoming.ts'
+import {archetypes,factionNames} from '../domain/factions.ts'
+import {artPath} from '../domain/gallery.ts'
+
+const detail=document.createElement('dialog')
+detail.className='card-detail preview-detail'
+document.body.append(detail)
+detail.onclick=e=>{if(e.target===detail)detail.close()}
+
+export function previews(root:HTMLElement,faction:string,query:string,type:string,cost:string,rarity:string){
+  const set=upcoming.filter(row=>!faction||row[1]===faction)
+  if(!set.length)return 0
+  const rows=set.filter(([, ,kind,name,mana,,rules,legend,path])=>
+    (!type||type===(kind==='minion'?'creature':kind))&&
+    (!cost||mana!==null&&Number(cost)===Math.min(mana,7))&&
+    (!rarity||rarity==='legendary'&&legend)&&
+    [name,rules,archetypes[path],previewTypes[kind]].join(' ').toLowerCase().includes(query))
+  if(rows.length&&!root.childElementCount)root.replaceChildren()
+  for(const [id,home,kind,name,mana,stats,rules,legend,path] of rows){
+    const tile=document.createElement('button')
+    tile.className='upcoming'
+    const img=new Image()
+    img.alt=''
+    img.loading='lazy'
+    img.src=import.meta.env.BASE_URL+'art/'+artPath(id)
+    const title=document.createElement('strong')
+    title.textContent=(legend?'★ ':'')+name
+    const label=document.createElement('span')
+    label.textContent=[mana===null?'':'Мана '+mana,previewTypes[kind],stats].filter(Boolean).join(' · ')
+    const badge=document.createElement('small')
+    badge.textContent='Предпросмотр'
+    tile.append(img,title,label,badge)
+    tile.onclick=()=>{
+      detail.innerHTML='<button aria-label="Закрыть">×</button><img alt=""><h2></h2><div></div><p></p>'
+      detail.querySelector('button')!.onclick=()=>detail.close()
+      detail.querySelector('img')!.src=import.meta.env.BASE_URL+'art/'+artPath(id,'large')
+      detail.querySelector('h2')!.textContent=title.textContent
+      detail.querySelector('div')!.textContent=[factionNames[home],archetypes[path],label.textContent].join(' · ')
+      detail.querySelector('p')!.textContent=rules
+      detail.showModal()
+      detail.scrollTop=0
+    }
+    root.append(tile)
+  }
+  return rows.length
+}

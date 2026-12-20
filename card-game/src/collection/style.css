@@ -52,7 +52,7 @@
  .fields select{max-width:260px}
 }
 @media(max-width:850px){
- .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+ .filters{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px 14px}
  .fields,.cost{grid-column:1/-1}
  .cost{grid-row:3}
  .group>div{gap:2px}
@@ -67,3 +67,12 @@
  #selection:not(:empty){order:3;width:100%;padding-bottom:4px}
  #clear{padding:0 2px}
 }
+#cards .upcoming{min-height:min-content;min-width:0;height:auto;padding:0 0 10px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
+.upcoming img,.preview-detail img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.upcoming strong{padding:0 6px;font:17px Georgia,serif}
+.upcoming span{font-size:12px;color:var(--gold)}
+.preview-detail img{max-width:55vh;margin:0 auto 12px;border-radius:8px}
+@media(max-width:850px){
+ #factionFilter button{width:min(40px,calc((100% - 10px)/6))}
+}
+#cards{grid-auto-rows:max-content}

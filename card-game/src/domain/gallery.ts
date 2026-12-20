@@ -1,3 +1,4 @@
+import {upcoming} from './upcoming.ts'
 // Existing short IDs keep V0.7.13 editor exports compatible.
 export const illustrations=[
   ['01', 'neutral', 'minion', 'Сержант'],
@@ -192,6 +193,7 @@ export const illustrations=[
   ['vb2-093', 'neutral', 'minion', 'Морвайна, Похитительница душ'],
   ['vb2-094', 'neutral', 'minion', 'Астер, Странник Разлома'],
   ['vb2-robot', 'neutral', 'minion', 'Робот 2/2 · Автономная фабрика'],
+  ...upcoming.map(([id,faction,kind,name])=>[id,faction==='sun'?'paladin':'druid',kind,name] as const),
 ] as const
 export const artIds=new Set<string>(illustrations.map(([id])=>id))
 export function releaseArt(id:string){

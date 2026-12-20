@@ -4,6 +4,9 @@ import { posix as path } from 'node:path'
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
   lab: ['Лаборатория ИИ','lab/main','ai-lab','lab/* src/lab/* src/ai/*'],
+  'faction-art': ['Иллюстрации и предпросмотр фракций', 'collection/upcoming', 'sections',
+    'collection/index.html src/collection/* src/domain/{factions,gallery,upcoming,legacyIdentity}.ts src/editor/{artPicker,template}.ts src/release/cardPool.ts',
+    'tests/gallery.test.mjs'],
   collection: ['Коллекция', 'collection/main', 'sections', 'collection/* src/collection/* src/shared/* src/release/cardPool.ts src/workshop/card*.ts'],
   decks: ['Конструктор колод', 'decks/main', 'sections', 'decks/* src/decks/* src/shared/* src/domain/deckBuilder.ts src/release/*.ts'],
   battle: ['Боевая арена', 'arena/main', 'battle-architecture arena standalone', 'src/arena/** arena/*'],
