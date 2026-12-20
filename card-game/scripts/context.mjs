@@ -3,6 +3,9 @@ import { posix as path } from 'node:path'
 
 // Назначение, вход, разделы docs/, файлы модуля (маски относительно card-game).
 const modules = {
+  'hounds-wounds': ['Гончие · ранение и выбор цели','arena/battlecry','acceptance',
+    'content/release1/{cards,recipes}.json src/{arena/{battlecry,targets,targeting,recipe,area},domain/effects/{filters,runtime,plan}}.ts',
+    'tests/{hounds-wounds,target-conditions,battle-cries}.test.mjs'],
   lab: ['Лаборатория ИИ','lab/main','ai-lab','lab/* src/lab/* src/ai/*'],
   'faction-art': ['Иллюстрации и предпросмотр фракций', 'collection/upcoming', 'sections',
     'collection/index.html src/collection/* src/domain/{factions,gallery,upcoming,legacyIdentity}.ts src/editor/{artPicker,template}.ts src/release/cardPool.ts',

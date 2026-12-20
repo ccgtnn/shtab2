@@ -5,7 +5,7 @@ import {applyGroup} from './groupStats.ts'
 import {resolveDestroy} from './destruction.ts'
 import {createUnits} from './creation.ts'
 import {burnGroup} from './burning.ts'
-import {directedCry} from '../domain/effects/filters.ts'
+import {directedCry,targetText} from '../domain/effects/filters.ts'
 import {automaticHit,describe} from '../domain/effects/runtime.ts'
 import {areaHit,launchHits} from './area.ts'
 import type {Match} from './match.ts'
@@ -71,7 +71,8 @@ export function cryChoice(card:Creature){
   if(hit&&'action' in hit&&hit.action==='create')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого скопировать?'}
   if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
     prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
-  if(hit)return {intent:'harmful' as const,prompt:'Выбери цель урона',
+  if(hit)return {intent:'harmful' as const,prompt:hit.filter?.health==='wounded'?
+    'Урон '+targetText(hit):'Выбери цель урона',
     target:hit.target==='chosenUnit'?'creature' as const:'character' as const,hit}
   const cry=card.battlecry
   if(cry&&'target' in cry)return {...choices[cry.kind],target:cry.target}
