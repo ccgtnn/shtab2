@@ -9,7 +9,8 @@ import {pairedSpell,volley,extraStart,animationSpan,extraCue,primaryCue} from '.
 import type {CardArt} from '../workshop/cardArt.ts'
 import type {ActionFx,Family} from '../domain/actionFx.ts'
 
-export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,group:Family,projectile:boolean){
+export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,targets:{several:boolean,spread:boolean,destroy:boolean},group:Family,projectile:boolean){
+  const {several,destroy}=targets
   const solo=group==='secret',self=solo||group==='rattle'
   const canvas=document.createElement('canvas'),button=document.createElement('button')
   const trait=(layer?:ActionFx)=>layer&&(isFrontTrait(layer.visual,layer.variant)||behindPortrait(layer.visual)||['lifesteal','rebirth'].includes(layer.visual))
@@ -20,7 +21,7 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
   body.append(canvas,button)
   const c=canvas.getContext('2d')!,a=solo?{x:310,y:110,r:86}:several?{x:310,y:244,r:65}:{x:101,y:143,r:68}
   const row=solo?[]:several?[114,310,506].map(x=>({x,y:82,r:65})):[{x:507,y:109,r:77}]
-  const plan=volley(fx,a,self?[a]:row)
+  const plan=volley(targets.spread?fx:{...fx,spread:undefined},a,self?[a]:row)
   const end=Math.max(...plan.map(x=>x.start+animationSpan(x.fx)))
   const backdrop=c.createRadialGradient(310,110,0,310,110,345)
   backdrop.addColorStop(0,'#17243c');backdrop.addColorStop(1,'#070e1d')
@@ -31,7 +32,7 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
     const look={...unit,face,state:'normal',side:p===a?'ally':'enemy',hp:5,baseHP:5,attack:3,armor:0,
       rattle:false,taunt:'none',rebirth:false,poison:false,legend:false} as const
     const layer=surface(cache,art.pictures.get(face)!,look,.85)
-    const victim=target&&fx.visual==='destroy'?deathSource(layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
+    const victim=target&&destroy&&fx.visual==='destroy'?deathSource(layer.base,(fx.variant??unit.deathStyle)==='B'):undefined
     return {p,layer,target,victim,material:materialFor(face)}
   })
   const background=canvas.cloneNode() as HTMLCanvasElement
@@ -61,7 +62,7 @@ export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:b
     }
     actions.flush(c)
     for(const x of plan)if(x.fx.extra)
-      actions.draw(c,x.fx.extra.effect,x.from,x.to,ms-x.start-extraStart(x.fx),undefined,x)
+      actions.draw(c,x.fx.extra.effect,x.from,x.to,ms-x.start-extraStart(x.fx),undefined,x.to)
     actions.flush(c)
     c.restore()
   }

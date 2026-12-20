@@ -94,7 +94,7 @@
 #editor #abilityDialog #recipeFields details[data-section^=step] input{height:38px}
 #editor #abilityDialog #recipeFields details.actionFx{grid-column:1/-1;background:#101c2d;border:1px solid #465673;border-radius:10px;padding:10px;min-width:0}
 #editor #abilityDialog #recipeFields .actionFx summary{cursor:pointer;color:#f1cf94;padding:5px}
-#editor #abilityDialog #recipeFields .actionFx>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 3px}
+#editor #abilityDialog #recipeFields .actionFx>div,#editor #abilityDialog #recipeFields .fxLayer>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 3px}
 #editor #abilityDialog #recipeFields .actionFx label{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
 #editor #abilityDialog #recipeFields .actionFx :is(input,select){flex:1 1 135px;min-width:0;max-width:100%}
 #editor #abilityDialog #recipeFields .actionFx input[type=color]{height:36px;padding:3px}
@@ -102,3 +102,6 @@
 @media(max-width:720px){
   #editor #abilityDialog #recipeFields .actionFx select[aria-label^="Вариант"]{flex-basis:100%}
 }
+#editor #abilityDialog #recipeFields .actionFx .fxLayer{background:#19283c;padding:0 9px;min-width:0}
+#editor #abilityDialog #recipeFields .actionFx .fxLayer summary{padding:11px 2px;color:#c4e0fa;font-size:14px}
+#editor #abilityDialog #recipeFields .actionFx button{white-space:normal;min-height:38px}
