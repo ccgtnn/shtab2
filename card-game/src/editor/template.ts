@@ -67,7 +67,7 @@ ${abilityTemplate}
 <div class="filters">
 <input id="artSearch" type="search" placeholder="Название или ID" aria-label="Поиск арта">
 <select id="artGroup" aria-label="Фракция арта"><option value="">Все фракции</option></select>
-<select id="artKind" aria-label="Тип арта"><option value="">Все типы</option><option value="minion">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option></select>
+<select id="artKind" aria-label="Тип арта"><option value="">Все типы</option><option value="minion">Существа</option><option value="spell">Заклинания</option><option value="weapon">Оружие</option><option value="hero">Герои</option><option value="power">Силы героев</option><option value="token">Токены</option></select>
 <select id="artStatus" aria-label="Доступность"><option value="free">Свободные</option><option value="used">Занятые</option><option value="all">Все работы</option></select>
 </div>
 <div class="artLayout"><div id="galleryGrid"></div>

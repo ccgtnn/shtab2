@@ -6,7 +6,7 @@ import type {CardId} from '../domain/catalog.ts'
 import {editedCard,owners,type Edits} from '../domain/edits.ts'
 
 type Item=typeof illustrations[number]
-const typeName={spell:'Заклинание',minion:'Существо',weapon:'Оружие'}
+import {previewTypes as typeName} from '../domain/upcoming.ts'
 const home=(key:Item[1])=>key==='neutral'?'neutral':legacyHomes[key]
 const groupName=(key:Item[1])=>factionNames[home(key)]
 const pageSize=12

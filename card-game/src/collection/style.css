@@ -67,3 +67,13 @@
  #selection:not(:empty){order:3;width:100%;padding-bottom:4px}
  #clear{padding:0 2px}
 }
+#cards .upcoming{min-height:min-content;min-width:0;height:auto;padding:0 0 10px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
+.upcoming img,.preview-detail img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.upcoming strong{padding:0 6px;font:17px Georgia,serif}
+.upcoming span{font-size:12px;color:var(--gold)}
+.preview-detail img{max-width:55vh}
+@media(max-width:850px){
+ .filters{grid-template-columns:3fr 2fr}
+ #factionFilter button{width:calc((100% - 10px)/6)}
+}
+#cards{grid-auto-rows:max-content}
