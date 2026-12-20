@@ -1,14 +1,14 @@
-export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',expansion:'Разрастание',swarm:'Споровый рой',tamers:'Укротители',trophies:'Охотники за трофеями',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
+export const archetypes={machine:'Военная машина',fanatics:'Фанатики Солнца',expansion:'Разрастание',swarm:'Споровый рой',blades:'Песчаные клинки',court:'Зеркальный двор',awakening:'Пробуждение Спящего',ritual:'Кровавый ритуал',tamers:'Укротители',trophies:'Охотники за трофеями',shared:'Общие',hounds:'Гончие',mammoths:'Чёрные мамонты',ice:'Лёд',flame:'Пламя',genesis:'Генезис',memory:'Мнемозина'}
 export const schools={none:'Без школы',fire:'Огонь',ice:'Лёд',water:'Вода',air:'Воздух'}
 export const factions={
   arcanum:{name:'Арканум',color:'#926BBB',paths:['genesis','memory']},
   sun:{name:'Орден Солнца',color:'#C58C32',paths:['machine','fanatics']},
   legions:{name:'Вольные легионы',color:'#94394F',paths:['hounds','mammoths']},
   college:{name:'Коллегия стихий',color:'#326CB5',paths:['ice','flame']},
-  cult:{name:'Культ Бездны',color:'#663A87',paths:[]},
+  cult:{name:'Культ Бездны',color:'#663A87',paths:['awakening','ritual']},
   growth:{name:'Поросль',color:'#268456',paths:['expansion','swarm']},
   depths:{name:'Глубинники',color:'#B55C2C',paths:[]},
-  mirage:{name:'Мираж',color:'#157270',paths:[]},
+  mirage:{name:'Мираж',color:'#241E1A',paths:['blades','court']},
   flawless:{name:'Безупречные',color:'#329CCC',paths:['tamers','trophies']}
 } as const satisfies Record<string,{name:string,color:string,paths:readonly (keyof typeof archetypes)[]}>
 export const rarities={common:'Обычная',rare:'Редкая',epic:'Эпическая',legendary:'Легендарная'}
