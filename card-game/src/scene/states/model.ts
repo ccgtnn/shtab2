@@ -11,7 +11,7 @@ export type Demos=Partial<Record<State,Demo>>
 
 // Seconds on the shared visual clock. A demonstration always returns to the toggle.
 const crackAt=.86,shatterTime=.72
-export function freezeActionPhase(elapsed:number,contact:number){
+export function stateActionPhase(elapsed:number,contact:number){
   const phase=elapsed<contact?elapsed/contact*crackAt:crackAt+(elapsed-contact)*shatterTime/400
   return demoPhase(false,{start:0,action:'play'},phase)
 }

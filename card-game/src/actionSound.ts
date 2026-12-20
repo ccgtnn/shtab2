@@ -45,7 +45,7 @@ export function actionSound(fx:ActionFx,unit:Settings,launch=false){
   }
   if(fx.sound==='shield'){
     const out=unlockImpact()
-    if(out)void armor.play(out,'guard',unit).catch(()=>{})
+    if(out)void armor.play(out,'guard',fx.guardVoice?{...unit,guardVoice:fx.guardVoice}:unit).catch(()=>{})
     return
   }
   abilityTone(fx.sound)

@@ -139,7 +139,7 @@ test('Death action defaults propagate into compiled abilities without changing t
   assert.deepEqual(events,[['rattle',to,to]])
 })
 test('All 94 prototypes accept shared effects and retain their original rules',()=>{
-  const defaults={burn:preset('burn'),damage:preset('lightning'),freeze:preset('ice'),heal:preset('heal'),buff:preset('buff'),
+  const defaults={secret:preset('barrier'),burn:preset('burn'),damage:preset('lightning'),freeze:preset('ice'),heal:preset('heal'),buff:preset('buff'),
     debuff:preset('debuff'),shield:preset('shield'),destroy:preset('destroy'),rattle:preset('rattle')}
   assert.equal(cards.length,94)
   for(const card of cards){
@@ -388,12 +388,72 @@ for(const variant of ['shell','wave','blizzard','volley']){
 }
 
 test('Freeze shell uses the workshop crack at contact and clears after the tail',async()=>{
-  const {freezeActionPhase}=await import('../src/scene/states/model.ts')
+  const {stateActionPhase}=await import('../src/scene/states/model.ts')
   for(const ms of [250,700,1800]){
-    assert.equal(freezeActionPhase(0,ms).level,0)
-    assert.equal(freezeActionPhase(ms,ms).level,1)
-    assert.equal(freezeActionPhase(ms,ms).burst,0)
-    assert.ok(freezeActionPhase(ms+100,ms).burst>0)
-    assert.equal(freezeActionPhase(ms+400,ms).level,0)
+    assert.equal(stateActionPhase(0,ms).level,0)
+    assert.equal(stateActionPhase(ms,ms).level,1)
+    assert.equal(stateActionPhase(ms,ms).burst,0)
+    assert.ok(stateActionPhase(ms+100,ms).burst>0)
+    assert.equal(stateActionPhase(ms+400,ms).level,0)
   }
+})
+
+test('rune settings stay local to each layer and reject malformed imports',()=>{
+  const fx={...preset('barrier'),barrierPower:100,barrierSpeed:0,guardVoice:'C'}
+  const effect={...fx,barrierPower:0,barrierSpeed:200,guardVoice:'A'}
+  assert.ok(validActionFx({...fx,extra:{at:'impact',effect}}))
+  for(const invalid of [{barrierPower:101},{barrierPower:-1},{barrierSpeed:201},{barrierSpeed:1.5},
+    {barrierPower:null},{visual:'shield'},{guardVoice:'D'},{sound:'off'},{unknown:true}]){
+    assert.ok(!validActionFx({...fx,...invalid}))
+    assert.ok(!validActionFx({...fx,extra:{at:'start',effect:{...effect,...invalid}}}))
+  }
+  assert.ok(validActionFx({...preset('shield'),guardVoice:'B'}))
+})
+
+test('secret remains hidden until threshold, then both layers follow the original hero',()=>{
+  const e=patch(26),fx={...preset('barrier'),guardVoice:'B',barrierPower:73,barrierSpeed:125,
+    extra:{at:'impact',effect:{...preset('shield'),sound:'off'}}}
+  e.recipe=applyActionDefaults(e.recipe,{secret:fx})
+  const g=arena(e),a=g.arena,events=[]
+  const deck=Array(10).fill(g.deck[0])
+  g.startDuel(deck,deck)
+  const owner=a.ownHero
+  a.onAbility=(effect,from,to)=>events.push([effect,from,to,g.played[0].hidden,g.states.get(owner).damageGuard])
+  g.hand.setMana(10)
+  assert.ok(g.cast(g.hand.cards[0].id))
+  assert.ok(g.played[0].hidden)
+  assert.ok(g.turn())
+  assert.equal(a.enemyHero,owner)
+  a.hurtHero(a.ownHero,22)
+  a.hurtHero(owner,21)
+  assert.deepEqual(events,[])
+  a.hurtHero(owner,1)
+  assert.deepEqual(events,[[fx,owner,owner,undefined,true]])
+  assert.equal(g.states.damage(owner,3,8).hp,0)
+  assert.ok(g.turn())
+  assert.equal(g.states.damage(owner,3,8).hp,3)
+  assert.equal(events.length,1)
+})
+
+test('lethal damage and session reset never reveal a configured secret',()=>{
+  const e=patch(26)
+  e.recipe.effects[0].steps[0].fx=preset('barrier')
+  const g=arena(e)
+  g.arena.onAbility=()=>assert.fail('unexpected reveal')
+  assert.ok(g.cast(1))
+  g.arena.hurtHero(g.arena.ownHero,30)
+  g.reset()
+  g.arena.hurtHero(g.arena.ownHero,22)
+})
+
+test('runes on spell protection do not grant damage immunity, armor or divine shield',()=>{
+  const e=patch(61),fx=preset('barrier')
+  e.recipe=applyActionDefaults(e.recipe,{shield:fx})
+  const g=arena(e),a=g.arena,to=a.row(0)[0],events=[]
+  a.onAbility=(effect,from,id)=>events.push([effect,from,id])
+  assert.ok(g.cast(1,to))
+  assert.deepEqual(events,[[fx,a.ownHero,to]])
+  assert.deepEqual(g.states.get(to).enemyWardOwners,[a.ownHero])
+  assert.equal(g.states.damage(to,2,a.shown[to]).hp,2)
+  assert.ok(g.states.canFreeze(to))
 })

@@ -30,6 +30,9 @@ export class Secrets {
     const [{entry}]=this.active.splice(index,1)
     delete entry.hidden
     g.states.grant(owner,{damageGuard:true})
+    // Keep both layers and their sounds private until the secret is revealed.
+    const fx=secretStep(entry.card)?.fx
+    if(fx)g.arena.onAbility?.(fx,owner,owner)
     g.history.step(entry.card.name+' · герой защищён от урона до конца хода')
   }
 }

@@ -1,7 +1,8 @@
 import {defaults,frostTail,isFrost} from '../animation/frost.ts'
 import {drawFrost} from './frost.ts'
 import {freeze} from './states/freeze.ts'
-import {freezeActionPhase} from './states/model.ts'
+import {barrier} from './states/barrier.ts'
+import {stateActionPhase} from './states/model.ts'
 import {burnAction} from './burnSheet.ts'
 import {ending} from '../domain/combatFx.ts'
 import {preset,type ActionFx} from '../domain/actionFx.ts'
@@ -122,7 +123,7 @@ function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,v
   switch(fx.visual){
     case 'burn':burnAction(c,art,b,variant,t);break
     case 'fire':fire(c,art,from,b,fx,elapsed);break
-    case 'freeze':{
+    case 'barrier':case 'freeze':{
       if(row&&variant&&isFrost(variant)){
         // Fit the workshop tail to the shared cosmetic window. No fullscreen
         // dimmer here: a chain may have several beams active in the same frame.
@@ -130,12 +131,16 @@ function drawAction(c:Pen,fx:ActionFx,a:Circle,b:Circle,elapsed:number,art:Art,v
         drawFrost(c,{...defaults(variant),flightMs:fx.ms,from,targets:row.map((_,i)=>i),
           elapsed:Math.min(elapsed,fx.ms)+age*frostTail/400},row,0,0,true)
       }else{
-        const {level,burst}=freezeActionPhase(elapsed,fx.ms)
+        const {level,burst}=stateActionPhase(elapsed,fx.ms)
+        const runes=fx.visual==='barrier'
+        const effect=runes?barrier:freeze
+        const power=runes?fx.barrierPower??unit.barrierPower:unit.freezePower
+        const speed=runes?fx.barrierSpeed??unit.barrierSpeed:unit.freezeSpeed
         const scale=b.r/173*1.36
         c.translate(b.x,b.y)
         c.scale(scale*(unit.shape==='circle'?1:unit.ratio/100),scale)
-        c.globalAlpha*=unit.freezePower/100
-        freeze.paint(c,stamp(freeze),elapsed*.001*unit.freezeSpeed/100,level,burst,unit)
+        c.globalAlpha*=power/100
+        effect.paint(c,stamp(effect),elapsed*.001*speed/100,level,burst,unit)
       }
       break
     }

@@ -5,17 +5,18 @@ import {deathSource,actionPainter} from '../scene/actionFx.ts'
 import {prepareSound,actionSound} from '../actionSound.ts'
 import {volley,extraStart,animationSpan,extraCue} from '../animation/actionTiming.ts'
 import type {CardArt} from '../workshop/cardArt.ts'
-import type {ActionFx} from '../domain/actionFx.ts'
+import type {ActionFx,Family} from '../domain/actionFx.ts'
 
-export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,self:boolean,projectile:boolean){
+export function previewAction(body:HTMLElement,art:CardArt,fx:ActionFx,several:boolean,group:Family,projectile:boolean){
+  const solo=group==='secret',self=solo||group==='rattle'
   const canvas=document.createElement('canvas'),button=document.createElement('button')
   const wide=[fx,fx.extra?.effect].some(layer=>layer?.visual==='freeze'&&layer.variant&&isFrost(layer.variant))
   const margin=wide?48:0
   canvas.width=620;canvas.height=(several?320:220)+2*margin
   button.type='button';button.textContent='▶ Показать эффект'
   body.append(canvas,button)
-  const c=canvas.getContext('2d')!,a=several?{x:310,y:244,r:65}:{x:101,y:143,r:68}
-  const row=several?[114,310,506].map(x=>({x,y:82,r:65})):[{x:507,y:109,r:77}]
+  const c=canvas.getContext('2d')!,a=solo?{x:310,y:110,r:86}:several?{x:310,y:244,r:65}:{x:101,y:143,r:68}
+  const row=solo?[]:several?[114,310,506].map(x=>({x,y:82,r:65})):[{x:507,y:109,r:77}]
   const plan=volley(fx,a,self?[a]:row)
   const end=Math.max(...plan.map(x=>x.start+animationSpan(x.fx)))
   const backdrop=c.createRadialGradient(310,110,0,310,110,345)

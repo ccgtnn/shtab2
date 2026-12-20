@@ -57,11 +57,15 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
   const syncDecision=choiceDialog(match,art,update)
   const tracks:{owner:number,unit?:number,target?:number,enemy:number,pairedDrop:boolean,track:PlayTrack,image:HTMLImageElement}[]=[]
-  const abilityEffects:{fx:ActionFx,source:number,to:number,elapsed:number,extra?:boolean,quiet?:boolean,victim?:ReturnType<typeof deathSource>,anchor?:import('../scene/aim.ts').Circle}[]=[]
+  // Hero IDs stay stable across turns. A short bot turn may end before the second layer.
+  function effectScope(source:number,to:number){
+    return source===to&&match.arena.hero(to)&&match.duel?match.duel:match.hand
+  }
+  let abilityEffects:{scope:ReturnType<typeof effectScope>,fx:ActionFx,source:number,to:number,elapsed:number,extra?:boolean,quiet?:boolean,victim?:ReturnType<typeof deathSource>,anchor?:import('../scene/aim.ts').Circle}[]=[]
   function second(fx:ActionFx,source:number,to:number,quiet=false,delay=0){
     if(!fx.extra)return
     const anchor=match.field.points[to]
-    abilityEffects.push({fx:fx.extra.effect,source,to,elapsed:-delay,extra:true,quiet,anchor:anchor&&{...anchor}})
+    abilityEffects.push({scope:effectScope(source,to),fx:fx.extra.effect,source,to,elapsed:-delay,extra:true,quiet,anchor:anchor&&{...anchor}})
   }
   function impactCue(hit:import('../animation/arena.ts').Hit,at:boolean){
     audio.sound(hit,at)
@@ -76,7 +80,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       victim=deathSource(layer.base,(fx.variant??art.style.unit.deathStyle)==='B')
     }
     second(fx,source,to,quiet,extraStart(fx))
-    abilityEffects.push({fx,source,to,elapsed:0,victim,anchor:point&&{...point}})
+    abilityEffects.push({scope:effectScope(source,to),fx,source,to,elapsed:0,victim,anchor:point&&{...point}})
     if(!quiet)actionSound(fx,art.style.unit)
   }
   const flights=deckFlights(match,art)
@@ -130,7 +134,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     heals.clear()
     exits.clear()
     tracks.length=0
-    abilityEffects.length=0
+    // Fatigue can reveal a secret in the new hand before its first redraw.
+    abilityEffects=immediate?[]:abilityEffects.filter(x=>x.scope===match.hand||x.scope===match.duel)
   }
   function leave(){
     pause(true)

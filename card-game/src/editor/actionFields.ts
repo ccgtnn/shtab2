@@ -1,3 +1,4 @@
+import {choices as workshop} from '../creatures/settings.ts'
 import {families,family,preset,variants,visuals,tones,type LayerFx,type ActionFx,type Decorated} from '../domain/actionFx.ts'
 import {actionKey,readActions} from '../workshop/fxDefaults.ts'
 import {previewAction} from './actionPreview.ts'
@@ -29,10 +30,10 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
       field.setAttribute('aria-label',name)
       label.append(name,field);body.append(label)
     }
-    function slider(name:string,n:number,min:number,max:number,set:(ms:number)=>void){
+    function slider(name:string,n:number,min:number,max:number,set:(value:number)=>void,suffix=' мс'){
       const field=document.createElement('input'),value=document.createElement('output')
-      field.type='range';field.min=String(min);field.max=String(max);field.step='10';field.value=String(n)
-      const show=()=>value.textContent=field.value+' мс'
+      field.type='range';field.min=String(min);field.max=String(max);field.step=suffix==='%'?'1':'10';field.value=String(n)
+      const show=()=>value.textContent=field.value+suffix
       show();field.oninput=show
       field.onchange=()=>set(field.valueAsNumber)
       row(name,field);field.after(value)
@@ -62,6 +63,9 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
     const note=document.createElement('p')
     note.textContent=shared?'Сразу сохраняется в этом браузере для действий без своей настройки.':'Эффекты не добавляют урон и не меняют выбор целей.'
     body.append(note)
+    if(group==='secret')body.append('Оба слоя и звук запускаются при раскрытии секрета. Розыгрыш остаётся скрытым.')
+    if(fx?.visual==='barrier'||fx?.extra?.effect.visual==='barrier')
+      body.append('Руны показывают эффект. Вид защиты и её срок определяет способность карты.')
     if(group==='silence')body.append('При попадании цель сначала теряет способности, затем получает урон. Постоянные цепи берутся из мастерской.')
     else if(fx?.visual==='silence'||fx?.extra?.effect.visual==='silence')body.append('Цепи только показывают эффект. Способности цели сохраняются, если само действие их не снимает.')
     if(group!=='freeze'&&(fx?.visual==='freeze'||fx?.extra?.effect.visual==='freeze'))
@@ -81,12 +85,43 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
           update(next)
         })
       }
+      if(layer.visual==='barrier'){
+        const unit=art.style.unit
+        slider(second?'Яркость рун второго эффекта':'Яркость рун',layer.barrierPower??unit.barrierPower,0,100,
+          barrierPower=>update({...layer,barrierPower}),'%')
+        slider(second?'Темп рун второго эффекта':'Темп рун',layer.barrierSpeed??unit.barrierSpeed,0,200,
+          barrierSpeed=>update({...layer,barrierSpeed}),'%')
+        if(layer.barrierPower!==undefined||layer.barrierSpeed!==undefined){
+          const reset=document.createElement('button')
+          reset.type='button'
+          reset.textContent='Вернуть настройки рун из мастерской'
+          reset.onclick=()=>{
+            const next={...layer}
+            delete next.barrierPower
+            delete next.barrierSpeed
+            update(next)
+          }
+          body.append(reset)
+        }
+      }
       const color=document.createElement('input')
       color.type='color';color.value=layer.color
       color.onchange=()=>update({...layer,color:color.value})
       row(second?'Цвет второго эффекта':'Цвет',color)
       slider(second?'Длительность второго эффекта':'Длительность',layer.ms,250,1800,ms=>update({...layer,ms}))
-      select(second?'Звук второго эффекта':'Звук действия',tones,layer.sound,s=>update({...layer,sound:s as ActionFx['sound']}))
+      select(second?'Звук второго эффекта':'Звук действия',tones,layer.sound,s=>{
+        const next={...layer,sound:s as LayerFx['sound']}
+        delete next.guardVoice
+        update(next)
+      })
+      if(layer.sound==='shield'){
+        select(second?'Звучание брони второго эффекта':'Звучание брони',{'':'По профилю мастерской',...workshop.guardVoice},layer.guardVoice??'',v=>{
+          const next={...layer}
+          if(v==='A'||v==='B'||v==='C')next.guardVoice=v
+          else delete next.guardVoice
+          update(next)
+        })
+      }
     }
     layerFields(fx,false,change)
     const several=multi||shared&&projectile&&group!=='silence'
@@ -117,7 +152,7 @@ export function actionFields(parent:HTMLElement,step:Decorated,key:string,save:(
         at=>change({...fx,extra:{...extra,at:at as 'start'|'impact'}}))
       layerFields(extra.effect,true,effect=>change({...fx,extra:{...extra,effect}}))
     }
-    stop=previewAction(body,art,fx,several||groupBurn,group==='rattle',projectile)
+    stop=previewAction(body,art,fx,several||groupBurn,group,projectile)
   }
   box.ontoggle=()=>{if(box.open)render();else stop()}
   const current=step.fx??readActions()[group]

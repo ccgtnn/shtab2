@@ -1,9 +1,9 @@
 import {chains,endings} from './combatFx.ts'
 export const visuals={fire:'Огненный шар',burn:'Горение',silence:'Безмолвие',ice:'Ледяной снаряд',freeze:'Заморозка',heal:'Лечение',
-  lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
+  lightning:'Молния',buff:'Усиление',debuff:'Ослабление',shield:'Щит',barrier:'Рунический барьер',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export const tones={fire:'Удар огня',ice:'Удар льда',heal:'Перезвон',
   lightning:'Разряд молнии',buff:'Восходящий аккорд',debuff:'Нисходящий аккорд',shield:'Получение брони',destroy:'Звук гибели',rattle:'Эхо хрипа',off:'Без звука'}
-export const families={silence:'Немота и урон',burn:'Наложение горения',damage:'Урон',freeze:'Заморозка',heal:'Лечение',buff:'Усиление',debuff:'Ослабление',
+export const families={secret:'Раскрытие секрета',silence:'Немота и урон',burn:'Наложение горения',damage:'Урон',freeze:'Заморозка',heal:'Лечение',buff:'Усиление',debuff:'Ослабление',
   shield:'Броня и защита',destroy:'Уничтожение',rattle:'Предсмертный хрип'}
 export type Family=keyof typeof families
 export const variants={
@@ -17,9 +17,12 @@ export const variants={
   shield:{A:'Классика',B:'Стекло',C:'Магия'},
   destroy:endings,
   rattle:{A:'Череп',B:'Надгробие',C:'Песочные часы'},
-  heal:{},debuff:{}
+  barrier:{},heal:{},debuff:{}
 }
-export type LayerFx={variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones}
+export type LayerFx={
+  variant?:string,visual:keyof typeof visuals,color:string,ms:number,sound:keyof typeof tones
+  barrierPower?:number,barrierSpeed?:number,guardVoice?:'A'|'B'|'C'
+}
 export type ActionFx=LayerFx&{
   extra?:{at:'start'|'impact',effect:LayerFx}
   spread?:{mode:'wave'|'chain',ms:number}
@@ -28,6 +31,7 @@ export type Decorated={fx?:ActionFx}
 export type ActionDefaults=Partial<Record<Family,ActionFx>>
 export function family(op:string,step?:Decorated):Family|undefined{
   switch(op){
+    case 'secret':return 'secret'
     case 'silence':return 'silence'
     case 'burn':return 'burn'
     case 'death':return 'rattle'
@@ -44,13 +48,20 @@ export function family(op:string,step?:Decorated):Family|undefined{
   }
 }
 export function preset(visual:ActionFx['visual']):ActionFx{
-  const sound=visual==='burn'?'fire':visual==='silence'?'debuff':visual==='freeze'?'ice':visual
-  return {visual,color:{freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
+  const sound=visual==='barrier'?'shield':visual==='burn'?'fire':visual==='silence'?'debuff':visual==='freeze'?'ice':visual
+  return {visual,color:{barrier:'#9563ff',freeze:'#8bdeff',silence:'#a962ff',burn:'#ff6409',fire:'#ff702b',ice:'#62dfff',heal:'#51efae',
     lightning:'#9cbcff',buff:'#81fa57',debuff:'#ff455e',shield:'#ffc952',destroy:'#ff5a24',rattle:'#bf86ff'}[visual],ms:visual==='heal'?900:700,sound}
 }
 function validLayer(v:unknown):v is LayerFx{
-  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==('variant' in v?5:4))return false
-  const f=v as ActionFx
+  if(!v||typeof v!=='object'||Array.isArray(v))return false
+  const f=v as LayerFx
+  if(!Object.keys(f).every(k=>['visual','color','ms','sound','variant','barrierPower','barrierSpeed','guardVoice'].includes(k)))return false
+  for(const key of ['barrierPower','barrierSpeed'] as const){
+    if(!(key in f))continue
+    const n=f[key]
+    if(f.visual!=='barrier'||typeof n!=='number'||!Number.isInteger(n)||n<0||n>(key==='barrierPower'?100:200))return false
+  }
+  if('guardVoice' in f&&(f.sound!=='shield'||typeof f.guardVoice!=='string'||!['A','B','C'].includes(f.guardVoice)))return false
   return typeof f.visual==='string'&&Object.hasOwn(visuals,f.visual)&&
     (!('variant' in f)||typeof f.variant==='string'&&Object.hasOwn(variants[f.visual],f.variant))&&typeof f.sound==='string'&&Object.hasOwn(tones,f.sound)&&
     typeof f.color==='string'&&/^#[0-9a-f]{6}$/i.test(f.color)&&Number.isInteger(f.ms)&&f.ms>=250&&f.ms<=1800
