@@ -3,6 +3,7 @@ import {candidate} from '../arena/targets.ts'
 import {powerCost} from '../arena/heroPower.ts'
 import {matches,type Candidate} from '../domain/effects/filters.ts'
 import type {Filter,Step} from '../domain/effects/model.ts'
+import {attackReply,disruption} from './disruption.ts'
 import {incoming} from './defense.ts'
 import {chance,opponents} from './opponent.ts'
 
@@ -75,6 +76,13 @@ export function strongest(costs:number[],foe:NonNullable<Match['duel']>['rival']
 
 export function forecastRisk(position:Match,options=replies(position)){
   const {mana,profiles}=options
+  const answers=profiles.map(({weight,spells})=>({
+    weight,spells:[...new Set(spells)].flatMap(card=>{
+      const step=card.recipe?.effects.find(e=>e.when==='play')?.steps[0]
+      const copies=spells.filter(c=>c===card).length
+      return step?[{step,cost:card.cost,copies,reply:attackReply(step)}]:[]
+    })
+  }))
   return (g:Match,board:number)=>{
     if(!profiles.length)return 0
     const a=g.arena,foe=g.duel!.rival
@@ -84,15 +92,21 @@ export function forecastRisk(position:Match,options=replies(position)){
     const bonus=a.row(1).reduce((n,id)=>n+(g.states.get(id).spellPower??0),0)
     const spread=a.row(0).length>=3
     let basic:number|undefined,risk=0
-    for(const {weight,spells} of profiles){
+    for(const {weight,spells} of answers){
       const costs:number[]=[]
-      for(const card of spells){
-        const step=card.recipe?.effects.find(e=>e.when==='play')?.steps[0]
-        if(!step)continue
+      for(const {step,cost,copies,reply} of spells){
+        const add=(loss:number)=>{
+          for(let i=0;i<copies;i++)costs.push(loss)
+        }
+        if(reply){
+          const loss=disruption(g,reply,mana-cost,board,life)
+          if(loss)add(loss)
+          continue
+        }
         const {face,sweep}=threat(step,hero,bonus)
         if(face&&board+face>=life&&!g.states.protectedHeroes.has(a.ownHero)){
-          const other=mana-card.cost>=powerCost?board:(basic??=incoming(g,0))
-          if(other+face>=life){costs.push(12);continue}
+          const other=mana-cost>=powerCost?board:(basic??=incoming(g,0))
+          if(other+face>=life){add(12);continue}
         }
         if(!spread||!sweep||(sweep.self??0)>=enemyLife)continue
         const own=losses(g,sweep,0)
@@ -100,7 +114,7 @@ export function forecastRisk(position:Match,options=replies(position)){
         const net=own.value-(sweep.both?losses(g,sweep,1).value:0)
         // Only discount the excess beyond two bodies. Avoid sacrificing a
         // whole board just to fall below the sweep threshold.
-        if(net>0)costs.push(Math.min(12,net*(own.count-2)/own.count))
+        if(net>0)add(Math.min(12,net*(own.count-2)/own.count))
       }
       // Expected strongest single reply. A card with both effects counts once.
       risk+=weight*strongest(costs,foe)

@@ -35,7 +35,15 @@ function blocked(hits:number[],health:number){
 
 const burn=(g:Match,amount:number)=>amount*effectFactor([g.arena.row(0),g.arena.row(1)],g.states,'burnDamage',1)
 
-export function attackHits(g:Match,power:ReturnType<typeof heroPower>,hit:(damage:number,poison:boolean)=>void){
+export function afterBurn(g:Match,id:number){
+  const s=g.arena.effective(id)
+  const loss=s.burn&&!s.divine?Math.max(0,burn(g,s.burn)-(s.armor??0)):0
+  return g.arena.shown[id]-loss
+}
+
+type Boost=(id:number,attack:number)=>number
+
+export function attackHits(g:Match,power:ReturnType<typeof heroPower>,hit:(damage:number,poison:boolean)=>void,boost?:Boost){
   const a=g.arena,enemy=g.states.get(a.enemyHero)
   if(!enemy.freeze){
     let attack=a.power(a.enemyHero,'afterTurn')
@@ -46,8 +54,9 @@ export function attackHits(g:Match,power:ReturnType<typeof heroPower>,hit:(damag
   for(const id of a.row(1)){
     const s=a.effective(id)
     if(s.freeze)continue
-    if(s.burn&&!s.divine&&burn(g,s.burn)>=a.shown[id]+(s.armor??0))continue
-    const damage=a.power(id,'afterTurn')
+    if(s.burn&&afterBurn(g,id)<=0)continue
+    const base=a.power(id,'afterTurn')
+    const damage=boost?boost(id,base):base
     if(!damage)continue
     const count=(s.windfury?2:1)-Number(!!s.skipAttack)
     for(let i=0;i<count;i++)hit(damage,!!s.poison)
@@ -57,7 +66,11 @@ export function attackHits(g:Match,power:ReturnType<typeof heroPower>,hit:(damag
 // A public-board estimate, never a proof of defeat. No rival hand, pile
 // contents, random samples or simulated responses from unseen cards.
 export function incoming(source:Match,mana=source.duel!.rival.maximum+1){
-  const g=projected(source),a=g.arena,rival=g.duel!.rival
+  return projectedDamage(projected(source),mana)
+}
+
+export function projectedDamage(g:Match,mana:number,boost?:Boost){
+  const a=g.arena,rival=g.duel!.rival
   if(g.states.protectedHeroes.has(a.ownHero))return 0
   const enemy=g.states.get(a.enemyHero)
   if(!g.states.protectedHeroes.has(a.enemyHero)){
@@ -69,7 +82,7 @@ export function incoming(source:Match,mana=source.duel!.rival.maximum+1){
   const direct=power?.kind==='shoot'||power?.kind==='damage'?power.amount:0
   const hits:number[]=[]
   let poison=0
-  attackHits(g,power,(damage,toxic)=>{hits.push(damage);if(toxic)poison++})
+  attackHits(g,power,(damage,toxic)=>{hits.push(damage);if(toxic)poison++},boost)
   const guards:number[]=[]
   let shields=0
   for(const id of a.row(0)){
