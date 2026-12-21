@@ -34,7 +34,9 @@ function comparisonControls(){
   const hidden=mode.value!=='paths'&&mode.value!=='train'
   get('decisionLabel').hidden=hidden
   get('comparisonLabel').hidden=hidden||!decisions.checked
-  get('rolloutHint').hidden=hidden||!decisions.checked||select('comparison').value!=='rollout'
+  const method=select('comparison').value
+  get('rolloutHint').hidden=get('comparisonLabel').hidden||method==='short'
+  get('priorityHint').hidden=get('comparisonLabel').hidden||method!=='priority'
 }
 decisions.onchange=select('comparison').onchange=comparisonControls
 const lessons=get('lessons') as HTMLInputElement
@@ -182,6 +184,12 @@ function receive(data:EventData){
     const s=data.stats
     result.textContent=(s?'Доиграно вариантов за цикл — '+s.checked+'. Изменений исхода — '+s.changed+
       ', улучшений — '+s.improved+'. ':'')+'Пар решений в последнем обучающем наборе — '+data.count
+    if(data.priority){
+      const {before,after,corrections}=data.priority
+      result.textContent+=data.count?'. Исправлений в наборе — '+corrections+
+        '. Сеть выше оценила более успешный вариант до обучения в '+before+' из '+data.count+' пар, после — в '+after+' из '+data.count+'.':
+        '. Нет пар для приоритетного обучения.'
+    }
     return
   }
   if(data.kind==='exhibition'){
@@ -253,7 +261,8 @@ function start(check:boolean){
   say('Запуск симулятора…')
   const job:Job={
     decisions:!check&&(mode.value==='paths'||mode.value==='train')&&decisions.checked,
-    rollout:select('comparison').value==='rollout',
+    rollout:select('comparison').value!=='short',
+    priority:select('comparison').value==='priority',
     peeks:peeking.read(),cases:!check&&mode.value==='paths'&&lessons.checked?cases:[],
     review:(get('review') as HTMLInputElement).checked,used:state.selections?.map(s=>s.rounds[0].seed)??[],
     mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),

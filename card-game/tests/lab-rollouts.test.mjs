@@ -26,7 +26,7 @@ test('rollouts are bounded, repeatable and isolated from the original commands a
   const result=run(source)
   assert.ok(result.checked>0&&result.checked<=3)
   assert.deepEqual(source.record,copy.record)
-  assert.deepEqual(source.samples.map(({pair,...s})=>s),copy.samples)
+  assert.deepEqual(source.samples.map(({pair,corrected,...s})=>s),copy.samples)
   assert.ok(source.samples.every(s=>!s.pair||s.seat===pair.seat))
   assert.equal(source.samples.filter(s=>s.pair).length,result.changed)
   assert.deepEqual(run(copy),result)
@@ -57,6 +57,7 @@ test('a real lost deal produces a preferred alternative from the masked decision
   const fork=alternativesFor(view,g.record.moves[i])
   assert.deepEqual(g.samples[i].pair,{preferred:features(fork.other,'ice'),other:features(fork.chosen,'ice')})
   assert.equal(g.samples[i].y,0)
+  assert.equal(g.samples[i].corrected,true)
 })
 
 test('an exam seed is excluded even with a complete sample array',()=>{

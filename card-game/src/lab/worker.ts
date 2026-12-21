@@ -6,16 +6,16 @@ import type {Review} from '../ai/replay.ts'
 import {controlBudget,drawBlock,qualify} from './selection.ts'
 import {league} from './league.ts'
 import {game,type Frame} from './series.ts'
-import {train} from './train.ts'
+import {train,priorityReport} from './train.ts'
 import {initial} from '../ai/model.ts'
 import {title,type Entry,type Report,type Selection,type League} from '../ai/archive.ts'
 import {profiles,pairing,scheduled,trainingSamples} from './schedule.ts'
 import {tracks,trainingSeed} from './training.ts'
 
-export type Job={decisions?:boolean,rollout?:boolean,peeks?:Peeks,cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
+export type Job={decisions?:boolean,rollout?:boolean,priority?:boolean,peeks?:Peeks,cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
-  |{kind:'pairs',count:number,stats?:{checked:number,changed:number,improved:number}}
+  |{kind:'pairs',count:number,priority?:ReturnType<typeof priorityReport>,stats?:{checked:number,changed:number,improved:number}}
   |{kind:'rollout',game:number,total:number}
   |{kind:'exhibition',summary:string}
   |{kind:'table',result:League}
@@ -151,8 +151,11 @@ async function run(j:Job){
       break
     }
     await play('Самоигра · цикл '+(cycle+1),parent,parent,j.count,true)
-    if(j.decisions)send({kind:'pairs',stats,count:memory.filter(s=>s.pair).length})
-    const trained=await train(weights[slot]??initial(path),memory)
+    const previous=weights[slot]??initial(path)
+    const priority=!!stats&&!!j.priority
+    const trained=await train(previous,memory,priority)
+    if(j.decisions)send({kind:'pairs',stats,count:memory.filter(s=>s.pair).length,
+      priority:priority?priorityReport(previous,trained,memory):undefined})
     const cases=path?j.cases[index]??[]:[]
     if(cases.length)send({kind:'lessons',profile:names[index]})
     const lesson=learn(trained,cases)

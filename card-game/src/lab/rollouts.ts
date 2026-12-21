@@ -62,8 +62,9 @@ export function* rollouts({record,samples}:Outcome,bots:(Model|null)[],budget:nu
     const label=preference(f.x,f.y,sample.y,score)
     if(label){
       sample.pair=label
+      sample.corrected=score>sample.y
       stats.changed++
-      if(score>sample.y)stats.improved++
+      if(sample.corrected)stats.improved++
     }
   }
   return stats
