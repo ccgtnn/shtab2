@@ -9,7 +9,7 @@ assert(Number.isInteger(count)&&count>0&&Number.isInteger(shard)&&shard>=0&&shar
 const off={percent:0,memory:false}
 let n=0
 for(let gap=1;gap<=8;gap++)for(let i=0;i<(gap===8?8:16);i++){
-  const seed=42160001+n
+  const seed=Number(process.argv[4]??42170001)+n
   if(n++%count!==shard)continue
   for(const seat of [0,1]){
     const pair=scheduled(seat,seed,i,(i+gap)%16,false)

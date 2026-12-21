@@ -18,8 +18,8 @@ export function layout(g:Match){
 }
 
 // PvE and isolated exhibition games can supply sampled IDs. Plain observations remain blind.
-const visible=new WeakMap<Match,readonly Card[]>()
-export function glimpsed(view:Match){return visible.get(view)??[]}
+const visible=new WeakMap<Match,Map<number,Card>>()
+export function glimpsed(view:Match){return [...(visible.get(view)?.values()??[])]}
 export function observe(source:Match,peek?:ReadonlySet<number>){
   const duel=source.duel!
   const g=new Match([],100,source.library)
@@ -37,15 +37,15 @@ export function observe(source:Match,peek?:ReadonlySet<number>){
       for(let i=0;i<original.hand.cards.length;i++)p.hand.add(unknown)
     }
   }
-  // Keep the combat copy masked even for known cards. Only the
-  // initial threat estimate receives the selected recipes, never hand order.
-  if(peek?.size){
-    const hand=duel.rival.hand.cards
-    const seen=[...peek].flatMap(id=>{
+  // Anonymous slots follow simulated removals. Never copy live IDs or hand order.
+  const prior=visible.get(source)
+  if(peek?.size||prior){
+    const hand=duel.rival.hand.cards,seen=new Map<number,Card>()
+    for(const id of peek??prior!.keys()){
       const entry=hand.find(x=>x.id===id)
-      return entry?[entry.card]:[]
-    })
-    visible.set(g,seen)
+      if(entry)seen.set(d.rival.hand.cards[seen.size].id,prior?.get(id)??entry.card)
+    }
+    if(seen.size)visible.set(g,seen)
   }
   g.hand=d.active.hand
   g.arena.copyBoard(source.arena)
@@ -61,6 +61,13 @@ export function observe(source:Match,peek?:ReadonlySet<number>){
   g.schoolPrices.copyPrices(source.schoolPrices)
   g.random=()=>.5
   return g
+}
+
+export function replyView(source:Match){
+  const copy=observe(source)
+  for(const [id,card] of visible.get(copy)??[])copy.duel!.rival.hand.replace(id,card)
+  visible.delete(copy)
+  return copy
 }
 
 export function actions(g:Match){

@@ -5,39 +5,13 @@ import type {Evaluation} from './priorities.ts'
 import {achieved,order,progress,reserve,type Objective} from './objectives.ts'
 import {pressure,opportunity} from './continuations.ts'
 import {simulate,finish,attackLine} from './finish.ts'
-import {resources,carry,spareDraw} from './future.ts'
+import {carry,spareDraw} from './future.ts'
 import type {Match} from '../arena/match.ts'
-import {actions,type Action} from './simulator.ts'
+import {actions,glimpsed,type Action} from './simulator.ts'
 
-const win=100000
-// Values are in approximate points of hero damage. Immediate threats weigh
-// more than the same attack on a frozen minion.
-export function evaluate(g:Match){
-  const a=g.arena
-  if(a.finished)return !a.shown[a.ownHero]?(!a.shown[a.enemyHero]?0:-win):win
-  function value(side:0|1){
-    const hero=side?a.enemyHero:a.ownHero
-    const p=side?g.duel!.rival:g.duel!.active
-    const life=a.shown[hero]+(g.states.get(hero).armor??0)
-    const gear=g.gear.slot(p.seat)
-    let score=life+Math.min(life,10)*.55+p.hand.cards.length*1.25
-    score+=resources(g,hero,p.maximum)
-    if(gear)score+=gear.weapon.attack*(.5+.55*gear.remaining)
-    for(const id of a.row(side)){
-      const s=a.effective(id)
-      // Simulated attacks already score their damage. Only lasting attack remains on board.
-      const attack=a.power(id,'afterTurn')
-      const temporary=s.deltas?.reduce((sum,d)=>sum+(d.duration==='turn'?d.health:0),0)??0
-      const health=temporary>0?Math.min(a.shown[id],Math.max(1,a.maxHealth(id)-temporary)):a.shown[id]
-      const power=attack*(s.windfury?1.7:1)
-      if(s.skipAttack&&!s.freeze)score-=attack*.8
-      score+=power*(s.freeze ? .65 : 1.45)+health*.78+(s.armor??0)*.7+
-        (s.divine?2:0)+(s.taunt?1:0)+(s.poison?2:0)+(s.rebirth?2:0)+(s.lifesteal?1:0)
-    }
-    return score
-  }
-  return value(0)-value(1)+g.secrets.count(a.ownHero)*2+g.hand.mana*.04
-}
+import {evaluate,win} from './evaluate.ts'
+export {evaluate} from './evaluate.ts'
+import {counterplay} from './counterplay.ts'
 
 // Keep a buff in the beam long enough to try the attack, without scoring unused damage.
 function potential(g:Match){
@@ -96,6 +70,11 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
   }
   const initial=pressure(position),base=scoreOf(position,initial)
   let best:Line={reach:initial,setup:0,priority:base,game:position,steps:[],value:base,earned:0,uncertain:false}
+  const rival=position.duel!.rival
+  const inspect=!goal&&budget>=48&&glimpsed(position).some(c=>rival.hand.cost(c)<=Math.min(10,rival.maximum+1))
+  const allowance=inspect?Math.min(48,Math.floor(budget/3)):0
+  budget-=allowance
+  const candidates:Line[]=[best]
   let draw:Action|undefined
   let frontier=[best],visited=0,focused=false
   const plans=battle?combinations(position).map(pair=>({pair,keep:best})):[]
@@ -115,7 +94,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
       for(const [i,line] of frontier.entries()){
         const step=queues[i].shift()
         if(!step||visited>=budget)continue
-        if(visited&&visited%4===0)yield
+        if(visited&&(inspect||visited%4===0))yield
         visited++
         const result=simulate(line.game,step)
         if(!result)continue
@@ -127,6 +106,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
         const value=uncertain&&score===win?base+25:score
         const next={game,steps:[...line.steps,step],value,earned,uncertain,
           reach,setup:opportunity(line.game,game),priority:value+(goal?reserve(game,goal):potential(game))}
+        if(inspect&&!game.arena.closed)candidates.push(next)
         if(value>best.value)best=next
         if(!uncertain&&!game.arena.closed)for(const item of plans){
           if(value<=item.keep.value)continue
@@ -160,6 +140,25 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
     visited+=result.visited
     const score=keep.value+result.gain
     if(score>high){best=keep;high=score}
+  }
+  if(inspect&&!best.game.arena.closed&&candidates.length>1){
+    const shortlist=[best]
+    for(const line of candidates.sort((a,b)=>b.value-a.value)){
+      if(shortlist.length===3)break
+      if(!shortlist.some(x=>x.steps[0]===line.steps[0]))shortlist.push(line)
+    }
+    if(shortlist.length>1){
+      const cap=Math.min(24,Math.floor((budget+allowance-visited)/shortlist.length))
+      let top=-Infinity
+      for(const line of shortlist){
+        yield
+        const reply=yield* counterplay(line.game,cap)
+        visited+=reply.visited
+        const score=(line===shortlist[0]?high:line.value)-reply.loss
+        if(score>top){top=score;best=line}
+      }
+      if(!best.steps.length)draw=undefined
+    }
   }
   const steps=!best.steps.length&&draw?[draw]:best.steps
   return {steps,visited,lethal:false}
