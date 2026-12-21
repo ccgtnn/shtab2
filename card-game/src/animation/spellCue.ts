@@ -13,7 +13,11 @@ export function sealFrame(home:Faction,age:number){
   if(home==='neutral'||home==='depths'||age<0||age>=.72)return
   const [spin,count,shape]=rhythms[home]
   const open=smooth(age/.16),release=smooth((age-.39)/.33),u=age/.72
-  return {home,shape,count,u,angle:spin*(1-(1-u)**2),
+  // Charge the rim first, then send the luminous crest towards the board.
+  const bloom=smooth((age-.035)/.24)
+  const flash=Math.exp(-(((age-.245)/.086)**2))
+  const rise=100+50*bloom+48*release
+  return {home,shape,count,u,bloom,flash,rise,angle:spin*(1-(1-u)**2),
     size:.54+.4*open+.06*release,alpha:open*(1-release)}
 }
 export type Seal=NonNullable<ReturnType<typeof sealFrame>>

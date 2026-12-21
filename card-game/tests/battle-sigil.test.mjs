@@ -56,3 +56,19 @@ test('no stale spell after a hand change or an unrelated play, no secret identit
   entries.push({owner:1,card:{kind:'creature'}})
   assert.equal(sample(.4),undefined)
 })
+
+test('the crest rises beyond the hero, flares, then dissolves within the cast',()=>{
+  for(const home of Object.keys(factions).filter(f=>factions[f].paths.length)){
+    const at=t=>sealFrame(home,t)
+    assert.equal(at(0).bloom,0)
+    assert(at(.28).bloom>.95)
+    assert(at(.28).flash>at(.55).flash)
+    assert(at(.62).rise>at(.3).rise)
+    assert(at(.71).alpha<.01)
+    for(let i=0;i<72;i++){
+      const f=at(i/100)
+      assert(f.rise>=100&&f.rise<=198)
+      assert(f.flash>=0&&f.flash<=1)
+    }
+  }
+})

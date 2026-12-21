@@ -1,5 +1,5 @@
 import type {Seal} from '../animation/spellCue.ts'
-import {paintSigil} from './sigilPaint.ts'
+import {paintSigil,spellBehind} from './sigilPaint.ts'
 import {fatalEffect} from '../animation/fatalEffect.ts'
 import {strikeWake,strikeWave} from './strikePaint.ts'
 import type {duelEffects} from './duelEffects.ts'
@@ -135,8 +135,9 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.shadowBlur=9;c.shadowColor=c.strokeStyle;c.lineWidth=2
         c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
       }
+      if(seal&&!enemy&&!hit)spellBehind(c,seal,x,y,r,side.top)
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
-      if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r)
+      if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r,side.top)
       if(state.barrier||state.damageGuard){
         actors.immunity?.(c,x,y-r*.05,r,t)
         active=true

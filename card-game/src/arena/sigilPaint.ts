@@ -1,79 +1,88 @@
 import type {Seal} from '../animation/spellCue.ts'
 import {sigils} from '../shared/sigils.ts'
+import {glint,haze,hues,sparks,type Pen} from './spellLight.ts'
+import {crown} from './spellCrown.ts'
 
-type Pen=CanvasRenderingContext2D
-const colors={
-  arcanum:'#b48aff',sun:'#ffb623',legions:'#ff4952',college:'#54ccff',
-  cult:'#ed53ff',growth:'#55f691',mirage:'#ff9370',flawless:'#64ffed'
-}
 const paths=new Map<string,Path2D>()
 const tau=Math.PI*2
 
-function ornament(c:Pen,s:Seal,i:number){
-  const wave=Math.sin(Math.PI*s.u)
+// The portrait masks the roots of the wings. Keep their tips facing the field.
+export function spellBehind(c:Pen,s:Seal,x:number,y:number,r:number,top:boolean){
   c.save()
-  c.rotate(s.angle+tau*i/s.count)
-  c.beginPath()
-  switch(s.shape){
-    case 'orbit':
-      c.ellipse(0,0,80,53,0,-.68,.68)
-      c.stroke()
-      c.beginPath();c.arc(80,0,5,0,tau)
-      break
-    case 'rays':
-      c.moveTo(62,-4);c.lineTo(68+wave*(i%2?12:29),0);c.lineTo(62,4)
-      break
-    case 'slash':
-      c.rotate(-.4)
-      c.moveTo(51,-42);c.lineTo(70,-31);c.lineTo(76,45*wave);c.lineTo(62,17)
-      break
-    case 'crystal':
-      c.translate(67+wave*15,0)
-      c.moveTo(-9,0);c.lineTo(0,-6);c.lineTo(14,0);c.lineTo(0,6)
-      break
-    case 'inward':
-      c.moveTo(98-28*s.u,0)
-      c.bezierCurveTo(70,42,48,47,28,52)
-      c.quadraticCurveTo(74,48,98-28*s.u,0)
-      break
-    case 'leaf':
-      c.translate(61,0);c.rotate(.86-wave*1.4)
-      c.moveTo(0,0);c.quadraticCurveTo(8,-13,33*wave,-5)
-      c.quadraticCurveTo(19,12,0,0)
-      break
-    case 'echo':
-      for(const r of [64,72+15*wave]){
-        c.beginPath();c.arc(0,0,r,-.46,.46);c.stroke()
-      }
-      c.beginPath();c.arc(79,-9,4,0,tau)
-      break
-    case 'facet':
-      c.moveTo(66,-14);c.lineTo(69+14*wave,0);c.lineTo(66,14);c.lineTo(64,0)
-  }
-  c.fill();c.restore()
+  c.translate(x,y)
+  c.scale(r/100,(top?-r:r)/100)
+  c.globalAlpha*=s.alpha
+  crown(c,s)
+  if(top)lightRim(c,s)
+  c.restore()
 }
 
-export function paintSigil(c:Pen,s:Seal,x:number,y:number,r:number){
-  const hue=colors[s.home]
+function crest(c:Pen,s:Seal,top:boolean){
+  const [dark,light,hot]=hues[s.home]
   let path=paths.get(s.home)
   if(!path){path=new Path2D(sigils[s.home]);paths.set(s.home,path)}
   c.save()
+  c.translate(0,-s.rise)
+  if(top)c.scale(1,-1)
+  const size=s.size*(1+.12*s.flash)
+  c.scale(size,size)
+  haze(c,0,0,82,dark,1)
+  c.globalCompositeOperation='lighter'
+  haze(c,0,0,62,light,.6)
+  const a=s.angle*.45
+  for(let i=0;i<4;i++){
+    const start=a+i*tau/4
+    c.beginPath();c.arc(0,0,49,start+.17,start+1.38)
+    c.lineWidth=1.4;c.strokeStyle=hot;c.stroke()
+    glint(c,49*Math.cos(start),49*Math.sin(start),i%2?5:10,hot)
+  }
+  c.globalCompositeOperation='source-over'
+  c.scale(2.55,2.55);c.translate(-16,-16)
+  c.lineJoin='round'
+  c.strokeStyle='#0a061ed9';c.lineWidth=1.8;c.stroke(path)
+  c.strokeStyle=hot;c.lineWidth=.72;c.stroke(path)
+  const shift=(s.u-.45)*26
+  const enamel=c.createLinearGradient(8,shift,21,32+shift)
+  enamel.addColorStop(0,light);enamel.addColorStop(.31,hot)
+  enamel.addColorStop(.47,'#ffffff');enamel.addColorStop(.5,light)
+  enamel.addColorStop(.85,hot);enamel.addColorStop(1,dark)
+  c.fillStyle=enamel;c.fill(path,'evenodd')
+  c.restore()
+}
+
+function lightRim(c:Pen,s:Seal){
+  const [,light,hot]=hues[s.home]
+  c.save()
+  c.globalCompositeOperation='lighter'
+  for(let i=-5;i<=5;i++){
+    const a=i*.255
+    haze(c,Math.sin(a)*93,-Math.cos(a)*93,46,light,(.58+.17*s.flash)*Math.cos(a))
+  }
+  for(let i=0;i<8;i++){
+    const t=(s.u+i*.125)%1
+    const start=Math.PI+.34+t*2.08
+    c.save();c.globalAlpha*=Math.sin(t*Math.PI)
+    c.beginPath();c.arc(0,0,88+(i%4)*6,start,start+.38)
+    c.strokeStyle=i%2?light:hot;c.lineWidth=1+i%3;c.stroke()
+    c.restore()
+  }
+  sparks(c,s)
+  c.save()
+  c.translate(0,-99);c.scale(1,.12)
+  haze(c,0,0,167,light,.35+.65*s.flash)
+  haze(c,0,0,95,hot,.35+.65*s.flash)
+  c.restore()
+  c.restore()
+}
+
+// The upper hero has stat badges along the field-facing half of the rim.
+export function paintSigil(c:Pen,s:Seal,x:number,y:number,r:number,top=false){
+  c.save()
   c.translate(x,y)
-  const scale=r*s.size/100
-  c.scale(scale,scale)
+  c.scale(r/100,(top?-r:r)/100)
   c.globalAlpha*=s.alpha
-  const aura=c.createRadialGradient(0,0,18,0,0,104)
-  aura.addColorStop(0,'#07091a');aura.addColorStop(.45,'#0b0d21ed')
-  aura.addColorStop(.57,hue+'ab');aura.addColorStop(1,hue+'00')
-  c.fillStyle=aura;c.fillRect(-104,-104,208,208)
-  c.strokeStyle=hue;c.lineWidth=3
-  c.beginPath();c.arc(0,0,57,0,tau);c.stroke()
-  const gold=c.createLinearGradient(0,-80,0,80)
-  gold.addColorStop(0,hue);gold.addColorStop(.38,'#fffde6');gold.addColorStop(1,hue)
-  c.fillStyle=gold
-  for(let i=0;i<s.count;i++)ornament(c,s,i)
-  c.scale(2.85,2.85);c.translate(-16,-16)
-  c.lineWidth=1.4;c.lineJoin='round';c.strokeStyle='#0b0b24'
-  c.stroke(path);c.fill(path,'evenodd')
+  if(!top)lightRim(c,s)
+  c.globalCompositeOperation='source-over'
+  crest(c,s,top)
   c.restore()
 }
