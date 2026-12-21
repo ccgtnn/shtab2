@@ -1,3 +1,4 @@
+import {strikeWake,strikeWave} from './strikePaint.ts'
 import type {duelEffects} from './duelEffects.ts'
 import {auraUnderlay} from './auraPaint.ts'
 import {scenario,type Frame} from '../animation/reaction.ts'
@@ -212,11 +213,13 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     if(hit&&m&&flight){
       c.save()
       c.globalCompositeOperation='lighter'
+      strikeWake(c,flight,m)
       drawTrail(new CanvasPen(c),m,flight.a,hit,flight.a.r)
       c.restore()
       if(hit.from===arena.ownHero)drawHero(b.sides[1])
       else draw(hit.from)
       c.save()
+      strikeWave(c,flight,m)
       drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
       c.restore()
       // Leave both numbers at the collision while the attacker returns home.

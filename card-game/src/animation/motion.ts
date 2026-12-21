@@ -20,7 +20,7 @@ export function kick(hit:Pick<Hit,'material'|'params'>,back:number){
 }
 
 // Sample from rest positions every frame, including after a layout change.
-export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
+export function motion(a:Circle,b:Circle,hit:Hit,route?:Route,bias=0){
   const {elapsed:t,params:p,times}=hit
   const distance=Math.hypot(b.x-a.x,b.y-a.y)
   const flight=route?.path?.(a,b)
@@ -39,7 +39,7 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
   let offset:number, scale:number, angle:number
   if(age<0){
     const pull=Math.min(room,a.r*p.pull)*load
-    offset=-pull+(travel+pull)*dash**2.6
+    offset=-pull+(travel+pull)*dash**(2.6+.65*bias)
     scale=1+p.lift*lift
     angle=p.tilt*lean*load*(2*smooth(dash)-1)
   }else{
@@ -47,7 +47,7 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
     const settle=smooth((back-.72)/.28)
     const over=Math.min(room*.45,a.r*p.pull*.45,travel*.12)
     // A short kick from the rim leads into a longer, eased glide home.
-    const kick=Math.min(.32,a.r*.72/Math.max(1,travel))
+    const kick=Math.min(.32,a.r*(.72+.23*bias)/Math.max(1,travel))
     const retreat=kick*(1-(1-clamp(back/.22))**2)+(1-kick)*smooth(back/.72)
     offset=travel*(1-retreat)-over*(retreat-settle)
     scale=1+p.lift*.55*Math.sin(Math.PI*back)*(1-back)
@@ -82,6 +82,6 @@ export function motion(a:Circle,b:Circle,hit:Hit,route?:Route){
     attacker:{x:position.x,y:position.y,scale,angle:safeBank(angle*((settings?.lean??100)/100),position,a.r*scale,route?.field)},
     target,point:{x:b.x-nx*b.r,y:b.y-ny*b.r},
     dx,dy,nx,ny,age,shake,flight,offset,color:settings?.color??0x9bfff4,
-    trail:Math.sin(Math.PI*dash**2)**2*(settings?.trail??100)/100,
+    trail:Math.sin(Math.PI*dash**(2+.45*bias))**2*(settings?.trail??100)/100,
   }
 }
