@@ -32,3 +32,23 @@ for(const [i,s] of scenarios.entries())test('reference and passing control · '+
     }
   }))
 })
+
+import {strategyExam,examine} from '../src/lab/strategyExam.ts'
+
+test('all three groups run within both limits, with no training or puzzle objective',()=>{
+  for(const budget of [96,512]){
+    const results=[...strategyExam(budget)]
+    assert.equal(results.length,15)
+    for(const group of ['Защита','Комбинации','Прогноз']){
+      const batch=results.filter(r=>r.group===group)
+      assert.equal(batch.length,5)
+      assert.ok(batch.every(r=>r.peak<=budget&&r.peak>0&&typeof r.solved==='boolean'))
+    }
+  }
+})
+test('changing only a hidden spell cannot change the decision',()=>{
+  for(const s of scenarios.filter(x=>x.group==='Прогноз')){
+    const other={...s,hidden:s.hidden.map(()=>51)}
+    assert.deepEqual(examine(s,96).turns,examine(other,96).turns)
+  }
+})

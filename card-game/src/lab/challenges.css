@@ -55,3 +55,8 @@ main:has(#challenges:not([hidden])) h1{margin:8px 0;font-size:23px}
   #scores>div{grid-template-columns:1fr 1fr}
   #scores strong{grid-column:1/-1}
 }
+#scores details{border-top:1px solid var(--line);padding:10px 0}
+#scores summary{cursor:pointer;color:inherit;font-size:14px}
+#scores details p{margin:8px 0 0 16px}
+#scores details span{color:#ffc8a5}
+#scores details .passed{color:var(--aqua)}

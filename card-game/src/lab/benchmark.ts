@@ -1,4 +1,6 @@
 import {challenges,groups,independent} from './challenges.ts'
+import {showStrategy} from './strategyView.ts'
+import type {StrategyResult} from './strategyExam.ts'
 import {score} from './progress.ts'
 
 export function setupBenchmark(){
@@ -7,8 +9,10 @@ export function setupBenchmark(){
   const button=document.querySelector<HTMLButtonElement>('#evaluate')!
   const summary=document.getElementById('summary')!,rows=document.getElementById('scores')!
   const results:{solved:boolean,count:number}[]=[]
+  let strategy:{results:StrategyResult[],limit:number}|undefined
   function render(){
     rows.replaceChildren()
+    if(strategy)return showStrategy(rows,summary,strategy.results,strategy.limit)
     results.forEach(({solved,count},i)=>{
       const task=challenges[i],row=document.createElement('div')
       const group=groups.find(g=>g.tasks[0]===task)
@@ -37,6 +41,7 @@ export function setupBenchmark(){
       stop()
       summary.textContent='Не удалось завершить проверку. Попробуйте снова.'
     }
+    strategy=undefined
     results.length=0
     render()
     button.disabled=mode.disabled=budget.disabled=true
@@ -45,6 +50,12 @@ export function setupBenchmark(){
       worker=new Worker(new URL('./benchmarkWorker.ts',import.meta.url),{type:'module'})
       worker.onerror=fail
       worker.onmessage=({data})=>{
+        if(data.strategy){
+          stop()
+          strategy={results:data.strategy,limit}
+          render()
+          return
+        }
         results.push(data)
         render()
         if(results.length<challenges.length){

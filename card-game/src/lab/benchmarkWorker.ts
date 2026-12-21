@@ -1,8 +1,13 @@
+import {strategyExam} from './strategyExam.ts'
 import {challenges} from './challenges.ts'
 import {attempt,checkSolution} from './puzzles.ts'
 
 self.onmessage=({data})=>{
   const budget=data.budget===512?512:96
+  if(data.mode==='strategy'){
+    self.postMessage({strategy:[...strategyExam(budget)]})
+    return
+  }
   const mode=data.mode==='battle'?'battle':'objective'
   for(const puzzle of challenges){
     const {moves}=attempt(puzzle,budget,mode)
