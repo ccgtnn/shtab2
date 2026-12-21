@@ -1,9 +1,9 @@
 import {achieved,order,progress,reserve,type Objective} from './objectives.ts'
 import {pressure,opportunity} from './continuations.ts'
-import {projectedDraws} from './forecast.ts'
+import {simulate,finish,attackLine} from './finish.ts'
 import {resources,carry,spareDraw} from './future.ts'
 import type {Match} from '../arena/match.ts'
-import {actions,execute,layout,observe,settle,type Action} from './simulator.ts'
+import {actions,type Action} from './simulator.ts'
 
 const win=100000
 // Values are in approximate points of hero damage. Immediate threats weigh
@@ -83,15 +83,18 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
   const initial=pressure(position),base=scoreOf(position,initial)
   let best:Line={reach:initial,setup:0,priority:base,game:position,steps:[],value:base,earned:0,uncertain:false}
   let draw:Action|undefined
-  let frontier=[best],visited=0
+  let frontier=[best],visited=0,focused=false
+  const battle=!goal&&!secretRisk
   // Search a bounded number of continuations. Always replan after a real move.
   for(let depth=0;depth<12&&frontier.length&&visited<budget;depth++){
     const children:Line[]=[]
     const queues=frontier.map(({game})=>goal?order(game,goal,actions(game)):actions(game))
-    // Keep enough visits for a follow-up after a setup in wide positions.
-    if(goal&&depth>0){
+    // Reserve visits for deeper combinations. In battle only limit siblings
+    // of the focused attack, leaving the first ply and all its replies intact.
+    if(focused)order(frontier[0].game,'win',queues[0])
+    if(depth>0&&(goal||focused)){
       const width=Math.max(4,Math.ceil((budget-visited)/(2*frontier.length)))
-      for(const queue of queues)if(queue.length>width)queue.length=width
+      for(const queue of focused?queues.slice(1):queues)if(queue.length>width)queue.length=width
     }
     while(visited<budget&&queues.some(q=>q.length)){
       for(const [i,line] of frontier.entries()){
@@ -99,12 +102,10 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
         if(!step||visited>=budget)continue
         if(visited&&visited%4===0)yield
         visited++
-        const game=observe(line.game)
-        let uncertain=line.uncertain
-        game.random=()=>{uncertain=true;return .5}
-        if(!execute(game,step,layout(game))||!settle(game,step))continue
+        const result=simulate(line.game,step)
+        if(!result)continue
+        const {game}=result,uncertain=line.uncertain||result.uncertain
         if(!goal&&depth===0&&step.kind==='power'&&spareDraw(position,game))draw=step
-        uncertain||=projectedDraws.has(game.duel!.active)
         const earned=goal?0:line.earned+carry(line.game,game,step)
         const reach=pressure(game)
         const score=scoreOf(game,reach)+(game.arena.finished?0:earned)
@@ -113,12 +114,20 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
           reach,setup:opportunity(line.game,game),priority:value+(goal?reserve(game,goal):potential(game))}
         if(value>best.value)best=next
         if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk&&game.arena.shown[game.arena.enemyHero]===0}
+        if(battle&&!uncertain&&reach>=0&&(depth===0||line.reach<0)&&!game.arena.closed){
+          const tail=yield* finish(game,visited,budget)
+          visited=tail.visited
+          if(tail.steps.length)return {steps:[...next.steps,...tail.steps],visited,lethal:true}
+        }
         if(!game.arena.closed&&!(goal&&score===win))children.push(next)
       }
     }
     if(visited>=budget)break
     children.sort((a,b)=>b.priority-a.priority)
     frontier=continuations(children,initial,goal)
+    const strike=battle?attackLine(children,initial):undefined
+    focused=!!strike
+    if(strike)frontier=[strike,...frontier.filter(x=>x!==strike)].slice(0,4)
   }
   const steps=!best.steps.length&&draw?[draw]:best.steps
   return {steps,visited,lethal:false}

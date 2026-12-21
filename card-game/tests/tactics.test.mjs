@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../src/arena/match.ts'
 import {observe,actions,layout,execute,settle} from '../src/ai/simulator.ts'
-import {plan} from '../src/ai/tactics.ts'
+import {plan,search} from '../src/ai/tactics.ts'
 import {discoveryCatalog} from '../src/release/cardPool.ts'
 import {releaseDecks,shuffleSource} from '../src/release/duelDecks.ts'
 
@@ -167,4 +167,34 @@ test('objective search pays for every step and respects enemy armor and hidden s
   assert.equal(plan(observe(g),8,true,undefined,'win').lethal,false)
   g.states.grant(a.enemyHero,{armor:5})
   assert.equal(plan(observe(g),8,false,undefined,'win').lethal,false)
+})
+
+test('battle verifies a full attacking row without spending the budget on permutations',()=>{
+  const g=game(),a=g.arena
+  for(let i=0;i<7;i++)a.insert(unit(3,2),i,true)
+  a.hurtHero(a.enemyHero,9)
+  const result=plan(observe(g),12)
+  assert.ok(result.visited<=12)
+  assert.equal(result.lethal,true)
+  assert.equal(result.steps.length,7)
+  assert.equal(a.shown[a.enemyHero],21)
+  for(const step of result.steps)assert.ok(execute(g,step,layout(g))&&settle(g,step))
+  assert.equal(a.shown[a.enemyHero],0)
+})
+
+test('a fast finish shares the PvE frame counter and cannot bypass a secret or a short budget',()=>{
+  const g=game(),a=g.arena
+  for(let i=0;i<6;i++)a.insert(unit(5,3),i,true)
+  const view=observe(g)
+  const generator=search(view,6)
+  assert.equal(generator.next().done,false)
+  const result=generator.next()
+  assert.equal(result.done,true)
+  assert.deepEqual(result.value,plan(view,6))
+  assert.ok(result.value.lethal)
+  assert.equal(result.value.visited,6)
+  const short=plan(view,5)
+  assert.equal(short.visited,5)
+  assert.equal(short.lethal,false)
+  assert.equal(plan(view,6,true).lethal,false)
 })

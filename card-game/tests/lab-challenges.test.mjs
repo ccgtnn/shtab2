@@ -1,3 +1,6 @@
+import {plan} from '../src/ai/tactics.ts'
+import {observe} from '../src/ai/simulator.ts'
+import {restore} from '../src/lab/positions.ts'
 import {solutions} from './exam154.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -51,5 +54,16 @@ test('Independent set contains ten new deals split equally by objective',()=>{
   assert.equal(independent.length,10)
   for(const goal of ['win','clear']){
     assert.equal(independent.filter(p=>p.set==='exam'&&p.goal===goal).length,5)
+  }
+})
+
+test('battle finds complete winning lines from observation alone at the PvE budget',()=>{
+  for(const p of challenges.filter(p=>p.goal==='win')){
+    const g=restore(p.position)
+    const line=plan(observe(g),96,g.secrets.count(g.arena.enemyHero)>0)
+    assert.ok(line.visited<=96)
+    assert.ok(line.lethal,p.title)
+    assert.ok(checkSolution(p,line.steps),p.title)
+    assert.ok(attempt(p,96,'battle').solved,p.title)
   }
 })
