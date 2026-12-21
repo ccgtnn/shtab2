@@ -142,7 +142,7 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
   return slots
 }
 
-export function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof markers>){
+export function paintMarkers(c:Context,s:Settings&{questCounter?:boolean},slots:ReturnType<typeof markers>){
   for(const {kind,x,y,r:radius,faction} of slots){
     if(kind==='secret'){
       c.drawImage(sphere(s.sphere,faction),x-radius,y-radius,radius*2,radius*2)
@@ -191,7 +191,10 @@ export function paintMarkers(c:Context,s:Settings,slots:ReturnType<typeof marker
     c.font=quest?'bold 46px Georgia, serif':'bold 36px Georgia, serif'
     c.textAlign='center'
     c.fillStyle=quest?'#fff4bf':'#f3faff'
-    c.fillText('!',0,quest?16:12)
+    if(quest&&s.questCounter){
+      c.font='bold 29px sans-serif'
+      c.fillText(s.progress+'/'+s.required,0,10,55)
+    }else c.fillText('!',0,quest?16:12)
     c.restore()
   }
 }

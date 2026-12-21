@@ -1,3 +1,4 @@
+import {dealLoss,endWave} from './loss.ts'
 import {matchesPlay} from '../domain/effects/playHistory.ts'
 import {copyCards} from './cardCopy.ts'
 import {applyGroup} from './groupStats.ts'
@@ -38,7 +39,7 @@ export class Reactions {
       if(effect.duration==='match')this.lasting.push({source,owner,name:card.name,effect,slot})
     })
   }
-  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none',played?:Card,restored=0){
+  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none',played?:Card,magnitude=0){
     const {arena,states}=g
     if(arena.closed)return
     const ally=owner===arena.ownHero
@@ -60,7 +61,9 @@ export class Reactions {
     for(const {effect,source,slot,name} of listeners){
       if(arena.closed)return
       if(effect.shieldOwner==='self'&&source!==subject||effect.shieldOwner==='other'&&source===subject)continue
+      if(when==='turnEnd'&&!effect.duration&&!arena.shown[source])continue
       if(effect.school&&effect.school!==school||effect.first&&!first)continue
+      if(effect.summoned&&(played?.kind!=='creature'||played.tribe!==effect.summoned))continue
       if(effect.played&&(!played||!matchesPlay(played,effect.played,g.factionFor(ally))))continue
       const key=source+'/'+slot
       const used=this.uses.get(key)??0,turn=this.turnUses.get(key)??0
@@ -71,6 +74,8 @@ export class Reactions {
         if(arena.closed)return
         if(!('action' in step))continue
         switch(step.action){
+          case 'reflect':dealLoss(g,ally?arena.enemyHero:arena.ownHero,magnitude,name);break
+          case 'enemyWave':endWave(g,ally,step.amount,name);break
           case 'rearm':
             if(played)g.secrets.arm({owner,card:played})
             break
@@ -106,8 +111,8 @@ export class Reactions {
             break
           }
           case 'healGrowth':
-            if(subject!==undefined&&restored>0){
-              const amount=step.amount*restored
+            if(subject!==undefined&&magnitude>0){
+              const amount=step.amount*magnitude
               grow(g,subject,amount)
               g.history.step(name+' · здоровье +'+amount)
             }

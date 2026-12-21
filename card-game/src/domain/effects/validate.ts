@@ -51,6 +51,8 @@ function steps(items:unknown,depth=0):boolean{
     }
     if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return !depth&&validCombined(s)
     if(s.action==='buffUnit')return !depth&&s.target==='chosenUnit'&&amount(s.amount)&&exact(s,'action','target','amount',...extra)
+    if(s.action==='selfHit'||s.action==='enemyWave')return !depth&&s.target===(s.action==='selfHit'?'ownHero':'allEnemies')&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='reflect')return !depth&&s.target==='enemyHero'&&exact(s,'action','target')
     if(s.action==='combo')return !depth&&s.target==='self'&&amount(s.amount)&&
       (s.mode==='buff'||s.mode==='perCard'||s.mode==='draw')&&exact(s,'action','target','mode','amount')
     if(s.action==='playSecret'||s.action==='rearm')return !depth&&s.target==='free'&&exact(s,'action','target')
@@ -157,6 +159,9 @@ export function validRecipe(v:unknown):v is Recipe{
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
         if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return e.when==='play'
+        if(s.action==='selfHit')return v.version===3&&e.when==='enter'
+        if(s.action==='enemyWave')return v.version===3&&e.when==='turnEnd'
+        if(s.action==='reflect')return v.version===3&&e.when==='heroDamaged'
         if(s.action==='retaliate'||s.action==='rearm')return v.version===3&&e.when==='secretTriggered'
         if(s.action==='combo'||s.action==='playSecret'||s.action==='buffUnit')return e.when==='enter'&&v.version===3
         if(s.action==='mana')return e.when==='play'||v.version===3&&e.when==='death'&&s.mode==='empty'

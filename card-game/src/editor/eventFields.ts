@@ -1,3 +1,4 @@
+import {tribes} from '../domain/abilityBuilder.ts'
 import {playFilters,type PlayFilter} from '../domain/effects/playHistory.ts'
 import {filters} from './targetFilters.ts'
 import {schools} from '../domain/factions.ts'
@@ -13,6 +14,8 @@ export const hints={
   turnStart:'После начала вашего хода и обычного добора карты.',
   turnEnd:'Перед передачей хода и снятием временных бонусов.',
   freezeEnemy:'Срабатывает при новой заморозке противника. Повторное наложение на уже замороженную цель не считается.',
+  summoned:'Учитываются розыгрыш из руки и призыв эффектом.',
+  heroDamaged:'Срабатывает только в ход владельца.',
   secretTriggered:'Срабатывает при раскрытии собственного секрета.',
   cardPlayed:'После успешного розыгрыша карты. Сам источник и призыв без розыгрыша не учитываются.',
   spellCast:'Срабатывает при успешном розыгрыше вашего заклинания выбранной школы.',
@@ -65,6 +68,10 @@ export function eventFields(ui:Controls,e:Effect){
   if(e.when==='shieldLost')ui.pick('Кто потерял щит',{any:'Любой союзник',self:'Сам источник',other:'Другой союзник'},e.shieldOwner??'any',v=>{
     if(v==='self'||v==='other')e.shieldOwner=v
     else delete e.shieldOwner
+  })
+  if(e.when==='summoned')ui.pick('Тип существа',{any:'Любой',...tribes},e.summoned??'any',v=>{
+    if(v==='any')delete e.summoned
+    else e.summoned=v as keyof typeof tribes
   })
   if(e.when==='cardPlayed')ui.pick('Разыгранная карта',playFilters,e.played!,v=>e.played=v as PlayFilter)
   if(e.when==='spellCast')ui.pick('Школа заклинания',{any:'Любая школа',...schools},e.school??'any',v=>{

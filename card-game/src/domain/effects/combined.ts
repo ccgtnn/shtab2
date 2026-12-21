@@ -1,12 +1,13 @@
+import {rituals,validRitual,ritualText,isRitual,type Ritual} from './rituals.ts'
 import {templates} from './creation.ts'
 import {drawText} from './drawText.ts'
 
-export const combined={
+export const combined={...rituals,
   weaponBuff:'Усилить оружие',drawByAttack:'Добор по атаке союзников',heroBoost:'Атака и броня героя',
   damageChoice:'Урон или урон с добором',damageSpawn:'Массовый урон и призыв за гибель',
   destroySpawn:'Уничтожение и призыв на стороне цели'
 }
-export type Combined=
+export type Combined=Ritual
   | {action:'weaponBuff',target:'free',amount:number}
   | {action:'drawByAttack',target:'free',amount:number,attack:number}
   | {action:'heroBoost',target:'free',amount:number,armor:number}
@@ -18,6 +19,7 @@ export function isCombined(s:{action:unknown}):s is Combined{
   return typeof s.action==='string'&&Object.hasOwn(combined,s.action)
 }
 export function validCombined(s:Record<string,unknown>){
+  if(typeof s.action==='string'&&Object.hasOwn(rituals,s.action))return validRitual(s)
   const int=(v:unknown,min=1,max=99)=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max
   if(!int(s.amount))return false
   const size=Object.keys(s).length
@@ -30,6 +32,7 @@ export function validCombined(s:Record<string,unknown>){
     (s.action==='damageSpawn'?s.target==='free':s.action==='destroySpawn'&&s.target==='chosenUnit'&&int(s.amount,1,7))
 }
 export function combinedText(s:Combined,bonus=0){
+  if(isRitual(s))return ritualText(s,bonus)
   switch(s.action){
     case 'drawByAttack':return 'возьмите по карте за каждое союзное существо с атакой '+s.attack+' (максимум '+s.amount+')'
     case 'weaponBuff':return 'дайте вашему оружию +'+s.amount+' к атаке'

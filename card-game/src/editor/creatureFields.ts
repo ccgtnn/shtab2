@@ -37,6 +37,9 @@ function make(key:string,when:Trigger,n=1):Step{
     case 'create':return newCreation()
     case 'copyStats':return {action:'copyStats',target:'chosenUnit',part:'both'}
     case 'cleanse':return {action:'cleanse',target:'chosenUnit',part:'all'}
+    case 'selfHit':return {action:key,target:'ownHero',amount:n}
+    case 'reflect':return {action:key,target:'enemyHero'}
+    case 'enemyWave':return {action:key,target:'allEnemies',amount:n}
     case 'combo':return {action:'combo',target:'self',amount:n,mode:'buff'}
     case 'playSecret':case 'rearm':return {action:key,target:'free'}
     case 'retaliate':return {action:'retaliate',target:'randomEnemy',amount:n}
@@ -95,6 +98,8 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       filterFields(ui,s)
     }
     else if(s.action==='buffUnit'){ui.number('Атака и здоровье',s.amount,x=>s.amount=x);filterFields(ui,s)}
+    else if(s.action==='reflect')ui.note('Вражескому герою наносится такое же количество урона.')
+    else if(s.action==='selfHit'||s.action==='enemyWave')ui.number('Урон',s.amount,x=>s.amount=x)
     else if(s.action==='combo'){
       ui.pick('За предыдущие карты',{buff:'Усиление',draw:'Добор',perCard:'Усиление за каждую карту'},s.mode,v=>s.mode=v as typeof s.mode)
       ui.number(s.mode==='draw'?'Карт':'Атака и здоровье',s.amount,x=>s.amount=x)

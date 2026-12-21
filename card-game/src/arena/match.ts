@@ -1,5 +1,6 @@
 import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
+import {Quests} from './quests.ts'
 import {Secrets,secretStep} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
 import {BattleGear} from './equipment.ts'
@@ -84,8 +85,16 @@ export class Match {
     this.states.onFreeze=id=>{
       if(!arena.friendly(id)&&id!==arena.ownHero)reactions.emit(this,'freezeEnemy',arena.ownHero,id)
     }
-    arena.onPlaced=(id,hero,card)=>reactions.placed(id,hero,card)
-    arena.onHeroHurt=(id,hp)=>this.secrets.trigger(this,id,hp)
+    arena.onPlaced=(id,hero,card)=>{
+      reactions.placed(id,hero,card)
+      this.quests.placed(this,hero,card)
+      reactions.emit(this,'summoned',hero,id,undefined,card)
+    }
+    arena.onHeroHurt=(id,hp,loss)=>{
+      this.secrets.trigger(this,id,hp)
+      if(id===(this.enemyTurn?arena.enemyHero:arena.ownHero))
+        reactions.emit(this,'heroDamaged',id,id,undefined,undefined,loss)
+    }
     arena.onUnitHeal=(id,n)=>reactions.emit(this,'allyHealed',owner(id),id,'none',undefined,n)
     arena.onFullHeal=id=>reactions.emit(this,'allyFull',owner(id),id)
     this.reset()
@@ -110,7 +119,8 @@ export class Match {
   readonly decisions=new Decisions()
   get player(){return this.duel?.active??this.reserve}
   readonly schoolPrices=new SchoolPrices()
-  readonly secrets=new Secrets()
+  readonly quests=new Quests()
+  readonly secrets=new Secrets(owner=>!!this.quests.get(owner))
   readonly plays=new PlayHistory()
   readonly played=this.plays.entries
   private reserve?:Player
@@ -159,6 +169,7 @@ export class Match {
     this.gear=new BattleGear()
     this.decisions.clear()
     this.schoolPrices.clear()
+    this.quests.clear()
     this.secrets.clear()
     this.plays.reset()
     this.graveyard.length=0
@@ -399,6 +410,7 @@ export class Match {
     if(this.play.active||this.locked)return false
     this.finishTail()
     this.reactions.emit(this,'turnEnd',this.enemyTurn?this.arena.enemyHero:this.arena.ownHero)
+    if(this.arena.closed)return true
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
     for(const id of this.arena.returnControl()){
       this.justSummoned.delete(id)

@@ -17,6 +17,7 @@ export const tokenArt:Record<string,string>={
   ...Object.fromEntries(upcoming.filter(x=>x[2]==='token').map(([art,,,name,,stats])=>[art,name+' · '+stats]))
 }
 export const templates:Record<string,Token>={
+  tentacle:{name:'Щупальце Бездны',art:'vb2-cult-23',cost:1,attack:1,health:1,tribe:'tentacle',keywords:[]},
   cobra:{name:'Ядовитая кобра',art:'vb2-mirage-24',cost:1,attack:1,health:2,keywords:['poison','cloak']},
   spore:{name:'Спора',art:'vb2-growth-23',cost:0,attack:1,health:1,tribe:'spore',keywords:[]},
   soldier:{name:'Солдат Империи',art:'vb2-sun-23',cost:1,attack:1,health:1,tribe:'soldier',keywords:[]},

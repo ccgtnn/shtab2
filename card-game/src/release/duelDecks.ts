@@ -17,7 +17,9 @@ const secondLists=[
   ['growth','expansion',121,137,[69,72,75,78,80,90,92]],
   ['growth','swarm',129,137,[65,71,72,73,81,84,88]],
   ['mirage','blades',141,157,[65,71,72,73,81,84,88]],
-  ['mirage','court',149,157,[68,69,77,80,83,87,92]]
+  ['mirage','court',149,157,[68,69,77,80,83,87,92]],
+  ['cult','awakening',161,177,[65,71,72,73,81,84,88]],
+  ['cult','ritual',169,177,[68,69,77,80,83,87,92]]
 ] as const
 
 export type DuelDeck={id:string,name:string,faction?:Faction,cards:Card[]}
@@ -36,7 +38,7 @@ function buildDecks(library:readonly Card[],rows:readonly (typeof lists[number]|
       const c=pool.get('VB-B2000'+String(n).padStart(3,'0'))
       if(c)for(let i=0;i<copies;i++)cards.push(c)
     }
-    for(let i=0;i<8;i++)add(start+i,i===7?1:2)
+    for(let i=0;i<8;i++)add(start+i,i===(id==='awakening'?0:7)?1:2)
     for(let i=0;i<8;i++)add(shared+i%(faction==='college'?8:4),1)
     for(const n of neutral)add(n,1)
     return {id,faction,name:factions[faction].name+' · '+archetypes[id],cards}

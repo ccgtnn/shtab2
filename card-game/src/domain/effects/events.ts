@@ -1,3 +1,4 @@
+import {tribes} from '../abilityBuilder.ts'
 import {playObject,validPlayFilter} from './playHistory.ts'
 import {copyLabel} from './cardCopy.ts'
 import {groupLabel} from './groupStats.ts'
@@ -7,6 +8,7 @@ import type {Effect,Step,Trigger} from './model.ts'
 export const events={
   killUnit:'Уничтожение существа в бою',shieldLost:'Потеря божественного щита',hitHero:'Урон вражескому герою',
   turnStart:'Начало вашего хода',turnEnd:'Конец вашего хода',freezeEnemy:'Заморозка противника',
+  heroDamaged:'Урон вашему герою в свой ход',summoned:'Призыв союзника',
   secretTriggered:'Срабатывание секрета',cardPlayed:'Розыгрыш карты',spellCast:'Розыгрыш заклинания',allyFull:'Полное исцеление союзника',
   allyHealed:'Исцеление союзника',allyDeath:'Гибель союзника',enemyDeath:'Гибель врага'
 }
@@ -21,9 +23,10 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
   if(when==='secretTriggered')return {retaliate:'Урон случайному противнику',rearm:'Установить копию секрета'}
+  if(when==='heroDamaged')return {...reactionActions,reflect:'Повторить урон по герою противника'}
   if(when==='killUnit')return {...reactionActions,healSelf:'Исцелить источник'}
   if(when==='shieldLost')return {...reactionActions,restoreShield:'Вернуть потерянный щит'}
-  if(when==='turnEnd')return {...reactionActions,create:'Создать существо'}
+  if(when==='turnEnd')return {...reactionActions,enemyWave:'Урон всем противникам',create:'Создать существо'}
   if(when==='allyHealed')return {healGrowth:'Увеличить здоровье исцелённого существа',armor,heal,attack,growth}
   if(when==='allyFull')return {armor,heal,attack,growth,copyCards:copyLabel,groupStats:groupLabel}
   return reactionActions
@@ -43,6 +46,7 @@ export function validEvent(e:Record<string,unknown>,version:unknown){
   if(turnEvent(when)&&e.duration==='match')keys.push('duration')
   if(when==='shieldLost'&&(e.shieldOwner==='self'||e.shieldOwner==='other'))keys.push('shieldOwner')
   if(when==='freezeEnemy'&&e.first===true&&!('perTurn' in e))keys.push('first')
+  if(when==='summoned'&&typeof e.summoned==='string'&&Object.hasOwn(tribes,e.summoned))keys.push('summoned')
   if(when==='cardPlayed'){if(!validPlayFilter(e.played))return false;keys.push('played')}
   if(when==='spellCast'&&typeof e.school==='string'&&Object.hasOwn(schools,e.school))keys.push('school')
   return Object.keys(e).every(k=>keys.includes(k))&&
@@ -57,6 +61,8 @@ export function eventText(e:Effect){
     shieldLost:'Когда '+unit+' теряет божественный щит',hitHero:'Когда это существо наносит урон вражескому герою',
     turnStart:'В начале вашего хода',turnEnd:'В конце вашего хода',
     freezeEnemy:e.first?'При первой за ход заморозке противника':'Когда вы замораживаете противника',
+    summoned:'Когда вы призываете '+(e.summoned?'существо типа «'+tribes[e.summoned]+'»':'существо'),
+    heroDamaged:'Когда ваш герой получает урон в ваш ход',
     secretTriggered:'После срабатывания вашего секрета',
     cardPlayed:'После розыгрыша вами '+playObject[e.played??'any'],
     spellCast:'При розыгрыше вами заклинания '+school,

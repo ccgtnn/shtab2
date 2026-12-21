@@ -3,6 +3,7 @@ import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
 export type CreatureState=UnitAbilities & Readonly<{
+  skipAttack?:boolean
   fixedPower?:{value:number,negative:boolean}
   attackOverride?:{from:'hp'|'maxHP',negative:boolean}
   drawMarks?:readonly {owner:number,amount:number,name:string}[]
@@ -96,6 +97,7 @@ export class CreatureStates {
       delete state.drawMarks
       delete state.burn
       delete state.freeze
+      delete state.skipAttack
       if(state.silenced){
         delete state.silenced
         delete state.suppressed
@@ -152,7 +154,10 @@ export class CreatureStates {
     this.expire(d=>d.duration!=='turn')
     // These effects expire on either side at the end of the current turn.
     for(const [id,unit] of this.units)if(unit.barrier||unit.damageGuard||unit.turnAttack||unit.attackOverride)this.grant(id,{barrier:false,damageGuard:false,turnAttack:0,attackOverride:undefined})
-    for(const id of owners)if(this.get(id).freeze)this.grant(id,{freeze:false})
+    for(const id of owners){
+      const state=this.get(id)
+      if(state.freeze||state.skipAttack)this.grant(id,{freeze:false,skipAttack:false})
+    }
   }
   allows(id:number,enemies:readonly number[],attack:boolean){
     const target=this.get(id)

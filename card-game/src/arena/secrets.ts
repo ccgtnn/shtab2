@@ -14,12 +14,14 @@ type Active={entry:PlayedCard,step:NonNullable<ReturnType<typeof secretStep>>}
 
 // Hero IDs survive seat changes. Keep the original history entry until reveal.
 export class Secrets {
+  constructor(hasQuest:(owner:number)=>boolean=()=>false){this.hasQuest=hasQuest}
+  private hasQuest:(owner:number)=>boolean
   private active:Active[]=[]
   private shots:{owner:number,source:number,name:string,amount:number}[]=[]
   clear(){this.active.length=this.shots.length=0}
   count(owner:number){return this.active.filter(s=>s.entry.owner===owner).length}
   reason(owner:number,card:Card){
-    if(this.count(owner)>=5)return 'У героя уже пять секретов'
+    if(this.count(owner)+Number(this.hasQuest(owner))>=5)return 'У героя уже пять секретов'
     if(this.active.some(({entry})=>entry.owner===owner&&
       (entry.card.cardId??entry.card.name)===(card.cardId??card.name)))return 'Этот секрет уже активен'
   }

@@ -35,6 +35,20 @@ export class Player {
     const indices=this.pile.flatMap((card,i)=>eligible(card)?[i]:[])
     if(indices.length)return this.pile.splice(indices[Math.floor(random()*indices.length)],1)[0]
   }
+  opening(size:number){
+    const quest=this.pile.findIndex(c=>c.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='summonQuest')))
+    if(quest>=0&&size>0)this.hand.add(this.pile.splice(quest,1)[0])
+    while(this.hand.cards.length<Math.min(10,size)&&this.remaining)this.draw()
+  }
+  chooseTop(n:number,index:number){
+    const top=this.pile.splice(-n).reverse()
+    const [card]=top.splice(index,1)
+    this.pile.unshift(...top.reverse())
+    if(card)this.hand.add(card)
+  }
+  shuffleIn(card:Card,count:number,random:()=>number){
+    for(let i=0;i<count;i++)this.pile.splice(Math.floor(random()*(this.remaining+1)),0,{...card})
+  }
   moveTopToBottom(){
     const top=this.pile.pop()
     if(top)this.pile.unshift(top)
@@ -85,7 +99,7 @@ export class Duel {
   constructor(decks:readonly [readonly Card[],readonly Card[]],random:()=>number,discount:(seat:Seat)=>number,homes?:readonly (Faction|undefined)[]){
     this.players=[new Player(0,decks[0],random,()=>discount(0),undefined,homes?.[0]),new Player(1,decks[1],random,()=>discount(1),undefined,homes?.[1])]
     for(const player of this.players){
-      for(let i=0;i<3+player.seat&&player.remaining;i++)player.draw()
+      player.opening(3+player.seat)
     }
   }
 }

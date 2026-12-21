@@ -1,3 +1,5 @@
+import {ritualFields,initialRitual} from './ritualFields.ts'
+import {isRitual} from '../domain/effects/rituals.ts'
 import type {Combined} from '../domain/effects/combined.ts'
 import {templates} from '../domain/effects/creation.ts'
 import type {Controls} from './recipeControls.ts'
@@ -10,9 +12,11 @@ export function initialCombined(action:Combined['action']):Combined{
     case 'damageChoice':return {action,target:'chosenUnit',amount:3,alternate:1,draw:1}
     case 'damageSpawn':return {action,target:'free',amount:2,template:'recruit'}
     case 'destroySpawn':return {action,target:'chosenUnit',amount:2,template:'recruit'}
+    default:return initialRitual(action)
   }
 }
 export function combinedFields(ui:Controls,s:Combined){
+  if(isRitual(s))return ritualFields(ui,s)
   switch(s.action){
     case 'drawByAttack':
       ui.number('Точная атака',s.attack,v=>s.attack=v,0)

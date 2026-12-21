@@ -1,3 +1,5 @@
+import {isRitual} from '../domain/effects/rituals.ts'
+import {resolveRitual} from './rituals.ts'
 import {templates} from '../domain/effects/creation.ts'
 import {combinedText,type Combined} from '../domain/effects/combined.ts'
 import type {Match} from './match.ts'
@@ -14,6 +16,7 @@ export function boostHero(g:Match,name:string,attack:number,armor:number){
 }
 
 export function resolveCombined(g:Match,s:Combined,card:Extract<Card,{kind:'spell'}>,cost:number,to:number):CastState|void{
+  if(isRitual(s))return resolveRitual(g,s,card,cost,to)
   const a=g.arena,name=card.name
   const draw=(amount:number)=>g.drawCards({action:'draw',target:'deck',amount},true,name)
   const rows=[a.row(0),a.row(1)]

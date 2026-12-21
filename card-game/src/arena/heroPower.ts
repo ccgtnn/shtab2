@@ -1,3 +1,4 @@
+import {dealLoss} from './loss.ts'
 import {boostHero} from './combined.ts'
 import {templates,type Token} from '../domain/effects/creation.ts'
 import {createUnits} from './creation.ts'
@@ -8,8 +9,9 @@ import {presets} from '../animation/presets.ts'
 import {grantArmor} from './recipe.ts'
 
 export const powerCost=2
-type Power={name:string,amount:number,description:string}&({kind:'armor'|'damage'|'heal'}|{kind:'boost'|'equip',art:string}|{kind:'summon',token:Token,art:string})
+type Power={name:string,amount:number,description:string}&({kind:'armor'|'damage'|'heal'}|{kind:'boost'|'equip'|'lifeDraw',art:string}|{kind:'summon',token:Token,art:string})
 const powers:Partial<Record<Faction,Power>>={
+  cult:{kind:'lifeDraw',name:'Запретное знание',amount:2,description:'Получите 2 урона и возьмите карту',art:'vb2-cult-22'},
   mirage:{kind:'equip',name:'Фазовый клинок',amount:1,description:'Экипируйте кинжал 1/2',art:'vb2-mirage-22'},
   growth:{kind:'boost',name:'Адаптация',amount:1,description:'Герой получает +1 к атаке до конца хода и 1 ед. брони',art:'vb2-growth-22'},
   sun:{kind:'summon',name:'Всеобщая мобилизация',amount:1,description:'Призовите солдата Империи 1/1',token:templates.soldier,art:'vb2-sun-22'},
@@ -25,7 +27,7 @@ export function powerTargets(g:Match){
   const power=heroPower(p.faction)
   if(!power)return []
   if(power.kind==='summon')return g.arena.room(0)?[-1]:[]
-  if(power.kind==='equip'||power.kind==='armor'||power.kind==='boost')return [-1]
+  if(power.kind==='lifeDraw'||power.kind==='equip'||power.kind==='armor'||power.kind==='boost')return [-1]
   const a=g.arena
   const own=[a.ownHero,...a.row(0)],enemy=[a.enemyHero,...a.row(1)]
   return (power.kind==='heal'?[...own,...enemy]:[...enemy,...own]).filter(id=>accepts(g,'character',id))
@@ -41,6 +43,10 @@ export function activatePower(g:Match,to:number){
     const id=createUnits(g,{action:'create',target:'free',zone:'board',token:power.token,amount})
     if(id===undefined)return false
     g.history.step(name)
+  }
+  if(kind==='lifeDraw'){
+    dealLoss(g,a.ownHero,amount,name)
+    if(!a.closed)g.drawCards({action:'draw',target:'deck',amount:1},true,name)
   }
   if(kind==='equip'){
     g.gear.wield(g,{cardId:'vb2-mirage-23',name:'Энергетический кинжал',attack:amount,durability:2})

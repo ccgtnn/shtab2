@@ -1,3 +1,4 @@
+import {rewards,inserts} from '../release/bonuses.ts'
 import {templates} from '../domain/effects/creation.ts'
 import {instanceSurfaces} from './instanceSurfaces.ts'
 import {heroFrame,type DeckLook} from '../shared/deckLook.ts'
@@ -40,6 +41,8 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   for(const card of [...deck,...library]){
     required.add(card.art)
     for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
+      if('reward' in step)required.add(rewards[step.reward].art)
+      if('insert' in step)required.add(inserts[step.insert].art)
       if('template' in step)required.add(templates[step.template].art)
       if('action' in step&&step.action==='create'&&'token' in step)required.add(step.token.art)
     }
@@ -73,16 +76,16 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     return ctx.canvas
   }
   function portraits(looks:readonly DeckLook[]=[],activeTop=false){
-    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0){
+    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,progress:number,required:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,progress=0,required=0){
       const old=heroes.get(side),face=heroFace(player,side)
       const frame=player?looks[player.seat]?.frame:undefined
-      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets)return old.canvas
+      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets&&old.progress===progress&&old.required===required)return old.canvas
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=520
       const pen=canvas.getContext('2d')!
       pen.translate(260,260);pen.scale(1.35,1.35)
-      const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:false,mini:0,bleed:false}
+      const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:required>0,progress,required:required||1,questCounter:true,questSize:146,mini:0,bleed:false}
       const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
       overlay?.setTransform(pen.getTransform())
       drawHero(pen,heroImages.get(face)!,look,overlay)
@@ -91,7 +94,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         pen.resetTransform()
         pen.drawImage(overlay.canvas,0,0)
       }
-      heroes.set(side,{frame,face,secrets,hp,baseHP,armor,attack,freeze,canvas})
+      heroes.set(side,{frame,face,secrets,hp,baseHP,armor,attack,freeze,progress,required,canvas})
       return canvas
     }
     const cache=layerCache()

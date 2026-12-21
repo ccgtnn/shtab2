@@ -1,6 +1,6 @@
 import type {Crop} from './crop.ts'
 import type {Identity} from './factions.ts'
-export type Tribe='machine'|'soldier'|'beast'|'spore'|'void'
+export type Tribe='machine'|'soldier'|'beast'|'spore'|'void'|'tentacle'|'ancient'
 export type AuraTarget=Tribe|'all'
 // Existing saves without a target use the original Beast rule.
 export type Aura=import('./effects/modifiers.ts').Multiplier|{kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,health?:number,rush?:true,target?:AuraTarget,self?:boolean}

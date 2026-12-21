@@ -135,7 +135,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const heroId=enemy?arena.enemyHero:arena.ownHero
       const state=match.states.get(heroId)
       const player=enemy?match.duel?.rival:match.duel?.active
-      const portrait=actors.hero(Number(side.top),arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId))
+      const quest=match.quests.get(heroId)
+      const portrait=actors.hero(Number(side.top),arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId),quest?.progress,quest?.rule.amount)
       if(!enemy&&match.canAttack(heroId)){
         c.save()
         c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'

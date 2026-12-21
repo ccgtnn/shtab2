@@ -13,7 +13,7 @@ function deathAction(s:Step):SimpleRattle{
     if(s.action==='returnSelf')return {kind:'returnSelf'}
     if(s.action==='draw')return {kind:'draw',step:s}
     if(s.action==='damage'&&s.target==='randomEnemy')return {kind:'random',damage:s.amount}
-    if(s.target==='ownHero'&&typeof s.amount==='number')
+    if((s.action==='armor'||s.action==='heal')&&s.target==='ownHero'&&typeof s.amount==='number')
       return {kind:'hero',step:{action:s.action,target:s.target,amount:s.amount}}
   }
   throw Error('Недопустимое действие хрипа')

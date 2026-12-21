@@ -69,6 +69,9 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(isCombined(s))return combinedText(s,bonus)
   if(s.action==='buffUnit')return 'дайте другому существу +'+s.amount+'/+'+s.amount+scope
   if(s.action==='mana')return manaText(s)
+  if(s.action==='selfHit')return 'нанесите вашему герою '+s.amount+' урона'
+  if(s.action==='reflect')return 'нанесите столько же урона вражескому герою'
+  if(s.action==='enemyWave')return 'нанесите '+s.amount+' урона всем противникам'
   if(s.action==='combo'){
     const stats='получает +'+s.amount+'/+'+s.amount
     return s.mode==='perCard'?stats+' за каждую другую карту, разыгранную вами в этот ход':

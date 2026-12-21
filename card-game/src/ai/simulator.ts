@@ -39,6 +39,7 @@ export function observe(source:Match){
   g.arena.copyBoard(source.arena)
   g.states.copyBoard(source.states)
   g.attacks.copyTurn(source.attacks)
+  g.quests.copy(source.quests)
   g.plays.copyVisible(source.plays,g.arena.ownHero)
   for(const entry of g.played)if(entry.hidden)g.secrets.arm(entry)
   g.secrets.copyOwn(source.secrets,g.arena.ownHero)

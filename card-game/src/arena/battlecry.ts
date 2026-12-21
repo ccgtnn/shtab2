@@ -1,3 +1,4 @@
+import {dealLoss} from './loss.ts'
 import {launchFrost,freezeGroup} from './frostGroup.ts'
 import {offerCards} from './cardChoice.ts'
 import {copyCards} from './cardCopy.ts'
@@ -183,6 +184,8 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='selfHit')dealLoss(g,g.arena.ownHero,cmd.amount,card.name)
+        if(g.arena.closed)break
         if(cmd.action==='playSecret')g.secrets.fromDeck(g)
         if(cmd.action==='combo'){
           const owner=g.arena.ownHero,count=g.plays.before(owner,id)
