@@ -35,7 +35,7 @@ function blocked(hits:number[],health:number){
 
 // A public-board estimate, never a proof of defeat. No rival hand, pile
 // contents, random samples or simulated responses from unseen cards.
-export function incoming(source:Match){
+export function incoming(source:Match,mana=source.duel!.rival.maximum+1){
   const g=projected(source),a=g.arena,rival=g.duel!.rival
   if(g.states.protectedHeroes.has(a.ownHero))return 0
   const enemy=g.states.get(a.enemyHero)
@@ -45,7 +45,7 @@ export function incoming(source:Match){
     const fire=enemy.burn&&(!enemy.divine||fatigue)?burn(enemy.burn):0
     if((enemy.divine?0:fatigue)+fire>=a.shown[a.enemyHero]+(enemy.armor??0))return 0
   }
-  const power=rival.maximum+1>=powerCost?heroPower(rival.faction):undefined
+  const power=mana>=powerCost?heroPower(rival.faction):undefined
   const direct=power?.kind==='shoot'||power?.kind==='damage'?power.amount:0
   const hits:number[]=[]
   if(!enemy.freeze){
@@ -89,7 +89,7 @@ export function incoming(source:Match){
   return through+direct
 }
 
-export function exposed(g:Match){
+export function exposed(g:Match,damage=incoming(g)){
   const hero=g.arena.ownHero
-  return incoming(g)>=g.arena.shown[hero]+(g.states.get(hero).armor??0)
+  return damage>=g.arena.shown[hero]+(g.states.get(hero).armor??0)
 }

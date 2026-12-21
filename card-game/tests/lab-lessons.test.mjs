@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {reviewGame,newReview} from '../src/lab/review.ts'
-import {game} from '../src/lab/series.ts'
-import {scheduled} from '../src/lab/schedule.ts'
+import {bannerReplay} from './bannerReplay.mjs'
 import {casesFor,learn,solves} from '../src/lab/lessons.ts'
 import {winsExam} from '../src/lab/winsExam.ts'
 import {initial,adjustment,validate} from '../src/ai/model.ts'
@@ -18,7 +17,7 @@ function finish(it){
 
 test('specialist learns to find the banner win within the original battle budget',()=>{
   const review=newReview('A','B',102,12)
-  const {record}=finish(game(scheduled(0,102,-1,-1,false),[null,null],12))
+  const record=bannerReplay()
   finish(reviewGame(review,record,0))
   const path='machine',parent=initial(path)
   const miss=review.misses[0]

@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import {newReview,reviewGame} from '../src/lab/review.ts'
 import {recording,restore} from '../src/lab/positions.ts'
 import {checkSolution} from '../src/lab/puzzles.ts'
-import {game} from '../src/lab/series.ts'
-import {scheduled} from '../src/lab/schedule.ts'
+import {bannerReplay} from './bannerReplay.mjs'
 import {winsExam} from '../src/lab/winsExam.ts'
 import {solutions} from './exam154.mjs'
 
@@ -15,7 +14,7 @@ function finish(it){
 }
 
 test('review recovers the missed banner combo, preserves the replay and attributes both seats',()=>{
-  const {record}=finish(game(scheduled(0,102,-1,-1,false),[null,null],12))
+  const record=bannerReplay()
   const source=structuredClone(record)
   const review=newReview('A','B',102,12)
   finish(reviewGame(review,record,0))
