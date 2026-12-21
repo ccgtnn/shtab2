@@ -19,6 +19,10 @@ function setup(n){
   g.random=()=>0
   return g
 }
+test('Sun balance keeps Blade at four mana and Parade at five',()=>{
+  assert.equal(card(12).cost,4)
+  assert.equal(card(6).cost,5)
+})
 test('Sun recipes survive editor save and keep their release art',()=>{
   assert.deepEqual(readEdits(JSON.stringify({version:2,cards:second.edits})),second.edits)
   for(let n=9;n<=16;n++)assert.equal(card(n).art,'vb2-sun-'+String(n).padStart(2,'0'))

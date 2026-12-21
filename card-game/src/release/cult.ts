@@ -11,7 +11,7 @@ function blood(amount:number){
 }
 
 const recipes={
-  'vb2-cult-01':spell({action:'summonQuest',target:'free',amount:8,tribe:'tentacle',reward:'sleeper'}),
+  'vb2-cult-01':spell({action:'summonQuest',target:'free',amount:6,tribe:'tentacle',reward:'sleeper'}),
   'vb2-cult-02':creature([],{when:'death',steps:[{action:'create',target:'free',zone:'board',amount:1,token:templates.tentacle}]}),
   'vb2-cult-03':spell({action:'skipDraw',target:'chosenUnit',amount:1}),
   'vb2-cult-04':tentacle(['taunt']),

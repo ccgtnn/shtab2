@@ -39,6 +39,7 @@ function extra(g,c,to=-1){
 test('Both legal Cult decks and guaranteed quest for either seat without additional draws',()=>{
   const decks=playDecks(pool).filter(d=>d.faction==='cult')
   assert.deepEqual(decks.map(d=>d.id),['awakening','ritual'])
+  assert.deepEqual(decks[0].cards.slice(-7).map(c=>c.cardId.slice(-3)),['065','071','173','173','081','084','088'])
   for(const d of decks)assert.ok(checkDeck({...d,ids:d.cards.map(c=>c.cardId)},pool).ready)
   for(const seed of [0,.33,.999]){
     const g=new Match([],100,pool),list=decks[0].cards
@@ -74,7 +75,11 @@ test('Quest counts hand, spell and death summons, ignores earlier and opposing u
   g.hand.setMana(10)
   extra(g,card(20))
   assert.equal(g.quests.get(h).progress,4)
-  for(let i=0;i<5;i++)add(g,13)
+  add(g,13)
+  assert.equal(g.quests.get(h).progress,5)
+  add(g,13)
+  assert.equal(g.quests.get(h),undefined)
+  add(g,13)
   assert.equal(g.quests.get(h),undefined)
   assert.equal(g.hand.cards.filter(x=>x.card.art===rewards.sleeper.art).length,1)
 })
