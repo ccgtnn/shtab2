@@ -29,9 +29,9 @@ function safe(edges:number[],excluded:number,n:number,k:number):number{
   return safe(edges,excluded|pivot,n,k)+safe(edges,excluded|partners,n,k-1)
 }
 
-export function pairedRisk(costs:number[],edges:number[],hand:number,pile:number){
+export function pairedRisk(costs:number[],edges:number[],hand:number,pile:number,defeat:number){
   const k=Math.min(10,hand+Number(pile>0))
-  const levels=[...new Set([12,...costs.filter(x=>x>0)])].sort((a,b)=>b-a)
+  const levels=[...new Set([defeat,...costs.filter(x=>x>0)])].sort((a,b)=>b-a)
   // Use one consistent population even when generated or burned cards
   // leave more relevant catalog copies than observable unseen slots.
   let relevant=edges.reduce((mask,e)=>mask|e,0)

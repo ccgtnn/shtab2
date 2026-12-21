@@ -43,12 +43,13 @@ export function afterBurn(g:Match,id:number){
 
 type Boost=(id:number,attack:number)=>number
 
-export function attackHits(g:Match,power:ReturnType<typeof heroPower>,hit:(damage:number,poison:boolean)=>void,boost?:Boost){
+export function attackHits(g:Match,power:ReturnType<typeof heroPower>,hit:(damage:number,poison:boolean)=>void,boost?:Boost,heroBonus=0){
   const a=g.arena,enemy=g.states.get(a.enemyHero)
   if(!enemy.freeze){
     let attack=a.power(a.enemyHero,'afterTurn')
     if(power?.kind==='boost')attack+=power.amount
     if(power?.kind==='equip')attack=Math.max(attack,power.amount)
+    attack+=heroBonus
     if(attack>0)hit(attack,false)
   }
   for(const id of a.row(1)){
@@ -69,7 +70,7 @@ export function incoming(source:Match,mana=source.duel!.rival.maximum+1){
   return projectedDamage(projected(source),mana)
 }
 
-export function projectedDamage(g:Match,mana:number,boost?:Boost){
+export function projectedDamage(g:Match,mana:number,boost?:Boost,heroBonus=0){
   const a=g.arena,rival=g.duel!.rival
   if(g.states.protectedHeroes.has(a.ownHero))return 0
   const enemy=g.states.get(a.enemyHero)
@@ -82,7 +83,7 @@ export function projectedDamage(g:Match,mana:number,boost?:Boost){
   const direct=power?.kind==='shoot'||power?.kind==='damage'?power.amount:0
   const hits:number[]=[]
   let poison=0
-  attackHits(g,power,(damage,toxic)=>{hits.push(damage);if(toxic)poison++},boost)
+  attackHits(g,power,(damage,toxic)=>{hits.push(damage);if(toxic)poison++},boost,heroBonus)
   const guards:number[]=[]
   let shields=0
   for(const id of a.row(0)){

@@ -82,11 +82,11 @@ export function spellPairs(spells:Spell[],mana:number,faction:Faction){
     pairs.push({first,last,cost,boosted,edges:copyPairs(first,last)})
   }
   if(!pairs.length)return
-  return (ctx:Context,life:number,board:number,available:(cost:number)=>number,costs:number[])=>{
+  return (ctx:Context,life:number,board:number,available:(cost:number)=>number,costs:number[],defeat:number)=>{
     const {g,hero,bonus}=ctx,a=g.arena
     let winning:Set<number>|undefined
     for(const {first,last,cost,boosted,edges} of pairs){
-      if(costs[first.start]===12||costs[last.start]===12)continue
+      if(costs[first.start]===defeat||costs[last.start]===defeat)continue
       const initial=first.hit?first.hit+bonus:0
       if(!last.detonate&&initial+(boosted||last.hit)+bonus+board<life)continue
       if(first.unit){

@@ -1,4 +1,5 @@
 import type {Match} from '../arena/match.ts'
+import {heroPower,powerCost} from '../arena/heroPower.ts'
 import {recipients} from '../arena/groupStats.ts'
 import {candidate} from '../arena/targets.ts'
 import {matches} from '../domain/effects/filters.ts'
@@ -15,6 +16,16 @@ export function attackGain(step:Step){
 // one recipient, even if several attackers would benefit.
 export function attackReply(step:Step){
   if(!('action' in step))return
+  if(step.action==='heroBoost'||step.action==='weaponBuff'){
+    return (g:Match,mana:number)=>{
+      const rival=g.duel!.rival
+      if(step.action==='weaponBuff'&&!g.gear.slot(rival.seat)&&
+        !(mana>=powerCost&&heroPower(rival.faction)?.kind==='equip'))return 0
+      // Add to the same weapon/power strike, so a frozen hero cannot use
+      // the bonus and a single taunt can absorb the entire hit.
+      return projectedDamage(g,mana,undefined,step.amount)
+    }
+  }
   if(step.action==='groupStats'&&step.attack>0&&step.filter?.side==='ally'){
     return (g:Match,mana:number)=>{
       const ids=recipients(g,step,g.arena.enemyHero)
@@ -23,7 +34,7 @@ export function attackReply(step:Step){
   }
   if(step.action==='create'&&'token' in step&&step.beforeBuff){
     const amount=step.beforeBuff
-    return (g:Match,mana:number)=>projectedDamage(g,mana,(_,n)=>n+amount)
+    return (g:Match,mana:number)=>g.arena.row(1).length?projectedDamage(g,mana,(_,n)=>n+amount):0
   }
   if(step.action==='sequence'&&step.steps.some(s=>s.op==='damage'||s.op==='area'))return
   if(step.target!=='chosenUnit'&&step.target!=='chosenCharacter')return
@@ -45,10 +56,9 @@ export function attackReply(step:Step){
   }
 }
 
-export function disruption(g:Match,reply:NonNullable<ReturnType<typeof attackReply>>,mana:number,board:number,life:number){
-  if(!g.arena.hasBorrowed&&!g.arena.row(1).length)return 0
+export function disruption(g:Match,reply:NonNullable<ReturnType<typeof attackReply>>,mana:number,board:number,life:number,defeat:number){
   const damage=reply(projected(g),mana)
   // Compare to the full alternative, including any power the spell displaces.
   if(damage<=board)return 0
-  return damage>=life?12:Math.min(4,(damage-board)*.5)
+  return damage>=life?defeat:Math.min(4,(damage-board)*.5)
 }

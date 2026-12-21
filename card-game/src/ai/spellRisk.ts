@@ -78,6 +78,10 @@ export function strongest(costs:number[],foe:NonNullable<Match['duel']>['rival']
 
 export function forecastRisk(position:Match,options=replies(position)){
   const {mana,profiles}=options
+  // A long race makes it worth giving up more tempo to avoid defeat.
+  // Keep this value fixed across siblings so hitting face cannot lower it.
+  const rival=position.arena.enemyHero
+  const defeat=Math.max(12,Math.min(30,position.arena.shown[rival]+(position.states.get(rival).armor??0)))
   const answers=profiles.map(({weight,spells})=>{
     let count=0
     const cards=[...new Set(spells)].flatMap(card=>{
@@ -106,13 +110,13 @@ export function forecastRisk(position:Match,options=replies(position)){
       for(const {step,cost,copies,start,reply} of cards){
         const add=(loss:number)=>costs.fill(loss,start,start+copies)
         if(reply){
-          const loss=disruption(g,reply,mana-cost,board,life)
+          const loss=disruption(g,reply,mana-cost,board,life,defeat)
           if(loss)add(loss)
           continue
         }
         const hit=threat(step,hero,bonus),sweep=hit.sweep
         const face=hit.face||('action' in step&&step.action==='sequence'&&hero.burning?detonation(step,ctx):0)
-        if(face&&vulnerable&&board+face>=life&&available(cost)+face>=life){add(12);continue}
+        if(face&&vulnerable&&board+face>=life&&available(cost)+face>=life){add(defeat);continue}
         if(!spread||!sweep||(sweep.self??0)>=enemyLife)continue
         const own=losses(g,sweep,0)
         if(own.count<3)continue
@@ -121,8 +125,8 @@ export function forecastRisk(position:Match,options=replies(position)){
         // whole board just to fall below the sweep threshold.
         if(net>0)add(Math.min(12,net*(own.count-2)/own.count))
       }
-      const edges=vulnerable&&foe.hand.cards.length?pairs?.(ctx,life,board,available,costs):undefined
-      risk+=weight*(edges?.length?pairedRisk(costs,edges,foe.hand.cards.length,foe.remaining):
+      const edges=vulnerable&&foe.hand.cards.length?pairs?.(ctx,life,board,available,costs,defeat):undefined
+      risk+=weight*(edges?.length?pairedRisk(costs,edges,foe.hand.cards.length,foe.remaining,defeat):
         strongest(costs.filter(Boolean),foe))
     }
     return risk

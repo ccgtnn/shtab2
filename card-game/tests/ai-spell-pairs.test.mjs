@@ -83,20 +83,25 @@ test('public forecast ignores actual hand, deck order and random source',()=>{
   g.random=()=>assert.fail('random')
   assert.deepEqual(read(),before)
   g.played.push({owner:g.arena.enemyHero,card:{...finish,name:'Другая',cardId:'different'}})
+  const after=read()[0]
+  assert.ok(after>0&&after<before[0]) // equip plus sharpen remains possible
+  const card=spells('blades').find(c=>c.recipe.effects[0].steps[0].action==='weaponBuff')
+  g.played.push({owner:g.arena.enemyHero,card},{owner:g.arena.enemyHero,card})
   assert.equal(read()[0],0)
 })
 
 test('overlapping pairs and single replies match exhaustive hands without adding risks',()=>{
-  const costs=[0,3,0,12,4,0,0],edges=[3,5,6,12,48]
-  for(let k=1;k<=7;k++){
+  const edges=[3,5,6,12,48]
+  for(const defeat of [12,19,30])for(let k=1;k<=7;k++){
+    const costs=[0,3,0,defeat,4,0,12]
     let n=0,sum=0
     for(let mask=1;mask<128;mask++){
       const selected=costs.filter((_,i)=>mask&(1<<i))
       if(selected.length!==k)continue
       n++
-      sum+=edges.some(e=>(mask&e)===e)?12:Math.max(...selected)
+      sum+=edges.some(e=>(mask&e)===e)?defeat:Math.max(...selected)
     }
-    assert.ok(Math.abs(pairedRisk(costs,edges,k-1,8-k)-sum/n)<1e-9)
+    assert.ok(Math.abs(pairedRisk(costs,edges,k-1,8-k,defeat)-sum/n)<1e-9)
   }
 })
 

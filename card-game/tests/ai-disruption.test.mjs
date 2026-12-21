@@ -33,7 +33,7 @@ function choose(g){
   return line.steps[0]
 }
 
-test('break a likely lethal swarm, go face before its mana window or after both copies',()=>{
+test('break a likely lethal swarm until both group and hero boosts are spent',()=>{
   const g=position('growth',2,6),a=g.arena
   a.insert(unit(2,3),0,true)
   for(let i=0;i<2;i++)placeCreated(g,unit(1,1),false)
@@ -43,6 +43,9 @@ test('break a likely lethal swarm, go face before its mana window or after both 
   const buff=playDecks(pool).find(d=>d.id==='swarm').cards.find(c=>c.cost===3&&c.recipe?.effects[0].steps[0].action==='groupStats')
   const entry={owner:a.enemyHero,card:{...buff,name:'Другое',cardId:'other'}}
   g.played.push(entry,entry)
+  assert.ok(a.row(1).includes(choose(g).to)) // hero +4 and two 1/1s still win
+  const hero=playDecks(pool).find(d=>d.id==='swarm').cards.find(c=>c.recipe?.effects[0].steps[0].action==='heroBoost')
+  g.played.push({owner:a.enemyHero,card:hero},{owner:a.enemyHero,card:hero})
   assert.equal(choose(g).to,a.enemyHero)
   g.played.length=0
   a.hurtHero(a.enemyHero,28)
@@ -58,11 +61,11 @@ test('tribe, attacks remaining, mana after buff and guards determine the extra d
   assert.equal(normal,0) // spending all mana gives up the two-damage power
   p.maximum=4
   // At five mana the other profile can also finish with direct damage plus its power.
-  assert.ok(Math.abs(risk(g)-24*probability)<1e-8)
+  assert.ok(Math.abs(risk(g)-2*30*probability)<1e-8)
   p.maximum=2
   g.states.grant(id,{windfury:true})
   // The second attack now supplies the missing point for the direct spell too.
-  assert.ok(Math.abs(risk(g)-24*probability)<1e-8)
+  assert.ok(Math.abs(risk(g)-2*30*probability)<1e-8)
   g.states.grant(id,{skipAttack:true})
   assert.equal(risk(g),normal)
   g.states.grant(id,{freeze:true})
