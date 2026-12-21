@@ -223,6 +223,7 @@ export class Arena {
   }
   // Temporary control reserves the original slot until the turn ends or the unit leaves play.
   private borrowed=new Map<number,number>()
+  get hasBorrowed(){return this.borrowed.size>0}
   room(side:0|1){
     let free=7-this.row(side).length
     if(side===1)for(const id of this.borrowed.keys())if(this.shown[id])free--

@@ -1,3 +1,4 @@
+import {incoming} from './defense.ts'
 import {heroPower} from '../arena/heroPower.ts'
 import type {Match} from '../arena/match.ts'
 import type {Action} from './simulator.ts'
@@ -48,9 +49,6 @@ export function spareDraw(before:Match,after:Match){
   if(after.hand.cards.length!==before.hand.cards.length+1||after.hand.cards.length>=10)return false
   const life=a.shown[a.ownHero]
   if(life<12)return false
-  const weapon=after.gear.slot(d.rival.seat)
-  let threat=weapon?.weapon.attack??0
-  for(const id of a.row(1))threat+=a.power(id)*(a.effective(id).windfury?2:1)
   // Leave a margin for damage from hand, using only public information.
-  return life>threat+4
+  return life>incoming(after)+4
 }

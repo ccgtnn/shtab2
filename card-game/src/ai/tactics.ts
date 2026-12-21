@@ -1,3 +1,4 @@
+import {exposed} from './defense.ts'
 import type {Evaluation} from './priorities.ts'
 import {achieved,order,progress,reserve,type Objective} from './objectives.ts'
 import {pressure,opportunity} from './continuations.ts'
@@ -76,7 +77,12 @@ function continuations(sorted:Line[],initial:number,goal?:Objective){
 
 export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluation,goal?:Objective){
   function scoreOf(g:Match,reach:number){
-    if(!goal)return evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
+    if(!goal){
+      if(g.arena.finished)return evaluate(g)
+      // Prefer escaping visible lethal over collecting board value. Terminal
+      // wins still outrank every estimate and puzzle scoring stays independent.
+      return evaluate(g)+(bonus?.(g)??0)-(exposed(g)?200:0)
+    }
     if(achieved(g,goal))return win
     if(g.arena.closed)return -win
     return progress(g,goal,reach)*10+evaluate(g)*.2
