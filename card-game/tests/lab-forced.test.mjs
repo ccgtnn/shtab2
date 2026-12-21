@@ -51,3 +51,16 @@ test('both attackers may stop early or attack in either order',()=>{
   // Pass, four single attacks, two face-face four mixed sequences and two hits on the ally (1 then 4).
   assert.equal(result.replies,12)
 })
+
+import {forcedExam} from '../src/lab/forcedExam.ts'
+test('ordinary policy stays within both budgets and reports counterexamples',()=>{
+  for(const budget of [96,512]){
+    const results=[...forcedExam(budget)]
+    assert.equal(results.length,15)
+    for(const r of results){
+      assert.ok(r.peak>0&&r.peak<=budget)
+      assert.equal(r.turns.length,r.replies?3:1)
+      if(!r.solved)assert.ok(r.turns[1])
+    }
+  }
+})

@@ -1,6 +1,5 @@
 import {challenges,groups,independent} from './challenges.ts'
-import {showStrategy} from './strategyView.ts'
-import type {StrategyResult} from './strategyExam.ts'
+import {showStrategy,type Report} from './strategyView.ts'
 import {score} from './progress.ts'
 
 export function setupBenchmark(){
@@ -9,7 +8,7 @@ export function setupBenchmark(){
   const button=document.querySelector<HTMLButtonElement>('#evaluate')!
   const summary=document.getElementById('summary')!,rows=document.getElementById('scores')!
   const results:{solved:boolean,count:number}[]=[]
-  let strategy:{results:StrategyResult[],limit:number}|undefined
+  let strategy:{results:Report[],limit:number}|undefined
   function render(){
     rows.replaceChildren()
     if(strategy)return showStrategy(rows,summary,strategy.results,strategy.limit)

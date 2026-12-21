@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="../src/lab/style.css">
 <link rel="stylesheet" href="../src/lab/challenges.css">
 </head><body><main>
-<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.16.13</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.16.14</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
 <h1>Лаборатория</h1>
 <nav class="pair lab-nav"><button id="bots" aria-pressed="true">Обучение и серии</button><button id="tasks" aria-pressed="false">Головоломки</button></nav>
 <div id="challenges" hidden>
@@ -30,8 +30,9 @@
 <h2>Как сыграет тактик?</h2>
 <p>В режиме «По цели» тактик ищет победу или зачистку за один ход. В режиме «Как в бою» он играет обычную партию без подсказки о цели. Ваши попытки и модели не изменятся.</p>
 <p>«Стратегия» — отдельный экзамен без подсказок. В защите и прогнозе нужно пережить любой ответ из заданной руки. В комбинациях нужно победить за два своих хода, соперник пропускает. Карты противника тактику не видны.</p>
+<p>«Стратегия II» — победа за два своих хода при любом ответе. Соперник может пропустить ход, атаковать героя или разменять существ. У него одна мана и нет доступных карт. Тактик играет без подсказок.</p>
 <div class="pair exam-controls">
-<select id="exam-mode" aria-label="Режим тактика"><option value="objective">По цели</option><option value="battle">Как в бою</option><option value="strategy">Стратегия</option></select>
+<select id="exam-mode" aria-label="Режим тактика"><option value="objective">По цели</option><option value="battle">Как в бою</option><option value="strategy">Стратегия</option><option value="forced">Стратегия II</option></select>
 <select id="exam-budget" aria-label="Бюджет поиска тактика"><option value="96">Поиск · 96 позиций</option><option value="512">Поиск · 512 позиций</option></select>
 <button id="evaluate">Проверить тактика</button>
 </div>

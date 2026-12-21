@@ -1,4 +1,19 @@
+import type {ForcedResult} from './forcedExam.ts'
 import type {StrategyResult} from './strategyExam.ts'
+
+export type Report=StrategyResult|ForcedResult
+
+function linesFor(r:Report,i:number){
+  const peak='Максимум позиций на решение — '+r.peak
+  if(!('replies' in r))return [notes[i],...r.turns.map((moves,j)=>'Ход '+(j+1)+' — '+moves),peak]
+  const lines=[r.note,'Первый ход — '+r.turns[0]]
+  if(r.replies){
+    const label=r.solved?'Пример ответа':'Ответ, при котором задача не решена'
+    lines.push('Проверено вариантов ответа — '+r.replies,
+      label+' — '+r.turns[1], 'Второй ход — '+r.turns[2])
+  }else lines.push('Партия закончилась на первом ходу.')
+  return [...lines,peak]
+}
 
 // Displayed only in the report. Neither the planner nor the judge consumes this text.
 const notes=[
@@ -19,9 +34,10 @@ const notes=[
   '6 ОЗ. «Инстинкт хищника» даёт герою 4 атаки. Вместе с отрядами 1/1 и 2/3 этого хватает для победы.'
 ]
 
-export function showStrategy(rows:HTMLElement,summary:HTMLElement,results:StrategyResult[],budget:number){
+export function showStrategy(rows:HTMLElement,summary:HTMLElement,results:Report[],budget:number){
   const passed=results.filter(r=>r.solved).length
-  summary.textContent='Стратегия · '+passed+' из '+results.length+' при бюджете '+budget+
+  const label=results.length&&'replies' in results[0]?'Стратегия II':'Стратегия'
+  summary.textContent=label+' · '+passed+' из '+results.length+' при бюджете '+budget+
     '. Раскройте позицию, чтобы увидеть условия и ходы тактика.'
   for(const [i,r] of results.entries()){
     if(results[i-1]?.group!==r.group){
@@ -36,9 +52,7 @@ export function showStrategy(rows:HTMLElement,summary:HTMLElement,results:Strate
     if(r.solved)status.className='passed'
     title.append(r.title,' · ',status)
     detail.append(title)
-    const lines=[notes[i],...r.turns.map((moves,j)=>'Ход '+(j+1)+' — '+moves),
-      'Максимум позиций на решение — '+r.peak]
-    for(const line of lines){
+    for(const line of linesFor(r,i)){
       const p=document.createElement('p')
       p.textContent=line
       detail.append(p)
