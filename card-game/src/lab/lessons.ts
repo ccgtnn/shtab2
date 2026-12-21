@@ -7,16 +7,12 @@ import {observe,type Action} from '../ai/simulator.ts'
 import {achieved} from '../ai/objectives.ts'
 import {plan} from '../ai/tactics.ts'
 import {restore,maxCommands} from './positions.ts'
-import {trainingSeed} from './training.ts'
+import {eligible} from './training.ts'
 import {reviewBudget} from './review.ts'
 import {checkSolution} from './puzzles.ts'
 
 export type Case={position:Position,budget:number}
 
-
-function eligible(seed:number){
-  return Number.isInteger(seed)&&seed>0&&seed<200000000&&trainingSeed(seed,2)===seed
-}
 
 export function casesFor(reviews:Review[],path:string){
   const cases:Case[]=[],seen=new Set<string>()

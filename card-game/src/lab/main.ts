@@ -29,6 +29,14 @@ let state=empty(),worker:Worker|undefined,paused=false,started=0,completed=0,pau
 let frames:Frame[]=[],labels:string[]=[],timer=0,recording=''
 let saves=Promise.resolve()
 let cases:Case[][]=[]
+const decisions=get('decisions') as HTMLInputElement
+function comparisonControls(){
+  const hidden=mode.value!=='paths'&&mode.value!=='train'
+  get('decisionLabel').hidden=hidden
+  get('comparisonLabel').hidden=hidden||!decisions.checked
+  get('rolloutHint').hidden=hidden||!decisions.checked||select('comparison').value!=='rollout'
+}
+decisions.onchange=select('comparison').onchange=comparisonControls
 const lessons=get('lessons') as HTMLInputElement
 const chosen=(s:HTMLSelectElement)=>state.models.find(m=>m.id===s.value)
 const nextId=()=>1+Number(state.models.at(-1)?.id??0)
@@ -41,7 +49,7 @@ function controls(){
   const {batch}=profileControls(chosen(left),chosen(right))
   peeking.refresh()
   const count=batch?cases.reduce((n,list)=>n+list.length,0):cases[number('a')]?.length??0
-  get('decisionLabel').hidden=mode.value!=='paths'&&mode.value!=='train'
+  comparisonControls()
   get('lessonLabel').hidden=mode.value!=='paths'||!count
   get('lessonCount').textContent='Учиться на ошибках · позиций '+count
   if(!frames.length&&!worker)preview()
@@ -164,10 +172,16 @@ function finish(message:string){
   play.disabled=seek.disabled=!frames.length
 }
 function receive(data:EventData){
+  if(data.kind==='rollout'){
+    if(!paused)say('Доигрывание · партия '+data.game+'/'+data.total)
+    return
+  }
   if(data.kind==='pairs'){
     const result=get('decisionResult')
     result.hidden=false
-    result.textContent='Пар решений в последнем обучающем наборе — '+data.count
+    const s=data.stats
+    result.textContent=(s?'Доиграно вариантов за цикл — '+s.checked+'. Изменений исхода — '+s.changed+
+      ', улучшений — '+s.improved+'. ':'')+'Пар решений в последнем обучающем наборе — '+data.count
     return
   }
   if(data.kind==='exhibition'){
@@ -238,7 +252,8 @@ function start(check:boolean){
   if(mode.value==='league')showLeague(state,{code:seed,budget:number('budget'),players:[],matches:[]})
   say('Запуск симулятора…')
   const job:Job={
-    decisions:!check&&(mode.value==='paths'||mode.value==='train')&&(get('decisions') as HTMLInputElement).checked,
+    decisions:!check&&(mode.value==='paths'||mode.value==='train')&&decisions.checked,
+    rollout:select('comparison').value==='rollout',
     peeks:peeking.read(),cases:!check&&mode.value==='paths'&&lessons.checked?cases:[],
     review:(get('review') as HTMLInputElement).checked,used:state.selections?.map(s=>s.rounds[0].seed)??[],
     mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),

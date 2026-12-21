@@ -1,3 +1,4 @@
+import {rollouts} from './rollouts.ts'
 import {experiment,type Peeks} from './matchPeek.ts'
 import {learn,type Case} from './lessons.ts'
 import {newReview,reviewGame} from './review.ts'
@@ -11,10 +12,11 @@ import {title,type Entry,type Report,type Selection,type League} from '../ai/arc
 import {profiles,pairing,scheduled,trainingSamples} from './schedule.ts'
 import {tracks,trainingSeed} from './training.ts'
 
-export type Job={decisions?:boolean,peeks?:Peeks,cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
+export type Job={decisions?:boolean,rollout?:boolean,peeks?:Peeks,cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
-  |{kind:'pairs',count:number}
+  |{kind:'pairs',count:number,stats?:{checked:number,changed:number,improved:number}}
+  |{kind:'rollout',game:number,total:number}
   |{kind:'exhibition',summary:string}
   |{kind:'table',result:League}
   |{kind:'lessons',profile:string}
@@ -24,6 +26,19 @@ export type EventData={kind:'progress',phase:string,n:number,total:number,frame:
 const send=(event:EventData)=>self.postMessage(event)
 let paused=false
 const yieldThread=()=>new Promise(resolve=>setTimeout(resolve,0))
+// Post-game analysis must remain interruptible without changing the replay.
+async function analyze<T>(work:Generator<void,T>){
+  let last=performance.now(),step=work.next()
+  while(!step.done){
+    if(performance.now()-last>40){
+      await yieldThread()
+      while(paused)await new Promise(resolve=>setTimeout(resolve,60))
+      last=performance.now()
+    }
+    step=work.next()
+  }
+  return step.value
+}
 async function simulate(pair:ReturnType<typeof pairing>,seats:(Entry|undefined)[],budget:number,phase:string,n:number,total:number,peeks?:Peeks,compare?:'own'|'both'){
   const labels=[pair.first,pair.second].map((id,i)=>(peeks?(i===pair.seat?'А · ':'Б · '):'')+profiles[id].name+' · '+title(seats[i]))
   const bots=[pair.seat,1-pair.seat].map(i=>seats[i]?.model??null)
@@ -71,6 +86,7 @@ async function run(j:Job){
     const prefix=path?names[index]+' · '+(slot+1)+'/'+queue.length+' · ':''
 
     let games=0,positions=0
+    const stats=j.decisions&&j.rollout?{checked:0,changed:0,improved:0}:undefined
     const reports:Report[]=[]
     const review=match&&!peeks&&j.review?newReview(title(parent),title(j.right),seed,j.budget):undefined
     async function play(phase:string,left:Entry|undefined,right:Entry|undefined,count:number,learn=false,start=seed,control=false){
@@ -85,18 +101,19 @@ async function run(j:Job){
         const rival=pair.seat?pair.first:pair.second
         const opponent=learn&&path?(rival===index?parent:j.parents[rival]):right
         const seats=pair.seat?[opponent,left]:[left,opponent]
-        const compare=learn&&j.decisions?(path?'own':'both'):undefined
+        const compare=learn&&j.decisions&&!stats?(path?'own':'both'):undefined
         const outcome=await simulate(pair,seats,budget,phase,n,count,peeks,compare)
+        if(learn&&stats&&!peeks){
+          send({kind:'rollout',game:n+1,total:count})
+          const replay=rollouts(outcome,seats.map(e=>e?.model??null),budget,path?pair.seat:undefined)
+          const result=await analyze(replay)
+          stats.checked+=result.checked
+          stats.changed+=result.changed
+          stats.improved+=result.improved
+        }
         if(review){
           send({kind:'review',game:n+1,total:count})
-          let last=performance.now()
-          for(const _ of reviewGame(review,outcome.record,pair.seat)){
-            if(performance.now()-last>40){
-              await yieldThread()
-              while(paused)await new Promise(resolve=>setTimeout(resolve,60))
-              last=performance.now()
-            }
-          }
+          await analyze(reviewGame(review,outcome.record,pair.seat))
         }
         report.thinking+=outcome.thinking
         report.decisions+=outcome.decisions
@@ -134,7 +151,7 @@ async function run(j:Job){
       break
     }
     await play('Самоигра · цикл '+(cycle+1),parent,parent,j.count,true)
-    if(j.decisions)send({kind:'pairs',count:memory.filter(s=>s.pair).length})
+    if(j.decisions)send({kind:'pairs',stats,count:memory.filter(s=>s.pair).length})
     const trained=await train(weights[slot]??initial(path),memory)
     const cases=path?j.cases[index]??[]:[]
     if(cases.length)send({kind:'lessons',profile:names[index]})

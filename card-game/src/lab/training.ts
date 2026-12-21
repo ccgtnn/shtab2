@@ -19,3 +19,7 @@ export function tracks(a:number,parents:(Entry|undefined)[],specialize:boolean,l
     return {index,path,parent,memory:[] as Sample[]}
   })
 }
+
+export function eligible(seed:number){
+  return Number.isInteger(seed)&&seed>0&&seed<200000000&&trainingSeed(seed,2)===seed
+}

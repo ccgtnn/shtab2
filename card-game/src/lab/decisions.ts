@@ -29,7 +29,7 @@ function consequence(first:Match){
   if(!step.value.uncertain)return evaluate(g)-step.value.loss
 }
 
-export function decision(g:Match,path:string,move?:Action):Preference|undefined{
+export function alternativesFor(g:Match,move?:Action){
   if(!move||glimpsed(g).length||g.secrets.count(g.arena.enemyHero))return
   const chosen=after(g,move)
   if(!chosen||chosen.arena.closed)return
@@ -39,14 +39,20 @@ export function decision(g:Match,path:string,move?:Action):Preference|undefined{
   // even when a large board offers dozens of otherwise legal targets.
   const same=(m:Action)=>m.kind===move.kind&&('id' in m&&'id' in move?m.id===move.id:true)
   alternatives.sort((a,b)=>Number(same(b))-Number(same(a)))
-  let other:Match|undefined,high=-Infinity
+  let other:Match|undefined,replacement:Action|undefined,high=-Infinity
   for(const m of alternatives.slice(0,3)){
     const next=after(g,m)
     if(!next||next.arena.closed)continue
     const score=evaluate(next)
-    if(score>high){other=next;high=score}
+    if(score>high){other=next;replacement=m;high=score}
   }
-  if(!other)return
+  if(other&&replacement)return {chosen,other,replacement}
+}
+
+export function decision(g:Match,path:string,move?:Action):Preference|undefined{
+  const options=alternativesFor(g,move)
+  if(!options)return
+  const {chosen,other}=options
   const a=consequence(chosen),b=consequence(other)
   if(a===undefined||b===undefined||Math.abs(a-b)<2)return
   const x=features(chosen,path),y=features(other,path)
