@@ -5,7 +5,8 @@ export type Report={label:string,opponent:string,w:number,l:number,d:number,byDe
 export type Entry={id:string,model:Model}
 export type Comparison={better:number,worse:number,tied:number,margin:number,p:number,rivals:number}
 export type Round={seed:number,scores:number[],against:Comparison[]}
-export type Selection={path:string,candidate:string,incumbent?:string,budget:number,rounds:Round[],promoted:boolean}
+export type LessonStats={total:number,before:number,after:number,accepted:boolean}
+export type Selection={lessons?:LessonStats,path:string,candidate:string,incumbent?:string,budget:number,rounds:Round[],promoted:boolean}
 
 export type League={code:number,budget:number,players:{path:string,id?:string}[],matches:{a:number,b:number,seed:number,scores:number[]}[]}
 export type Archive={reviews?:Review[],leagues?:League[],champions?:Record<string,string>,selections?:Selection[],nextSeed?:number,models:Entry[],history:Report[],games:number,positions:number}

@@ -12,8 +12,15 @@ export function showSelections(state:Archive){
     const detail=document.createElement('details'),summary=document.createElement('summary')
     const candidate=state.models.find(m=>m.id===s.candidate)
     const outcome=s.promoted?'Новый чемпион':s.incumbent?'Остаётся №'+s.incumbent:'Остаётся тактик'
-    summary.textContent=title(candidate)+' · '+outcome
+    const stats=s.lessons
+    summary.textContent=title(candidate)+' · '+outcome+(stats?.accepted?' · исправлено '+(stats.after-stats.before):'')
     detail.append(summary)
+    if(stats){
+      const note=document.createElement('p')
+      note.textContent='Решено на учебных позициях до и после разбора — '+stats.before+' → '+stats.after+
+        ' из '+stats.total+'. '+(stats.accepted?'Новые примеры сохранены.':'Порядок поиска оставлен прежним.')
+      detail.append(note)
+    }
     for(const [i,r] of s.rounds.entries()){
       const line=document.createElement('p')
       const names=['тактик', 'чемпион №'+s.incumbent]

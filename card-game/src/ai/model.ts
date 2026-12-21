@@ -1,3 +1,4 @@
+import {prioritize,validateExamples,type Example,type Evaluation} from './priorities.ts'
 import type {Match} from '../arena/match.ts'
 import {playDecks,shuffleSource} from '../release/duelDecks.ts'
 
@@ -10,7 +11,7 @@ const legacy=['bias','turn',...paths,...['self','other'].flatMap(s=>fields.map(f
   'secrets','affordable','spells','creatures','averageCost']
 export const schema=[...legacy,...added]
 export const hidden=32
-export type Model={path?:string,rules:string,schema:string[],generation:number,w:number[],v:number[]}
+export type Model={examples?:Example[],path?:string,rules:string,schema:string[],generation:number,w:number[],v:number[]}
 export type Sample={x:number[],y:number}
 export function initial(path?:string):Model{
   const random=shuffleSource('1100')!
@@ -27,7 +28,9 @@ export function validate(data:unknown):Model{
   if(m?.rules!==rules||m.path!==undefined&&!ids.includes(m.path)||JSON.stringify(m.schema)!==JSON.stringify(schema)||!Number.isSafeInteger(m.generation)||
      m.generation<0||m.generation>1e8||!ok(m.w,schema.length*hidden)||!ok(m.v,hidden+1))
     throw Error('Несовместимая версия правил, признаки или веса модели')
-  return {rules,schema,...(m.path?{path:m.path}:{}),generation:m.generation,w:m.w,v:m.v}
+  if(m.examples!==undefined&&!m.path)throw Error('Для примеров нужен архетип')
+  const extra=m.examples===undefined?{}:{examples:validateExamples(m.examples,schema.length)}
+  return {rules,schema,...extra,...(m.path?{path:m.path}:{}),generation:m.generation,w:m.w,v:m.v}
 }
 // Always encode the active seat's observation. Only the bot's own deck profile is supplied.
 export function features(g:Match,path:string){
@@ -61,5 +64,9 @@ export function predict(m:Model,x:number[]){
   return 1/(1+Math.exp(-z))
 }
 export function adjustment(model:Model|null,path:string){
-  return model&&(!model.path||model.path===path)?(g:Match)=>12*(predict(model,features(g,path))-.5):undefined
+  if(!model||model.path&&model.path!==path)return
+  const bonus:Evaluation=g=>12*(predict(model,features(g,path))-.5)
+  const examples=model.examples
+  if(examples?.length)bonus.prioritize=(g,moves)=>prioritize(examples,g,features(g,path),moves)
+  return bonus
 }

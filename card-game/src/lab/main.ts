@@ -1,3 +1,4 @@
+import {casesFor,type Case} from './lessons.ts'
 import {showReviews} from './reviewView.ts'
 import {showLeague} from './leagueView.ts'
 import {rounds} from './league.ts'
@@ -25,6 +26,8 @@ const file=get('file') as HTMLInputElement
 let state=empty(),worker:Worker|undefined,paused=false,started=0,completed=0,pauseAt=0
 let frames:Frame[]=[],labels:string[]=[],timer=0,recording=''
 let saves=Promise.resolve()
+let cases:Case[][]=[]
+const lessons=get('lessons') as HTMLInputElement
 const chosen=(s:HTMLSelectElement)=>state.models.find(m=>m.id===s.value)
 const nextId=()=>1+Number(state.models.at(-1)?.id??0)
 for(const id of ['a','b']){
@@ -34,6 +37,9 @@ for(const id of ['a','b']){
 function controls(){
   const training=mode.value!=='match'
   const {batch}=profileControls(chosen(left),chosen(right))
+  const count=batch?cases.reduce((n,list)=>n+list.length,0):cases[number('a')]?.length??0
+  get('lessonLabel').hidden=mode.value!=='paths'||!count
+  get('lessonCount').textContent='Учиться на ошибках · позиций '+count
   if(!frames.length&&!worker)preview()
   config.disabled=!!worker
   button('export').disabled=!!worker||!chosen(left)
@@ -48,6 +54,7 @@ function controls(){
   get('size').textContent=entry&&mode.value!=='league'?(new Blob([JSON.stringify(entry.model)]).size/1024).toFixed(1)+' КБ':'—'
 }
 function refresh(id?:string){
+  cases=profiles.map(p=>casesFor(state.reviews??[],p.id))
   choices(state,id)
   controls()
   showReviews(state,openReview)
@@ -151,6 +158,10 @@ function finish(message:string){
   play.disabled=seek.disabled=!frames.length
 }
 function receive(data:EventData){
+  if(data.kind==='lessons'){
+    if(!paused)say(data.profile+' · проверка исправлений')
+    return
+  }
   if(data.kind==='review'){
     if(!paused)say('Разбор партии '+data.game+'/'+data.total)
     return
@@ -206,7 +217,8 @@ function start(check:boolean){
   completed=0
   if(mode.value==='league')showLeague(state,{code:seed,budget:number('budget'),players:[],matches:[]})
   say('Запуск симулятора…')
-  const job:Job={review:(get('review') as HTMLInputElement).checked,used:state.selections?.map(s=>s.rounds[0].seed)??[],
+  const job:Job={cases:!check&&mode.value==='paths'&&lessons.checked?cases:[],
+    review:(get('review') as HTMLInputElement).checked,used:state.selections?.map(s=>s.rounds[0].seed)??[],
     mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),
     seed,count:number('count'),cycles:number('cycles'),
     budget:number('budget'),a:number('a'),b:number('b'),left:chosen(left),right:chosen(right),id:nextId()}

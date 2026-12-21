@@ -1,3 +1,4 @@
+import {learn,type Case} from './lessons.ts'
 import {newReview,reviewGame} from './review.ts'
 import type {Review} from '../ai/replay.ts'
 import {controlBudget,drawBlock,qualify} from './selection.ts'
@@ -9,10 +10,11 @@ import {title,type Entry,type Report,type Selection,type League} from '../ai/arc
 import {profiles,pairing,scheduled,trainingSamples} from './schedule.ts'
 import {tracks,trainingSeed} from './training.ts'
 
-export type Job={review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
+export type Job={cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
   |{kind:'table',result:League}
+  |{kind:'lessons',profile:string}
   |{kind:'review',game:number,total:number}
   |{kind:'save',review?:Review,result?:League,selection?:Selection,nextSeed?:number,model?:Entry,reports:Report[],games:number,positions:number}
   |{kind:'done'}|{kind:'error',message:string}
@@ -122,11 +124,16 @@ async function run(j:Job){
       break
     }
     await play('Самоигра · цикл '+(cycle+1),parent,parent,j.count,true)
-    const model={id:String(id++),model:await train(weights[slot]??initial(path),memory)}
+    const trained=await train(weights[slot]??initial(path),memory)
+    const cases=path?j.cases[index]??[]:[]
+    if(cases.length)send({kind:'lessons',profile:names[index]})
+    const lesson=learn(trained,cases)
+    const model={id:String(id++),model:lesson.model}
     weights[slot]=model.model
     seed+=Math.ceil(j.count/2)
     if(path){
       const selection=await select(model)
+      if(lesson.progress)selection.lessons=lesson.progress
       if(selection.promoted)j.parents[index]=model
       track.parent=j.parents[index]
       send({kind:'save',model,selection,reports,games,positions,nextSeed:seed})

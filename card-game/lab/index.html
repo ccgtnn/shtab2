@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="../src/lab/style.css">
 <link rel="stylesheet" href="../src/lab/challenges.css">
 </head><body><main>
-<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.16.3</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.16.4</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
 <h1>Лаборатория</h1>
 <nav class="pair lab-nav"><button id="bots" aria-pressed="true">Обучение и серии</button><button id="tasks" aria-pressed="false">Головоломки</button></nav>
 <div id="challenges" hidden>
@@ -55,6 +55,7 @@
 <label id="cyclesLabel">Поколений<select id="cycles"><option>1</option><option>3</option><option>10</option><option>30</option></select></label></div>
 <div class="pair"><label>Код раздачи<input id="seed" type="number" value="101" min="1" max="99999999"></label>
 <label>Поиск на решение<select id="budget"><option value="12">12 ветвей</option><option value="32">32 ветви</option><option value="96" selected>96 ветвей</option></select></label></div>
+<label id="lessonLabel" hidden><input id="lessons" type="checkbox" checked><span id="lessonCount"></span></label>
 <label id="reviewLabel" hidden><input id="review" type="checkbox" checked>Искать пропущенные победы</label>
 <p id="hint"></p>
 </fieldset>

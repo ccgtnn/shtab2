@@ -1,3 +1,4 @@
+import type {Evaluation} from './priorities.ts'
 import {achieved,order,progress,reserve,type Objective} from './objectives.ts'
 import {pressure,opportunity} from './continuations.ts'
 import {simulate,finish,attackLine} from './finish.ts'
@@ -73,7 +74,7 @@ function continuations(sorted:Line[],initial:number,goal?:Objective){
   return [...keep,...sorted.filter(x=>!keep.has(x))].slice(0,4)
 }
 
-export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number,goal?:Objective){
+export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluation,goal?:Objective){
   function scoreOf(g:Match,reach:number){
     if(!goal)return evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
     if(achieved(g,goal))return win
@@ -91,6 +92,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
     const queues=frontier.map(({game})=>goal?order(game,goal,actions(game)):actions(game))
     // Reserve visits for deeper combinations. In battle only limit siblings
     // of the focused attack, leaving the first ply and all its replies intact.
+    if(battle&&depth===0)bonus?.prioritize?.(position,queues[0])
     if(focused)order(frontier[0].game,'win',queues[0])
     if(depth>0&&(goal||focused)){
       const width=Math.max(4,Math.ceil((budget-visited)/(2*frontier.length)))
@@ -135,7 +137,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
 
 // Synchronous driver for headless simulations. The browser resumes the same
 // generator within its frame budget, so speed never changes the chosen move.
-export function plan(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number,goal?:Objective){
+export function plan(position:Match,budget=96,secretRisk=false,bonus?:Evaluation,goal?:Objective){
   const work=search(position,budget,secretRisk,bonus,goal)
   let result=work.next()
   while(!result.done)result=work.next()

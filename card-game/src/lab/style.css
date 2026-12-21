@@ -75,8 +75,8 @@ h2{font-size:18px}
 #ranking details[open] summary span::before{content:'▾ '}
 #ranking strong{color:var(--aqua);text-align:right;font-size:16px}
 #ranking details div{font-size:13px;line-height:1.7}
-#reviewLabel{display:flex;gap:8px;align-items:center;cursor:pointer}
-#review{width:18px;height:18px;margin:0}
+#reviewLabel,#lessonLabel{display:flex;gap:8px;align-items:center;cursor:pointer}
+#review,#lessons{width:18px;height:18px;margin:0}
 #mistakes article{border-top:1px solid var(--line);padding-top:14px}
 #mistakes strong{color:var(--gold);font-weight:500}
 #mistakes button{max-width:240px;margin-bottom:10px}
