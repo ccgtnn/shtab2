@@ -1,3 +1,5 @@
+import {landingFrame,recoil} from '../animation/landing.ts'
+import {progress} from '../animation/summon.ts'
 import type {Seal} from '../animation/spellCue.ts'
 import {paintSigil,spellBehind} from './sigilPaint.ts'
 import {fatalEffect} from '../animation/fatalEffect.ts'
@@ -105,6 +107,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       c.save()
       c.translate(m.dx*m.shake,m.dy*m.shake)
     }
+    const arrival=match.play.arrival
+    const land=arrival&&landingFrame(arrival.unit.card,progress(arrival))
     const shot=match.shot
     if(match.casting)storm(c,match,b,art)
     const gain=gainFrame(match),recipient=match.cries.gain?.to
@@ -166,6 +170,11 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const pose=attacking?m?.attacker:hit?.to===id?m?.target:undefined
       const scale=p.r/173*(attacking&&m?m.attacker.scale:1)
       c.save();c.translate(pose?.x??p.x,pose?.y??p.y);c.rotate(pose?.angle??0);c.scale(scale,scale)
+      if(land?.kick&&arrival&&!pose&&arena.friendly(id)){
+        const dx=(p.x-arrival.unit.pose.x)/Math.max(1,p.r)
+        const shift=recoil(land,dx)
+        c.translate(173*shift,-45*Math.abs(shift));c.rotate(shift*.47)
+      }
       const ageCreated=match.entrances.get(id)
       const spawn=ageCreated===undefined?match.aftermath?.spawn(id):ageCreated/620
       if(spawn!==undefined&&spawn<1)active=true

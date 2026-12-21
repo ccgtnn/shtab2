@@ -18,7 +18,7 @@ export const template=`
 <label>Сдвиг X<input id="panX" type="range" min="-100" max="100"><span id="panXValue"></span></label>
 <label>Сдвиг Y<input id="panY" type="range" min="-100" max="100"><span id="panYValue"></span></label>
 </div></section>
-<section class="properties"><div id="editTabs"><button id="baseTab">Карта</button><button id="abilityTab" aria-haspopup="dialog">Способности</button><button id="fxTab">Эффекты</button></div>
+<section class="properties"><div id="editTabs"><button id="baseTab">Карта</button><button id="abilityTab" aria-haspopup="dialog">Способности</button></div>
 <div id="baseFields"><div class="line"><h2>Свойства</h2><button id="restoreCard">Сбросить</button></div>
 <label>Название<input id="cardName" maxlength="48" required></label>
 <div class="stats"><label>Мана<input id="costCard" type="number" min="0" max="10" required></label>
@@ -37,7 +37,8 @@ export const template=`
 <div class="line"><span id="currentArt"></span><button id="freeArt">Освободить</button></div></div>
 <h3>Оформление</h3><div class="line"><div id="tints"><button id="autoTint" title="По фракции"><i id="classTint"></i>Авто</button></div><label class="check"><input id="goldCard" type="checkbox">Золото</label></div>
 </div>
-<div id="fxFields" hidden><h2>Анимации и звуки</h2>
+<details id="advancedFx"><summary>Дополнительно · анимации и звуки</summary>
+<div id="fxFields">
 <p id="summonNotice">Эффекты доступны для существ и токенов.</p>
 <div id="summonControls">
 <label>Событие<select id="fxEvent"><option value="summon">Призыв из руки</option><option value="deathFx">Гибель</option></select></label>
@@ -45,7 +46,7 @@ export const template=`
 <label>Звук<select id="summonSound"></select></label>
 <small id="fxHint"></small>
 <canvas width="640" height="480" id="summonPreview" aria-label="Предпросмотр эффекта"></canvas>
-<button id="replaySummon"></button></div></div>
+<button id="replaySummon"></button></div></div></details>
 <div id="rules"></div><button id="deleteCard" hidden>Удалить карту</button>
 </section></div>
 <div class="bottom"><span id="feedback" role="status"></span><button id="tryCard">Проверить в бою</button></div>

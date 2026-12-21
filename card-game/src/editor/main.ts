@@ -47,21 +47,16 @@ function editor(art:CardArt,initial:Edits){
   const fx=effectFields(art,el,update)
   const editAbilities=abilityDialog(art,el,update)
   el('abilityTab').onclick=()=>{
-    tab('base')
+    base()
     editAbilities(current,edits)
   }
-  const tabs=['base','fx']
-  function tab(active:string){
-    for(const name of tabs){
-      el(name+'Fields').hidden=name!==active
-      el(name+'Tab').setAttribute('aria-pressed',String(name===active))
-    }
-    if(active==='fx')fx.show(editedCard(current,edits))
-    else fx.stop()
+  const advanced=el('advancedFx') as HTMLDetailsElement
+  function base(){
+    advanced.open=false
     el('baseFields').parentElement!.scrollTop=0
   }
-  for(const name of tabs)el(name+'Tab').onclick=()=>tab(name)
-  tab('base')
+  advanced.ontoggle=()=>advanced.open?fx.show(editedCard(current,edits)):fx.stop()
+  el('baseTab').onclick=base
   const renderPreview=cropping(art,el,update)
   function preview(){
     const card=editedCard(current,edits)
@@ -75,7 +70,9 @@ function editor(art:CardArt,initial:Edits){
     el('autoTint').setAttribute('aria-pressed',String(!edits[current]?.color))
     el('identity').textContent=current
     el('identity').title=edits[current]?.releaseId?'Источник · '+edits[current]!.releaseId:'Скопировать ID карты'
-    if(!el('fxFields').hidden)fx.show(card)
+    advanced.hidden=card.kind!=='creature'
+    if(advanced.hidden)advanced.open=false
+    if(advanced.open)fx.show(card)
     renderPreview(card)
     el('rules').textContent=cardText(card)
     el('restoreCard').toggleAttribute('disabled',!changed(current,edits)||!originals[current]&&custom(current)&&Object.keys(edits[current]!).length===1)

@@ -66,6 +66,12 @@ export class SummonAudio {
     source.start()
     source.stop(start+length)
   }
+  land(mass:number){
+    if(!mass)return this.play('kindle',.17,1.8,.18)
+    this.sweep(145,68-mass*11,.13+mass*.07,.09+mass*.055)
+    this.play('boom',.12+mass*.12,1.64-mass*.27,.21+mass*.21)
+    if(mass>=2)this.play('stones',.08*mass,1.6-mass*.22,.52)
+  }
   private sweep(from:number,to:number,duration:number,gain:number,pan=0){
     const ctx=this.context
     if(!ctx||!this.enabled||document.hidden)return

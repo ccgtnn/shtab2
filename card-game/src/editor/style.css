@@ -168,7 +168,8 @@ body{margin:0}
 #editor #rules{overflow-wrap:anywhere}
 #editor #restoreRules{margin-top:4px}
 @media(max-width:1050px) and (min-width:721px){#editor #abilityFields #keywords{grid-template-columns:1fr}#editor #editTabs button{padding-inline:4px}}
-#editor #editTabs{grid-template-columns:1fr 1.65fr 1.22fr}
+#editor #advancedFx summary{cursor:pointer;color:#c5bbab;font-size:13px;padding:9px 0}
+#editor #advancedFx[open] summary{color:#ffe4ad}
 #editor #editTabs button{padding-inline:2px;font-size:clamp(11px,1.1vw,13px)}
 #editor #fxFields:not([hidden]),#editor #summonControls:not([hidden]){display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 #editor #summonPreview{position:static;pointer-events:none;width:100%;height:auto;background:radial-gradient(ellipse at 50% 58%,#324463,#090f1d 72%);border:1px solid #415271;border-radius:9px}

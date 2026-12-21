@@ -1,4 +1,5 @@
 import {rivalCards} from './heroHud.ts'
+import {landingSound} from '../animation/landing.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
 import {fireAudio,unlockImpact,unlock} from '../audio.ts'
 import {spellCommand} from './recipe.ts'
@@ -58,7 +59,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const card=surfaces.get(id)?.instance.card
       const creature=match.hand.creature(id)
       const summon=creature?.profile?.summon
-      if(summon&&summonPlan(summon).sound!=='off')void prepareSummon()
+      if(creature&&(landingSound(creature)!==undefined||summonPlan(summon).sound!=='off'))void prepareSummon()
       if(creature?.battlecry||card?.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&(s.action==='destroy'||s.action==='freezeGroup'))))unlockImpact()
       if(creature?.recipe?.effects.some(e=>e.when==='enter'&&e.steps.some(s=>'if' in s||s.action==='damage')))void unlock()
       if(kind&&kind!=='fireball'&&kind!=='meteor')void unlock()

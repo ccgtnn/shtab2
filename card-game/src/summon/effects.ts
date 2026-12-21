@@ -36,6 +36,7 @@ export function face(c:Pen,image:HTMLImageElement,r:number,color:string,squash=1
 }
 export function scatter(c:Pen,a:Arrival,t:number,color:string,strength:number){
   const {r}=a.unit.pose
+  if(!strength)return
   const heavy=a.variant==='B',rift=a.variant==='C'
   const u=heavy?(t-impact.B)/(1-impact.B):(t-.12)/.78
   if(u<=0||u>=1)return
