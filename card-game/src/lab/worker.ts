@@ -1,3 +1,5 @@
+import {newReview,reviewGame} from './review.ts'
+import type {Review} from '../ai/replay.ts'
 import {controlBudget,drawBlock,qualify} from './selection.ts'
 import {league} from './league.ts'
 import {game,type Frame} from './series.ts'
@@ -7,11 +9,12 @@ import {title,type Entry,type Report,type Selection,type League} from '../ai/arc
 import {profiles,pairing,scheduled,trainingSamples} from './schedule.ts'
 import {tracks,trainingSeed} from './training.ts'
 
-export type Job={used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
+export type Job={review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
   |{kind:'table',result:League}
-  |{kind:'save',result?:League,selection?:Selection,nextSeed?:number,model?:Entry,reports:Report[],games:number,positions:number}
+  |{kind:'review',game:number,total:number}
+  |{kind:'save',review?:Review,result?:League,selection?:Selection,nextSeed?:number,model?:Entry,reports:Report[],games:number,positions:number}
   |{kind:'done'}|{kind:'error',message:string}
 const send=(event:EventData)=>self.postMessage(event)
 let paused=false
@@ -63,6 +66,7 @@ async function run(j:Job){
 
     let games=0,positions=0
     const reports:Report[]=[]
+    const review=match&&j.review?newReview(title(parent),title(j.right),seed,j.budget):undefined
     async function play(phase:string,left:Entry|undefined,right:Entry|undefined,count:number,learn=false,start=seed,control=false){
       const budget=control?controlBudget:j.budget
       const scores:number[]=[]
@@ -76,6 +80,17 @@ async function run(j:Job){
         const opponent=learn&&path?(rival===index?parent:j.parents[rival]):right
         const seats=pair.seat?[opponent,left]:[left,opponent]
         const outcome=await simulate(pair,seats,budget,phase,n,count)
+        if(review){
+          send({kind:'review',game:n+1,total:count})
+          let last=performance.now()
+          for(const _ of reviewGame(review,outcome.record,pair.seat)){
+            if(performance.now()-last>40){
+              await yieldThread()
+              while(paused)await new Promise(resolve=>setTimeout(resolve,60))
+              last=performance.now()
+            }
+          }
+        }
         report.thinking+=outcome.thinking
         report.decisions+=outcome.decisions
         games++
@@ -96,7 +111,7 @@ async function run(j:Job){
     }
     if(match){
       await play('Соревнование',parent,j.right,j.count)
-      send({kind:'save',reports,games,positions})
+      send({kind:'save',review,reports,games,positions})
       break
     }
     const select=(entry:Entry)=>qualify(entry,j.parents[index],drawBlock(used),

@@ -45,6 +45,7 @@ export function profileControls(primary?:Entry,opponent?:Entry){
   text('firstLabel',special?'Архетип':match?'Колода А':'Колода 1')
   text('secondLabel',special?'Противник':match?'Колода Б':'Колода 2')
   text('role',match?'Участник А':batch?'Модель для экспорта':'Исходная модель')
+  document.getElementById('reviewLabel')!.hidden=!match
   document.getElementById('opponent')!.hidden=!match
   document.getElementById('cyclesLabel')!.hidden=match
   const pinned=match&&(a.disabled||b.disabled)
@@ -52,6 +53,6 @@ export function profileControls(primary?:Entry,opponent?:Entry){
     special?(batch?'Играет чемпион каждого архетипа или тактик. ':'Обучается только выбранный архетип. ')+
       'Отбор после каждого цикла · 60–450 партий против 15 колод, поиск 96.':
     'Общая модель учится на позициях обеих сторон. Отбор после каждого цикла · 60–450 партий против 15 колод, поиск 96.'
-  text('hint',hint)
+  text('hint',hint+(match?' Разбор обеих сторон замедляет серию.':''))
   return {batch}
 }

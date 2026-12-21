@@ -1,3 +1,4 @@
+import {showReviews} from './reviewView.ts'
 import {showLeague} from './leagueView.ts'
 import {rounds} from './league.ts'
 import {champion,recordSelection} from '../ai/champions.ts'
@@ -49,6 +50,7 @@ function controls(){
 function refresh(id?:string){
   choices(state,id)
   controls()
+  showReviews(state,openReview)
   showSelections(state)
   showLeague(state)
   get('games').textContent=String(state.games)
@@ -149,10 +151,15 @@ function finish(message:string){
   play.disabled=seek.disabled=!frames.length
 }
 function receive(data:EventData){
+  if(data.kind==='review'){
+    if(!paused)say('Разбор партии '+data.game+'/'+data.total)
+    return
+  }
   if(data.kind==='table')return showLeague(state,data.result)
   if(data.kind==='error')return finish(data.message)
   if(data.kind==='done')return finish('Серия завершена')
   if(data.kind==='save'){
+    if(data.review)state.reviews=[...(state.reviews??[]),data.review].slice(-10)
     if(data.result)state.leagues=[...(state.leagues??[]),data.result].slice(-10)
     if(data.model){
       state.models.push(data.model)
@@ -199,7 +206,7 @@ function start(check:boolean){
   completed=0
   if(mode.value==='league')showLeague(state,{code:seed,budget:number('budget'),players:[],matches:[]})
   say('Запуск симулятора…')
-  const job:Job={used:state.selections?.map(s=>s.rounds[0].seed)??[],
+  const job:Job={review:(get('review') as HTMLInputElement).checked,used:state.selections?.map(s=>s.rounds[0].seed)??[],
     mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),
     seed,count:number('count'),cycles:number('cycles'),
     budget:number('budget'),a:number('a'),b:number('b'),left:chosen(left),right:chosen(right),id:nextId()}
@@ -260,4 +267,4 @@ loadArchive().then(saved=>{
 })
   .catch(()=>{get('storage').hidden=false;say('Временная сессия')})
   .finally(()=>refresh(state.models.at(-1)?.id))
-setupChallenges()
+const openReview=setupChallenges()

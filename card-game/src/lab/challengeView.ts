@@ -1,7 +1,8 @@
+import type {Miss} from '../ai/replay.ts'
 import {setupBenchmark} from './benchmark.ts'
 import {actions,type Action} from '../ai/simulator.ts'
 import {challenges,groups} from './challenges.ts'
-import {beginPuzzle} from './puzzles.ts'
+import {beginPuzzle,type Challenge} from './puzzles.ts'
 import {drawBoard,control} from './puzzleBoard.ts'
 import {recordProgress,score} from './progress.ts'
 
@@ -16,6 +17,7 @@ export function setupChallenges(){
   const clue=get('clue') as HTMLDetailsElement
   const instruction=get('instruction'),confirm=get('confirm')
   let task=challenges[0],run:ReturnType<typeof beginPuzzle>|undefined,saved=true
+  let review:Challenge|undefined
   let legal:Action[]=[],choices:Action[]=[]
   function tab(show:boolean){
     get('training').hidden=show
@@ -32,9 +34,9 @@ export function setupChallenges(){
     for(const p of tasks)group.append(new Option((challenges.indexOf(p)+1)+'. '+p.title+' · '+p.level))
     list.append(group)
   }
-  function reset(){
-    task=challenges[list.selectedIndex]
-    run=beginPuzzle(task)
+  function reset(restored?:ReturnType<typeof beginPuzzle>){
+    task=challenges[list.selectedIndex]??review!
+    run=restored??beginPuzzle(task)
     clue.open=false
     clue.querySelector('p')!.textContent=task.hint
     get('goal').textContent=task.goal==='win'?'Победите за этот ход':'Зачистите поле врага за ход'
@@ -45,9 +47,10 @@ export function setupChallenges(){
     const count=challenges.filter(p=>score(p.id).wins).length
     get('progress').textContent='Решено '+count+' из '+challenges.length+' · Попыток '+s.tries+
       ' · Побед '+s.wins+(s.best?' · Лучшее число действий '+s.best:'')+(saved?'':' · Только в этой вкладке')
+    if(task===review)get('progress').textContent='Разбор партии · без записи в статистику головоломок'
     legal=r.done()?[]:actions(r.g)
     finish.disabled=r.done()
-    get('next').hidden=!r.solved()
+    get('next').hidden=!r.solved()||task===review
     choose([],r.solved()?'Задача решена! Действий — '+r.count:r.done()?'Цель не достигнута. Попробуйте ещё раз.':
       legal.length?'Выберите карту или бойца с бирюзовой рамкой.':'Действий больше нет. Завершите ход или начните заново.')
   }
@@ -57,8 +60,8 @@ export function setupChallenges(){
     const first=!r.count
     if(move)r.play(move)
     else r.finish()
-    if(first||r.solved())saved=recordProgress(task.id,first,r.solved()?r.count:0)
-    if(r.solved())updateScores()
+    if(task!==review&&(first||r.solved()))saved=recordProgress(task.id,first,r.solved()?r.count:0)
+    if(task!==review&&r.solved())updateScores()
     refresh()
   }
   function choose(moves:Action[],text:string){
@@ -83,8 +86,20 @@ export function setupChallenges(){
     const moves=legal.filter(m=>source(m)===key)
     choose(moves,[name,info,moves.length?'':'Сейчас недоступно'].filter(Boolean).join(' · '))
   }
-  list.onchange=reset
+  list.onchange=()=>reset()
   finish.onclick=()=>commit()
-  get('retry').onclick=reset
-  get('next').onclick=()=>{list.selectedIndex=(list.selectedIndex+1)%list.length;reset()}
+  get('retry').onclick=()=>reset()
+  get('next').onclick=()=>{list.selectedIndex=(list.selectedIndex+1)%challenges.length;reset()}
+  return (miss:Miss)=>{
+    const title='Разбор · партия '+miss.game+' · ход '+miss.turn
+    const next:Challenge={id:'review',title,level:'',goal:'win',set:'exam',position:miss.position,hint:miss.steps.join(' → ')}
+    const restored=beginPuzzle(next)
+    review=next
+    if(list.length>challenges.length)list.remove(challenges.length)
+    list.add(new Option(title))
+    list.selectedIndex=challenges.length
+    reset(restored)
+    tab(true)
+    get('tasks').scrollIntoView({block:'start'})
+  }
 }

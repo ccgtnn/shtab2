@@ -10,13 +10,22 @@ import {plan} from '../ai/tactics.ts'
 import {heroFace} from '../shared/heroFace.ts'
 
 const decks=playDecks([])
-function describe(g:Match,move?:Action){
+export function describe(g:Match,move?:Action,detail=false){
   if(!move)return 'Конец хода'
-  const name=(id:number)=>g.arena.card(id)?.name??'Герой'
+  const a=g.arena
+  function name(id:number){
+    if(!detail)return a.card(id)?.name??'Герой'
+    if(id===a.ownHero)return 'свой герой'
+    if(id===a.enemyHero)return 'герой врага'
+    const side=a.row(0).includes(id)?0:1
+    return a.card(id)?.name+' ('+(side?'враг':'свой')+', '+(a.row(side).indexOf(id)+1)+')'
+  }
+  const target=detail&&'to' in move&&move.to>=0?' → '+name(move.to):''
   if(move.kind==='attack')return name(move.id)+' → '+name(move.to)
-  if(move.kind==='power')return heroPower(g.duel!.active.faction)?.name??'Сила героя'
+  if(move.kind==='power')return (heroPower(g.duel!.active.faction)?.name??'Сила героя')+target
   const card=g.hand.cards.find(i=>i.id===move.id)!.card
-  return secretStep(card)?'Секрет':card.name
+  const slot=detail&&move.kind==='summon'?' · место '+(move.slot+1):''
+  return (secretStep(card)?'Секрет':card.name)+slot+target
 }
 function frame(g:Match,turn:number,seat:number,text:string){
   const a=g.arena,d=g.duel!

@@ -1,3 +1,4 @@
+import type {Position} from '../ai/replay.ts'
 import {Match} from '../arena/match.ts'
 import {catalog} from '../arena/catalog.ts'
 import {discoveryCatalog} from '../release/cardPool.ts'
@@ -10,9 +11,7 @@ const rules='VB-0.15.0'
 export const maxTurns=120,maxCommands=41
 const pool=discoveryCatalog({})
 const presets=new Map(playDecks(pool).map(d=>[d.id,d]))
-export type Position={
-  version:1,rules:string,seed:number,decks:[string,string],moves:(Action|null)[]
-}
+export type {Position} from '../ai/replay.ts'
 export function recording(seed:number,first:string,second:string):Position{
   return {version:1,rules,seed,decks:[first,second],moves:[]}
 }

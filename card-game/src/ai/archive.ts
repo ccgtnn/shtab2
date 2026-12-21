@@ -1,3 +1,4 @@
+import type {Review} from './replay.ts'
 import {archetypes} from '../domain/factions.ts'
 import {validate,type Model} from './model.ts'
 export type Report={label:string,opponent:string,w:number,l:number,d:number,byDeck:Record<string,number[]>,seed:number,budget:number,thinking:number,decisions:number}
@@ -7,7 +8,7 @@ export type Round={seed:number,scores:number[],against:Comparison[]}
 export type Selection={path:string,candidate:string,incumbent?:string,budget:number,rounds:Round[],promoted:boolean}
 
 export type League={code:number,budget:number,players:{path:string,id?:string}[],matches:{a:number,b:number,seed:number,scores:number[]}[]}
-export type Archive={leagues?:League[],champions?:Record<string,string>,selections?:Selection[],nextSeed?:number,models:Entry[],history:Report[],games:number,positions:number}
+export type Archive={reviews?:Review[],leagues?:League[],champions?:Record<string,string>,selections?:Selection[],nextSeed?:number,models:Entry[],history:Report[],games:number,positions:number}
 export const empty=():Archive=>({models:[],history:[],games:0,positions:0})
 export async function archive(save?:Archive){
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
