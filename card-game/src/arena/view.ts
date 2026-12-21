@@ -139,7 +139,15 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       motion=fight(c,t,seal)||!!seal||match.secrets.pending||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
-      if(a&&a.unit.card.profile?.summon?.visual!=='off')summon.draw(c,a,art.faces.get(a.unit.card)!)
+      if(a&&a.unit.card.profile?.summon?.visual!=='off'){
+        const id=play.arriving
+        summon.draw(c,a,art.faces.get(a.unit.card)!,id===undefined?undefined:()=>{
+          const preview=play.preview?.source===id?play.preview.card:undefined
+          const layer=actors.unit(match.arena,id,preview?'chosen':match.readiness(id),
+            match.states.get(id),t,false,a.unit.pose.r/173,undefined,preview)
+          layer(c,t,id)
+        })
+      }
       if(shake)c.restore()
       drawCarry(c,play,art)
       drawGap(c,play,art,play.clock)

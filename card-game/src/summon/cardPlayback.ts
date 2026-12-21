@@ -41,7 +41,7 @@ export function playback(images:Pictures){
     if(plan.sound==='off')return
     for(const event of cues(plan,a.elapsed,a.elapsed+dt))audio.cue(event,{...a,variant:plan.sound})
   }
-  function draw(c:CanvasRenderingContext2D,a:Arrival,art:Art){
+  function draw(c:CanvasRenderingContext2D,a:Arrival,art:Art,disc?:()=>void){
     const {x,y}=a.unit.pose
     c.save()
     c.translate(x,y)
@@ -52,7 +52,7 @@ export function playback(images:Pictures){
     if(rift)abyss(c,rift,a.unit.pose.r)
     if(solar)sunrise(c,solar,a.unit.pose.r)
     const landing=landingFrame(a.unit.card,t)
-    if(landing)weightedArrival({c,a,t,art,strength:0},landing)
+    if(landing)weightedArrival({c,a,t,art,strength:0},landing,disc)
     else animations[a.variant]({c,a,t,art,get fx(){return effects()},strength:1})
     if(solar)solarImpact(c,solar,a.unit.pose.r,t)
     c.restore()

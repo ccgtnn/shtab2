@@ -38,3 +38,17 @@ test('manual effects, tokens, legends and sound choices override automatic landi
   }
   assert.equal(landingSound(unit),3)
 })
+test('a tilted disc drops along the table normal, touches flat and settles without sliding',()=>{
+  for(const cost of [1,4,7,9]){
+    const airborne=frame(cost,.34),hit=frame(cost),settled=frame(cost,.99999)
+    assert.ok(airborne.scale>1.3&&airborne.tilt>.25)
+    assert.ok(frame(cost,.68).scale<frame(cost,.6).scale)
+    assert.equal(hit.scale,1)
+    assert.equal(hit.tilt,0)
+    assert.equal(hit.spin,0)
+    assert.equal(hit.shadow,0)
+    assert.ok(frame(cost,.77).scale>1)
+    assert.ok(Math.abs(settled.scale-1)<.001&&Math.abs(settled.tilt)<.001)
+    assert.ok(airborne.shadow>frame(cost,.67).shadow)
+  }
+})

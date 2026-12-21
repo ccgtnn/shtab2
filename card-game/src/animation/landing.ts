@@ -15,11 +15,17 @@ export function landingFrame(card:Card,t:number){
   if(mass===undefined||t<0||t>=1)return
   const u=Math.max(0,(t-impact.A)/(1-impact.A))
   const fall=Math.max(0,Math.min(1,(t-.29)/(impact.A-.29)))
-  const drop=fall**(1.4+mass*.46)
-  const bounce=Math.sin(Math.PI*u)*(1-u)**2
-  const lift=(.74+mass*.25)*(1-drop)+(.38-mass*.068)*bounce
+  // Height above the board controls perspective and penumbra, never screen Y.
+  const height=1-fall*fall
+  const first=Math.min(1,u/.61),second=Math.max(0,(u-.61)/.39)
+  const rebound=4*(first*(1-first)+.18*second*(1-second))
+  const lift=(.84+mass*.09)*height+(.14-mass*.026)*rebound
+  const scale=1/(1-.32*lift)
+  const tilt=(.57-.05*mass)*height-.14*rebound*(1-u)
+  const spin=.21*height+.035*Math.sin(u*2*Math.PI)*(1-u)
+  const shadow=lift+.6*Math.abs(Math.sin(tilt))
   const shake=mass===3?Math.sin(u*5*Math.PI)*(1-u)**2*.095:0
-  return {mass,u,fall,lift,shake,kick:mass*.088*Math.sin(u*Math.PI)*(1-u)}
+  return {mass,u,scale,tilt,spin,shadow,lift,shake,kick:mass*.088*Math.sin(u*Math.PI)*(1-u)}
 }
 export type Landing=NonNullable<ReturnType<typeof landingFrame>>
 
