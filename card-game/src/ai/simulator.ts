@@ -17,7 +17,7 @@ export function layout(g:Match){
   return b
 }
 
-// Only the PvE caller supplies sampled IDs. Plain observations remain blind.
+// PvE and isolated exhibition games can supply sampled IDs. Plain observations remain blind.
 const visible=new WeakMap<Match,readonly Card[]>()
 export function glimpsed(view:Match){return visible.get(view)??[]}
 export function observe(source:Match,peek?:ReadonlySet<number>){
@@ -37,9 +37,9 @@ export function observe(source:Match,peek?:ReadonlySet<number>){
       for(let i=0;i<original.hand.cards.length;i++)p.hand.add(unknown)
     }
   }
-  // PvE only. Keep the combat copy masked even for known cards. Only the
+  // Keep the combat copy masked even for known cards. Only the
   // initial threat estimate receives the selected recipes, never hand order.
-  if(peek?.size&&duel.active.seat===1){
+  if(peek?.size){
     const hand=duel.rival.hand.cards
     const seen=[...peek].flatMap(id=>{
       const entry=hand.find(x=>x.id===id)

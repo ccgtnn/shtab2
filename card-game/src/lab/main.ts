@@ -1,3 +1,4 @@
+import {peekControls} from './peekControls.ts'
 import {casesFor,type Case} from './lessons.ts'
 import {showReviews} from './reviewView.ts'
 import {showLeague} from './leagueView.ts'
@@ -21,6 +22,7 @@ const number=(id:string)=>Number(select(id).value)
 const say=(text:string)=>get('phase').textContent=text
 const config=get('config') as HTMLFieldSetElement
 const run=button('run'),stop=button('stop'),mode=select('mode'),left=select('left'),right=select('right')
+const peeking=peekControls(mode)
 const seek=get('seek') as HTMLInputElement,play=button('play')
 const file=get('file') as HTMLInputElement
 let state=empty(),worker:Worker|undefined,paused=false,started=0,completed=0,pauseAt=0
@@ -37,6 +39,7 @@ for(const id of ['a','b']){
 function controls(){
   const training=mode.value!=='match'
   const {batch}=profileControls(chosen(left),chosen(right))
+  peeking.refresh()
   const count=batch?cases.reduce((n,list)=>n+list.length,0):cases[number('a')]?.length??0
   get('lessonLabel').hidden=mode.value!=='paths'||!count
   get('lessonCount').textContent='Учиться на ошибках · позиций '+count
@@ -160,6 +163,12 @@ function finish(message:string){
   play.disabled=seek.disabled=!frames.length
 }
 function receive(data:EventData){
+  if(data.kind==='exhibition'){
+    const result=get('peekResult')
+    result.hidden=false
+    result.textContent=data.summary
+    return
+  }
   if(data.kind==='lessons'){
     if(!paused)say(data.profile+' · проверка исправлений')
     return
@@ -212,6 +221,7 @@ function start(check:boolean){
   const seed=check?1:number('seed')
   if(!Number.isInteger(seed)||seed<1||seed>99999999)return say('Код раздачи от 1 до 99 999 999')
   halt()
+  get('peekResult').hidden=true
   recording=''
   frames=[]
   seek.disabled=play.disabled=true
@@ -219,7 +229,7 @@ function start(check:boolean){
   completed=0
   if(mode.value==='league')showLeague(state,{code:seed,budget:number('budget'),players:[],matches:[]})
   say('Запуск симулятора…')
-  const job:Job={cases:!check&&mode.value==='paths'&&lessons.checked?cases:[],
+  const job:Job={peeks:peeking.read(),cases:!check&&mode.value==='paths'&&lessons.checked?cases:[],
     review:(get('review') as HTMLInputElement).checked,used:state.selections?.map(s=>s.rounds[0].seed)??[],
     mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),
     seed,count:number('count'),cycles:number('cycles'),
@@ -244,6 +254,7 @@ play.onclick=()=>{
 mode.onchange=choicesChanged
 select('a').onchange=()=>{if(mode.value==='paths')choicesChanged()}
 function choicesChanged(){
+  get('peekResult').hidden=true
   choices(state)
   controls()
 }

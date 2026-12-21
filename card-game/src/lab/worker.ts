@@ -1,3 +1,4 @@
+import {experiment,type Peeks} from './matchPeek.ts'
 import {learn,type Case} from './lessons.ts'
 import {newReview,reviewGame} from './review.ts'
 import type {Review} from '../ai/replay.ts'
@@ -10,9 +11,10 @@ import {title,type Entry,type Report,type Selection,type League} from '../ai/arc
 import {profiles,pairing,scheduled,trainingSamples} from './schedule.ts'
 import {tracks,trainingSeed} from './training.ts'
 
-export type Job={cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
+export type Job={peeks?:Peeks,cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
+  |{kind:'exhibition',summary:string}
   |{kind:'table',result:League}
   |{kind:'lessons',profile:string}
   |{kind:'review',game:number,total:number}
@@ -21,10 +23,10 @@ export type EventData={kind:'progress',phase:string,n:number,total:number,frame:
 const send=(event:EventData)=>self.postMessage(event)
 let paused=false
 const yieldThread=()=>new Promise(resolve=>setTimeout(resolve,0))
-async function simulate(pair:ReturnType<typeof pairing>,seats:(Entry|undefined)[],budget:number,phase:string,n:number,total:number){
-  const labels=[pair.first,pair.second].map((id,i)=>profiles[id].name+' · '+title(seats[i]))
+async function simulate(pair:ReturnType<typeof pairing>,seats:(Entry|undefined)[],budget:number,phase:string,n:number,total:number,peeks?:Peeks){
+  const labels=[pair.first,pair.second].map((id,i)=>(peeks?(i===pair.seat?'А · ':'Б · '):'')+profiles[id].name+' · '+title(seats[i]))
   const bots=[pair.seat,1-pair.seat].map(i=>seats[i]?.model??null)
-  const it=game(pair,bots,budget)
+  const it=game(pair,bots,budget,peeks)
   let last=-Infinity
   for(;;){
     while(paused)await new Promise(resolve=>setTimeout(resolve,60))
@@ -55,6 +57,7 @@ async function run(j:Job){
   }
   let seed=j.seed,id=j.id
   const names=profiles.map(p=>p.name)
+  const peeks=experiment(j.mode,j.peeks)
   const match=j.mode==='match',check=j.mode==='qualify'
   const used=new Set(j.used)
   const queue=match?[{index:j.a,parent:j.left,path:undefined,memory:[]}]:tracks(j.a,j.parents,j.mode==='paths'||check,j.left)
@@ -68,7 +71,7 @@ async function run(j:Job){
 
     let games=0,positions=0
     const reports:Report[]=[]
-    const review=match&&j.review?newReview(title(parent),title(j.right),seed,j.budget):undefined
+    const review=match&&!peeks&&j.review?newReview(title(parent),title(j.right),seed,j.budget):undefined
     async function play(phase:string,left:Entry|undefined,right:Entry|undefined,count:number,learn=false,start=seed,control=false){
       const budget=control?controlBudget:j.budget
       const scores:number[]=[]
@@ -81,7 +84,7 @@ async function run(j:Job){
         const rival=pair.seat?pair.first:pair.second
         const opponent=learn&&path?(rival===index?parent:j.parents[rival]):right
         const seats=pair.seat?[opponent,left]:[left,opponent]
-        const outcome=await simulate(pair,seats,budget,phase,n,count)
+        const outcome=await simulate(pair,seats,budget,phase,n,count,peeks)
         if(review){
           send({kind:'review',game:n+1,total:count})
           let last=performance.now()
@@ -112,8 +115,13 @@ async function run(j:Job){
       return scores
     }
     if(match){
-      await play('Соревнование',parent,j.right,j.count)
-      send({kind:'save',review,reports,games,positions})
+      await play(peeks?'Показательная серия':'Соревнование',parent,j.right,j.count)
+      if(peeks){
+        const {w,l,d}=reports[0]
+        const labels=peeks.map(({percent,memory})=>percent?percent+'%'+(memory?' с памятью':''):'без подсмотра')
+        send({kind:'exhibition',summary:'Показательная серия · А '+labels[0]+' — Б '+labels[1]+
+          '. Победы А — '+w+', Б — '+l+', ничьи — '+d+'. Код '+seed+'.'})
+      }else send({kind:'save',review,reports,games,positions})
       break
     }
     const select=(entry:Entry)=>qualify(entry,j.parents[index],drawBlock(used),

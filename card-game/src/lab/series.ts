@@ -1,3 +1,4 @@
+import {matchView,type Peeks} from './matchPeek.ts'
 import type {pairing} from './schedule.ts'
 import type {Match} from '../arena/match.ts'
 import {maxCommands,maxTurns,recording,restore} from './positions.ts'
@@ -38,10 +39,11 @@ function frame(g:Match,turn:number,seat:number,text:string){
   return {turn,seat,text,players}
 }
 export type Frame=ReturnType<typeof frame>
-export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget:number){
+export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget:number,peeks?:Peeks){
   const order=[decks[pair.first],decks[pair.second]]
   const score=order.map((d,i)=>adjustment(bots[i===pair.seat?0:1],d.id))
   const record=recording(pair.seed,order[0].id,order[1].id)
+  const view=peeks?matchView(pair,peeks):observe
   const g=restore(record)
   const a=g.arena,d=g.duel!
   const samples:{x:number[],seat:number,y:number}[]=[]
@@ -50,12 +52,12 @@ export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget
   while(!a.closed){
     const {turn,active:{seat}}=d
     if(turn>maxTurns||++moves>maxCommands)throw Error('Превышен лимит действий · раздача '+pair.seed)
-    const b=layout(g),position=observe(g)
+    const b=layout(g),position=view(g)
     const start=performance.now()
     const line=plan(position,budget,g.secrets.count(a.enemyHero)>0,score[seat])
     if(seat===pair.seat){thinking+=performance.now()-start;decisions++}
     const move=line.steps[0],text=describe(g,move)
-    samples.push({x:features(position,order[seat].id),seat,y:.5})
+    if(!peeks)samples.push({x:features(position,order[seat].id),seat,y:.5})
     if(!move)moves=0
     if(!(move?execute(g,move,b):g.turn())||!settle(g,move))throw Error('Ошибка действия · '+pair.seed+' · '+turn+' · '+text)
     record.moves.push(move??null)

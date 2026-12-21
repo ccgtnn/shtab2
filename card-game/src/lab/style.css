@@ -82,3 +82,7 @@ h2{font-size:18px}
 #mistakes button{max-width:240px;margin-bottom:10px}
 #mistakes summary{color:var(--aqua)}
 #mistakes ol{font-size:14px;line-height:1.7;padding-left:22px}
+#peekSettings{border-block:1px solid var(--line);padding-top:12px;margin-bottom:12px}
+#peekSettings input{width:17px;height:17px;margin:0;vertical-align:middle}
+#peekSettings label:has(:disabled){opacity:.65}
+#peekHint,#peekResult{color:var(--gold);margin:0 0 12px}

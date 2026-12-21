@@ -12,9 +12,9 @@ export function opponent(g:Match,update:()=>void){
   const banner=document.getElementById('botMove')!
   let bonus:((g:Match)=>number)|undefined
   let view=peekTurn(0)
-  function setEvaluation(value:typeof bonus,percent=0){
+  function setEvaluation(value:typeof bonus,peek?:{percent:number,memory:boolean}){
     bonus=value
-    view=peekTurn(percent)
+    view=peekTurn(peek?.percent??0,undefined,peek?.memory)
     thinking=undefined
   }
   let previous:Match['duel']
