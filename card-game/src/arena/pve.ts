@@ -28,7 +28,7 @@ export function opponent(g:Match,update:()=>void){
     }
     if(g.decisions.pending){
       const offer=g.decisions.pending
-      g.decisions.answer(offer,answer(offer))
+      g.decisions.answer(offer,answer(offer,g))
       update()
       return true
     }

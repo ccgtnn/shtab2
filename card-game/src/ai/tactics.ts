@@ -1,3 +1,5 @@
+import {projectedDraws} from './forecast.ts'
+import {resources,carry} from './future.ts'
 import type {Match} from '../arena/match.ts'
 import {actions,execute,layout,observe,settle,type Action} from './simulator.ts'
 
@@ -13,10 +15,12 @@ export function evaluate(g:Match){
     const life=a.shown[hero]+(g.states.get(hero).armor??0)
     const gear=g.gear.slot(p.seat)
     let score=life+Math.min(life,10)*.55+p.hand.cards.length*1.25
+    score+=resources(g,hero,p.maximum)
     if(gear)score+=gear.weapon.attack*(.5+.55*gear.remaining)
     for(const id of a.row(side)){
       const s=a.effective(id)
       const power=a.power(id)*(s.windfury?1.7:1)
+      if(s.skipAttack&&!s.freeze)score-=a.power(id)*.8
       score+=power*(s.freeze ? .65 : 1.45)+a.shown[id]*.78+(s.armor??0)*.7+
         (s.divine?2:0)+(s.taunt?1:0)+(s.poison?2:0)+(s.rebirth?2:0)+(s.lifesteal?1:0)
     }
@@ -25,11 +29,11 @@ export function evaluate(g:Match){
   return value(0)-value(1)+g.secrets.count(a.ownHero)*2+g.hand.mana*.04
 }
 
-type Line={game:Match,steps:Action[],value:number,uncertain:boolean}
+type Line={game:Match,steps:Action[],value:number,earned:number,uncertain:boolean}
 export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
   const scoreOf=(g:Match)=>evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
   const base=scoreOf(position)
-  let best:Line={game:position,steps:[],value:base,uncertain:false}
+  let best:Line={game:position,steps:[],value:base,earned:0,uncertain:false}
   let frontier=[best],visited=0
   // Search a bounded number of continuations. Always replan after a real move.
   for(let depth=0;depth<12&&frontier.length&&visited<budget;depth++){
@@ -45,9 +49,11 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
         let uncertain=line.uncertain
         game.random=()=>{uncertain=true;return .5}
         if(!execute(game,step,layout(game))||!settle(game,step))continue
-        const score=scoreOf(game)
+        uncertain||=projectedDraws.has(game.duel!.active)
+        const earned=line.earned+carry(line.game,game,step)
+        const score=scoreOf(game)+(game.arena.finished?0:earned)
         const value=uncertain&&score===win?base+25:score
-        const next={game,steps:[...line.steps,step],value,uncertain}
+        const next={game,steps:[...line.steps,step],value,earned,uncertain}
         if(value>best.value)best=next
         if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk}
         if(!game.arena.closed)children.push(next)

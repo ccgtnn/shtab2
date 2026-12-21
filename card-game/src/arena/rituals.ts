@@ -23,7 +23,7 @@ export function resolveRitual(g:Match,s:Ritual,card:Extract<Card,{kind:'spell'}>
     case 'pickTop':{
       if(!player?.remaining)return
       const cards=player.deckSnapshot().slice(0,n)
-      g.decisions.open({description:ritualText(s,0),cards,action:'Взять карту'},i=>{
+      g.decisions.open({description:ritualText(s,0),cards,pickTop:true,action:'Взять карту'},i=>{
         player.chooseTop(n,i)
         g.history.step(name+' · взята карта, вниз колоды — '+(cards.length-1))
       })

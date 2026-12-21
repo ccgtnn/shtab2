@@ -11,6 +11,8 @@ export class Player {
   readonly faction:ReturnType<typeof deckFaction>
   readonly hand:Hand
   private pile:Card[]
+  readonly roster:readonly Card[]
+  private predict?: (matches:(card:Card)=>boolean)=>Card|undefined
   powerUsed=false
   maximum=0
   fatigue=0
@@ -20,6 +22,8 @@ export class Player {
     this.seat=seat
     this.hand=hand??new Hand(discount)
     if(!hand)this.hand.setMana(0)
+    // Canonical starting list, independent of the deal even with pre-shuffled inputs.
+    this.roster=cards.slice().sort((a,b)=>(a.cardId??a.art).localeCompare(b.cardId??b.art))
     this.pile=cards.slice()
     for(let i=this.pile.length-1;i>0;i--){
       const j=Math.floor(random()*(i+1))
@@ -28,7 +32,10 @@ export class Player {
       this.pile[j]=swap
     }
   }
-  maskPile(size:number,unknown:Card){this.pile=Array(size).fill(unknown)}
+  maskPile(size:number,unknown:Card,predict?:Player['predict']){
+    this.pile=Array(size).fill(unknown)
+    this.predict=predict
+  }
   // Top first, detached from the draw pile.
   deckSnapshot(){return this.pile.slice().reverse()}
   takeRandom(eligible:(card:Card)=>boolean,random:()=>number){
@@ -69,7 +76,12 @@ export class Player {
     if(step&&step.target!=='deck'){
       const matches=(c:Card)=>step.target==='search'?qualifiesDraw(c,step,used):
         step.target==='spellDeck'?c.kind==='spell':c.cost>=5
-      if(step.target==='search'&&step.random){
+      if(this.predict){
+        const estimate=index>=0&&this.predict(matches)
+        if(!estimate)return 'miss'
+        if(step.target==='search'&&step.school==='distinct'&&estimate.school)used.add(estimate.school)
+        // Only the anonymous placeholder can reach the simulated hand.
+      }else if(step.target==='search'&&step.random){
         const choices:number[]=[]
         for(let i=index;i>=0;i--)if(matches(this.pile[i]))choices.push(i)
         if(!choices.length)return 'miss'

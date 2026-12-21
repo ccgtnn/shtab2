@@ -1,3 +1,4 @@
+import {forecast} from './forecast.ts'
 import {powerTargets} from '../arena/heroPower.ts'
 import {Match} from '../arena/match.ts'
 import {read,type Board} from '../arena/layout.ts'
@@ -29,7 +30,7 @@ export function observe(source:Match){
     p.powerUsed=original.powerUsed
     p.maximum=original.maximum
     p.fatigue=original.fatigue
-    p.maskPile(original.remaining,unknown)
+    p.maskPile(original.remaining,unknown,p===d.active?forecast(source,p):undefined)
     if(p===d.active)p.hand.copyHand(source.hand)
     else{
       for(let i=0;i<original.hand.cards.length;i++)p.hand.add(unknown)
@@ -89,9 +90,16 @@ export function execute(g:Match,move:Action,b:Board){
   }
 }
 
-export function answer(offer:Offer){
+export function answer(offer:Offer,g?:Match){
   if(offer.skip&&offer.preferSkip)return null
-  const values=offer.cards.map(c=>c.cost===unknown.cost?0:c.cost)
+  const values=offer.cards.map(c=>{
+    if(c.cost===unknown.cost)return 0
+    if(!offer.pickTop||!g)return c.cost
+    const now=g.hand.mana,next=Math.min(10,(g.player?.maximum??0)+1)
+    const cost=g.hand.cost(c)
+    const synergy=c.kind==='creature'&&c.tribe&&g.quests.get(g.arena.ownHero)?.rule.tribe===c.tribe
+    return (cost<=now?6:cost<=next?3:0)+Math.min(cost,next)*.4+(synergy?2:0)
+  })
   return values.indexOf(Math.max(...values))
 }
 export function settle(g:Match,move?:Action){
@@ -100,7 +108,7 @@ export function settle(g:Match,move?:Action){
     g.field.advance(1000)
     g.play.advance(1000)
     const q=g.decisions.pending
-    if(q)g.decisions.answer(q,answer(q))
+    if(q)g.decisions.answer(q,answer(q,g))
     if(g.choosing&&!(move?.kind==='summon'&&g.chooseCry(move.to)))return false
     g.advance(1000)
     if(!g.resolving&&!g.play.active&&!g.field.moving&&!g.casting&&!g.strike&&!g.needsLayout)return true
