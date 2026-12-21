@@ -10,12 +10,12 @@ import {profiles,scheduled} from '../src/lab/schedule.ts'
 import {controlBudget} from '../src/lab/selection.ts'
 
 export const scales=[1,4,16]
-function choose(g,bonus){
+export function choose(g,bonus){
   const result=plan(observe(g),controlBudget,g.secrets.count(g.arena.enemyHero)>0,bonus)
   assert(result.visited<=controlBudget)
   return {move:result.steps[0]??null,lethal:result.lethal}
 }
-function play(record,seat,decide){
+export function play(record,seat,decide){
   const g=restore(record)
   let count=record.moves.length-record.moves.lastIndexOf(null)-1
   while(!g.arena.closed){
