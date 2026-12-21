@@ -1,11 +1,12 @@
+import {plan} from './ice-plan.mjs'
 import {stats,brier} from './ice-stats.mjs'
 import {play,blocks,read,save,has} from './ice-games.mjs'
 import {initial,validate} from '../src/ai/model.ts'
 import {train} from '../src/lab/train.ts'
 import assert from 'node:assert/strict'
 
-const training=blocks('train',52100001,100,null,true)
-const base=blocks('base',52200001,30,null,true)
+const training=blocks('train',plan.train,100,null,true)
+const base=blocks('base',plan.curve,30,null,true)
 await play([...training,...base])
 
 const models=[]
@@ -24,7 +25,7 @@ for(let cycle=1;cycle<=20;cycle++){
   if(cycle%5===0){
     const games=cycle*50
     save('buffer-'+games,buffer)
-    models.push({games,model,tasks:blocks('check'+games,52200001,30,model)})
+    models.push({games,model,tasks:blocks('check'+games,plan.curve,30,model)})
     console.log('saved',games)
   }
 }

@@ -1,3 +1,4 @@
+import {icePlan} from '../scripts/ice-plan.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {stats} from '../scripts/ice-stats.mjs'
@@ -30,4 +31,15 @@ test('independent 600 starts include the second half of each opponent stratum',(
   assert.equal(result.better,150)
   assert.equal(result.margin,.5)
   assert(result.interval[0]<.5 && result.interval[1]>.5)
+})
+
+test('ice replication keeps the rotation but shares no seeds or weights',()=>{
+  const first=icePlan(false),second=icePlan(true)
+  assert.notEqual(first.folder,second.folder)
+  const used=new Set()
+  for(const [key,n] of [['train',500],['curve',150],['confirm',300]]){
+    assert.equal(first[key]%15,second[key]%15)
+    for(const p of [first,second])for(let i=0;i<n;i++)used.add(p[key]+i)
+  }
+  assert.equal(used.size,1900)
 })

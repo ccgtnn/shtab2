@@ -1,3 +1,4 @@
+import {plan} from './ice-plan.mjs'
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
@@ -6,8 +7,9 @@ import {profiles} from '../src/lab/schedule.ts'
 import {trainingSeed} from '../src/lab/training.ts'
 import {run} from './specialist-games.mjs'
 
-export const dir=process.argv[2] || workerData
-assert.equal(typeof dir,'string','Specify experiment directory')
+const root=isMainThread?process.argv[2]:workerData
+assert(root && root!=='--repeat','Specify experiment directory')
+export const dir=isMainThread && plan.folder!=='ice'?join(root,plan.folder):root
 export const has=name=>existsSync(join(dir,name+'.json'))
 export const read=name=>JSON.parse(readFileSync(join(dir,name+'.json'),'utf8'))
 export function save(name,data){
@@ -17,8 +19,8 @@ export function save(name,data){
 }
 const index=profiles.findIndex(p=>p.id==='ice')
 assert(index>=0 && profiles.length===16)
-assert.equal(trainingSeed(52100001,1000),52100001)
-assert.equal(trainingSeed(52200001,300),52200001)
+assert.equal(trainingSeed(plan.train,1000),plan.train)
+assert.equal(trainingSeed(plan.curve,300),plan.curve)
 
 if(!isMainThread){
   parentPort.on('message',({name,start,model,collect})=>{

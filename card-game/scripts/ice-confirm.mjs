@@ -1,3 +1,4 @@
+import {plan} from './ice-plan.mjs'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {validate} from '../src/ai/model.ts'
@@ -6,11 +7,13 @@ import {play,blocks,read,save} from './ice-games.mjs'
 import {stats,total} from './ice-stats.mjs'
 import assert from 'node:assert/strict'
 
-const path=new URL('../docs/ice/1000.json.gz',import.meta.url)
-const model=validate(JSON.parse(gunzipSync(readFileSync(path))).model)
+const path=new URL('../docs/'+plan.folder+'/1000.json.gz',import.meta.url)
+const snapshot=JSON.parse(gunzipSync(readFileSync(path)))
+assert.equal(snapshot.nextSeed,plan.train+500)
+const model=validate(snapshot.model)
 assert.equal(model.generation,20)
 assert.equal(model.path,'ice')
-const start=52300001
+const start=plan.confirm
 assert.equal(trainingSeed(start,600),start)
 const base=blocks('fresh-base',start,60)
 const test=blocks('fresh-model',start,60,model)
