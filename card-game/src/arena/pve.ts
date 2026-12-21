@@ -1,5 +1,6 @@
+import {peekTurn} from './peek.ts'
 import {heroPower} from './heroPower.ts'
-import {answer,execute,observe,type Action} from '../ai/simulator.ts'
+import {answer,execute,type Action} from '../ai/simulator.ts'
 import {search} from '../ai/tactics.ts'
 import {secretStep} from './secrets.ts'
 import type {Board} from './layout.ts'
@@ -10,7 +11,12 @@ import type {Match} from './match.ts'
 export function opponent(g:Match,update:()=>void){
   const banner=document.getElementById('botMove')!
   let bonus:((g:Match)=>number)|undefined
-  function setEvaluation(value:typeof bonus){bonus=value}
+  let view=peekTurn(0)
+  function setEvaluation(value:typeof bonus,percent=0){
+    bonus=value
+    view=peekTurn(percent)
+    thinking=undefined
+  }
   let previous:Match['duel']
   let turn=0,delay=0
   let last:Action|undefined
@@ -40,7 +46,7 @@ export function opponent(g:Match,update:()=>void){
     if(g.locked||g.play.active||g.strike||g.casting)return true
     delay-=Math.min(dt,100)
     if(delay>0)return true
-    thinking??=search(observe(g),96,g.secrets.count(g.arena.enemyHero)>0,bonus)
+    thinking??=search(view(g),96,g.secrets.count(g.arena.enemyHero)>0,bonus)
     const start=performance.now()
     let result=thinking.next()
     while(!result.done&&performance.now()-start<6)result=thinking.next()

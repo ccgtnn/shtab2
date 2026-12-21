@@ -17,9 +17,10 @@ export function layout(g:Match){
   return b
 }
 
-// Only settled, visible data crosses this boundary. Never clone the Match, RNG,
-// deck arrays, opponent's cards, unresolved offers or secret registry.
-export function observe(source:Match){
+// Only the PvE caller supplies sampled IDs. Plain observations remain blind.
+const visible=new WeakMap<Match,readonly Card[]>()
+export function glimpsed(view:Match){return visible.get(view)??[]}
+export function observe(source:Match,peek?:ReadonlySet<number>){
   const duel=source.duel!
   const g=new Match([],100,source.library)
   g.prepareDuel([],[],()=>0,duel.players.map(p=>p.faction))
@@ -35,6 +36,16 @@ export function observe(source:Match){
     else{
       for(let i=0;i<original.hand.cards.length;i++)p.hand.add(unknown)
     }
+  }
+  // PvE only. Keep the combat copy masked even for known cards. Only the
+  // initial threat estimate receives the selected recipes, never hand order.
+  if(peek?.size&&duel.active.seat===1){
+    const hand=duel.rival.hand.cards
+    const seen=[...peek].flatMap(id=>{
+      const entry=hand.find(x=>x.id===id)
+      return entry?[entry.card]:[]
+    })
+    visible.set(g,seen)
   }
   g.hand=d.active.hand
   g.arena.copyBoard(source.arena)

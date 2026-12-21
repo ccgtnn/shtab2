@@ -1,3 +1,5 @@
+import {glimpsed} from './simulator.ts'
+import type {Card} from '../domain/cards.ts'
 import type {Match} from '../arena/match.ts'
 import {candidate} from '../arena/targets.ts'
 import {powerCost} from '../arena/heroPower.ts'
@@ -57,41 +59,48 @@ function losses(g:Match,s:Sweep,side:0|1){
   return {count,value}
 }
 
-export function replies(position:Match){
+type Options={mana:number,seen?:number,profiles:{weight:number,spells:Card[],known?:number}[]}
+export function replies(position:Match):Options{
   const rival=position.duel!.rival,mana=Math.min(10,rival.maximum+1)
-  const profiles=opponents(position).map(({weight,spells})=>({
-    weight,spells:spells.filter(c=>c.cost<=mana)
+  const seen=glimpsed(position)
+  const known=seen.filter(c=>c.kind==='spell'&&c.cost<=mana&&c.recipe)
+  const paths=opponents(position,seen)
+  if(!paths.length&&known.length)paths.push({path:'',weight:1,spells:[]})
+  const profiles=paths.map(({weight,spells})=>({
+    weight,known:known.length,spells:[...known,...spells.filter(c=>c.cost<=mana)]
   })).filter(p=>p.spells.length)
-  return {mana,profiles}
+  return {mana,profiles,seen:seen.length}
 }
 
-export function strongest(costs:number[],foe:NonNullable<Match['duel']>['rival']){
+export function strongest(costs:number[],foe:NonNullable<Match['duel']>['rival'],seen=0,floor=0){
   costs.sort((a,b)=>b-a)
-  let previous=0,total=0
+  let previous=0,total=floor
   for(const [i,cost] of costs.entries()){
-    const probability=chance(i+1,foe.hand.cards.length,foe.remaining)
-    total+=cost*(probability-previous)
+    if(cost<=floor)break
+    const probability=chance(i+1,foe.hand.cards.length,foe.remaining,seen)
+    total+=(cost-floor)*(probability-previous)
     previous=probability
   }
   return total
 }
 
 export function forecastRisk(position:Match,options=replies(position)){
-  const {mana,profiles}=options
+  const {mana,profiles,seen=0}=options
   // A long race makes it worth giving up more tempo to avoid defeat.
   // Keep this value fixed across siblings so hitting face cannot lower it.
   const rival=position.arena.enemyHero
   const defeat=Math.max(12,Math.min(30,position.arena.shown[rival]+(position.states.get(rival).armor??0)))
-  const answers=profiles.map(({weight,spells})=>{
-    let count=0
-    const cards=[...new Set(spells)].flatMap(card=>{
+  const answers=profiles.map(({weight,spells,known=0})=>{
+    let count=0,certain=0
+    const cards=[...spells.slice(0,known),...new Set(spells.slice(known))].flatMap((card,i)=>{
       const step=card.recipe?.effects.find(e=>e.when==='play')?.steps[0]
       if(!step)return []
-      const copies=spells.filter(c=>c===card).length,start=count
+      if(i<known)certain++
+      const copies=i<known?1:spells.filter((c,j)=>j>=known&&c===card).length,start=count
       count+=copies
       return [{card,step,cost:card.cost,copies,start,reply:attackReply(step)}]
     })
-    return {weight,cards,count,pairs:spellPairs(cards,mana,position.duel!.rival.faction)}
+    return {weight,cards,count,certain,pairs:spellPairs(cards,mana,position.duel!.rival.faction)}
   })
   return (g:Match,board:number)=>{
     if(!profiles.length)return 0
@@ -105,7 +114,7 @@ export function forecastRisk(position:Match,options=replies(position)){
     const available=(cost:number)=>mana-cost>=powerCost?board:(basic??=incoming(g,0))
     const ctx={g,hero,bonus}
     const vulnerable=!g.states.protectedHeroes.has(a.ownHero)
-    for(const {weight,cards,count,pairs} of answers){
+    for(const {weight,cards,count,certain,pairs} of answers){
       const costs=new Array<number>(count).fill(0)
       for(const {step,cost,copies,start,reply} of cards){
         const add=(loss:number)=>costs.fill(loss,start,start+copies)
@@ -126,8 +135,8 @@ export function forecastRisk(position:Match,options=replies(position)){
         if(net>0)add(Math.min(12,net*(own.count-2)/own.count))
       }
       const edges=vulnerable&&foe.hand.cards.length?pairs?.(ctx,life,board,available,costs,defeat):undefined
-      risk+=weight*(edges?.length?pairedRisk(costs,edges,foe.hand.cards.length,foe.remaining,defeat):
-        strongest(costs.filter(Boolean),foe))
+      risk+=weight*(edges?.length?pairedRisk(costs,edges,foe.hand.cards.length,foe.remaining,defeat,certain,seen):
+        strongest(costs.slice(certain).filter(Boolean),foe,seen,Math.max(0,...costs.slice(0,certain))))
     }
     return risk
   }

@@ -57,3 +57,6 @@
   .automated #time{visibility:hidden}
   #botMove{left:33%;max-width:58%;font-size:13px;padding:6px 9px}
 }
+#difficulty{max-width:490px;margin:12px auto;text-align:left}
+#difficulty label{grid-template-columns:1fr 1.6fr;color:#ffe2ad;font:17px Georgia,serif}
+#difficulty p{margin:6px 0;color:#bbcde6}

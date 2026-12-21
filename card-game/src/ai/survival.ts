@@ -56,7 +56,7 @@ function payoff(row:Body[],hits:Hit[],attack:Reward){
   return count<2?0:Math.min(3,count*attack*.45)
 }
 
-export function survival(g:Match,targets:number[],attack:Reward,{profiles,mana}:ReturnType<typeof replies>){
+export function survival(g:Match,targets:number[],attack:Reward,{profiles,mana,seen=0}:ReturnType<typeof replies>){
   const a=g.arena,foe=g.duel!.rival
   const units=a.row(0).map(id=>{
     const s=a.effective(id)
@@ -92,9 +92,10 @@ export function survival(g:Match,targets:number[],attack:Reward,{profiles,mana}:
   const bonus=a.row(1).reduce((n,id)=>n+(g.states.get(id).spellPower??0),0)
   const life=a.shown[a.enemyHero]+(g.states.get(a.enemyHero).armor??0)
   let discount=0
-  for(const {weight,spells} of profiles){
+  for(const {weight,spells,known=0} of profiles){
+    let floor=0
     const costs:number[]=[]
-    for(const card of spells){
+    for(const [index,card] of spells.entries()){
       const step=card.recipe?.effects.find(e=>e.when==='play')?.steps[0]
       if(!step)continue
       const {sweep}=threat(step,units[0].c,bonus)
@@ -115,10 +116,11 @@ export function survival(g:Match,targets:number[],attack:Reward,{profiles,mana}:
         result=Math.min(result,value(row,card.cost))
         if(!result)break
       }
-      if(result<base)costs.push(base-result)
+      if(index<known)floor=Math.max(floor,base-result)
+      else if(result<base)costs.push(base-result)
     }
     // Only the incremental loss of the future buff, never board value.
-    discount+=weight*strongest(costs,foe)
+    discount+=weight*strongest(costs,foe,seen,floor)
   }
   return Math.max(0,base-discount)
 }

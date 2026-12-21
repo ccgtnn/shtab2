@@ -14,7 +14,7 @@ function signature(card:Card){
   return key
 }
 
-export function opponents(g:Match){
+export function opponents(g:Match,seen:readonly Card[]=[]){
   const rival=g.duel!.rival
   let decks=catalogs.get(g.library)
   if(!decks){
@@ -32,6 +32,10 @@ export function opponents(g:Match){
       const key=signature(c)
       played.set(key,(played.get(key)??0)+1)
     }
+  }
+  for(const c of seen)if(c.kind==='spell'){
+    const key=signature(c)
+    played.set(key,(played.get(key)??0)+1)
   }
   // One prior vote per profile. Off-profile and generated cards need not
   // imply a different deck, so no profile is ruled out by the evidence.
@@ -51,8 +55,8 @@ export function opponents(g:Match){
 }
 
 // Hypergeometric estimate of at least one relevant copy in hand after draw.
-export function chance(copies:number,hand:number,pile:number){
-  const n=hand+pile,draws=Math.min(10,hand+Number(pile>0))
+export function chance(copies:number,hand:number,pile:number,seen=0){
+  const n=hand+pile-seen,draws=Math.min(10,hand+Number(pile>0))-seen
   if(!copies||!draws)return 0
   let miss=1
   for(let i=0;i<Math.min(copies,n);i++)miss*=Math.max(0,n-draws-i)/(n-i)

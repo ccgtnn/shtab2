@@ -29,8 +29,27 @@ function safe(edges:number[],excluded:number,n:number,k:number):number{
   return safe(edges,excluded|pivot,n,k)+safe(edges,excluded|partners,n,k-1)
 }
 
-export function pairedRisk(costs:number[],edges:number[],hand:number,pile:number,defeat:number){
-  const k=Math.min(10,hand+Number(pile>0))
+export function pairedRisk(costs:number[],edges:number[],hand:number,pile:number,defeat:number,known=0,seen=0){
+  // Known copies occupy the first bits. A winning pair with one known
+  // endpoint reduces to a single unknown threat, two give a certain loss.
+  if(seen){
+    const unknown=costs.slice(known),remaining:number[]=[]
+    let floor=Math.max(0,...costs.slice(0,known))
+    for(const edge of edges){
+      const rest=edge>>>known
+      if(!rest)return defeat
+      if((rest&(rest-1))===0)unknown[31-Math.clz32(rest)]=defeat
+      else remaining.push(rest)
+    }
+    if(floor>=defeat)return floor
+    return floor+unknownRisk(unknown.map(x=>Math.max(0,x-floor)),remaining,
+      hand-seen,pile,defeat-floor,10-seen)
+  }
+  return unknownRisk(costs,edges,hand,pile,defeat,10)
+}
+
+function unknownRisk(costs:number[],edges:number[],hand:number,pile:number,defeat:number,capacity:number){
+  const k=Math.min(capacity,hand+Number(pile>0))
   const levels=[...new Set([defeat,...costs.filter(x=>x>0)])].sort((a,b)=>b-a)
   // Use one consistent population even when generated or burned cards
   // leave more relevant catalog copies than observable unseen slots.
