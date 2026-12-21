@@ -6,13 +6,13 @@ import {discoveryCatalog} from '../release/cardPool.ts'
 import {layout} from '../ai/simulator.ts'
 
 type Unit=[number,number,CreatureState?,Creature['tribe']?]
-type Scenario={
+export type Scenario={
   title:string,group:'Защита'|'Комбинации'|'Прогноз',hp?:number,target?:number,
   allies?:Unit[],foes?:Unit[],mana?:number,hand?:(number|Creature)[],power?:boolean,
   rival?:Faction,next?:number,hidden?:number[]
 }
 
-function creature(attack:number,health:number,cost=10):Creature{
+export function creature(attack:number,health:number,cost=10):Creature{
   return {kind:'creature',attack,health,cost,name:'Отряд '+attack+'/'+health,art:'06',description:''}
 }
 
@@ -61,7 +61,7 @@ function card(value:number|Creature):Card{
   return found
 }
 
-export function startScenario(s:Scenario){
+export function startScenario(s:Omit<Scenario,'group'>){
   const g=new Match([],100,pool),deck=Array(30).fill(creature(1,1))
   g.startDuel(deck,deck,()=>.99,['legions',s.rival??'legions'])
   const a=g.arena,d=g.duel!
