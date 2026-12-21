@@ -1,3 +1,7 @@
+import type {Seal} from '../animation/spellCue.ts'
+import {paintSigil,spellBehind} from './sigilPaint.ts'
+import {fatalEffect} from '../animation/fatalEffect.ts'
+import {strikeWake,strikeWave} from './strikePaint.ts'
 import type {duelEffects} from './duelEffects.ts'
 import {auraUnderlay} from './auraPaint.ts'
 import {scenario,type Frame} from '../animation/reaction.ts'
@@ -12,7 +16,6 @@ import {returnPortrait} from '../scene/creature/rebirth.ts'
 import {impactAt,pulseDuration} from './aftermath.ts'
 import {battlePoison} from '../animation/poison.ts'
 import {deathDefaults} from '../animation/death.ts'
-import type {Damage} from '../domain/creatureStates.ts'
 import {storm} from './storm.ts'
 import {lightning} from './lightning.ts'
 import {projectileFx} from './fireball.ts'
@@ -24,7 +27,7 @@ import type {Art} from './assets.ts'
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
 import type {targeting} from './targeting.ts'
-import type {Circle} from '../scene/aim.ts'
+import {damage} from './impactBadge.ts'
 
 type Pen=CanvasRenderingContext2D
 function drawReticle(c:Pen){
@@ -74,35 +77,6 @@ function drawMark(c:Pen,count:number){
   }
   c.restore()
 }
-function damage(c:Pen,p:Circle,value:number,age:number,style:'strike'|'storm'|'spell'='spell',loss?:Damage){
-  const armor=loss?.armor??0
-  value=loss?.hp??value
-  if(age<0||age>=510||(!value&&!armor))return
-  const t=age/510
-  c.save()
-  c.translate(p.x,p.y)
-  if(style==='spell'){
-    c.globalAlpha=Math.max(0,1-t*4)
-    const glow=c.createRadialGradient(0,0,0,0,0,p.r*1.5)
-    glow.addColorStop(0,'#fff4c9');glow.addColorStop(1,'#ff462000')
-    c.fillStyle=glow;c.fillRect(-2*p.r,-2*p.r,4*p.r,4*p.r)
-  }else if(style==='strike'){
-    const pop=Math.min(1,age/125)
-    const scale=1-.55*(1-pop)**3+.33*Math.sin(pop*Math.PI)
-    c.scale(scale,scale)
-  }
-  c.globalAlpha=Math.min(1,4*(1-t))
-  c.font='bold '+Math.max(18,p.r*.84)+'px Georgia'
-  c.lineWidth=4;c.strokeStyle=style==='storm'?'#141643':'#580c18';c.fillStyle=style==='storm'?'#e1faff':'#fff3cb';c.textAlign='center'
-  const y=p.r*(.22-t)
-  if(value){c.strokeText('−'+value,0,y);c.fillText('−'+value,0,y)}
-  if(armor){
-    c.strokeStyle='#142944';c.fillStyle='#aeeaff'
-    const top=value?y-Math.max(19,p.r*.85):y
-    c.strokeText('−'+armor,0,top);c.fillText('−'+armor,0,top)
-  }
-  c.restore()
-}
 
 function gainFrame(match:Match,hero?:number):Frame|undefined{
   const guard=hero===undefined?undefined:match.guards.get(hero)
@@ -123,7 +97,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
   const underlay=auraUnderlay(b,art)
-  return (c:Pen,t:number)=>{
+  return (c:Pen,t:number,seal?:Seal)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
     const m=hit&&flight?.sample()
@@ -161,7 +135,9 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.shadowBlur=9;c.shadowColor=c.strokeStyle;c.lineWidth=2
         c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
       }
+      if(seal&&!enemy&&!hit)spellBehind(c,seal,x,y,r,side.top)
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
+      if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r,side.top)
       if(state.barrier||state.damageGuard){
         actors.immunity?.(c,x,y-r*.05,r,t)
         active=true
@@ -228,10 +204,15 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(rise!==undefined){
         returnPortrait(layer,art.flames())(c,rise,t,id)
       }else if(!arena.shown[id]&&deathAge>=0){
-        const style=arena.card(id)?.profile?.deathFx?.visual??art.style.unit.deathStyle
+        const override=arena.card(id)?.profile?.deathFx?.visual
+        const style=override??art.style.unit.deathStyle
         onDeath(id)
         if(style==='off'){c.restore();return}
-        if(!deaths.has(id))deaths.set(id,demise(layer,style,art.style.unit.reactionPower))
+        if(!deaths.has(id)){
+          const pulse=match.spells.contacts.get(id)?.hit.pulse
+          const effect=fatalEffect(override,style,poisoned,pulse)
+          deaths.set(id,demise(layer,style,art.style.unit.reactionPower,effect))
+        }
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
       }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
       if(arena.shown[id]&&effects.marked)drawReticle(c)
@@ -242,11 +223,13 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     if(hit&&m&&flight){
       c.save()
       c.globalCompositeOperation='lighter'
+      strikeWake(c,flight,m)
       drawTrail(new CanvasPen(c),m,flight.a,hit,flight.a.r)
       c.restore()
       if(hit.from===arena.ownHero)drawHero(b.sides[1])
       else draw(hit.from)
       c.save()
+      strikeWave(c,flight,m)
       drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
       c.restore()
       // Leave both numbers at the collision while the attacker returns home.

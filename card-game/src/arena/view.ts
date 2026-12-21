@@ -1,3 +1,4 @@
+import {spellCue} from '../animation/spellCue.ts'
 import type {DeckLook} from '../shared/deckLook.ts'
 import type {opponent} from './pve.ts'
 import {weaponHud} from './hud.ts'
@@ -25,6 +26,8 @@ import type {Board,Options,Device} from './layout.ts'
 export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void,looks:readonly DeckLook[]=[],bot?:ReturnType<typeof opponent>){
   const c=canvas.getContext('2d')!
   const clock=frameClock()
+  const cue=spellCue()
+  const home=()=>match.factionFor(true)
   const effects=duelEffects(match,art.style.hero)
   const audio=impactAudio(match.arena)
   const summon=playback(art)
@@ -55,7 +58,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear()}
+    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();cue.reset(match.played)}
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop);previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -123,7 +126,8 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active
       weaponHud(c,b,match,art)
-      motion=fight(c,t)||match.secrets.pending||motion
+      const seal=cue.sample(match.played,match.arena.ownHero,home,t)
+      motion=fight(c,t,seal)||!!seal||match.secrets.pending||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
       const a=play.arrival

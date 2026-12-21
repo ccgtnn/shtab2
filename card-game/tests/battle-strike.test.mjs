@@ -81,3 +81,39 @@ test('short curves leave a visible trail and the shield stays inside the phone e
     assert.ok(m.target.x+Math.min(0,m.dx*m.shake)>=f.b.r-.001)
   }
 })
+
+function weighted(power,options={}){
+  const {g,start}=setup(options)
+  g.states.grant(1,{attackBonus:power-g.arena.power(1)})
+  const f=start(g.arena.enemyHero)
+  const at=ms=>{f.hit.elapsed=ms;return f.sample()}
+  return {f,at}
+}
+
+test('current attack changes anticipation, acceleration and recoil on the same clock',()=>{
+  for(const strikeMode of [0,1,2]){
+    const light=weighted(1,{strikeMode}),heavy=weighted(7,{strikeMode})
+    assert.deepEqual(light.f.hit.times,heavy.f.hit.times)
+    assert(heavy.at(100).offset<light.at(100).offset)
+    assert(heavy.at(165).offset<light.at(165).offset)
+    assert(heavy.f.hit.params.pitch<light.f.hit.params.pitch)
+    assert(heavy.f.hit.params.recoil>light.f.hit.params.recoil)
+    for(const {f,at} of [light,heavy]){
+      const {attacker:a,target:b}=at(230)
+      assert(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-f.a.r-f.b.r)<.01)
+      assert.deepEqual(at(230).attacker,at(275).attacker)
+      assert.deepEqual(at(310),at(310))
+      assert(Math.abs(at(505).offset)<1e-6)
+      assert.equal(at(505).attacker.scale,1)
+    }
+  }
+})
+
+test('very large buffs cap visual force and muted settings stay silent visually',()=>{
+  const options={strikeShake:0,strikeTrail:0,strikeSparks:0}
+  const {f,at}=weighted(100,options)
+  assert.deepEqual(f.hit.params,weighted(7,options).f.hit.params)
+  assert.equal(at(180).trail,0)
+  assert.equal(at(240).shake,0)
+  assert.equal(f.hit.params.sparks,0)
+})
