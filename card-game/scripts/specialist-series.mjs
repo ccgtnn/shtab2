@@ -1,13 +1,12 @@
+import {run} from './specialist-games.mjs'
 // One isolated batch of first-generation specialists. No browser storage.
-import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {initial,validate} from '../src/ai/model.ts'
-import {profiles,scheduled,trainingSamples} from '../src/lab/schedule.ts'
-import {controlBudget,drawBlock,qualify} from '../src/lab/selection.ts'
+import {profiles} from '../src/lab/schedule.ts'
+import {drawBlock,qualify} from '../src/lab/selection.ts'
 import {trainingSeed} from '../src/lab/training.ts'
-import {game} from '../src/lab/series.ts'
 import {train} from '../src/lab/train.ts'
 
 const [dir,mode,...args]=process.argv.slice(2)
@@ -37,24 +36,6 @@ for(const [i,{id,start,control}] of seeds.entries()){
     assert(!codes.has(k))
     codes.add(k)
   }
-}
-function run(index,start,count,model,memory){
-  const values=[],lines=[]
-  let ms=0,n=0
-  for(let i=0;i<count;i++){
-    const pair=scheduled(i,start,index,-1,true)
-    assert.equal(pair.seat?pair.second:pair.first,index)
-    const it=game(pair,[model,null],controlBudget)
-    let step=it.next()
-    while(!step.done)step=it.next()
-    const {samples,winner,thinking,decisions}=step.value
-    if(!memory)lines.push(createHash('sha256').update(JSON.stringify(step.value.record.moves)).digest('hex'))
-    if(memory)memory.push(...trainingSamples(samples,pair.seat))
-    values.push(winner<0?.5:Number(winner===pair.seat))
-    ms+=thinking
-    n+=decisions
-  }
-  return {values,ms,n,lines}
 }
 const indices=args.length?args.map(Number):profiles.map((_,i)=>i)
 assert(indices.every(i=>Number.isInteger(i)&&profiles[i])&&new Set(indices).size===indices.length)

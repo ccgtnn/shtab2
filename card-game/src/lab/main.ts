@@ -86,7 +86,9 @@ function refresh(id?:string){
 }
 function persist(){
   const snapshot=structuredClone(state)
-  saves=saves.then(async()=>{await archive(snapshot)}).catch(()=>{get('storage').hidden=false})
+  const write=saves.then(async()=>{await archive(snapshot)})
+  saves=write.catch(()=>{get('storage').hidden=false})
+  return write
 }
 function portrait(art:string|undefined,hp:number,attack?:number){
   const el=document.createElement('div')
@@ -267,8 +269,10 @@ file.onchange=async()=>{
     if(model.path)select('a').value=String(profiles.findIndex(p=>p.id===model.path))
     state.models.push(entry)
     refresh(entry.id)
-    persist()
-    say('Модель импортирована')
+    say('Сохранение модели…')
+    const saved=await persist().then(()=>true,()=>false)
+    if(!worker&&state.models.at(-1)===entry)
+      say(saved?'Модель импортирована':'Модель доступна только в этой вкладке. Не удалось сохранить.')
   }catch{say('Файл повреждён или несовместим')}
   file.value=''
 }
