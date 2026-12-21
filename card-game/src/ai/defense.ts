@@ -5,7 +5,7 @@ import {observe} from './simulator.ts'
 
 // Only unusual boards need a copy. Let the existing rules expire stat changes
 // and return borrowed units without passing the turn, drawing or firing triggers.
-function projected(g:Match){
+export function projected(g:Match){
   const a=g.arena
   if(!a.hasBorrowed&&![...a.row(0),...a.row(1)].some(id=>
     g.states.get(id).deltas?.some(d=>d.duration==='turn'||d.duration==='nextStart'&&d.owner===a.enemyHero)))return g
@@ -33,38 +33,43 @@ function blocked(hits:number[],health:number){
   return cost
 }
 
+const burn=(g:Match,amount:number)=>amount*effectFactor([g.arena.row(0),g.arena.row(1)],g.states,'burnDamage',1)
+
+export function attackHits(g:Match,power:ReturnType<typeof heroPower>,hit:(damage:number,poison:boolean)=>void){
+  const a=g.arena,enemy=g.states.get(a.enemyHero)
+  if(!enemy.freeze){
+    let attack=a.power(a.enemyHero,'afterTurn')
+    if(power?.kind==='boost')attack+=power.amount
+    if(power?.kind==='equip')attack=Math.max(attack,power.amount)
+    if(attack>0)hit(attack,false)
+  }
+  for(const id of a.row(1)){
+    const s=a.effective(id)
+    if(s.freeze)continue
+    if(s.burn&&!s.divine&&burn(g,s.burn)>=a.shown[id]+(s.armor??0))continue
+    const damage=a.power(id,'afterTurn')
+    if(!damage)continue
+    const count=(s.windfury?2:1)-Number(!!s.skipAttack)
+    for(let i=0;i<count;i++)hit(damage,!!s.poison)
+  }
+}
+
 // A public-board estimate, never a proof of defeat. No rival hand, pile
 // contents, random samples or simulated responses from unseen cards.
 export function incoming(source:Match,mana=source.duel!.rival.maximum+1){
   const g=projected(source),a=g.arena,rival=g.duel!.rival
   if(g.states.protectedHeroes.has(a.ownHero))return 0
   const enemy=g.states.get(a.enemyHero)
-  const burn=(amount:number)=>amount*effectFactor([a.row(0),a.row(1)],g.states,'burnDamage',1)
   if(!g.states.protectedHeroes.has(a.enemyHero)){
     const fatigue=rival.remaining?0:rival.fatigue+1
-    const fire=enemy.burn&&(!enemy.divine||fatigue)?burn(enemy.burn):0
+    const fire=enemy.burn&&(!enemy.divine||fatigue)?burn(g,enemy.burn):0
     if((enemy.divine?0:fatigue)+fire>=a.shown[a.enemyHero]+(enemy.armor??0))return 0
   }
   const power=mana>=powerCost?heroPower(rival.faction):undefined
   const direct=power?.kind==='shoot'||power?.kind==='damage'?power.amount:0
   const hits:number[]=[]
-  if(!enemy.freeze){
-    let attack=a.power(a.enemyHero,'afterTurn')
-    if(power?.kind==='boost')attack+=power.amount
-    if(power?.kind==='equip')attack=Math.max(attack,power.amount)
-    if(attack>0)hits.push(attack)
-  }
   let poison=0
-  for(const id of a.row(1)){
-    const s=a.effective(id)
-    if(s.freeze)continue
-    if(s.burn&&!s.divine&&burn(s.burn)>=a.shown[id]+(s.armor??0))continue
-    const damage=a.power(id,'afterTurn')
-    if(!damage)continue
-    const count=(s.windfury?2:1)-Number(!!s.skipAttack)
-    for(let i=0;i<count;i++)hits.push(damage)
-    if(s.poison)poison+=count
-  }
+  attackHits(g,power,(damage,toxic)=>{hits.push(damage);if(toxic)poison++})
   const guards:number[]=[]
   let shields=0
   for(const id of a.row(0)){

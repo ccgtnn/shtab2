@@ -5,7 +5,7 @@ import {placeCreated} from '../src/arena/creation.ts'
 import {layout,observe,execute,settle} from '../src/ai/simulator.ts'
 import {discoveryCatalog} from '../src/release/cardPool.ts'
 import {playDecks} from '../src/release/duelDecks.ts'
-import {combinations,probe} from '../src/ai/combos.ts'
+import {combinations,probe,formation} from '../src/ai/combos.ts'
 import {plan} from '../src/ai/tactics.ts'
 
 const pool=discoveryCatalog({})
@@ -13,9 +13,9 @@ const cards=path=>[...new Set(playDecks(pool).find(d=>d.id===path).cards)]
 const flame=cards('flame'),blade=cards('blades'),swarm=cards('swarm')
 const spark=flame[0],detonate=flame[4]
 const body={name:'Отряд',kind:'creature',cost:2,attack:2,health:3,art:'06',description:''}
-function setup(list,n){
+function setup(list,n,faction='legions'){
   const g=new Match([],100,pool),deck=Array(30).fill(flame[7])
-  g.startDuel(deck,deck,()=>.999,['college','legions'])
+  g.startDuel(deck,deck,()=>.999,['college',faction])
   while(g.hand.cards.length)g.hand.remove()
   g.player.maximum=n
   g.player.powerUsed=true
@@ -118,4 +118,77 @@ test('future probes are bounded, do not mutate the position and never claim a wi
   assert.equal(plan(view,96,true).steps[0].kind,'cast')
   for(let i=0;i<7;i++)g.hand.add(body)
   assert.deepEqual(combinations(g),[])
+})
+
+function preparation(g){
+  layout(g)
+  const view=observe(g)
+  return formation(view)(view)
+}
+
+test('take a durable body now if an attack breaks the two-token plan',()=>{
+  const seeds=structuredClone(swarm[1])
+  delete seeds.recipe.effects[0].steps[0].emptyDraw
+  const g=setup([body,seeds,swarm[4]],2)
+  const foe=placeCreated(g,{...body,attack:1},false)
+  layout(g)
+  assert.equal(plan(observe(g)).steps[0].kind,'summon')
+  g.states.grant(foe,{freeze:true})
+  assert.equal(plan(observe(g)).steps[0].kind,'cast')
+})
+
+test('one attack is spent once, respects guards, shields and concealment',()=>{
+  const g=setup([swarm[4]],2,'sun')
+  const ids=[0,1,2].map(()=>placeCreated(g,body,true))
+  const full=preparation(g)
+  const foe=placeCreated(g,{...body,attack:4},false)
+  assert.equal(preparation(g),1.8)
+  g.states.grant(foe,{windfury:true})
+  assert.equal(preparation(g),0)
+  g.states.grant(ids[0],{taunt:true,divine:true})
+  assert.equal(preparation(g),1.8)
+  for(const id of ids)g.states.grant(id,{cloak:true})
+  assert.equal(preparation(g),full)
+})
+
+test('a possible sweep discounts only future value even with two targets, using public copies',()=>{
+  const g=setup([swarm[4]],2,'sun')
+  for(let i=0;i<2;i++)placeCreated(g,{...body,health:2},true)
+  g.duel.rival.maximum=3
+  const safe=preparation(g)
+  g.duel.rival.maximum=4
+  const risky=preparation(g)
+  assert.ok(risky>0&&risky<safe)
+  const card=cards('machine').find(c=>c.kind==='spell'&&c.cost===5&&c.recipe.effects[0].steps[0].target==='allEnemies')
+  const p=g.duel.rival
+  for(const {id} of p.hand.cards)p.hand.replace(id,card)
+  p.deckSnapshot=()=>assert.fail('hidden order')
+  g.random=()=>assert.fail('future randomness')
+  assert.equal(preparation(g),risky)
+  for(let i=0;i<2;i++)g.played.push({owner:g.arena.enemyHero,card})
+  assert.equal(preparation(g),safe)
+})
+
+test('a targeted spell can strip a shield before attacks but cannot target a ward',()=>{
+  const g=setup([swarm[4]],2)
+  const guard=placeCreated(g,body,true)
+  g.states.grant(guard,{taunt:true,divine:true})
+  placeCreated(g,body,true)
+  placeCreated(g,{...body,attack:4},false)
+  const score=preparation(g)
+  assert.ok(score>0&&score<1.8)
+  g.states.grant(guard,{ward:true})
+  assert.equal(preparation(g),1.8)
+})
+
+test('formation never overrides visible defeat or a confirmed win',()=>{
+  const g=setup([swarm[4]],2,'sun'),a=g.arena
+  const enemy=placeCreated(g,{...body,attack:5,health:2},false)
+  const own=a.insert({...body,attack:10,health:5},0,true)
+  placeCreated(g,{...body,health:6},true)
+  a.hurtHero(a.ownHero,25)
+  layout(g)
+  assert.deepEqual(plan(observe(g)).steps[0],{kind:'attack',id:own,to:enemy})
+  a.hurtHero(a.enemyHero,20)
+  assert.equal(plan(observe(g)).lethal,true)
 })

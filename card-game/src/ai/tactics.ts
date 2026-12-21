@@ -1,5 +1,5 @@
 import {combinations,formation,probe,conversion} from './combos.ts'
-import {forecastRisk} from './spellRisk.ts'
+import {forecastRisk,replies} from './spellRisk.ts'
 import {exposed,incoming} from './defense.ts'
 import type {Evaluation} from './priorities.ts'
 import {achieved,order,progress,reserve,type Objective} from './objectives.ts'
@@ -79,8 +79,9 @@ function continuations(sorted:Line[],initial:number,goal?:Objective){
 
 export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluation,goal?:Objective){
   const battle=!goal&&!secretRisk
-  const setup=battle?formation(position):undefined
-  const risk=goal?undefined:forecastRisk(position)
+  const options=goal?undefined:replies(position)
+  const setup=battle?formation(position,options):undefined
+  const risk=goal?undefined:forecastRisk(position,options)
   function scoreOf(g:Match,reach:number){
     if(!goal){
       if(g.arena.finished)return evaluate(g)

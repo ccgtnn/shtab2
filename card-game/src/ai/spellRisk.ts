@@ -54,11 +54,27 @@ function losses(g:Match,s:Sweep,side:0|1){
   return {count,value}
 }
 
-export function forecastRisk(position:Match){
+export function replies(position:Match){
   const rival=position.duel!.rival,mana=Math.min(10,rival.maximum+1)
   const profiles=opponents(position).map(({weight,spells})=>({
     weight,spells:spells.filter(c=>c.cost<=mana)
   })).filter(p=>p.spells.length)
+  return {mana,profiles}
+}
+
+export function strongest(costs:number[],foe:NonNullable<Match['duel']>['rival']){
+  costs.sort((a,b)=>b-a)
+  let previous=0,total=0
+  for(const [i,cost] of costs.entries()){
+    const probability=chance(i+1,foe.hand.cards.length,foe.remaining)
+    total+=cost*(probability-previous)
+    previous=probability
+  }
+  return total
+}
+
+export function forecastRisk(position:Match,options=replies(position)){
+  const {mana,profiles}=options
   return (g:Match,board:number)=>{
     if(!profiles.length)return 0
     const a=g.arena,foe=g.duel!.rival
@@ -67,7 +83,6 @@ export function forecastRisk(position:Match){
     const enemyLife=a.shown[a.enemyHero]+(g.states.get(a.enemyHero).armor??0)
     const bonus=a.row(1).reduce((n,id)=>n+(g.states.get(id).spellPower??0),0)
     const spread=a.row(0).length>=3
-    const odds=(n:number)=>chance(n,foe.hand.cards.length,foe.remaining)
     let basic:number|undefined,risk=0
     for(const {weight,spells} of profiles){
       const costs:number[]=[]
@@ -88,13 +103,7 @@ export function forecastRisk(position:Match){
         if(net>0)costs.push(Math.min(12,net*(own.count-2)/own.count))
       }
       // Expected strongest single reply. A card with both effects counts once.
-      costs.sort((a,b)=>b-a)
-      let previous=0
-      for(const [i,cost] of costs.entries()){
-        const probability=odds(i+1)
-        risk+=weight*cost*(probability-previous)
-        previous=probability
-      }
+      risk+=weight*strongest(costs,foe)
     }
     return risk
   }

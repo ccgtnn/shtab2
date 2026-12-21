@@ -1,3 +1,6 @@
+import {survival} from './survival.ts'
+import {projected} from './defense.ts'
+import {replies} from './spellRisk.ts'
 import {recipients} from '../arena/groupStats.ts'
 import type {Match} from '../arena/match.ts'
 import type {Card} from '../domain/cards.ts'
@@ -52,7 +55,7 @@ export function combinations(g:Match){
 
 // Value a board that can attack together after summoning sickness expires.
 // Consider only buffs already in hand, not cards inferred by the draw forecast.
-export function formation(source:Match){
+export function formation(source:Match,options=replies(source)){
   const buffs=source.hand.cards.flatMap(({id,card})=>{
     if(card.kind!=='spell')return []
     const step=selectedStep(card.recipe)
@@ -66,8 +69,9 @@ export function formation(source:Match){
     let best=0
     for(const {id,card,step} of buffs){
       if(!g.hand.cards.some(c=>c.id===id)||g.hand.cost(card)>Math.min(10,g.duel!.active.maximum+1))continue
-      const targets=recipients(g,step,g.arena.ownHero)
-      if(targets.length>=2)best=Math.max(best,Math.min(3,targets.length*step.attack*.45))
+      if(g.arena.row(0).length<2)continue
+      const board=projected(g),targets=recipients(board,step,board.arena.ownHero)
+      if(targets.length>=2)best=Math.max(best,survival(board,targets,step.attack,options))
     }
     return best
   }
