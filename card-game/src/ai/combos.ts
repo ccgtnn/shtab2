@@ -1,3 +1,4 @@
+import {buffTargets} from './buffTargets.ts'
 import {survival} from './survival.ts'
 import {projected} from './defense.ts'
 import {replies} from './spellRisk.ts'
@@ -63,14 +64,16 @@ export function formation(source:Match,options=replies(source)){
       step.duration!=='turn'||step.filter?.side!=='ally')return []
     return [{id,card,step}]
   })
-  if(!buffs.length)return
+  const single=buffTargets(source,options)
+  if(!buffs.length&&!single)return
   return (g:Match)=>{
-    if(g.arena.hasBorrowed)return 0
-    let best=0
+    if(g.arena.hasBorrowed||!g.arena.row(0).length)return 0
+    const board=projected(g)
+    let best=single?.(board)??0
     for(const {id,card,step} of buffs){
       if(!g.hand.cards.some(c=>c.id===id)||g.hand.cost(card)>Math.min(10,g.duel!.active.maximum+1))continue
       if(g.arena.row(0).length<2)continue
-      const board=projected(g),targets=recipients(board,step,board.arena.ownHero)
+      const targets=recipients(board,step,board.arena.ownHero)
       if(targets.length>=2)best=Math.max(best,survival(board,targets,step.attack,options))
     }
     return best

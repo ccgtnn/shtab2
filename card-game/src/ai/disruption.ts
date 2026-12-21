@@ -5,6 +5,12 @@ import {matches} from '../domain/effects/filters.ts'
 import type {Step} from '../domain/effects/model.ts'
 import {afterBurn,projectedDamage,projected} from './defense.ts'
 
+export function attackGain(step:Step){
+  if(!('action' in step)||step.action!=='sequence')return 0
+  const gain=step.steps.find(s=>(s.op==='attack'||s.op==='unitBuff')&&!s.when&&typeof s.amount==='number')
+  return gain&&typeof gain.amount==='number'?gain.amount:0
+}
+
 // Compile only public recipes once per search. A targeted effect gets
 // one recipient, even if several attackers would benefit.
 export function attackReply(step:Step){
@@ -21,9 +27,7 @@ export function attackReply(step:Step){
   }
   if(step.action==='sequence'&&step.steps.some(s=>s.op==='damage'||s.op==='area'))return
   if(step.target!=='chosenUnit'&&step.target!=='chosenCharacter')return
-  const gain=step.action==='sequence'&&step.steps.find(s=>
-    (s.op==='attack'||s.op==='unitBuff')&&!s.when&&typeof s.amount==='number')
-  const amount=gain&&typeof gain.amount==='number'?gain.amount:0
+  const amount=attackGain(step)
   if(!amount&&step.action!=='setAttack')return
   return (g:Match,mana:number)=>{
     const a=g.arena

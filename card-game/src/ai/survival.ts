@@ -22,6 +22,9 @@ function targeted(s:Step,c:Candidate,bonus:number):number{
   }
 }
 
+// Group buffs depend on the number of survivors. A targeted buff depends
+// on the remaining health and shield of its one recipient.
+type Reward=number|((durability:number,shield:boolean)=>number)
 type Hit={damage:number,poison:boolean}
 type Body={hp:number,shield:boolean,rebirth:boolean,guard:boolean,hidden:boolean,key:boolean}
 function hit(u:Body,damage:number,poison=false){
@@ -35,7 +38,7 @@ function hit(u:Body,damage:number,poison=false){
 
 // Spend each visible hit once. Clear guards first, then focus fragile
 // recipients. This is a greedy reply, without combat triggers or retaliation.
-function payoff(row:Body[],hits:Hit[],attack:number){
+function payoff(row:Body[],hits:Hit[],attack:Reward){
   for(const {damage,poison} of hits){
     let target:Body|undefined
     for(const u of row){
@@ -45,11 +48,15 @@ function payoff(row:Body[],hits:Hit[],attack:number){
     if(!target)break
     hit(target,damage,poison)
   }
+  if(typeof attack==='function'){
+    const target=row.find(u=>u.key)
+    return target&&target.hp>0?attack(target.hp,target.shield):0
+  }
   const count=row.filter(u=>u.key&&u.hp>0).length
   return count<2?0:Math.min(3,count*attack*.45)
 }
 
-export function survival(g:Match,targets:number[],attack:number,{profiles,mana}:ReturnType<typeof replies>){
+export function survival(g:Match,targets:number[],attack:Reward,{profiles,mana}:ReturnType<typeof replies>){
   const a=g.arena,foe=g.duel!.rival
   const units=a.row(0).map(id=>{
     const s=a.effective(id)
