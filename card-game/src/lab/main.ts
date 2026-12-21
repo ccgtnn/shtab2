@@ -1,3 +1,4 @@
+import {setupChallenges} from "./challengeView.ts"
 import {archive,empty,loadArchive,title,type Entry} from '../ai/archive.ts'
 import {validate} from '../ai/model.ts'
 import {artPath,artIds} from '../domain/gallery.ts'
@@ -229,3 +230,4 @@ file.onchange=async()=>{
 loadArchive().then(saved=>{state=saved;say('Готово к запуску')})
   .catch(()=>{get('storage').hidden=false;say('Временная сессия')})
   .finally(()=>refresh(state.models.at(-1)?.id))
+setupChallenges()

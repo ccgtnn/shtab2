@@ -28,15 +28,24 @@ export function trainingSet(puzzles:readonly Puzzle[]){
   return training
 }
 
+export function beginPuzzle(p:Puzzle){
+  const {g,solved}=start(p)
+  let count=0,finished=false
+  const done=()=>finished||solved()||g.arena.closed||count>=maxCommands
+  function play(move:Action){
+    if(!move||done())throw Error('Лишнее действие или смена хода')
+    advance(g,move)
+    count++
+  }
+  return {g,solved,done,play,finish(){finished=true},get count(){return count}}
+}
+
 // Accept any valid solution within this turn. Do not compare with a recorded answer.
 export function checkSolution(p:Puzzle,moves:readonly Action[]){
-  const {g,solved}=start(p)
+  const run=beginPuzzle(p)
   if(!Array.isArray(moves)||moves.length>maxCommands)throw Error('Некорректное решение')
-  for(const move of moves){
-    if(!move||solved())throw Error('Лишнее действие или смена хода')
-    advance(g,move)
-  }
-  return solved()
+  for(const move of moves)run.play(move)
+  return run.solved()
 }
 
 // A failed attempt is not proof of impossibility. Replan after every real outcome.

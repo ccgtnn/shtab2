@@ -3,9 +3,31 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VoidBreakers II · Лаборатория ИИ</title>
 <link rel="stylesheet" href="../src/lab/style.css">
+<link rel="stylesheet" href="../src/lab/challenges.css">
 </head><body><main>
-<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.11.0</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
-<h1>Лаборатория ИИ</h1>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.15.1</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<h1>Лаборатория</h1>
+<nav class="pair lab-nav"><button id="bots" aria-pressed="true">Обучение и серии</button><button id="tasks" aria-pressed="false">Головоломки</button></nav>
+<div id="challenges" hidden>
+<div class="columns">
+<section>
+<label>Выберите задачу<select id="challenge"></select></label>
+<h2 id="goal"></h2>
+<p id="progress"></p>
+<details id="clue"><summary>Подсказка</summary><p></p></details>
+<div class="pair"><button id="retry">Заново</button><button id="finish">Завершить ход</button></div>
+<button id="next" hidden>Следующая задача ›</button>
+</section>
+<section class="puzzle-table">
+<div id="foes"></div>
+<div id="decision"><div role="status" id="instruction"></div><div id="confirm"></div></div>
+<div id="allies"></div>
+<div id="palm"></div>
+</section>
+</div>
+<p>Цель проверяется после каждого действия. Попытка учитывается с первого действия или завершения хода. Дополнительные выборы карт выполняются автоматически.</p>
+</div>
+<div id="training">
 <p hidden id="storage" role="alert">Хранилище недоступно. Экспортируйте модель до закрытия страницы.</p>
 <div class="metrics">
 <div>Поколение<b id="gen">0</b></div><div>Партий<b id="games">0</b></div>
@@ -41,4 +63,4 @@
 <section class="results"><div class="line"><h2>Победы по сериям</h2><span>Победы / поражения / ничьи</span></div>
 <div id="chart"></div><div id="reports"></div></section>
 <p>Данные хранятся в этом браузере. Для переноса на другое устройство экспортируйте модель. В PvE по умолчанию играет тактический ИИ.</p>
-</main><script type="module" src="../src/lab/main.ts"></script></body></html>
+</div></main><script type="module" src="../src/lab/main.ts"></script></body></html>
