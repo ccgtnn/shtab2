@@ -1,7 +1,8 @@
+import {archetypes} from '../domain/factions.ts'
 import {validate,type Model} from './model.ts'
 export type Report={label:string,opponent:string,w:number,l:number,d:number,byDeck:Record<string,number[]>,seed:number,budget:number,thinking:number,decisions:number}
 export type Entry={id:string,model:Model}
-export type Archive={models:Entry[],history:Report[],games:number,positions:number}
+export type Archive={nextSeed?:number,models:Entry[],history:Report[],games:number,positions:number}
 export const empty=():Archive=>({models:[],history:[],games:0,positions:0})
 export async function archive(save?:Archive){
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
@@ -23,8 +24,17 @@ export async function archive(save?:Archive){
 export async function loadArchive(){
   const state=await archive()
   state.models=state.models.filter(e=>{
-    try{validate(e.model);return true}catch{return false}
+    try{e.model=validate(e.model);return true}catch{return false}
   })
   return state
 }
-export const title=(entry?:Entry)=>entry?'Поколение '+entry.model.generation+' · '+entry.id:'Тактический ИИ'
+export function title(entry?:Entry){
+  if(!entry)return 'Тактический ИИ'
+  const {path,generation}=entry.model
+  const label=path?archetypes[path as keyof typeof archetypes]:'Общая'
+  return label+' · П'+generation+' · №'+entry.id
+}
+export function latest(entries:Entry[],path:string){
+  return entries.reduce<Entry|undefined>((best,e)=>e.model.path===path&&
+    (!best||e.model.generation>=best.model.generation)?e:best,undefined)
+}

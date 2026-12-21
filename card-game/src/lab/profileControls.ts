@@ -1,0 +1,53 @@
+import {latest,title,type Entry} from '../ai/archive.ts'
+import {profiles} from './schedule.ts'
+
+const select=(id:string)=>document.getElementById(id) as HTMLSelectElement
+const mode=select('mode'),a=select('a'),b=select('b'),left=select('left'),right=select('right')
+const text=(id:string,s:string)=>document.getElementById(id)!.textContent=s
+
+export function choices(entries:Entry[],id?:string){
+  const path=profiles[Number(a.value)]?.id
+  const batch=mode.value==='paths'&&!path
+  const opponent=right.value
+  const target=mode.value==='paths'?path:undefined
+  for(const s of [left,right]){
+    s.replaceChildren(new Option(title(),''))
+    for(const e of entries.slice().reverse()){
+      if(s===left&&mode.value!=='match'&&!batch&&e.model.path!==target)continue
+      s.add(new Option(title(e),e.id))
+    }
+  }
+  left.value=id??(mode.value==='paths'&&path?latest(entries,path)?.id:entries.at(-1)?.id)??''
+  if(left.selectedIndex<0)left.selectedIndex=mode.value==='train'&&left.length>1?1:0
+  right.value=opponent
+  const count=profiles.filter(p=>latest(entries,p.id)).length
+  text('trained',count+' / '+profiles.length)
+  profiles.forEach(({name,id},i)=>{
+    const model=mode.value==='paths'&&latest(entries,id)
+    a.options[i+1].text=model?name+' · П'+model.model.generation:name
+  })
+}
+
+export function profileControls(primary?:Entry,opponent?:Entry){
+  const match=mode.value==='match',special=mode.value==='paths'
+  const pin=(s:HTMLSelectElement,entry?:Entry)=>{
+    s.disabled=match&&!!entry?.model.path
+    if(s.disabled)s.value=String(profiles.findIndex(p=>p.id===entry!.model.path))
+  }
+  pin(a,primary)
+  pin(b,opponent)
+  a.options[0].text=special?'Все 16':'Ротация'
+  const batch=special&&a.value==='-1'
+  text('firstLabel',special?'Архетип':match?'Колода А':'Колода 1')
+  text('secondLabel',special?'Противник':match?'Колода Б':'Колода 2')
+  text('role',match?'Участник А':batch?'Модель для экспорта':'Исходная модель')
+  document.getElementById('opponent')!.hidden=!match
+  document.getElementById('cyclesLabel')!.hidden=match
+  const pinned=match&&(a.disabled||b.disabled)
+  const hint=match?(pinned?'Участники сохраняют свои колоды и меняются очерёдностью хода.':'Результат для участника А. После каждой партии боты меняются колодами и очерёдностью хода.'):
+    special?(batch?'Для каждого архетипа берётся модель с наибольшим номером поколения. Если её нет, начинает тактик. ':'Обучается только выбранный архетип. ')+
+      'После самоигры — контроль против тактика и, если есть, родителя.':
+    'Общая модель учится на позициях обеих сторон. После самоигры — контроль против тактика и, если есть, родителя.'
+  text('hint',hint)
+  return {batch}
+}

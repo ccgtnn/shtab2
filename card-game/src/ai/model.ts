@@ -1,25 +1,33 @@
 import type {Match} from '../arena/match.ts'
-import {shuffleSource} from '../release/duelDecks.ts'
+import {playDecks,shuffleSource} from '../release/duelDecks.ts'
 
-const rules='VB-0.11.0'
+const rules='VB-0.16.0'
 const paths=['hounds','mammoths','ice','flame','genesis','memory']
+const ids=playDecks([]).map(d=>d.id)
+const added=ids.filter(id=>!paths.includes(id))
 const fields='hp armor attack frozen mana maximum powerUsed cards pile fatigue weapon durability units damage health shields guards poison frozenUnits wind rebirth drain'.split(' ')
-export const schema=['bias','turn',...paths,...['self','other'].flatMap(s=>fields.map(f=>s+'.'+f)),
+const legacy=['bias','turn',...paths,...['self','other'].flatMap(s=>fields.map(f=>s+'.'+f)),
   'secrets','affordable','spells','creatures','averageCost']
+export const schema=[...legacy,...added]
 export const hidden=32
-export type Model={rules:string,schema:string[],generation:number,w:number[],v:number[]}
+export type Model={path?:string,rules:string,schema:string[],generation:number,w:number[],v:number[]}
 export type Sample={x:number[],y:number}
-export function initial():Model{
+export function initial(path?:string):Model{
   const random=shuffleSource('1100')!
-  return {rules,schema,generation:0,w:Array.from({length:schema.length*hidden},()=>random()*.32-.16),v:Array(hidden+1).fill(0)}
+  return {rules,schema,...(path?{path}:{}),generation:0,w:Array.from({length:schema.length*hidden},()=>random()*.32-.16),v:Array(hidden+1).fill(0)}
 }
 export function validate(data:unknown):Model{
   const m=data as Model
   const ok=(v:number[],n:number)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<100)
-  if(m?.rules!==rules||JSON.stringify(m.schema)!==JSON.stringify(schema)||!Number.isSafeInteger(m.generation)||
+  // Append zero rows so existing weights retain their indices and predictions.
+  if(m?.rules==='VB-0.11.0'&&m.path===undefined&&JSON.stringify(m.schema)===JSON.stringify(legacy)
+    &&ok(m.w,legacy.length*hidden)){
+    return validate({...m,rules,schema,w:[...m.w,...Array(added.length*hidden).fill(0)]})
+  }
+  if(m?.rules!==rules||m.path!==undefined&&!ids.includes(m.path)||JSON.stringify(m.schema)!==JSON.stringify(schema)||!Number.isSafeInteger(m.generation)||
      m.generation<0||m.generation>1e8||!ok(m.w,schema.length*hidden)||!ok(m.v,hidden+1))
     throw Error('Несовместимая версия правил, признаки или веса модели')
-  return {rules,schema,generation:m.generation,w:m.w,v:m.v}
+  return {rules,schema,...(m.path?{path:m.path}:{}),generation:m.generation,w:m.w,v:m.v}
 }
 // Always encode the active seat's observation. Only the bot's own deck profile is supplied.
 export function features(g:Match,path:string){
@@ -40,7 +48,7 @@ export function features(g:Match,path:string){
   x.push(g.secrets.count(a.ownHero)/5,hand.filter(i=>g.hand.cost(i.card)<=g.hand.mana).length/10,
     hand.filter(i=>i.card.kind==='spell').length/10,hand.filter(i=>i.card.kind==='creature').length/10,
     hand.reduce((n,i)=>n+g.hand.cost(i.card),0)/Math.max(1,hand.length)/10)
-  return x
+  return x.concat(added.map(id=>Number(id===path)))
 }
 // The same dense tanh and sigmoid layers as the worker, without loading TensorFlow into PvE.
 export function predict(m:Model,x:number[]){
@@ -53,5 +61,5 @@ export function predict(m:Model,x:number[]){
   return 1/(1+Math.exp(-z))
 }
 export function adjustment(model:Model|null,path:string){
-  return model?(g:Match)=>12*(predict(model,features(g,path))-.5):undefined
+  return model&&(!model.path||model.path===path)?(g:Match)=>12*(predict(model,features(g,path))-.5):undefined
 }

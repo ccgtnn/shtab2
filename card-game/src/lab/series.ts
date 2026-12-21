@@ -3,13 +3,13 @@ import type {Match} from '../arena/match.ts'
 import {maxCommands,maxTurns,recording,restore} from './positions.ts'
 import {secretStep} from '../arena/secrets.ts'
 import {heroPower} from '../arena/heroPower.ts'
-import {releaseDecks} from '../release/duelDecks.ts'
+import {playDecks} from '../release/duelDecks.ts'
 import {layout,observe,execute,settle,type Action} from '../ai/simulator.ts'
 import {adjustment,features,type Model} from '../ai/model.ts'
 import {plan} from '../ai/tactics.ts'
 import {heroFace} from '../shared/heroFace.ts'
 
-const decks=releaseDecks([])
+const decks=playDecks([])
 function describe(g:Match,move?:Action){
   if(!move)return 'Конец хода'
   const name=(id:number)=>g.arena.card(id)?.name??'Герой'

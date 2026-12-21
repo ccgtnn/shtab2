@@ -1,8 +1,10 @@
+import {choices,profileControls} from './profileControls.ts'
 import {setupChallenges} from "./challengeView.ts"
-import {archive,empty,loadArchive,title,type Entry} from '../ai/archive.ts'
+import {archive,empty,latest,loadArchive,title,type Entry} from '../ai/archive.ts'
 import {validate} from '../ai/model.ts'
 import {artPath,artIds} from '../domain/gallery.ts'
-import {profiles,pairing} from './schedule.ts'
+import {trainingSeed} from './training.ts'
+import {profiles,scheduled} from './schedule.ts'
 import type {EventData,Job} from './worker.ts'
 import type {Frame} from './series.ts'
 
@@ -25,30 +27,21 @@ for(const id of ['a','b']){
   profiles.forEach(({name},i)=>select(id).add(new Option(name,String(i))))
 }
 function controls(){
-  const training=mode.value==='train'
+  const training=mode.value!=='match'
+  const {batch}=profileControls(chosen(left),chosen(right))
   if(!frames.length&&!worker)preview()
-  get('opponent').hidden=training
-  get('cyclesLabel').hidden=!training
-  get('role').textContent=training?'Исходная модель':'Участник А'
-  get('hint').textContent=training?'За цикл проходит серия самоигры, затем контроль против тактика и родительской модели, если она есть.':'Результат считается для участника А. После каждой партии боты меняются колодами и очерёдностью хода.'
   config.disabled=!!worker
   button('export').disabled=!!worker||!chosen(left)
   button('import').disabled=!!worker
   run.disabled=false
-  run.textContent=worker?paused?'Продолжить':'Пауза':training?'Начать обучение':'Начать серию'
+  run.textContent=worker?paused?'Продолжить':'Пауза':batch?'Обучить все 16':training?'Начать обучение':'Начать серию'
   stop.hidden=!worker
   const entry=chosen(left)
   get('gen').textContent=String(entry?.model.generation??0)
   get('size').textContent=entry?(new Blob([JSON.stringify(entry.model)]).size/1024).toFixed(1)+' КБ':'—'
 }
-function refresh(id=left.value){
-  const opponent=right.value
-  for(const s of [left,right]){
-    s.replaceChildren(new Option(title(),''))
-    for(const e of state.models.slice().reverse())s.add(new Option(title(e),e.id))
-  }
-  left.value=id
-  right.value=opponent
+function refresh(id?:string){
+  choices(state.models,id)
   controls()
   get('games').textContent=String(state.games)
   get('positions').textContent=String(state.positions)
@@ -93,13 +86,18 @@ function portrait(art:string|undefined,hp:number,attack?:number){
   return el
 }
 function preview(){
-  const pair=pairing(0,Math.max(1,Math.floor(number('seed')||1)),number('a'),number('b'))
+  const special=mode.value==='paths',batch=special&&number('a')<0
+  const seed=Math.max(1,Math.floor(number('seed')||1))
+  const first=mode.value==='match'?seed:trainingSeed(seed,number('count'))
+  const pair=scheduled(0,first,batch?0:number('a'),number('b'),
+    special||select('a').disabled||select('b').disabled)
   for(const [i,key] of [pair.first,pair.second].entries()){
     const profile=profiles[key]
     const hero=document.createElement('div')
     hero.className='hero'
     const name=document.createElement('strong')
-    name.textContent=profile.name+' · '+title(chosen(i&&mode.value==='match'?right:left))
+    const entry=special&&(i||batch)?latest(state.models,profile.id):chosen(i&&mode.value==='match'?right:left)
+    name.textContent=profile.name+' · '+title(entry)
     hero.append(name,portrait(profile.face,30))
     get(i?'upper':'lower').replaceChildren(hero)
   }
@@ -145,14 +143,15 @@ function receive(data:EventData){
   if(data.kind==='save'){
     if(data.model){
       state.models.push(data.model)
-      select('seed').value=String(1+(data.reports[0].seed+number('count')/2-1)%99999999)
+      state.nextSeed=1+(data.reports[0].seed+number('count')/2-1)%99999999
+      select('seed').value=String(state.nextSeed)
     }
     state.games+=data.games
     state.positions+=data.positions
     state.history.push(...data.reports)
     completed+=data.games
     get('speed').textContent=(60000*completed/Math.max(1,performance.now()-started)).toFixed(1)
-    refresh(data.model?.id)
+    refresh(data.model?.id??left.value)
     persist()
     return
   }
@@ -183,7 +182,8 @@ run.onclick=()=>{
   started=performance.now()
   completed=0
   say('Запуск симулятора…')
-  const job:Job={mode:mode.value==='train'?'train':'match',seed,count:number('count'),cycles:number('cycles'),
+  const job:Job={mode:mode.value as Job['mode'],parents:profiles.map(p=>latest(state.models,p.id)),
+    seed,count:number('count'),cycles:number('cycles'),
     budget:number('budget'),a:number('a'),b:number('b'),left:chosen(left),right:chosen(right),id:nextId()}
   worker=new Worker(new URL('./worker.ts',import.meta.url),{type:'module'})
   worker.onmessage=({data})=>receive(data)
@@ -202,7 +202,13 @@ play.onclick=()=>{
     if(seek.value===seek.max)halt()
   },700)
 }
-mode.onchange=left.onchange=controls
+mode.onchange=choicesChanged
+select('a').onchange=()=>{if(mode.value==='paths')choicesChanged()}
+function choicesChanged(){
+  choices(state.models)
+  controls()
+}
+left.onchange=right.onchange=controls
 button('export').onclick=()=>{
   const entry=chosen(left)!
   const a=document.createElement('a')
@@ -220,6 +226,8 @@ file.onchange=async()=>{
     const model=validate(JSON.parse(await f.text()))
     if(worker)return say('Завершите серию перед импортом')
     const entry:Entry={id:String(nextId()),model}
+    mode.value=model.path?'paths':'train'
+    if(model.path)select('a').value=String(profiles.findIndex(p=>p.id===model.path))
     state.models.push(entry)
     refresh(entry.id)
     persist()
@@ -227,7 +235,11 @@ file.onchange=async()=>{
   }catch{say('Файл повреждён или несовместим')}
   file.value=''
 }
-loadArchive().then(saved=>{state=saved;say('Готово к запуску')})
+loadArchive().then(saved=>{
+  state=saved
+  if(saved.nextSeed)select('seed').value=String(saved.nextSeed)
+  say('Готово к запуску')
+})
   .catch(()=>{get('storage').hidden=false;say('Временная сессия')})
   .finally(()=>refresh(state.models.at(-1)?.id))
 setupChallenges()

@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="../src/lab/style.css">
 <link rel="stylesheet" href="../src/lab/challenges.css">
 </head><body><main>
-<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.15.6</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.16.0</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
 <h1>Лаборатория</h1>
 <nav class="pair lab-nav"><button id="bots" aria-pressed="true">Обучение и серии</button><button id="tasks" aria-pressed="false">Головоломки</button></nav>
 <div id="challenges" hidden>
@@ -41,16 +41,16 @@
 <div id="training">
 <p hidden id="storage" role="alert">Хранилище недоступно. Экспортируйте модель до закрытия страницы.</p>
 <div class="metrics">
-<div>Поколение<b id="gen">0</b></div><div>Партий<b id="games">0</b></div>
+<div>Архетипы<b id="trained">0 / 16</b></div><div>Поколение<b id="gen">0</b></div><div>Партий<b id="games">0</b></div>
 <div>Позиций обучения<b id="positions">0</b></div><div>Партий / мин<b id="speed">—</b></div><div>Размер модели<b id="size">—</b></div>
 </div>
 <div class="columns">
 <section class="controls">
 <fieldset id="config" disabled>
-<label>Режим<select id="mode"><option value="train">Самообучение</option><option value="match">Соревнование</option></select></label>
+<label>Режим<select id="mode"><option value="paths">Обучение по архетипам</option><option value="train">Общая модель</option><option value="match">Соревнование</option></select></label>
+<div><label><span id="firstLabel">Архетип</span><select id="a"></select></label><label><span id="secondLabel">Противник</span><select id="b"></select></label></div>
 <label><span id="role">Исходная модель</span><select id="left"></select></label>
 <label id="opponent" hidden>Соперник<select id="right"></select></label>
-<div class="pair"><label>Колода 1<select id="a"></select></label><label>Колода 2<select id="b"></select></label></div>
 <div class="pair"><label>Партий в серии<select id="count"><option>2</option><option>6</option><option>12</option><option>24</option><option>60</option></select></label>
 <label id="cyclesLabel">Поколений<select id="cycles"><option>1</option><option>3</option><option>10</option><option>30</option></select></label></div>
 <div class="pair"><label>Код раздачи<input id="seed" type="number" value="101" min="1" max="99999999"></label>
