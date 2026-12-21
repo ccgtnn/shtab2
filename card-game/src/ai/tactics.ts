@@ -1,3 +1,4 @@
+import {combinations,formation,probe,conversion} from './combos.ts'
 import {forecastRisk} from './spellRisk.ts'
 import {exposed,incoming} from './defense.ts'
 import type {Evaluation} from './priorities.ts'
@@ -77,6 +78,8 @@ function continuations(sorted:Line[],initial:number,goal?:Objective){
 }
 
 export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluation,goal?:Objective){
+  const battle=!goal&&!secretRisk
+  const setup=battle?formation(position):undefined
   const risk=goal?undefined:forecastRisk(position)
   function scoreOf(g:Match,reach:number){
     if(!goal){
@@ -84,7 +87,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
       // Prefer escaping visible lethal over collecting board value. Terminal
       // wins still outrank every estimate and puzzle scoring stays independent.
       const damage=incoming(g)
-      return evaluate(g)+(bonus?.(g)??0)-(exposed(g,damage)?200:risk!(g,damage))
+      return evaluate(g)+(bonus?.(g)??0)+(setup?.(g)??0)-(exposed(g,damage)?200:risk!(g,damage))
     }
     if(achieved(g,goal))return win
     if(g.arena.closed)return -win
@@ -94,7 +97,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
   let best:Line={reach:initial,setup:0,priority:base,game:position,steps:[],value:base,earned:0,uncertain:false}
   let draw:Action|undefined
   let frontier=[best],visited=0,focused=false
-  const battle=!goal&&!secretRisk
+  const plans=battle?combinations(position).map(pair=>({pair,keep:best})):[]
   // Search a bounded number of continuations. Always replan after a real move.
   for(let depth=0;depth<12&&frontier.length&&visited<budget;depth++){
     const children:Line[]=[]
@@ -117,13 +120,18 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
         if(!result)continue
         const {game}=result,uncertain=line.uncertain||result.uncertain
         if(!goal&&depth===0&&step.kind==='power'&&spareDraw(position,game))draw=step
-        const earned=goal?0:line.earned+carry(line.game,game,step)
+        const earned=goal?0:line.earned+carry(line.game,game,step)+conversion(line.game,game,step)
         const reach=pressure(game)
         const score=scoreOf(game,reach)+(game.arena.finished?0:earned)
         const value=uncertain&&score===win?base+25:score
         const next={game,steps:[...line.steps,step],value,earned,uncertain,
           reach,setup:opportunity(line.game,game),priority:value+(goal?reserve(game,goal):potential(game))}
         if(value>best.value)best=next
+        if(!uncertain&&!game.arena.closed)for(const item of plans){
+          if(value<=item.keep.value)continue
+          const hand=game.hand.cards
+          if(hand.some(c=>c.id===item.pair.first)&&hand.some(c=>c.id===item.pair.last))item.keep=next
+        }
         if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk&&game.arena.shown[game.arena.enemyHero]===0}
         if(battle&&!uncertain&&reach>=0&&(depth===0||line.reach<0)&&!game.arena.closed){
           const tail=yield* finish(game,visited,budget)
@@ -139,6 +147,18 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:Evaluat
     const strike=battle?attackLine(children,initial):undefined
     focused=!!strike
     if(strike)frontier=[strike,...frontier.filter(x=>x!==strike)].slice(0,4)
+  }
+  // Use only unspent visits. Compare alternatives independently so that a
+  // single starter cannot earn several overlapping bonuses.
+  let high=best.value
+  const limit=Math.min(budget,visited+4)
+  for(const {pair,keep} of plans){
+    if(visited+2>limit||keep.value+4<=high||plans.length===1&&keep===best)continue
+    yield
+    const result=probe(keep.game,pair)
+    visited+=result.visited
+    const score=keep.value+result.gain
+    if(score>high){best=keep;high=score}
   }
   const steps=!best.steps.length&&draw?[draw]:best.steps
   return {steps,visited,lethal:false}
