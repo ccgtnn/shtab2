@@ -1,3 +1,4 @@
+import {tribes} from '../abilityBuilder.ts'
 import {schools} from '../factions.ts'
 import {priceText} from './price.ts'
 import type {DrawStep} from './model.ts'
@@ -12,12 +13,13 @@ export function drawText(s:DrawStep){
     const what=s.kind==='spell'?noun('заклинание','заклинания','заклинаний'):
       s.kind==='creature'?noun('существо','существа','существ'):
       s.kind==='weapon'?noun('карту оружия','карты оружия','карт оружия'):noun('карту','карты','карт')
+    const tribe=s.tribe?' типа «'+tribes[s.tribe]+'»':''
     const school=s.school==='distinct'?(n===1?' любой школы':' разных школ'):
       s.school==='none'?' без школы':s.school?' школы «'+schools[s.school]+'»':''
     const cost=s.cost?' стоимостью '+s.cost.value+({min:' или больше',max:' или меньше',equal:''}[s.cost.op]):''
     const price=s.delta?'. '+(n===1?'Взятая карта':'Каждая взятая карта')+' '+priceText(s.delta):''
     const random=noun(s.kind==='any'||s.kind==='weapon'?'случайную ':'случайное ','случайных ','случайных ')
-    return 'возьмите '+n+' '+(s.random?random:'')+what+school+cost+price
+    return 'возьмите '+n+' '+(s.random?random:'')+what+tribe+school+cost+price
   }
   const bonus=s.target==='deck'&&s.frozenBonus?'. Если есть замороженный противник, получите «'+bonusSpells[s.frozenBonus]+'»':''
   return 'возьмите '+n+' '+(s.target==='spellDeck'?noun('заклинание','заклинания','заклинаний'):

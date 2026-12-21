@@ -118,9 +118,9 @@ export const upcoming=[
   ["vb2-flawless-20","flawless","spell","Охотничьи угодья",3,"","Возьмите из колоды двух случайных зверей.",false,"shared"],
   ["vb2-flawless-21","flawless","hero","Арден, лорд Угодий",null,"","",false,"shared"],
   ["vb2-flawless-22","flawless","power","Прицельный выстрел",2,"","Наносит 2 урона вражескому герою.",false,"shared"],
-  ["vb2-flawless-23","flawless","token","Шипохвост",null,"1/1","Зверь.",false,"tamers"],
-  ["vb2-flawless-24","flawless","token","Зверь",null,"1/2","Зверь.",false,"tamers"],
-  ["vb2-flawless-25","flawless","token","Детёныш",null,"2/2","Зверь.",false,"tamers"],
-  ["vb2-flawless-26","flawless","token","Зверь",null,"2/3","Провокация.",false,"shared"],
+  ["vb2-flawless-23","flawless","token","Шипохвост",1,"1/1","Зверь.",false,"tamers"],
+  ["vb2-flawless-24","flawless","token","Зверь",1,"1/2","Зверь.",false,"tamers"],
+  ["vb2-flawless-25","flawless","token","Детёныш",2,"2/2","Зверь.",false,"tamers"],
+  ["vb2-flawless-26","flawless","token","Зверь",2,"2/3","Провокация.",false,"shared"],
 ] as const
 export const previewTypes={hero:'Герой',power:'Сила героя',token:'Токен',minion:'Существо',spell:'Заклинание',weapon:'Оружие'}

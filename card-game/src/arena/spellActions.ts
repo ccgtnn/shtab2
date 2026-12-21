@@ -25,13 +25,13 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   switch(s.action){
     case 'secret':return g.secrets.reason(hero,g.hand.cards.find(c=>c.id===id)!.card)
     case 'summonQuest':return g.quests.reason(g,hero)
-    case 'skipDraw':case 'sacrificeDraw':case 'destroyShuffle':case 'hurtBuff':case 'killHeal':{
+    case 'prey':case 'skipDraw':case 'sacrificeDraw':case 'destroyShuffle':case 'hurtBuff':case 'killHeal':{
       const recipe=g.hand.cards.find(c=>c.id===id)?.card.recipe
       return [...g.arena.row(0),...g.arena.row(1)].some(to=>accepts(g,'creature',to)&&spellEligible(g,to,recipe))?undefined:'Нет подходящих целей'
     }
     case 'pickTop':return g.player?.remaining?undefined:'Колода пуста'
     case 'weaponBuff':return g.gear.slot(g.gear.seat(g,true))?undefined:'Нет оружия'
-    case 'damageSpawn':return g.arena.row(1).length?undefined:'Нет вражеских существ'
+    case 'markVolley':case 'damageSpawn':return g.arena.row(1).length?undefined:'Нет вражеских существ'
     case 'armorVolley':
       return g.arena.row(0).length||g.arena.row(1).length?undefined:'На поле нет существ'
     case 'markDraw':

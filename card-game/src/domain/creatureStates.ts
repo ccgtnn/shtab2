@@ -3,6 +3,7 @@ import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
 export type CreatureState=UnitAbilities & Readonly<{
+  marked?:boolean
   skipAttack?:boolean
   fixedPower?:{value:number,negative:boolean}
   attackOverride?:{from:'hp'|'maxHP',negative:boolean}
@@ -97,6 +98,7 @@ export class CreatureStates {
       delete state.drawMarks
       delete state.burn
       delete state.freeze
+      delete state.marked
       delete state.skipAttack
       if(state.silenced){
         delete state.silenced
@@ -134,6 +136,7 @@ export class CreatureStates {
     if(unit.divine)return 'divine'
   }
   damage(id:number,amount:number,hp:number,source?:number):Damage{
+    if(amount>0&&this.get(id).marked)amount++
     const block=this.protection(id,amount)
     const before=this.get(id).armor??0
     const armor=block?0:Math.min(before,amount)

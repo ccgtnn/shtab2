@@ -1,6 +1,7 @@
 import type {PlayedCard} from '../domain/effects/cardCopy.ts'
 import type {Card} from '../domain/cards.ts'
 import {templates} from '../domain/effects/creation.ts'
+import {dealLoss} from './loss.ts'
 import {withdraw} from './handEffects.ts'
 import {createUnits} from './creation.ts'
 import {launchHits} from './area.ts'
@@ -66,9 +67,35 @@ export class Secrets {
       this.reveal(g,s)
     }
   }
+  private defendHero(g:Match,from:number,to:number){
+    const a=g.arena
+    if(a.hero(from))return to
+    for(const s of this.active.slice()){
+      const {entry,step}=s
+      if(entry.owner!==to||!('mode' in step))continue
+      if(step.mode==='snare'){
+        const rows=[a.row(0),a.row(1)]
+        dealLoss(g,from,step.damage,entry.card.name)
+        this.reveal(g,s)
+        if(!a.shown[from]){
+          g.cries.death={ids:[from],rows,age:0}
+          return
+        }
+      }
+      if(step.mode==='interpose'&&a.room(1)>0){
+        const id=createUnits(g,{action:'create',target:'free',zone:'board',amount:1,token:templates[step.template]},false)
+        if(id===undefined)continue
+        this.reveal(g,s)
+        // Start on the protected hero until the formation has placed the new target.
+        g.field.points[id]={...g.field.points[to]}
+        return id
+      }
+    }
+    return to
+  }
   intercept(g:Match,from:number,to:number){
     const a=g.arena
-    if(a.hero(to))return to
+    if(a.hero(to))return this.defendHero(g,from,to)
     for(const s of this.active){
       const {entry,step}=s
       if(entry.owner!==a.enemyHero||!('mode' in step))continue

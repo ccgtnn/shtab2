@@ -17,6 +17,10 @@ export const tokenArt:Record<string,string>={
   ...Object.fromEntries(upcoming.filter(x=>x[2]==='token').map(([art,,,name,,stats])=>[art,name+' · '+stats]))
 }
 export const templates:Record<string,Token>={
+  spiketail:{name:'Шипохвост',art:'vb2-flawless-23',cost:1,attack:1,health:1,tribe:'beast',keywords:[]},
+  predator:{name:'Зверь',art:'vb2-flawless-24',cost:1,attack:1,health:2,tribe:'beast',keywords:[]},
+  cub:{name:'Детёныш',art:'vb2-flawless-25',cost:2,attack:2,health:2,tribe:'beast',keywords:[]},
+  guardian:{name:'Зверь',art:'vb2-flawless-26',cost:2,attack:2,health:3,tribe:'beast',keywords:['taunt']},
   tentacle:{name:'Щупальце Бездны',art:'vb2-cult-23',cost:1,attack:1,health:1,tribe:'tentacle',keywords:[]},
   cobra:{name:'Ядовитая кобра',art:'vb2-mirage-24',cost:1,attack:1,health:2,keywords:['poison','cloak']},
   spore:{name:'Спора',art:'vb2-growth-23',cost:0,attack:1,health:1,tribe:'spore',keywords:[]},

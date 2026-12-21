@@ -1,5 +1,7 @@
 import type {Player} from '../domain/duel.ts'
 export const crops={
+  'vb2-flawless-21':[.5,.39,.75],
+  'vb2-flawless-22':[.5,.5,1],
   'vb2-cult-21':[.5,.39,.75],
   'vb2-cult-22':[.5,.5,1],
   'vb2-mirage-21':[.5,.39,.75],
@@ -13,6 +15,7 @@ export const crops={
 } as const
 export function heroFace(player:Pick<Player,'seat'|'faction'>|undefined,side:number){
   switch(player?.faction){
+    case 'flawless':return 'vb2-flawless-21'
     case 'cult':return 'vb2-cult-21'
     case 'mirage':return 'vb2-mirage-21'
     case 'growth':return 'vb2-growth-21'

@@ -33,6 +33,9 @@ export function candidate({arena,states}:Pick<Battle,'arena'|'states'>,id:number
 export function eligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
   const step=selectedStep(recipe)
   if(step&&'action' in step){
+    if(step.action==='hunt')return g.arena.row(1).includes(id)&&(step.mode==='mark'||
+      !!g.states.get(id).marked&&(step.mode!=='execute'||!g.states.get(id).barrier))
+    if(step.action==='prey')return g.arena.row(1).includes(id)
     if(step.action==='skipDraw')return g.arena.row(1).includes(id)
     if(step.action==='sacrificeDraw')return g.arena.friendly(id)&&!g.states.get(id).barrier
     if(step.action==='destroyShuffle')return !g.states.get(id).barrier

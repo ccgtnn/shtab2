@@ -3,11 +3,13 @@ import {templates} from './creation.ts'
 import {drawText} from './drawText.ts'
 
 export const combined={...rituals,
-  weaponBuff:'Усилить оружие',drawByAttack:'Добор по атаке союзников',heroBoost:'Атака и броня героя',
+  prey:'Метка и добор',markVolley:'Метка и урон по ряду',weaponBuff:'Усилить оружие',drawByAttack:'Добор по атаке союзников',heroBoost:'Атака и броня героя',
   damageChoice:'Урон или урон с добором',damageSpawn:'Массовый урон и призыв за гибель',
   destroySpawn:'Уничтожение и призыв на стороне цели'
 }
 export type Combined=Ritual
+  | {action:'prey',target:'chosenUnit',amount:number}
+  | {action:'markVolley',target:'free',amount:number}
   | {action:'weaponBuff',target:'free',amount:number}
   | {action:'drawByAttack',target:'free',amount:number,attack:number}
   | {action:'heroBoost',target:'free',amount:number,armor:number}
@@ -24,6 +26,8 @@ export function validCombined(s:Record<string,unknown>){
   if(!int(s.amount))return false
   const size=Object.keys(s).length
   if(s.action==='damageChoice')return s.target==='chosenUnit'&&size===5&&int(s.alternate)&&int(s.draw,1,10)
+  if(s.action==='prey')return size===3&&s.target==='chosenUnit'&&int(s.amount,1,10)
+  if(s.action==='markVolley')return size===3&&s.target==='free'
   if(s.action==='weaponBuff')return size===3&&s.target==='free'
   if(size!==4)return false
   if(s.action==='drawByAttack')return s.target==='free'&&int(s.attack,0)&&int(s.amount,1,10)
@@ -35,6 +39,8 @@ export function combinedText(s:Combined,bonus=0){
   if(isRitual(s))return ritualText(s,bonus)
   switch(s.action){
     case 'drawByAttack':return 'возьмите по карте за каждое союзное существо с атакой '+s.attack+' (максимум '+s.amount+')'
+    case 'prey':return 'отметьте вражеское существо. Оно получает на 1 больше урона. '+drawText({action:'draw',target:'deck',amount:s.amount})
+    case 'markVolley':return 'отметьте всех вражеских существ и нанесите каждому '+(s.amount+bonus)+' урона ('+(s.amount+bonus+1)+' с Меткой)'
     case 'weaponBuff':return 'дайте вашему оружию +'+s.amount+' к атаке'
     case 'heroBoost':return 'ваш герой получает +'+s.amount+' к атаке до конца хода и '+s.armor+' ед. брони'
     case 'damageChoice':return 'выберите одно — нанесите существу '+(s.amount+bonus)+' урона или нанесите '+

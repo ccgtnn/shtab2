@@ -1,3 +1,4 @@
+import {tribes} from '../domain/abilityBuilder.ts'
 import {combined,isCombined} from '../domain/effects/combined.ts'
 import {combinedFields,initialCombined} from './combinedFields.ts'
 import {modes,type Mana} from '../domain/effects/mana.ts'
@@ -44,7 +45,12 @@ export function draw(ui:Controls,s:DrawStep,replace:(next:DrawStep)=>void){
   })
   ui.pick('Тип карты',drawKinds,s.kind,v=>{
     s.kind=v as SearchDraw['kind']
+    if(v!=='creature')delete s.tribe
     if(v!=='spell')delete s.school
+  })
+  if(s.kind==='creature')ui.pick('Тип существа',{any:'Любой',...tribes},s.tribe??'any',v=>{
+    if(v==='any')delete s.tribe
+    else s.tribe=v as keyof typeof tribes
   })
   if(s.kind==='spell')ui.pick('Школа',{any:'Любые заклинания',distinct:'Разные школы',...schools},s.school??'any',v=>{
     if(v==='any')delete s.school
@@ -120,13 +126,16 @@ export function spellMode(ui:Controls,steps:Step[]){
     ui.pick('Вид секрета',traps,'mode' in s?s.mode:'guard',mode=>{
       const base={action:'secret' as const,target:'free' as const}
       if(mode==='return')steps[0]={...base,mode,delta:-2}
+      else if(mode==='snare')steps[0]={...base,mode,damage:4}
+      else if(mode==='interpose')steps[0]={...base,mode,template:'guardian'}
       else if(mode==='ambush')steps[0]={...base,mode,template:'cobra'}
       else if(mode==='copy'||mode==='redirect')steps[0]={...base,mode}
       else steps[0]={...base,threshold:8}
     })
     if('mode' in s){
       if(s.mode==='return')ui.number('Изменение цены',s.delta,n=>s.delta=n,-99,99)
-      if(s.mode==='ambush')ui.pick('Существо',Object.fromEntries(Object.entries(templates).map(([k,t])=>[k,t.name])),s.template,v=>s.template=v)
+      if(s.mode==='snare')ui.number('Урон до атаки',s.damage,v=>s.damage=v)
+      if(s.mode==='ambush'||s.mode==='interpose')ui.pick('Существо',Object.fromEntries(Object.entries(templates).map(([k,t])=>[k,t.name])),s.template,v=>s.template=v)
       return true
     }
     ui.number('Порог здоровья героя',s.threshold,n=>s.threshold=n)

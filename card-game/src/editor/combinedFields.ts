@@ -7,6 +7,8 @@ import type {Controls} from './recipeControls.ts'
 export function initialCombined(action:Combined['action']):Combined{
   switch(action){
     case 'drawByAttack':return {action,target:'free',amount:3,attack:1}
+    case 'prey':return {action,target:'chosenUnit',amount:1}
+    case 'markVolley':return {action,target:'free',amount:1}
     case 'weaponBuff':return {action,target:'free',amount:2}
     case 'heroBoost':return {action,target:'free',amount:1,armor:1}
     case 'damageChoice':return {action,target:'chosenUnit',amount:3,alternate:1,draw:1}
@@ -22,6 +24,8 @@ export function combinedFields(ui:Controls,s:Combined){
       ui.number('Точная атака',s.attack,v=>s.attack=v,0)
       ui.number('Предел добора',s.amount,v=>s.amount=v,1,10)
       break
+    case 'prey':ui.number('Взять карт',s.amount,v=>s.amount=v,1,10);break
+    case 'markVolley':ui.number('Урон до Метки',s.amount,v=>s.amount=v);break
     case 'weaponBuff':ui.number('Прибавка к атаке',s.amount,v=>s.amount=v);break
     case 'heroBoost':
       ui.number('Атака до конца хода',s.amount,v=>s.amount=v)

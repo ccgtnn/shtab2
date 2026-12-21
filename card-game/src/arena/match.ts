@@ -161,7 +161,7 @@ export class Match {
     this.finishTail()
     if(!activatePower(this,to))return false
     const power=heroPower(this.duel!.active.faction)!
-    if(power.kind==='damage')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
+    if(power.kind==='damage'||power.kind==='shoot')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
     return true
   }
   private clearSession(){
@@ -250,7 +250,7 @@ export class Match {
     if(!this.canAttack(from)||!this.options||!accepts(this,'attack',to,from))return false
     this.finishTail()
     const target=this.secrets.intercept(this,from,to)
-    if(target!==undefined)this.strike=startStrike(this.arena,this.field.points,from,target,this.options,snapshot,target!==to)
+    if(target!==undefined)this.strike=startStrike(this.arena,this.field.points,from,target,this.options,snapshot,target!==to&&this.arena.friendly(target))
     if(target===undefined||this.strike){
       this.states.attack(from)
       this.attacks.record(from)
@@ -300,10 +300,11 @@ export class Match {
     this.motion.consume(id)
     return true
   }
-  readonly onFallen=(ally:boolean)=>{
+  readonly onFallen=(ally:boolean,id:number)=>{
     const {ownHero,enemyHero}=this.arena
     this.reactions.emit(this,'allyDeath',ally?ownHero:enemyHero)
     this.reactions.emit(this,'enemyDeath',ally?enemyHero:ownHero)
+    if(this.states.get(id).marked)this.reactions.emit(this,'markedDeath',ally?enemyHero:ownHero)
   }
   private settle(rows:number[][],dt:number,impact?:(loss:Damage,to:number)=>void){
     const cast=this.castState,hit=this.strike?.hit

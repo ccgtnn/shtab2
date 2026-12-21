@@ -1,3 +1,4 @@
+import {mark} from './hunt.ts'
 import {isRitual} from '../domain/effects/rituals.ts'
 import {resolveRitual} from './rituals.ts'
 import {templates} from '../domain/effects/creation.ts'
@@ -21,6 +22,11 @@ export function resolveCombined(g:Match,s:Combined,card:Extract<Card,{kind:'spel
   const draw=(amount:number)=>g.drawCards({action:'draw',target:'deck',amount},true,name)
   const rows=[a.row(0),a.row(1)]
   switch(s.action){
+    case 'prey':mark(g,to);return draw(s.amount)
+    case 'markVolley':
+      for(const id of rows[1])mark(g,id)
+      if(launchHits(g,a.ownHero,rows[1],s.amount+g.spellPower))return {name,cost,rows}
+      return
     case 'weaponBuff':
       g.gear.sharpen(g.gear.seat(g,true),s.amount)
       g.history.step(name+' · атака оружия +'+s.amount)

@@ -58,7 +58,11 @@ export class BattleGear extends Equipment{
   }
   strike(g:Match,hit:Hit,before:number){
     const a=g.arena,seat=this.seat(g,true)
-    const result=this.contact(seat,heroHit(a.hero(hit.to)?'hero':'creature',before,hit.direct!))
+    const slot=this.slot(seat)
+    const repair=slot&&!slot.trophyUsed&&g.states.get(hit.to).marked?
+      gearRules(slot.weapon.recipe).reduce((n,s)=>s.kind==='trophy'?n+s.amount:n,0):0
+    const result=this.contact(seat,heroHit(a.hero(hit.to)?'hero':'creature',before,hit.direct!),repair)
+    if(result.kill&&repair)g.history.step('Убийство по Метке · прочность восстановлена')
     for(const s of gearRules(result.weapon?.recipe)){
       if(s.kind==='inspire'){
         const allies=a.row(0)

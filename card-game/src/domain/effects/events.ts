@@ -8,7 +8,7 @@ import type {Effect,Step,Trigger} from './model.ts'
 export const events={
   killUnit:'Уничтожение существа в бою',shieldLost:'Потеря божественного щита',hitHero:'Урон вражескому герою',
   turnStart:'Начало вашего хода',turnEnd:'Конец вашего хода',freezeEnemy:'Заморозка противника',
-  heroDamaged:'Урон вашему герою в свой ход',summoned:'Призыв союзника',
+  markedDeath:'Гибель отмеченного врага',heroDamaged:'Урон вашему герою в свой ход',summoned:'Призыв союзника',
   secretTriggered:'Срабатывание секрета',cardPlayed:'Розыгрыш карты',spellCast:'Розыгрыш заклинания',allyFull:'Полное исцеление союзника',
   allyHealed:'Исцеление союзника',allyDeath:'Гибель союзника',enemyDeath:'Гибель врага'
 }
@@ -62,6 +62,7 @@ export function eventText(e:Effect){
     turnStart:'В начале вашего хода',turnEnd:'В конце вашего хода',
     freezeEnemy:e.first?'При первой за ход заморозке противника':'Когда вы замораживаете противника',
     summoned:'Когда вы призываете '+(e.summoned?'существо типа «'+tribes[e.summoned]+'»':'существо'),
+    markedDeath:'Когда погибает отмеченное вражеское существо',
     heroDamaged:'Когда ваш герой получает урон в ваш ход',
     secretTriggered:'После срабатывания вашего секрета',
     cardPlayed:'После розыгрыша вами '+playObject[e.played??'any'],

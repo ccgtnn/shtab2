@@ -1,3 +1,4 @@
+import {flawless} from './flawless.ts'
 import {cult} from './cult.ts'
 import {mirage} from './mirage.ts'
 import {growth} from './growth.ts'
@@ -32,8 +33,9 @@ export function compileSecond(entries:readonly Entry[]){
   return {edits,active}
 }
 
-export const second=compileSecond([...sun,...growth,...mirage,...cult])
+export const second=compileSecond([...sun,...growth,...mirage,...cult,...flawless])
 
 // Playable outside the deck. Keep their artwork accessible in the collection.
 export const activeExtras=new Set<string>(['vb2-sun-21','vb2-sun-22','vb2-sun-23','vb2-growth-21','vb2-growth-22','vb2-growth-23','vb2-mirage-21','vb2-mirage-22','vb2-mirage-23','vb2-mirage-24',
-  'vb2-cult-21','vb2-cult-22','vb2-cult-23','vb2-cult-24','vb2-cult-25'])
+  'vb2-cult-21','vb2-cult-22','vb2-cult-23','vb2-cult-24','vb2-cult-25',
+  'vb2-flawless-21','vb2-flawless-22','vb2-flawless-23','vb2-flawless-24','vb2-flawless-25','vb2-flawless-26'])

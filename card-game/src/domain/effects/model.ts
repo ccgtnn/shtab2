@@ -13,6 +13,10 @@ export type DrawStep=
   | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
   | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | {action:'chargeWith',target:'self',tribe:import('../cards.ts').Tribe,amount?:never}
+  | {action:'recruit',target:'free',tribe:import('../cards.ts').Tribe,amount:number,maxCost:number}
+  | {action:'hunt',target:'chosenUnit',mode:'mark',amount?:never}
+  | {action:'hunt',target:'chosenUnit',mode:'hit'|'execute',amount:number}
   | {action:'selfHit',target:'ownHero',amount:number}
   | {action:'reflect',target:'enemyHero',amount?:never}
   | {action:'enemyWave',target:'allEnemies',amount:number}

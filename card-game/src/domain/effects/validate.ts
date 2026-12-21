@@ -50,6 +50,13 @@ function steps(items:unknown,depth=0):boolean{
       if(!direct&&s.action!=='groupStats'&&s.action!=='destroy'&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
     }
     if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return !depth&&validCombined(s)
+    if(s.action==='chargeWith'||s.action==='recruit'){
+      if(depth||typeof s.tribe!=='string'||!Object.hasOwn(tribes,s.tribe))return false
+      return s.action==='chargeWith'?s.target==='self'&&exact(s,'action','target','tribe'):
+        s.target==='free'&&amount(s.amount)&&Number(s.amount)<=7&&(s.maxCost===0||amount(s.maxCost))&&exact(s,'action','target','tribe','amount','maxCost')
+    }
+    if(s.action==='hunt')return !depth&&s.target==='chosenUnit'&&(s.mode==='mark'?exact(s,'action','target','mode'):
+      (s.mode==='hit'||s.mode==='execute')&&amount(s.amount)&&exact(s,'action','target','mode','amount'))
     if(s.action==='buffUnit')return !depth&&s.target==='chosenUnit'&&amount(s.amount)&&exact(s,'action','target','amount',...extra)
     if(s.action==='selfHit'||s.action==='enemyWave')return !depth&&s.target===(s.action==='selfHit'?'ownHero':'allEnemies')&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='reflect')return !depth&&s.target==='enemyHero'&&exact(s,'action','target')
@@ -163,7 +170,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='enemyWave')return v.version===3&&e.when==='turnEnd'
         if(s.action==='reflect')return v.version===3&&e.when==='heroDamaged'
         if(s.action==='retaliate'||s.action==='rearm')return v.version===3&&e.when==='secretTriggered'
-        if(s.action==='combo'||s.action==='playSecret'||s.action==='buffUnit')return e.when==='enter'&&v.version===3
+        if(s.action==='chargeWith'||s.action==='recruit'||s.action==='hunt'||s.action==='combo'||s.action==='playSecret'||s.action==='buffUnit')return e.when==='enter'&&v.version===3
         if(s.action==='mana')return e.when==='play'||v.version===3&&e.when==='death'&&s.mode==='empty'
         if(s.action==='healSelf')return v.version===3&&e.when==='killUnit'
         if(s.action==='secret')return e.when==='play'&&v.version===2&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1&&exact(e,'when','steps')

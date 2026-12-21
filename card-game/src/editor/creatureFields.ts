@@ -1,3 +1,4 @@
+import {tribes} from '../domain/abilityBuilder.ts'
 import {controlFields} from './controlFields.ts'
 import {frostFields,schoolPriceFields} from './frostFields.ts'
 import {newSchoolPrice} from '../domain/effects/schoolPrice.ts'
@@ -37,6 +38,9 @@ function make(key:string,when:Trigger,n=1):Step{
     case 'create':return newCreation()
     case 'copyStats':return {action:'copyStats',target:'chosenUnit',part:'both'}
     case 'cleanse':return {action:'cleanse',target:'chosenUnit',part:'all'}
+    case 'chargeWith':return {action:key,target:'self',tribe:'beast'}
+    case 'recruit':return {action:key,target:'free',tribe:'beast',amount:Math.min(n,7),maxCost:3}
+    case 'hunt':return {action:key,target:'chosenUnit',mode:'mark'}
     case 'selfHit':return {action:key,target:'ownHero',amount:n}
     case 'reflect':return {action:key,target:'enemyHero'}
     case 'enemyWave':return {action:key,target:'allEnemies',amount:n}
@@ -62,7 +66,7 @@ function make(key:string,when:Trigger,n=1):Step{
   }
 }
 function finalStep(s?:Step){
-  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='destroy'||s.action==='buffUnit'||s.action==='damage'||s.target==='chosenCharacter')
+  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='destroy'||s.action==='hunt'||s.action==='buffUnit'||s.action==='damage'||s.target==='chosenCharacter')
 }
 function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void,persistent=false){
   const choices=(last:boolean)=>persistent?reactionOptions(when,true):options(when,last)
@@ -96,6 +100,20 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
         ui.note('Собственные способности и внешние ауры сохраняются. Потерянные ОЗ не восстанавливаются.')
       }
       filterFields(ui,s)
+    }
+    else if(s.action==='chargeWith'||s.action==='recruit'){
+      ui.pick('Тип существа',tribes,s.tribe,v=>s.tribe=v as keyof typeof tribes)
+      if(s.action==='recruit'){
+        ui.number('Существ',s.amount,v=>s.amount=v,1,7)
+        ui.number('Не дороже',s.maxCost,v=>s.maxCost=v,0)
+      }
+    }
+    else if(s.action==='hunt'){
+      ui.pick('Действие охоты',{mark:'Отметить врага',hit:'Урон отмеченному',execute:'Уничтожение и урон герою'},s.mode,mode=>{
+        if(mode==='hit'||mode==='execute')steps[i]={action:'hunt',target:'chosenUnit',mode,amount:s.amount??3}
+        else steps[i]=make('hunt',when)
+      })
+      if(s.mode!=='mark')ui.number(s.mode==='execute'?'Предел урона':'Базовый урон',s.amount,v=>s.amount=v)
     }
     else if(s.action==='buffUnit'){ui.number('Атака и здоровье',s.amount,x=>s.amount=x);filterFields(ui,s)}
     else if(s.action==='reflect')ui.note('Вражескому герою наносится такое же количество урона.')

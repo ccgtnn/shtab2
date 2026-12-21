@@ -27,6 +27,24 @@ import type {targeting} from './targeting.ts'
 import type {Circle} from '../scene/aim.ts'
 
 type Pen=CanvasRenderingContext2D
+function drawReticle(c:Pen){
+  c.save()
+  c.translate(98,-100)
+  c.lineCap='round'
+  c.beginPath()
+  c.arc(0,0,37,0,Math.PI*2)
+  for(let i=0;i<4;i++){
+    c.moveTo(22,0);c.lineTo(53,0)
+    c.rotate(Math.PI/2)
+  }
+  c.strokeStyle='#271504'
+  c.lineWidth=15;c.stroke()
+  c.strokeStyle='#ffda61'
+  c.lineWidth=8;c.stroke()
+  c.beginPath();c.arc(0,0,9,0,Math.PI*2)
+  c.fillStyle='#fff1a1';c.fill()
+  c.restore()
+}
 function drawMark(c:Pen,count:number){
   c.save()
   c.translate(-99,-124)
@@ -216,6 +234,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         if(!deaths.has(id))deaths.set(id,demise(layer,style,art.style.unit.reactionPower))
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
       }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
+      if(arena.shown[id]&&effects.marked)drawReticle(c)
       if(arena.shown[id]&&effects.drawMarks?.length)drawMark(c,effects.drawMarks.length)
       c.restore()
     }

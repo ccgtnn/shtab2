@@ -90,7 +90,7 @@ test('first release · complete duels with equal outcomes on both clocks and lay
 
 test('Second release presets finish on both clocks against each other and the first release',()=>{
   const all=playDecks(library)
-  for(const left of all.filter(d=>d.faction==='sun'||d.faction==='growth'||d.faction==='mirage'||d.faction==='cult'))for(const [i,right] of all.entries()){
+  for(const left of all.filter(d=>d.faction==='sun'||d.faction==='growth'||d.faction==='mirage'||d.faction==='cult'||d.faction==='flawless'))for(const [i,right] of all.entries()){
     const seed=100+i
     assert.deepEqual(run(left,right,seed,true,1000),run(left,right,seed,false,83),left.id+' vs '+right.id)
   }

@@ -1,3 +1,4 @@
+import {tribes} from '../abilityBuilder.ts'
 import {combinedText,isCombined} from './combined.ts'
 import {trapText} from './secrets.ts'
 import {manaText} from './mana.ts'
@@ -69,6 +70,13 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(isCombined(s))return combinedText(s,bonus)
   if(s.action==='buffUnit')return 'дайте другому существу +'+s.amount+'/+'+s.amount+scope
   if(s.action==='mana')return manaText(s)
+  if(s.action==='chargeWith')return 'получает Рывок, если у вас есть другое существо типа «'+tribes[s.tribe]+'»'
+  if(s.action==='recruit')return 'призовите из колоды '+s.amount+' случайных существ типа «'+tribes[s.tribe]+'» стоимостью до '+s.maxCost+' маны каждое'
+  if(s.action==='hunt'){
+    if(s.mode==='mark')return 'отметьте вражеское существо. Оно получает на 1 больше урона'
+    if(s.mode==='hit')return 'нанесите отмеченному врагу '+s.amount+' урона ('+(s.amount+1)+' с Меткой)'
+    return 'уничтожьте отмеченное вражеское существо и нанесите вражескому герою урон в размере его атаки, максимум '+s.amount
+  }
   if(s.action==='selfHit')return 'нанесите вашему герою '+s.amount+' урона'
   if(s.action==='reflect')return 'нанесите столько же урона вражескому герою'
   if(s.action==='enemyWave')return 'нанесите '+s.amount+' урона всем противникам'
