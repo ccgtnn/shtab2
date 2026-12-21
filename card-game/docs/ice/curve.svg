@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="270" viewBox="0 0 680 270" role="img" aria-labelledby="title desc">
+<title id="title">Лёд · очки за 300 контрольных игр</title>
+<desc id="desc">Тактик 85. После 250, 500, 750 и 1000 учебных игр получено 87, 90, 95 и 95 очков.</desc>
+<rect width="680" height="270" rx="12" fill="#102338"/>
+<g font-family="system-ui,sans-serif" fill="#eef6ff">
+<text x="28" y="34" font-size="18" font-weight="bold">Лёд · очки за 300 контрольных игр</text>
+<path d="M64 60H630 M64 100H630 M64 140H630 M64 220H630" stroke="#344960"/>
+<path d="M64 180H630" stroke="#fdb971" stroke-dasharray="6 4"/>
+<g text-anchor="end" font-size="13" fill="#bccede">
+<text x="52" y="65">100</text><text x="52" y="105">95</text><text x="52" y="145">90</text><text x="52" y="185">85</text><text x="52" y="225">80</text></g>
+<text x="490" y="200" fill="#fdb971" font-size="14">Тактик · 85</text>
+<path d="M110 164L270 140L430 100H590" stroke="#67dfda" stroke-width="3" fill="none"/>
+<g fill="#67dfda"><circle cx="110" cy="164" r="5"/><circle cx="270" cy="140" r="5"/><circle cx="430" cy="100" r="5"/><circle cx="590" cy="100" r="5"/></g>
+<g text-anchor="middle" font-size="16" font-weight="bold"><text x="110" y="150">87</text><text x="270" y="126">90</text><text x="430" y="86">95</text><text x="590" y="86">95</text></g>
+<g text-anchor="middle" font-size="14" fill="#bccede"><text x="110" y="246">250 игр</text><text x="270" y="246">500 игр</text><text x="430" y="246">750 игр</text><text x="590" y="246">1000 игр</text></g></g></svg>

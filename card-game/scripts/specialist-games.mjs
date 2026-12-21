@@ -4,7 +4,7 @@ import {profiles,scheduled,trainingSamples} from '../src/lab/schedule.ts'
 import {game} from '../src/lab/series.ts'
 import {controlBudget} from '../src/lab/selection.ts'
 
-export function run(index,start,count,model,memory){
+export function run(index,start,count,model,memory,trace=!memory){
   const values=[],lines=[]
   let ms=0,n=0
   for(let i=0;i<count;i++){
@@ -14,7 +14,7 @@ export function run(index,start,count,model,memory){
     let step=it.next()
     while(!step.done)step=it.next()
     const {samples,winner,thinking,decisions}=step.value
-    if(!memory)lines.push(createHash('sha256').update(JSON.stringify(step.value.record.moves)).digest('hex'))
+    if(trace)lines.push(createHash('sha256').update(JSON.stringify(step.value.record.moves)).digest('hex'))
     if(memory)memory.push(...trainingSamples(samples,pair.seat))
     values.push(winner<0?.5:Number(winner===pair.seat))
     ms+=thinking

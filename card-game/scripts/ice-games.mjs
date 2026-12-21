@@ -1,0 +1,47 @@
+import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
+import assert from 'node:assert/strict'
+import {profiles} from '../src/lab/schedule.ts'
+import {trainingSeed} from '../src/lab/training.ts'
+import {run} from './specialist-games.mjs'
+
+export const dir=process.argv[2] || workerData
+assert.equal(typeof dir,'string','Specify experiment directory')
+export const has=name=>existsSync(join(dir,name+'.json'))
+export const read=name=>JSON.parse(readFileSync(join(dir,name+'.json'),'utf8'))
+export function save(name,data){
+  const file=join(dir,name+'.json')
+  writeFileSync(file+'.tmp',JSON.stringify(data))
+  renameSync(file+'.tmp',file)
+}
+const index=profiles.findIndex(p=>p.id==='ice')
+assert(index>=0 && profiles.length===16)
+assert.equal(trainingSeed(52100001,1000),52100001)
+assert.equal(trainingSeed(52200001,300),52200001)
+
+if(!isMainThread){
+  parentPort.on('message',({name,start,model,collect})=>{
+    const samples=collect?[]:undefined
+    const {values,lines}=run(index,start,10,model,samples,true)
+    save(name,{start,values,lines,samples})
+    parentPort.postMessage(name)
+  })
+}
+
+export async function play(tasks){
+  mkdirSync(dir,{recursive:true})
+  const queue=tasks.filter(t=>!has(t.name))
+  await Promise.all(Array.from({length:Math.min(7,queue.length)},()=>new Promise((resolve,reject)=>{
+    const worker=new Worker(new URL(import.meta.url),{workerData:dir})
+    function next(){
+      if(queue.length)worker.postMessage(queue.shift())
+      else worker.terminate().then(resolve,reject)
+    }
+    worker.on('error',reject).on('message',next)
+    next()
+  })))
+}
+export const blocks=(prefix,seed,n,model=null,collect=false)=>Array.from({length:n},(_,i)=>({
+  name:prefix+'-'+i,start:seed+5*i,model,collect
+}))
