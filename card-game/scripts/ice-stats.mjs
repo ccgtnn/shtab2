@@ -5,10 +5,12 @@ import {predict} from '../src/ai/model.ts'
 export const total=values=>values.reduce((a,b)=>a+b,0)
 export const brier=(model,samples)=>total(samples.map(({x,y})=>(predict(model,x)-y)**2))/samples.length
 
-// Pair both seats, then resample deals within each of the fifteen opponents.
-export function stats(a,b){
+// Pair both seats, then resample deals within each deck and opponent.
+export function stats(a,b,decks=1){
   assert(a.length>0 && a.length%30===0)
   const n=a.length/2
+  const size=n/decks
+  assert(Number.isInteger(decks) && decks>0 && size%15===0)
   const diff=a.map((v,i)=>v-b[i])
   const pairs=Array.from({length:n},(_,i)=>(diff[2*i]+diff[2*i+1])/2)
   const {better,worse,tied,margin}=compare(a,b)
@@ -18,7 +20,7 @@ export function stats(a,b){
     let sum=0
     for(let i=0;i<n;i++){
       seed=(Math.imul(1664525,seed)+1013904223)>>>0
-      sum+=pairs[i%15+15*Math.floor((n/15)*seed/2**32)]
+      sum+=pairs[Math.floor(i/size)*size+i%15+15*Math.floor((size/15)*seed/2**32)]
     }
     return sum/n
   }).sort((x,y)=>x-y)

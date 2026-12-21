@@ -1,3 +1,4 @@
+import {researchScore} from './arch-model.mjs'
 import {plan} from './ice-plan.mjs'
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -28,9 +29,10 @@ assert.equal(trainingSeed(plan.train,1000),plan.train)
 assert.equal(trainingSeed(plan.curve,300),plan.curve)
 
 if(!isMainThread){
-  parentPort.on('message',({name,start,model,collect})=>{
+  parentPort.on('message',({name,start,model,collect,compare})=>{
     const samples=collect?[]:undefined
-    const {values,lines}=run(index,start,10,model,samples,true)
+    const score=model?.key?researchScore(model,plan.path):undefined
+    const {values,lines}=run(index,start,10,score?null:model,samples,true,compare,score)
     save(name,{start,values,lines,samples,path:plan.path})
     parentPort.postMessage(name)
   })

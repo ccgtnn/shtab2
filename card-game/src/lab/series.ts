@@ -1,3 +1,4 @@
+import type {Evaluation} from '../ai/priorities.ts'
 import {decision} from './decisions.ts'
 import {matchView,type Peeks} from './matchPeek.ts'
 import type {pairing} from './schedule.ts'
@@ -40,9 +41,10 @@ function frame(g:Match,turn:number,seat:number,text:string){
   return {turn,seat,text,players}
 }
 export type Frame=ReturnType<typeof frame>
-export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget:number,peeks?:Peeks,compare?:'own'|'both'){
+export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget:number,peeks?:Peeks,compare?:'own'|'both',ownScore?:Evaluation){
   const order=[decks[pair.first],decks[pair.second]]
   const score=order.map((d,i)=>adjustment(bots[i===pair.seat?0:1],d.id))
+  if(ownScore)score[pair.seat]=ownScore
   const record=recording(pair.seed,order[0].id,order[1].id)
   const view=peeks?matchView(pair,peeks):observe
   const g=restore(record)
