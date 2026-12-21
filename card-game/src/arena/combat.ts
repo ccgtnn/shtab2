@@ -1,3 +1,5 @@
+import type {Seal} from '../animation/spellCue.ts'
+import {paintSigil} from './sigilPaint.ts'
 import {fatalEffect} from '../animation/fatalEffect.ts'
 import {strikeWake,strikeWave} from './strikePaint.ts'
 import type {duelEffects} from './duelEffects.ts'
@@ -95,7 +97,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
   const deaths=new Map<number,ReturnType<typeof demise>>()
   const ids=[...match.ids(1),...match.ids(0)]
   const underlay=auraUnderlay(b,art)
-  return (c:Pen,t:number)=>{
+  return (c:Pen,t:number,seal?:Seal)=>{
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
     const m=hit&&flight?.sample()
@@ -134,6 +136,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
       }
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
+      if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r)
       if(state.barrier||state.damageGuard){
         actors.immunity?.(c,x,y-r*.05,r,t)
         active=true
