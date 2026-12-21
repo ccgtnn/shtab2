@@ -1,3 +1,4 @@
+import {isCombined} from '../domain/effects/combined.ts'
 import {matches,selectionFilter,selectedStep} from '../domain/effects/filters.ts'
 import type {AttackTurn} from './attacks.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
@@ -10,8 +11,9 @@ export type Target=Intent|'character'|'free'|'row'|'creature'
 export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Target,'attack'>{
   if(recipe){
     const s=recipe.effects[0].steps[0]
+    if('action' in s&&isCombined(s))return s.target==='free'?'free':'creature'
     if('action' in s&&s.action==='splash')return 'harmful'
-    if('action' in s&&(s.action==='secret'||s.action==='armorVolley'))return 'free'
+    if('action' in s&&(s.action==='mana'||s.action==='secret'||s.action==='armorVolley'))return 'free'
     if('action' in s&&(s.action==='sequence'||s.action==='create')&&s.target==='free')return 'free'
     if('action' in s&&(s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'))return 'free'
     if('action' in s&&s.action==='destroy'&&s.target!=='chosenUnit')return 'free'
@@ -30,13 +32,21 @@ export function candidate({arena,states}:Pick<Battle,'arena'|'states'>,id:number
 
 export function eligible(g:Pick<Battle,'arena'|'states'>,id:number,recipe?:Card['recipe']){
   const step=selectedStep(recipe)
+  if(step&&'action' in step){
+    if(step.action==='hunt')return g.arena.row(1).includes(id)&&(step.mode==='mark'||
+      !!g.states.get(id).marked&&(step.mode!=='execute'||!g.states.get(id).barrier))
+    if(step.action==='prey')return g.arena.row(1).includes(id)
+    if(step.action==='skipDraw')return g.arena.row(1).includes(id)
+    if(step.action==='sacrificeDraw')return g.arena.friendly(id)&&!g.states.get(id).barrier
+    if(step.action==='destroyShuffle')return !g.states.get(id).barrier
+  }
   if(step&&'action' in step&&step.action==='markDraw')return g.arena.row(1).includes(id)&&!g.states.get(id).barrier
   if(step&&'action' in step&&step.action==='control'&&step.target==='chosenUnit'){
     const a=g.arena
     if(!a.row(1).includes(id)||g.states.get(id).barrier||!a.room(0))return false
     return step.limit==='any'||(step.limit==='belowHealth'?a.power(id)<a.shown[id]:a.power(id)<=step.limit)
   }
-  if(step&&'action' in step&&step.action==='destroy'&&g.states.get(id).barrier)return false
+  if(step&&'action' in step&&(step.action==='destroy'||step.action==='destroySpawn')&&g.states.get(id).barrier)return false
   const f=selectionFilter(recipe)
   return !f||matches(f,candidate(g,id))
 }

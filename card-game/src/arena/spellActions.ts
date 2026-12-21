@@ -1,3 +1,6 @@
+import {isCombined} from '../domain/effects/combined.ts'
+import {resolveCombined} from './combined.ts'
+import {resolveMana} from './mana.ts'
 import {accepts,spellEligible} from './targets.ts'
 import {frostPool} from './frostGroup.ts'
 import {canOffer,offerCards} from './cardChoice.ts'
@@ -21,6 +24,14 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   const hero=g.arena.ownHero
   switch(s.action){
     case 'secret':return g.secrets.reason(hero,g.hand.cards.find(c=>c.id===id)!.card)
+    case 'summonQuest':return g.quests.reason(g,hero)
+    case 'prey':case 'skipDraw':case 'sacrificeDraw':case 'destroyShuffle':case 'hurtBuff':case 'killHeal':{
+      const recipe=g.hand.cards.find(c=>c.id===id)?.card.recipe
+      return [...g.arena.row(0),...g.arena.row(1)].some(to=>accepts(g,'creature',to)&&spellEligible(g,to,recipe))?undefined:'Нет подходящих целей'
+    }
+    case 'pickTop':return g.player?.remaining?undefined:'Колода пуста'
+    case 'weaponBuff':return g.gear.slot(g.gear.seat(g,true))?undefined:'Нет оружия'
+    case 'markVolley':case 'damageSpawn':return g.arena.row(1).length?undefined:'Нет вражеских существ'
     case 'armorVolley':
       return g.arena.row(0).length||g.arena.row(1).length?undefined:'На поле нет существ'
     case 'markDraw':
@@ -37,7 +48,7 @@ export function blockedSpell(g:Match,id:number,s?:Step){
       if(!copyPool(g,s,true,{hand:id}).length)return 'Нет подходящих карт для копирования'
       break
     case 'create':
-      if(s.zone==='board'&&g.arena.row(0).length>=7)return 'В ряду уже семь отрядов'
+      if(s.zone==='board'&&!g.arena.room(0)&&!('token' in s&&s.beforeBuff&&g.arena.row(0).length))return 'В ряду уже семь отрядов'
       if('grave' in s&&!g.graveyard.some(x=>qualifies(x,hero,s.grave)))return 'На кладбище нет подходящих существ'
       break
     case 'groupStats':
@@ -55,7 +66,9 @@ export function blockedSpell(g:Match,id:number,s?:Step){
 export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number,cost:number):undefined|(()=>CastState|void){
   const s=card.recipe?.effects[0]?.steps[0]
   if(!s||!('action' in s))return
+  if(isCombined(s))return ()=>resolveCombined(g,s,card,cost,to)
   switch(s.action){
+    case 'mana':return ()=>resolveMana(g,s,card)
     case 'secret':return ()=>{} // PlayHistory arms the secret on successful payment.
     case 'armorVolley':return ()=>{
       const a=g.arena,hero=a.ownHero,rows=[a.row(0),a.row(1)]
@@ -100,7 +113,13 @@ export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number
     case 'copyCards':return ()=>{copyCards(g,s,true)}
     case 'groupStats':return ()=>{applyGroup(g,s,g.arena.ownHero)}
     case 'destroy':return ()=>{resolveDestroy(g,s,g.arena.ownHero,to)}
-    case 'create':return ()=>{createUnits(g,s,true,undefined,to)}
+    case 'create':return ()=>{
+      if('token' in s&&s.beforeBuff)applyGroup(g,{action:'groupStats',target:'allUnits',duration:'board',
+        filter:{side:'ally',health:'any'},attack:s.beforeBuff,health:s.beforeBuff},g.arena.ownHero)
+      const draw='token' in s&&!g.arena.row(0).length?s.emptyDraw:0
+      createUnits(g,s,true,undefined,to)
+      if(draw)g.drawCards({action:'draw',target:'deck',amount:draw},true,card.name)
+    }
     case 'setAttack':return ()=>{
       const before=g.arena.power(to)
       const value=s.from==='hp'?g.arena.shown[to]:g.arena.maxHealth(to)

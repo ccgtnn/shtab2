@@ -123,7 +123,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       c.save();c.scale(dpr,dpr)
       let motion=hand.paint(dt)||field.moving||play.active
       weaponHud(c,b,match,art)
-      motion=fight(c,t)||motion
+      motion=fight(c,t)||match.secrets.pending||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
       const a=play.arrival

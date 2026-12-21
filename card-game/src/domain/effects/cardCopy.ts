@@ -7,7 +7,7 @@ export const copySources={hand:'Рука',deck:'Колода',history:'Исто�
 export const copyOrders={random:'Случайные',latest:'Последние разыгранные',top:'Сверху колоды'}
 export type CopyCards={
   action:'copyCards',target:'free',from:keyof typeof copySources,side:'ally'|'enemy',order:keyof typeof copyOrders,
-  amount:number,copies:number,faction?:FactionFilter,bonus?:HistoryBonus,kind?:Card['kind'],minCost?:number,maxCost?:number,delta?:number,fixed?:number
+  amount:number,copies:number,repeat?:true,faction?:FactionFilter,bonus?:HistoryBonus,kind?:Card['kind'],minCost?:number,maxCost?:number,delta?:number,fixed?:number
 }
 export type PlayedCard={hidden?:true,owner:number,card:Card,unit?:number}
 export function newCopy():CopyCards{
@@ -15,7 +15,8 @@ export function newCopy():CopyCards{
 }
 export function validCopy(s:Record<string,unknown>){
   const integer=(v:unknown,min=0)=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=10
-  return Object.keys(s).every(k=>['action','target','from','side','order','amount','copies','kind','minCost','maxCost','delta','fixed','faction','bonus'].includes(k))&&
+  if('repeat' in s&&(s.repeat!==true||s.from!=='catalog'))return false
+  return Object.keys(s).every(k=>['action','target','from','side','order','amount','copies','repeat','kind','minCost','maxCost','delta','fixed','faction','bonus'].includes(k))&&
     validFactionFields(s)&&s.target==='free'&&(s.side==='ally'||s.side==='enemy')&&typeof s.from==='string'&&Object.hasOwn(copySources,s.from)&&(s.from!=='catalog'||s.side==='ally'&&s.order==='random')&&
     (s.order==='random'||s.order==='latest'&&s.from==='history'||s.order==='top'&&s.from==='deck')&&
     integer(s.amount,1)&&integer(s.copies,1)&&(!('kind' in s)||s.kind==='spell'||s.kind==='creature'||s.kind==='weapon')&&
@@ -35,6 +36,13 @@ export function copyText(s:CopyCards){
     s.minCost!==undefined?'от '+s.minCost+' маны':'',s.maxCost!==undefined?'до '+s.maxCost+' маны':''].filter(Boolean)
   const copies=s.copies===1?one?'копию':'копии':(one?'':'по ')+s.copies+(s.copies<5?' копии':' копий')
   const price=s.fixed!==undefined?'стоит '+s.fixed+' ед. маны':priceText(s.delta??0)
-  return 'получите '+copies+' '+count+order+source+(one?'карты':'карт')+zone+(limits.length?' ('+limits.join(', ')+')':'')+
+  if(s.repeat&&s.amount===10&&s.copies===1&&!s.bonus){
+    const what=s.kind==='creature'?'существами':s.kind==='spell'?'заклинаниями':s.kind==='weapon'?'картами оружия':'картами'
+    const rest=[s.faction?factionFilters[s.faction]:'',
+      s.minCost!==undefined?'от '+s.minCost+' маны':'',s.maxCost!==undefined?'до '+s.maxCost+' маны':''].filter(Boolean)
+    return 'заполните руку случайными '+what+' из коллекции'+(rest.length?' ('+rest.join(', ')+')':'')+
+      (price?'. Каждая полученная карта '+price:'')
+  }
+  return 'получите '+copies+' '+count+order+source+(one?'карты':'карт')+zone+(limits.length?' ('+limits.join(', ')+')':'')+(s.repeat?' с повторами':'')+
     (price?'. '+(one&&s.copies===1?'Копия':'Каждая копия')+' '+price:'')+bonusText(s.bonus,!one)
 }

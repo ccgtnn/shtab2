@@ -1,3 +1,4 @@
+import {tribes} from '../domain/abilityBuilder.ts'
 import {controlFields} from './controlFields.ts'
 import {frostFields,schoolPriceFields} from './frostFields.ts'
 import {newSchoolPrice} from '../domain/effects/schoolPrice.ts'
@@ -26,6 +27,7 @@ import type {Controls} from './recipeControls.ts'
 import {triggers,options,actionKey,limits,type EventKey} from '../domain/effects/registry.ts'
 function make(key:string,when:Trigger,n=1):Step{
   switch(key){
+    case 'buffUnit':return {action:'buffUnit',target:'chosenUnit',amount:n,filter:{side:'ally',health:'any'}}
     case 'control':return {action:'control',target:'randomEnemyUnit',preferWounded:true}
     case 'freezeGroup':return newFrost()
     case 'schoolPrice':return newSchoolPrice()
@@ -36,9 +38,22 @@ function make(key:string,when:Trigger,n=1):Step{
     case 'create':return newCreation()
     case 'copyStats':return {action:'copyStats',target:'chosenUnit',part:'both'}
     case 'cleanse':return {action:'cleanse',target:'chosenUnit',part:'all'}
+    case 'chargeWith':return {action:key,target:'self',tribe:'beast'}
+    case 'recruit':return {action:key,target:'free',tribe:'beast',amount:Math.min(n,7),maxCost:3}
+    case 'hunt':return {action:key,target:'chosenUnit',mode:'mark'}
+    case 'selfHit':return {action:key,target:'ownHero',amount:n}
+    case 'reflect':return {action:key,target:'enemyHero'}
+    case 'enemyWave':return {action:key,target:'allEnemies',amount:n}
+    case 'combo':return {action:'combo',target:'self',amount:n,mode:'buff'}
+    case 'playSecret':case 'rearm':return {action:key,target:'free'}
+    case 'retaliate':return {action:'retaliate',target:'randomEnemy',amount:n}
+    case 'mana':return {action:'mana',target:'free',amount:Math.min(10,n),mode:'empty'}
+    case 'healSelf':return {action:'healSelf',target:'self',amount:n}
+    case 'grantShield':return {action:'grantShield',target:'randomAllyUnit'}
     case 'returnSelf':return {action:'returnSelf',target:'self'}
     case 'burn':return {action:'burn',target:'enemies',amount:n}
     case 'attack':return {action:'attack',target:'self',amount:n,duration:'board'}
+    case 'restoreShield':return {action:'restoreShield',target:'shieldedUnit'}
     case 'healGrowth':return {action:'healGrowth',target:'healedUnit',amount:1}
     case 'growth':return {action:'growth',target:'self',amount:n}
     case 'mend':return {action:'mend',target:'mostWounded',amount:n}
@@ -51,7 +66,7 @@ function make(key:string,when:Trigger,n=1):Step{
   }
 }
 function finalStep(s?:Step){
-  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='destroy'||s.action==='damage'||s.target==='chosenCharacter')
+  return s&&('if' in s||'part' in s||s.action==='create'&&s.target==='chosenUnit'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='destroy'||s.action==='hunt'||s.action==='buffUnit'||s.action==='damage'||s.target==='chosenCharacter')
 }
 function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:()=>void,persistent=false){
   const choices=(last:boolean)=>persistent?reactionOptions(when,true):options(when,last)
@@ -86,6 +101,32 @@ function fields(ui:Controls,when:EventKey,steps:Step[],lastBlock:boolean,remove:
       }
       filterFields(ui,s)
     }
+    else if(s.action==='chargeWith'||s.action==='recruit'){
+      ui.pick('Тип существа',tribes,s.tribe,v=>s.tribe=v as keyof typeof tribes)
+      if(s.action==='recruit'){
+        ui.number('Существ',s.amount,v=>s.amount=v,1,7)
+        ui.number('Не дороже',s.maxCost,v=>s.maxCost=v,0)
+      }
+    }
+    else if(s.action==='hunt'){
+      ui.pick('Действие охоты',{mark:'Отметить врага',hit:'Урон отмеченному',execute:'Уничтожение и урон герою'},s.mode,mode=>{
+        if(mode==='hit'||mode==='execute')steps[i]={action:'hunt',target:'chosenUnit',mode,amount:s.amount??3}
+        else steps[i]=make('hunt',when)
+      })
+      if(s.mode!=='mark')ui.number(s.mode==='execute'?'Предел урона':'Базовый урон',s.amount,v=>s.amount=v)
+    }
+    else if(s.action==='buffUnit'){ui.number('Атака и здоровье',s.amount,x=>s.amount=x);filterFields(ui,s)}
+    else if(s.action==='reflect')ui.note('Вражескому герою наносится такое же количество урона.')
+    else if(s.action==='selfHit'||s.action==='enemyWave')ui.number('Урон',s.amount,x=>s.amount=x)
+    else if(s.action==='combo'){
+      ui.pick('За предыдущие карты',{buff:'Усиление',draw:'Добор',perCard:'Усиление за каждую карту'},s.mode,v=>s.mode=v as typeof s.mode)
+      ui.number(s.mode==='draw'?'Карт':'Атака и здоровье',s.amount,x=>s.amount=x)
+    }
+    else if(s.action==='retaliate')ui.number('Урон случайному противнику',s.amount,x=>s.amount=x)
+    else if(s.action==='rearm'||s.action==='playSecret')ui.note('Только если есть место и такой секрет ещё не активен.')
+    else if(s.action==='mana')ui.number('Пустых кристаллов',s.amount,x=>s.amount=x,1,10)
+    else if(s.action==='grantShield')ui.note('Щит получает одно случайное выжившее союзное существо.')
+    else if(s.action==='restoreShield')ui.note('Щит возвращается существу, которое его потеряло.')
     else if(s.action==='returnSelf')ui.note('В руку владельца вернётся исходная карта без временных усилений, если есть место.')
     else if(s.action==='burn'){
       ui.pick('Наложить на',burnGroups,s.target,v=>s.target=v as typeof s.target)

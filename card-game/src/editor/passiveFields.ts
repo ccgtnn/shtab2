@@ -4,7 +4,7 @@ import type {Aura,AuraTarget} from '../domain/cards.ts'
 import {limits} from '../domain/effects/registry.ts'
 import type {Controls} from './recipeControls.ts'
 
-const names={...auras,multiply:'Множитель эффекта',otherBeasts:'Бонус атаки'}
+const names={...auras,multiply:'Множитель эффекта',otherBeasts:'Атака, здоровье и натиск'}
 function initial(kind:string):Aura{
   if(kind==='multiply')return {kind,effect:'burnDamage',side:'either',factor:2}
   return aura({aura:kind as keyof typeof auras,auraValue:1,auraHealth:1})!
@@ -33,7 +33,10 @@ export function passiveFields(ui:Controls,list:Aura[]){
         ui.note('Множители одного эффекта перемножаются. За ход снимается один уровень горения.')
       }
       if('attack' in a)ui.number('Бонус атаки',a.attack,n=>a.attack=n)
-      if('health' in a)ui.number('Бонус здоровья',a.health,n=>a.health=n)
+      if(a.kind==='otherBeasts'){
+        ui.number('Бонус здоровья',a.health??0,n=>{if(n)a.health=n;else delete a.health},0)
+        ui.checks([{label:'Натиск',active:!!a.rush,toggle:()=>{if(a.rush)delete a.rush;else a.rush=true}}])
+      }else if('health' in a)ui.number('Бонус здоровья',a.health,n=>a.health=n)
       if('amount' in a)ui.number(a.kind==='tax'?'Доплата врага за заклинание':'Скидка на заклинание',a.amount,n=>a.amount=n)
       ui.tools(i?()=>{
         ;[list[i-1],list[i]]=[a,list[i-1]]

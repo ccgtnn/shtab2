@@ -1,3 +1,4 @@
+import {tribes} from '../domain/abilityBuilder.ts'
 import {deltaText} from '../domain/effects/groupStats.ts'
 import {presenceText} from '../domain/effects/filters.ts'
 import {activeAuras} from '../domain/auras.ts'
@@ -8,11 +9,12 @@ import type {CreatureState} from '../domain/creatureStates.ts'
 
 function rattleAction(r:RattleAction):string{
   if(typeof r==='number')return 'нанесите '+r+' урона герою противника'
+  if(r.kind==='grantShield')return 'дайте случайному союзному существу божественный щит'
   if(r.kind==='returnSelf')return 'верните его в руку игрока, который управлял им перед гибелью'
   if(r.kind==='conditional'){
     return presenceText(r.test)+', '+r.actions.map(rattleAction).join(', затем ')
   }
-  if(r.kind==='control'||r.kind==='copyCards'||r.kind==='resurrect'||r.kind==='draw'||r.kind==='hero')return describe(r.step)
+  if(r.kind==='mana'||r.kind==='control'||r.kind==='copyCards'||r.kind==='resurrect'||r.kind==='draw'||r.kind==='hero')return describe(r.step)
   if(r.kind==='random')return 'нанесите '+r.damage+' урона случайному противнику'
   if(r.step)return describe(r.step)
   const {card,count}=r
@@ -25,9 +27,9 @@ function rattleText(r:CreatureState['rattle']){
   const actions=r.kind==='sequence'?r.actions:[r]
   return 'Предсмертный хрип: '+actions.map(rattleAction).join(', затем ')+'.'
 }
-export function abilities(s:CreatureState,tribe?:'beast'|'spore'|'void',printed=false){
+export function abilities(s:CreatureState,tribe?:keyof typeof tribes,printed=false){
   const aura=activeAuras(s).map(auraText).join(' ')
-  return [...(s.deltas??[]).map(deltaText),tribe==='beast'?'Зверь':tribe==='spore'?'Спора':tribe==='void'?'Порождение':'',aura,s.attackBonus&&'+'+s.attackBonus+' к атаке',s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
+  return [...(s.deltas??[]).map(deltaText),tribe?tribes[tribe]:'',aura,s.attackBonus&&'+'+s.attackBonus+' к атаке',s.turnAttack&&'+'+s.turnAttack+' к атаке до конца хода',s.spellPower&&'Урон от заклинаний +'+s.spellPower,s.charge&&'Рывок',
     ...(s.drawMarks??[]).map(m=>'Метка «'+m.name+'» · добор заклинателя после гибели +'+m.amount),
     s.attackOverride&&'Атака равна '+(s.attackOverride.from==='hp'?'текущим':'максимальным')+' ОЗ до конца хода',
     !!s.enemyWardOwners?.length&&'Защита от вражеских заклинаний до начала следующего хода заклинателя',

@@ -5,6 +5,7 @@ import type {Controls} from './recipeControls.ts'
 
 export function copyFields(ui:Controls,s:CopyCards,manual=false){
   ui.pick('Источник карт',copySources,s.from,v=>{
+    if(v!=='catalog')delete s.repeat
     s.from=v as CopyCards['from']
     if(s.from==='catalog')s.side='ally'
     s.order=s.from==='history'?'latest':'random'
@@ -15,7 +16,12 @@ export function copyFields(ui:Controls,s:CopyCards,manual=false){
   if(s.from==='deck'||s.from==='history')ui.pick('Как выбрать',s.from==='deck'?{random,top}:{random,latest},s.order,v=>s.order=v as CopyCards['order'])
   ui.number(manual?'Максимум вариантов':'Сколько карт выбрать',s.amount,n=>s.amount=n,1,10)
   ui.number(manual?'Копий выбранной карты':'Копий каждой карты',s.copies,n=>s.copies=n,1,10)
+  if(!manual&&s.from==='catalog')ui.checks([{label:'Независимый выбор с повторами',active:!!s.repeat,toggle:()=>{
+    if(s.repeat)delete s.repeat
+    else s.repeat=true
+  }}])
   if(manual)ui.note('Игрок выбирает одну из показанных карт. Оригинал остаётся на месте.')
+  else if(s.repeat)ui.note('Каждый выбор заново использует весь каталог. При заполнении руки выбор останавливается.')
   else ui.note(()=>s.amount*s.copies>10?'В руке помещается до 10 карт. Лишние копии не создаются.':
     (s.from==='hand'?'Случайный выбор. ':'')+'Каждая карта выбирается один раз. Оригиналы остаются на месте.')
   const filtered=!!s.faction||!!s.kind||s.minCost!==undefined||s.maxCost!==undefined

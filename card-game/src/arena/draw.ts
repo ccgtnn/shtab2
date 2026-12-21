@@ -25,7 +25,7 @@ export function drawEffect(g:Match,player:Player,step:DrawStep,ally:boolean,name
   const hero=ally?g.arena.ownHero:g.arena.enemyHero
   const used=new Set<import('../domain/factions.ts').School>()
   for(let i=0;i<step.amount&&!g.arena.closed;i++){
-    const result=player.draw(step,used)
+    const result=player.draw(step,used,g.random)
     g.history.draw(name,ally,result,result==='fatigue'?fatigue(g,player,hero):0)
     if(result==='miss')break
   }

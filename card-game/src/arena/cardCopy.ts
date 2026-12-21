@@ -36,7 +36,7 @@ export function copyCards(g:Context,s:CopyCards,ally:boolean,unit?:number){
   let added=0
   for(let i=0;i<s.amount&&pool.length&&hand.cards.length<10;i++){
     const at=s.order==='random'&&pool.length>1?Math.floor(g.random()*pool.length):0
-    const [card]=pool.splice(at,1)
+    const card=s.repeat?pool[at]:pool.splice(at,1)[0]
     added+=giveCopies(hand,s,card)
   }
   // Both players see the battle log. Never print a private hand or deck identity.

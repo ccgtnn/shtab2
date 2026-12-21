@@ -6,6 +6,8 @@ import {guards,sources,type Sequence,type Operation} from './sequence.ts'
 const lower=(s:string)=>s.charAt(0).toLowerCase()+s.slice(1)
 const upper=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1)
 const results:Record<Operation['op'],string>={
+  setPower:'установленная атака',unitBuff:'размер усиления',
+  attack:'прибавка к атаке',shield:'число выданных щитов',
   returnHand:'число возвращённых карт',burn:'число наложенных уровней',extinguish:'число снятых уровней',spend:'потраченная броня',armor:'полученная броня',draw:'число взятых карт',health:'прибавка к здоровью',
   heal:'восстановленное здоровье',restore:'восстановленное здоровье',allies:'сумма лечения',
   damage:'потерянное целью здоровье',area:'суммарная потеря здоровья'
@@ -25,6 +27,8 @@ export function operationText(s:Operation,previous?:Operation,bonus=0){
   const extinguish=simple&&a.from==='burn'&&recipient==='цели'?'снимите с цели все уровни горения':
     'снимите до '+n+' '+level+' горения '+(s.scope==='enemies'?'со всех вражеских существ':s.scope==='neighbors'?'с соседей цели':'с цели')
   const text=typeof a==='number'?{
+    setPower:'измените атаку цели на '+n,unitBuff:'если это существо, дайте ему +'+n+'/+'+n,
+    attack:'дайте цели +'+n+' к атаке',shield:'дайте цели божественный щит',
     returnHand:'верните его в руку игрока, который им управляет'+(a?'. В руке оно '+priceText(a):''),
     burn,extinguish,damage:'нанесите '+recipient+' '+n+' урона',area:'нанесите всем существам '+n+' урона',
     spend:'потратьте до '+n+' брони',armor:'получите '+n+' брони',
@@ -32,7 +36,8 @@ export function operationText(s:Operation,previous?:Operation,bonus=0){
     health:'дайте цели +'+n+' здоровья',heal:'восстановите цели '+n+' здоровья',
     restore:'восстановите герою '+n+' здоровья',allies:'восстановите всем выжившим союзным существам '+n+' здоровья'
   }[s.op]:{
-    returnHand:'',burn,extinguish,damage:a.from==='previous'&&previous?.op==='extinguish'&&!bonus&&!a.cap?
+    setPower:'установите атаку цели — '+n,unitBuff:'если это существо, увеличьте его атаку и здоровье на '+n,
+    attack:'прибавка к атаке — '+n,shield:'',returnHand:'',burn,extinguish,damage:a.from==='previous'&&previous?.op==='extinguish'&&!bonus&&!a.cap?
       'нанесите '+recipient+' '+a.factor+' урона за каждый снятый уровень':
       simple&&a.from==='previous'&&previous?.op==='spend'&&!bonus&&recipient==='цели'?
       'нанесите цели столько урона, сколько брони потрачено':'урон '+recipient+' — '+n,

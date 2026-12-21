@@ -1,3 +1,4 @@
+import {forecast} from './forecast.ts'
 import {powerTargets} from '../arena/heroPower.ts'
 import {Match} from '../arena/match.ts'
 import {read,type Board} from '../arena/layout.ts'
@@ -16,9 +17,10 @@ export function layout(g:Match){
   return b
 }
 
-// Only settled, visible data crosses this boundary. Never clone the Match, RNG,
-// deck arrays, opponent's cards, unresolved offers or secret registry.
-export function observe(source:Match){
+// PvE and isolated exhibition games can supply sampled IDs. Plain observations remain blind.
+const visible=new WeakMap<Match,Map<number,Card>>()
+export function glimpsed(view:Match){return [...(visible.get(view)?.values()??[])]}
+export function observe(source:Match,peek?:ReadonlySet<number>){
   const duel=source.duel!
   const g=new Match([],100,source.library)
   g.prepareDuel([],[],()=>0,duel.players.map(p=>p.faction))
@@ -29,24 +31,43 @@ export function observe(source:Match){
     p.powerUsed=original.powerUsed
     p.maximum=original.maximum
     p.fatigue=original.fatigue
-    p.maskPile(original.remaining,unknown)
+    p.maskPile(original.remaining,unknown,p===d.active?forecast(source,p):undefined)
     if(p===d.active)p.hand.copyHand(source.hand)
     else{
       for(let i=0;i<original.hand.cards.length;i++)p.hand.add(unknown)
     }
   }
+  // Anonymous slots follow simulated removals. Never copy live IDs or hand order.
+  const prior=visible.get(source)
+  if(peek?.size||prior){
+    const hand=duel.rival.hand.cards,seen=new Map<number,Card>()
+    for(const id of peek??prior!.keys()){
+      const entry=hand.find(x=>x.id===id)
+      if(entry)seen.set(d.rival.hand.cards[seen.size].id,prior?.get(id)??entry.card)
+    }
+    if(seen.size)visible.set(g,seen)
+  }
   g.hand=d.active.hand
   g.arena.copyBoard(source.arena)
   g.states.copyBoard(source.states)
   g.attacks.copyTurn(source.attacks)
+  g.quests.copy(source.quests)
   g.plays.copyVisible(source.plays,g.arena.ownHero)
   for(const entry of g.played)if(entry.hidden)g.secrets.arm(entry)
+  g.secrets.copyOwn(source.secrets,g.arena.ownHero)
   g.graveyard.push(...source.graveyard.map(x=>({...x})))
   g.gear.copyGear(source.gear)
   g.reactions.copyCounters(source.reactions)
   g.schoolPrices.copyPrices(source.schoolPrices)
   g.random=()=>.5
   return g
+}
+
+export function replyView(source:Match){
+  const copy=observe(source)
+  for(const [id,card] of visible.get(copy)??[])copy.duel!.rival.hand.replace(id,card)
+  visible.delete(copy)
+  return copy
 }
 
 export function actions(g:Match){
@@ -87,8 +108,16 @@ export function execute(g:Match,move:Action,b:Board){
   }
 }
 
-export function answer(offer:Offer){
-  const values=offer.cards.map(c=>c.cost===unknown.cost?0:c.cost)
+export function answer(offer:Offer,g?:Match){
+  if(offer.skip&&offer.preferSkip)return null
+  const values=offer.cards.map(c=>{
+    if(c.cost===unknown.cost)return 0
+    if(!offer.pickTop||!g)return c.cost
+    const now=g.hand.mana,next=Math.min(10,(g.player?.maximum??0)+1)
+    const cost=g.hand.cost(c)
+    const synergy=c.kind==='creature'&&c.tribe&&g.quests.get(g.arena.ownHero)?.rule.tribe===c.tribe
+    return (cost<=now?6:cost<=next?3:0)+Math.min(cost,next)*.4+(synergy?2:0)
+  })
   return values.indexOf(Math.max(...values))
 }
 export function settle(g:Match,move?:Action){
@@ -97,7 +126,7 @@ export function settle(g:Match,move?:Action){
     g.field.advance(1000)
     g.play.advance(1000)
     const q=g.decisions.pending
-    if(q)g.decisions.answer(q,answer(q))
+    if(q)g.decisions.answer(q,answer(q,g))
     if(g.choosing&&!(move?.kind==='summon'&&g.chooseCry(move.to)))return false
     g.advance(1000)
     if(!g.resolving&&!g.play.active&&!g.field.moving&&!g.casting&&!g.strike&&!g.needsLayout)return true

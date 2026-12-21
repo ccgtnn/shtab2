@@ -1,15 +1,15 @@
 import type {Crop} from './crop.ts'
 import type {Identity} from './factions.ts'
-export type Tribe='beast'|'spore'|'void'
+export type Tribe='machine'|'soldier'|'beast'|'spore'|'void'|'tentacle'|'ancient'
 export type AuraTarget=Tribe|'all'
 // Existing saves without a target use the original Beast rule.
-export type Aura=import('./effects/modifiers.ts').Multiplier|{kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,target?:AuraTarget,self?:boolean}
+export type Aura=import('./effects/modifiers.ts').Multiplier|{kind:'neighbors',attack:number}|{kind:'otherBeasts',attack:number,health?:number,rush?:true,target?:AuraTarget,self?:boolean}
   |{kind:'beastCharge',target?:AuraTarget,self?:boolean}
   |{kind:'void',attack:number,health:number}|{kind:'discount'|'tax',amount:number}
 export type AttackAbilities=Readonly<{charge?:boolean,rush?:boolean,windfury?:boolean,spellPower?:number}>
 export type Rattle=RattleAction|{kind:'sequence',actions:RattleAction[]}
 export type RattleAction=SimpleRattle|{kind:'conditional',test:import('./effects/model.ts').Filter,actions:SimpleRattle[]}
-export type SimpleRattle={kind:'control',step:Extract<import('./effects/control.ts').Control,{target:'randomEnemyUnit'}>}|{kind:'copyCards',step:import('./effects/cardCopy.ts').CopyCards}|{kind:'resurrect',step:Extract<import('./effects/creation.ts').Creation,{grave:unknown}>}|{kind:'returnSelf'}|number|{kind:'hero',step:{action:'heal'|'armor',target:'ownHero',amount:number}}|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number,step?:import('./effects/creation.ts').Creation}|{kind:'random',damage:number}
+export type SimpleRattle={kind:'mana',step:import('./effects/mana.ts').Mana}|{kind:'control',step:Extract<import('./effects/control.ts').Control,{target:'randomEnemyUnit'}>}|{kind:'copyCards',step:import('./effects/cardCopy.ts').CopyCards}|{kind:'resurrect',step:Extract<import('./effects/creation.ts').Creation,{grave:unknown}>}|{kind:'grantShield'}|{kind:'returnSelf'}|number|{kind:'hero',step:{action:'heal'|'armor',target:'ownHero',amount:number}}|{kind:'draw',step:import('./effects/model.ts').DrawStep}|{kind:'summon',card:Creature,count:number,step?:import('./effects/creation.ts').Creation}|{kind:'random',damage:number}
 export type UnitAbilities=AttackAbilities & {ward?:boolean,taunt?:boolean,divine?:boolean,cloak?:boolean,poison?:boolean,
   lifesteal?:boolean,rebirth?:boolean,barrier?:boolean,armor?:number,rattle?:Rattle,aura?:Aura,auras?:readonly Aura[]}
 export type CardSpell='silence'|'spark'|'fireball'|'judgment'|'meteor'|'chain'|'bolt'|'tempest'

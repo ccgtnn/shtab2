@@ -24,6 +24,11 @@
 <div class="versus" aria-hidden="true">✧</div>
 <label><canvas width="256" height="256" aria-hidden="true"></canvas><span>Игрок 2</span><strong></strong><select id="deck2" aria-label="Колода игрока 2"></select></label>
 </div>
+<div id="difficulty" hidden>
+<label>Сила ИИ<select aria-describedby="peekNote"></select></label>
+<label id="rememberPeek" hidden><input type="checkbox">Запоминать увиденные карты</label>
+<p id="peekNote"></p>
+</div>
 <details><summary>Составы колод</summary><div id="rosters"></div></details>
 <details><summary>Параметры раздачи</summary>
 <label>Код раздачи<input id="dealCode" inputmode="numeric" maxlength="9" placeholder="Случайная"></label>

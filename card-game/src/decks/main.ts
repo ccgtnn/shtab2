@@ -7,7 +7,7 @@ import type {DuelDeck} from '../release/duelDecks.ts'
 
 import {readDecks,saveDecks} from '../shared/deckStore.ts'
 import {discoveryCatalog} from '../release/cardPool.ts'
-import {releaseDecks} from '../release/duelDecks.ts'
+import {playDecks} from '../release/duelDecks.ts'
 import {loadEdits} from '../workshop/cardStore.ts'
 import {cardText} from '../workshop/cardText.ts'
 import {gallery} from '../shared/gallery.ts'
@@ -206,7 +206,7 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],initial:s
 }
 
 const pool=discoveryCatalog(loadEdits())
-const presets=releaseDecks(pool)
+const presets=playDecks(pool)
 const initial=new URLSearchParams(location.search).get('deck')
 if(initial){
   document.querySelector<HTMLElement>('#shelf')!.hidden=true

@@ -1,5 +1,7 @@
+import {coin} from '../release/coin.ts'
 import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
+import {Quests} from './quests.ts'
 import {Secrets,secretStep} from './secrets.ts'
 import {SchoolPrices} from './schoolPrices.ts'
 import {BattleGear} from './equipment.ts'
@@ -77,12 +79,23 @@ export class Match {
     const {arena,reactions}=this
     arena.equipmentPower=id=>this.gear.power(this,id)
     const owner=(id:number)=>arena.friendly(id)?arena.ownHero:arena.enemyHero
+    this.states.onShieldLost=id=>{
+      if(!arena.hero(id))reactions.emit(this,'shieldLost',owner(id),id)
+    }
     this.states.onDamage=id=>reactions.emit(this,'selfDamaged',owner(id),id)
     this.states.onFreeze=id=>{
       if(!arena.friendly(id)&&id!==arena.ownHero)reactions.emit(this,'freezeEnemy',arena.ownHero,id)
     }
-    arena.onPlaced=(id,hero,card)=>reactions.placed(id,hero,card)
-    arena.onHeroHurt=(id,hp)=>this.secrets.trigger(this,id,hp)
+    arena.onPlaced=(id,hero,card)=>{
+      reactions.placed(id,hero,card)
+      this.quests.placed(this,hero,card)
+      reactions.emit(this,'summoned',hero,id,undefined,card)
+    }
+    arena.onHeroHurt=(id,hp,loss)=>{
+      this.secrets.trigger(this,id,hp)
+      if(id===(this.enemyTurn?arena.enemyHero:arena.ownHero))
+        reactions.emit(this,'heroDamaged',id,id,undefined,undefined,loss)
+    }
     arena.onUnitHeal=(id,n)=>reactions.emit(this,'allyHealed',owner(id),id,'none',undefined,n)
     arena.onFullHeal=id=>reactions.emit(this,'allyFull',owner(id),id)
     this.reset()
@@ -96,6 +109,7 @@ export class Match {
   duel?:Duel
   startDuel(first:readonly Card[],second:readonly Card[],shuffle=this.random,homes?:ConstructorParameters<typeof Duel>[3]){
     this.prepareDuel(first,second,shuffle,homes)
+    this.duel!.players[1].hand.add({...coin})
     this.beginTurn(this.duel!)
   }
   prepareDuel(first:readonly Card[],second:readonly Card[],shuffle:()=>number,homes?:ConstructorParameters<typeof Duel>[3]){
@@ -107,7 +121,8 @@ export class Match {
   readonly decisions=new Decisions()
   get player(){return this.duel?.active??this.reserve}
   readonly schoolPrices=new SchoolPrices()
-  readonly secrets=new Secrets()
+  readonly quests=new Quests()
+  readonly secrets=new Secrets(owner=>!!this.quests.get(owner))
   readonly plays=new PlayHistory()
   readonly played=this.plays.entries
   private reserve?:Player
@@ -148,7 +163,7 @@ export class Match {
     this.finishTail()
     if(!activatePower(this,to))return false
     const power=heroPower(this.duel!.active.faction)!
-    if(power.kind==='damage')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
+    if(power.kind==='damage'||power.kind==='shoot')this.castState={name:power.name,cost:powerCost,rows:[this.arena.row(0),this.arena.row(1)]}
     return true
   }
   private clearSession(){
@@ -156,6 +171,7 @@ export class Match {
     this.gear=new BattleGear()
     this.decisions.clear()
     this.schoolPrices.clear()
+    this.quests.clear()
     this.secrets.clear()
     this.plays.reset()
     this.graveyard.length=0
@@ -192,14 +208,14 @@ export class Match {
   // Once every live actor is released, a new command may replace cosmetic tails.
   // Death and reflow still own the slots until the formation becomes stable.
   get resolving(){
-    if(this.decisions.pending||this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
+    if(this.secrets.pending||this.decisions.pending||this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
     const rows=this.castState?.rows??this.strike?.rows
     if(!rows)return false
     if(this.arena.closed||rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length))return true
     return this.spells.pending||this.arena.tracks.some(h=>h.elapsed<h.times.release)
   }
   private finishTail(){
-    if(!this.casting&&!this.strike)return
+    if(!this.casting&&!this.strike&&!this.arena.tracks.length)return
     this.cries.frost.reset()
     this.spells.clear()
     this.arena.tracks=[]
@@ -235,13 +251,14 @@ export class Match {
   attack(from:number,to:number,snapshot?:Snapshot){
     if(!this.canAttack(from)||!this.options||!accepts(this,'attack',to,from))return false
     this.finishTail()
-    this.strike=startStrike(this.arena,this.field.points,from,to,this.options,snapshot)
-    if(this.strike){
+    const target=this.secrets.intercept(this,from,to)
+    if(target!==undefined)this.strike=startStrike(this.arena,this.field.points,from,target,this.options,snapshot,target!==to&&this.arena.friendly(target))
+    if(target===undefined||this.strike){
       this.states.attack(from)
       this.attacks.record(from)
       this.syncAttack(from)
     }
-    return !!this.strike
+    return target===undefined||!!this.strike
   }
   equip(id:number){
     const card=this.hand.cards.find(item=>item.id===id)?.card
@@ -285,10 +302,11 @@ export class Match {
     this.motion.consume(id)
     return true
   }
-  readonly onFallen=(ally:boolean)=>{
+  readonly onFallen=(ally:boolean,id:number)=>{
     const {ownHero,enemyHero}=this.arena
     this.reactions.emit(this,'allyDeath',ally?ownHero:enemyHero)
     this.reactions.emit(this,'enemyDeath',ally?enemyHero:ownHero)
+    if(this.states.get(id).marked)this.reactions.emit(this,'markedDeath',ally?enemyHero:ownHero)
   }
   private settle(rows:number[][],dt:number,impact?:(loss:Damage,to:number)=>void){
     const cast=this.castState,hit=this.strike?.hit
@@ -353,13 +371,25 @@ export class Match {
       }
       return done&&this.settle(cast.rows,this.spells.remainder,impact)
     }
-    if(!this.strike)return false
+    if(!this.strike){
+      if(this.secrets.pending&&!this.play.active&&!this.cries.pending)this.castState=this.secrets.next(this)
+      return this.reflow
+    }
     const strike=this.strike
     const {hit,rows}=strike
     const fromHP=this.arena.shown[hit.from],toHP=this.arena.shown[hit.to]
     for(const contact of this.arena.advance(dt,h=>sound?.(h,false))){
       sound?.(contact,true)
       this.history.attack(hit,strike.power,this.arena.enemyHero)
+      const {ownHero,enemyHero}=this.arena
+      if(hit.to===enemyHero&&hit.from!==ownHero&&contact.direct?.hp)
+        this.reactions.emit(this,'hitHero',ownHero,hit.from)
+      if(hit.from===ownHero&&hit.to!==enemyHero&&!this.arena.friendly(hit.to)&&contact.reply?.hp)
+        this.reactions.emit(this,'hitHero',enemyHero,hit.to)
+      if(hit.from!==ownHero&&hit.to!==enemyHero){
+        if(toHP&&!this.arena.shown[hit.to])this.reactions.emit(this,'killUnit',ownHero,hit.from)
+        if(fromHP&&!this.arena.shown[hit.from])this.reactions.emit(this,'killUnit',this.arena.friendly(hit.to)?ownHero:enemyHero,hit.to)
+      }
       if(hit.from===this.arena.ownHero)this.gear.strike(this,contact,toHP)
       drain(this.arena,this.states,contact,fromHP,toHP,event=>{
         const arrival=hit.times.contact+lifeDelay(this.lifeSpeed)
@@ -383,6 +413,7 @@ export class Match {
     if(this.play.active||this.locked)return false
     this.finishTail()
     this.reactions.emit(this,'turnEnd',this.enemyTurn?this.arena.enemyHero:this.arena.ownHero)
+    if(this.arena.closed)return true
     this.states.endTurn([...this.arena.row(this.enemyTurn?1:0),this.enemyTurn?this.arena.enemyHero:this.arena.ownHero])
     for(const id of this.arena.returnControl()){
       this.justSummoned.delete(id)
@@ -411,7 +442,7 @@ export class Match {
   reason(id:number){
     if(this.decisions.pending)return 'Завершите выбор карты'
     const card=this.hand.cards.find(c=>c.id===id)?.card
-    if(this.aftermath)return 'Срабатывают способности'
+    if(this.secrets.pending||this.aftermath)return 'Срабатывают способности'
     if(this.cries.death)return 'Уничтожение существ'
     if(this.play.preview||this.cries.pending)return 'Боевой клич'
     if(this.arena.closed)return 'Бой завершён'
@@ -431,7 +462,13 @@ export class Match {
   }
   layout(w:number,h:number,s:Options,activeTop=false){
     this.options=s
-    const b=this.formation.layout(w,h,s,[this.ids(0),this.ids(1)],activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,this.reflow,this.aftermath?.tokens,activeTop)
+    const rows=[this.ids(0),this.ids(1)]
+    // Death animations retain the old slots until the new summons are revealed.
+    const move=this.reflow&&rows.every((row,i)=>{
+      const live=this.arena.row(i?1:0)
+      return row.length===live.length&&row.every((id,j)=>id===live[j])
+    })
+    const b=this.formation.layout(w,h,s,rows,activeTop?this.duel!.rival.hand.cards.length:this.visibleHand.length,move,this.aftermath?.tokens,activeTop)
     this.reflow=false
     this.frame={width:w,height:b.hand.field}
     this.fire.resize(this.arena,this.field.points,this.frame)

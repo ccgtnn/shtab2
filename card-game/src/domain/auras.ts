@@ -1,7 +1,7 @@
 import type {Creature,AuraTarget,UnitAbilities,Aura} from './cards.ts'
 import type {CreatureStates} from './creatureStates.ts'
 
-export type Bonus=Readonly<{attack:number,charge:boolean}>
+export type Bonus=Readonly<{attack:number,charge:boolean,health?:number,rush?:true}>
 export const none:Bonus={attack:0,charge:false}
 
 const empty:readonly Aura[]=[]
@@ -18,7 +18,7 @@ function receives(card:Creature|undefined,target:AuraTarget='beast'){
 export function bonuses(row:readonly number[],id:number,card:Creature|undefined,states:Pick<CreatureStates,'get'>):Bonus{
   const at=row.indexOf(id)
   if(at<0)return none
-  let attack=0,charge=false
+  let attack=0,charge=false,health=0,rush=false
   for(let i=0;i<row.length;i++){
     for(const aura of activeAuras(states.get(row[i]))){
       if(aura.kind==='neighbors'){
@@ -26,10 +26,14 @@ export function bonuses(row:readonly number[],id:number,card:Creature|undefined,
       }else if(aura.kind==='void'){
         if(at!==i&&card?.tribe==='void')attack+=aura.attack
       }else if(aura.kind==='beastCharge'&&(at!==i||aura.self!==false)&&receives(card,aura.target))charge=true
-      else if(aura.kind==='otherBeasts'&&(at!==i||aura.self)&&receives(card,aura.target))attack+=aura.attack
+      else if(aura.kind==='otherBeasts'&&(at!==i||aura.self)&&receives(card,aura.target)){
+        attack+=aura.attack
+        health+=aura.health??0
+        rush||=!!aura.rush
+      }
     }
   }
-  return attack||charge?{attack,charge}:none
+  return attack||charge?{attack,charge,...(health?{health}:{}),...(rush?{rush:true as const}:{})}:none
 }
 
 // Recalculate once per side after a group of simultaneous hits, before deathrattles.

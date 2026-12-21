@@ -3,8 +3,8 @@ import type {Step,Recipe,Filter} from './model.ts'
 
 export type HitStep=Extract<Step,{action:'damage'}>
 
-export const unitOnly=(target:unknown)=>target!=='chosenCharacter'&&target!=='randomEnemy'
-export const fixedEnemy=(target:unknown)=>target==='enemyUnits'||target==='randomEnemy'||target==='randomEnemyUnit'
+export const unitOnly=(target:unknown)=>target!=='chosenCharacter'&&target!=='randomEnemy'&&target!=='allEnemies'
+export const fixedEnemy=(target:unknown)=>target==='allEnemies'||target==='enemyUnits'||target==='randomEnemy'||target==='randomEnemyUnit'
 
 export function directed(step?:Step):step is HitStep&{target:'chosenUnit'|'chosenCharacter'}{
   return !!step&&'action' in step&&step.action==='damage'&&(step.target==='chosenUnit'||step.target==='chosenCharacter')
@@ -12,7 +12,7 @@ export function directed(step?:Step):step is HitStep&{target:'chosenUnit'|'chose
 export function directedCry(recipe?:Recipe){
   const s=selectedStep(recipe)
   if(s&&'if' in s&&s.if==='matches')return s
-  if(s&&'action' in s&&(s.action==='destroy'||s.action==='create')&&s.target==='chosenUnit')return s
+  if(s&&'action' in s&&(s.action==='hunt'||s.action==='buffUnit'||s.action==='destroy'||s.action==='create')&&s.target==='chosenUnit')return s
   if(s&&'part' in s)return s
   return directed(s)?s:undefined
 }

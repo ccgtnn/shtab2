@@ -1,5 +1,8 @@
 import {bonusSpells} from './drawText.ts'
 import {validControl} from './control.ts'
+import {combined,validCombined} from './combined.ts'
+import {validTrap} from './secrets.ts'
+import {validMana} from './mana.ts'
 import {validSearch} from './drawSearch.ts'
 import {validFrost} from './frostGroup.ts'
 import {validSchoolPrice} from './schoolPrice.ts'
@@ -46,7 +49,26 @@ function steps(items:unknown,depth=0):boolean{
       if(depth!==0||!filter(s.filter,unit))return false
       if(!direct&&s.action!=='groupStats'&&s.action!=='destroy'&&(s.action!=='damage'||(fixedEnemy(s.target)?s.filter.side!=='either':s.target!=='allOthers')))return false
     }
+    if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return !depth&&validCombined(s)
+    if(s.action==='chargeWith'||s.action==='recruit'){
+      if(depth||typeof s.tribe!=='string'||!Object.hasOwn(tribes,s.tribe))return false
+      return s.action==='chargeWith'?s.target==='self'&&exact(s,'action','target','tribe'):
+        s.target==='free'&&amount(s.amount)&&Number(s.amount)<=7&&(s.maxCost===0||amount(s.maxCost))&&exact(s,'action','target','tribe','amount','maxCost')
+    }
+    if(s.action==='hunt')return !depth&&s.target==='chosenUnit'&&(s.mode==='mark'?exact(s,'action','target','mode'):
+      (s.mode==='hit'||s.mode==='execute')&&amount(s.amount)&&exact(s,'action','target','mode','amount'))
+    if(s.action==='buffUnit')return !depth&&s.target==='chosenUnit'&&amount(s.amount)&&exact(s,'action','target','amount',...extra)
+    if(s.action==='selfHit'||s.action==='enemyWave')return !depth&&s.target===(s.action==='selfHit'?'ownHero':'allEnemies')&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='reflect')return !depth&&s.target==='enemyHero'&&exact(s,'action','target')
+    if(s.action==='combo')return !depth&&s.target==='self'&&amount(s.amount)&&
+      (s.mode==='buff'||s.mode==='perCard'||s.mode==='draw')&&exact(s,'action','target','mode','amount')
+    if(s.action==='playSecret'||s.action==='rearm')return !depth&&s.target==='free'&&exact(s,'action','target')
+    if(s.action==='retaliate')return !depth&&s.target==='randomEnemy'&&amount(s.amount)&&exact(s,'action','target','amount')
+    if(s.action==='secret'&&'mode' in s)return !depth&&validTrap(s)
+    if(s.action==='mana')return !depth&&validMana(s)
+    if(s.action==='healSelf')return !depth&&s.target==='self'&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='secret')return !depth&&s.target==='free'&&amount(s.threshold)&&exact(s,'action','target','threshold')
+    if(s.action==='restoreShield')return !depth&&s.target==='shieldedUnit'&&exact(s,'action','target')
     if(s.action==='healGrowth')return !depth&&s.target==='healedUnit'&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='splash')return !depth&&s.target==='chosenCharacter'&&amount(s.amount)&&amount(s.adjacent)&&
       exact(s,'action','target','amount','adjacent')
@@ -71,6 +93,7 @@ function steps(items:unknown,depth=0):boolean{
       filter(s.test,unit)&&restricted(s.test)&&steps(s.then,1)&&steps(s.else,1)
     if(s.action==='copyStats'||s.action==='cleanse')return !depth&&s.target==='chosenUnit'&&
       exact(s,'action','target','part',...extra)&&validPart(s.action,s.part)
+    if(s.action==='grantShield')return !depth&&s.target==='randomAllyUnit'&&exact(s,'action','target')
     if(s.action==='returnSelf')return !depth&&s.target==='self'&&exact(s,'action','target')
     if(s.action==='burn')return !depth&&typeof s.target==='string'&&Object.hasOwn(burnGroups,s.target)&&amount(s.amount)&&exact(s,'action','target','amount')
     if(s.action==='freeze')return exact(s,'action','target',...extra)&&s.target==='chosenUnit'
@@ -88,7 +111,7 @@ function steps(items:unknown,depth=0):boolean{
     if(!exact(s,'action','target','amount',...extra))return false
     const n=s.amount
     if(s.action==='draw')return (s.target==='deck'||s.target==='spellDeck'||s.target==='expensiveDeck')&&amount(n)
-    if(s.action==='damage')return ['randomEnemy','randomEnemyUnit','enemyUnits','allOthers','chosenCharacter','chosenUnit'].some(t=>t===s.target)&&amount(n)
+    if(s.action==='damage')return ['allEnemies','randomEnemy','randomEnemyUnit','enemyUnits','allOthers','chosenCharacter','chosenUnit'].some(t=>t===s.target)&&amount(n)
     if(s.action==='health')return depth===0&&s.target==='chosenUnit'&&amount(n)
     if(s.action==='armor')return s.target==='ownHero'&&amount(n)
     return s.action==='heal'&&(s.target==='chosenCharacter'||s.target==='ownHero')&&
@@ -106,7 +129,12 @@ function validAura(a:unknown){
     case 'void':return exact(a,'kind','attack','health')&&amount(a.attack)&&amount(a.health)
     case 'beastCharge':case 'otherBeasts':{
       const keys=['kind']
-      if(a.kind==='otherBeasts'){if(!amount(a.attack))return false;keys.push('attack')}
+      if(a.kind==='otherBeasts'){
+        if(!amount(a.attack))return false
+        keys.push('attack')
+        if('health' in a){if(!amount(a.health))return false;keys.push('health')}
+        if('rush' in a){if(a.rush!==true)return false;keys.push('rush')}
+      }
       if('self' in a){if(typeof a.self!=='boolean')return false;keys.push('self')}
       if('target' in a){
         if(typeof a.target!=='string'||!Object.hasOwn(auraTargets,a.target))return false
@@ -137,7 +165,16 @@ export function validRecipe(v:unknown):v is Recipe{
     Array.isArray(v.effects)&&v.effects.length<=limits.blocks&&v.effects.every(e=>row(e)&&
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
+        if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return e.when==='play'
+        if(s.action==='selfHit')return v.version===3&&e.when==='enter'
+        if(s.action==='enemyWave')return v.version===3&&e.when==='turnEnd'
+        if(s.action==='reflect')return v.version===3&&e.when==='heroDamaged'
+        if(s.action==='retaliate'||s.action==='rearm')return v.version===3&&e.when==='secretTriggered'
+        if(s.action==='chargeWith'||s.action==='recruit'||s.action==='hunt'||s.action==='combo'||s.action==='playSecret'||s.action==='buffUnit')return e.when==='enter'&&v.version===3
+        if(s.action==='mana')return e.when==='play'||v.version===3&&e.when==='death'&&s.mode==='empty'
+        if(s.action==='healSelf')return v.version===3&&e.when==='killUnit'
         if(s.action==='secret')return e.when==='play'&&v.version===2&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1&&exact(e,'when','steps')
+        if(s.action==='restoreShield')return v.version===3&&e.when==='shieldLost'
         if(s.action==='healGrowth')return v.version===3&&e.when==='allyHealed'
         if(s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||'frozenBonus' in s)return e.when==='play'
         if(s.action==='setAttack'||'enemyWard' in s)return e.when==='play'
@@ -149,9 +186,10 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='groupStats')return e.when==='play'?s.target==='allUnits':
           v.version===3&&e.when!=='death'&&!(e.when==='turnEnd'&&s.duration==='turn')
         if(s.action==='chooseCard'||s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
+        if(s.action==='create'&&('beforeBuff' in s||'emptyDraw' in s))return e.when==='play'
         if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
           s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
-        if(s.action==='returnSelf')return v.version===3&&e.when==='death'
+        if(s.action==='grantShield'||s.action==='returnSelf')return v.version===3&&e.when==='death'
         if(s.action==='burn'||'part' in s)return v.version===3&&e.when==='enter'
         return true
       })&&

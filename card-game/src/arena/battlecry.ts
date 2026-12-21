@@ -1,3 +1,5 @@
+import {recruit,resolveHunt} from './hunt.ts'
+import {dealLoss} from './loss.ts'
 import {launchFrost,freezeGroup} from './frostGroup.ts'
 import {offerCards} from './cardChoice.ts'
 import {copyCards} from './cardCopy.ts'
@@ -67,7 +69,9 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 
 export function cryChoice(card:Creature){
   const hit=directedCry(card.recipe)
+  if(hit&&'action' in hit&&hit.action==='hunt')return {intent:'harmful' as const,target:'creature' as const,hit,prompt:hit.mode==='mark'?'Кого отметить?':'Выберите отмеченную цель'}
   if(hit&&'action' in hit&&hit.action==='destroy')return {intent:'harmful' as const,target:'creature' as const,hit,prompt:'Кого уничтожить?'}
+  if(hit&&'action' in hit&&hit.action==='buffUnit')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого усилить?'}
   if(hit&&'action' in hit&&hit.action==='create')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого скопировать?'}
   if(hit&&'part' in hit)return {intent:'beneficial' as const,target:'creature' as const,hit,
     prompt:hit.action==='copyStats'?'Чьи характеристики скопировать?':'С кого снять модификаторы?'}
@@ -182,6 +186,26 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='chargeWith'&&g.arena.row(0).some(other=>other!==id&&g.arena.card(other)?.tribe===cmd.tribe)){
+          g.states.grant(id,{charge:true})
+          g.arena.spent.delete(id)
+        }
+        if(cmd.action==='recruit')anchor=recruit(g,cmd,anchor??id)
+        if(cmd.action==='hunt'&&choice)return resolveHunt(g,cmd,id,choice.to,choice.chosen.power)
+        if(cmd.action==='selfHit')dealLoss(g,g.arena.ownHero,cmd.amount,card.name)
+        if(g.arena.closed)break
+        if(cmd.action==='playSecret')g.secrets.fromDeck(g)
+        if(cmd.action==='combo'){
+          const owner=g.arena.ownHero,count=g.plays.before(owner,id)
+          if(!count)continue
+          if(cmd.mode==='draw')g.drawCards({action:'draw',target:'deck',amount:cmd.amount},true,card.name)
+          else{
+            const n=cmd.amount*(cmd.mode==='perCard'?count:1)
+            g.states.modify([id],{action:'groupStats',target:'allUnits',attack:n,health:n,duration:'board'},owner)
+            this.gain={to:id,amount:n,kind:'buff',age:0}
+            g.history.step(card.name+' · +'+n+'/+'+n)
+          }
+        }
         if(cmd.action==='schoolPrice'){
           g.schoolPrices.add(g.arena.ownHero,cmd)
           g.history.step(card.name+' · '+describe(cmd))
@@ -189,6 +213,11 @@ export class Battlecries {
         if(cmd.action==='freezeGroup'&&freezeGroup(g,cmd))return {rows:[g.arena.row(0),g.arena.row(1)],name:'Боевой клич',cost:0,frost:true}
         if(cmd.action==='chooseCard')offerCards(g,cmd,id)
         if(cmd.action==='copyCards')copyCards(g,cmd,true,id)
+        if(cmd.action==='buffUnit'&&choice){
+          g.states.modify([choice.to],{action:'groupStats',target:'allUnits',attack:cmd.amount,health:cmd.amount,duration:'board'},g.arena.ownHero)
+          this.gain={to:choice.to,amount:cmd.amount,kind:'buff',age:0}
+          g.history.step(card.name+' · '+label(g,choice.to)+' +'+cmd.amount+'/+'+cmd.amount)
+        }
         if(cmd.action==='groupStats')applyGroup(g,cmd,id)
         if(cmd.action==='destroy')resolveDestroy(g,cmd,id,choice?.to)
         if(cmd.action==='create')anchor=createUnits(g,cmd,true,anchor,choice?.to)

@@ -25,7 +25,7 @@ export function powerInput(g:Match,stage:HTMLElement,update:()=>void){
     if(!power)return
     const ids=powerTargets(g)
     if(!ids.length)return
-    if(power.kind==='armor'){use(-1);return}
+    if(ids.length===1&&ids[0]===-1){use(-1);return}
     const cancel=document.createElement('button')
     cancel.textContent=power.description+'　×'
     cancel.className='powerCancel'
@@ -53,8 +53,9 @@ export function powerInput(g:Match,stage:HTMLElement,update:()=>void){
     if(button.hidden||!power)return
     const p=heroSlot(b,b.sides[1],'power')
     place(button,{...p,r:Math.max(p.r,20)})
-    button.disabled=player.powerUsed||player.hand.mana<powerCost
-    button.title=power.name+' · '+powerCost+' маны · '+(player.powerUsed?'Уже использовано':power.description)
+    const full=power.kind==='summon'&&!g.arena.room(0)
+    button.disabled=player.powerUsed||player.hand.mana<powerCost||full
+    button.title=power.name+' · '+powerCost+' маны · '+(player.powerUsed?'Уже использовано':full?'Ряд заполнен':power.description)
     button.setAttribute('aria-label',button.title)
   }
 }

@@ -1,3 +1,4 @@
+import {peekPicker} from './peek.ts'
 import {modelPicker} from './modelPicker.ts'
 import {powerInput} from './powerInput.ts'
 import {deckLook,type DeckLook} from '../shared/deckLook.ts'
@@ -44,7 +45,8 @@ function profile(d:Device){
   catch{return read(null,d)}
 }
 async function init(){
-  const choose=pve?await modelPicker(lobby):undefined
+  const difficulty=pve?peekPicker(lobby):undefined
+  const models=pve?await modelPicker(lobby):undefined
   const edits=loadEdits()
   const deck=catalog(edits),library=discoveryCatalog(edits)
   const art=await assets(deck,library)
@@ -82,7 +84,7 @@ async function init(){
   function begin(selection:Pair){
     pair=selection
     const [a,b]=pair.decks
-    bot?.setEvaluation(choose?.(b.id))
+    bot?.setEvaluation(models?.choose(b.id),difficulty?.())
     looks[0]=deckLook(a.id)
     looks[1]=deckLook(b.id)
     match.startDuel(a.cards,b.cards,shuffleSource(pair.code),[a.faction,b.faction])
@@ -93,6 +95,7 @@ async function init(){
     schedule()
   }
   deckPicker(lobby,match,begin,(seat,choice)=>{
+    if(seat===1)models?.display(choice.id)
     const label=get('deck'+(seat+1)).closest('label')!
     const portrait=label.querySelector('canvas')!
     const face=heroFace({seat,faction:choice.faction??'neutral'},seat)

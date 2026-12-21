@@ -3,6 +3,9 @@ import type {UnitAbilities} from './cards.ts'
 
 export type Protection='divine'|'barrier'
 export type CreatureState=UnitAbilities & Readonly<{
+  marked?:boolean
+  skipAttack?:boolean
+  fixedPower?:{value:number,negative:boolean}
   attackOverride?:{from:'hp'|'maxHP',negative:boolean}
   drawMarks?:readonly {owner:number,amount:number,name:string}[]
   enemyWardOwners?:readonly number[]
@@ -14,6 +17,7 @@ const normal:CreatureState={}
 export class CreatureStates {
   private units=new Map<number,CreatureState>()
   onFreeze?:(id:number)=>void
+  onShieldLost?:(id:number)=>void
   onDamage?:(id:number)=>void
   onAuraChange?:()=>void
   readonly protectedHeroes=new Set<number>()
@@ -58,6 +62,11 @@ export class CreatureStates {
     const owners=this.get(id).enemyWardOwners??[]
     if(!owners.includes(owner))this.grant(id,{enemyWardOwners:[...owners,owner]})
   }
+  setPower(id:number,value:number,base:number){
+    const deltas=this.get(id).deltas?.filter(d=>d.health).map(d=>({...d,attack:0}))
+    this.grant(id,{fixedPower:{value,negative:value<base},attackOverride:undefined,
+      copiedAttack:undefined,attackBonus:undefined,turnAttack:undefined,deltas})
+  }
   boost(id:number,amount:number){
     this.grant(id,{turnAttack:(this.get(id).turnAttack??0)+amount})
   }
@@ -72,6 +81,7 @@ export class CreatureStates {
   cleanse(id:number,part:keyof typeof import('./effects/unitChanges.ts').removable,innate:UnitAbilities={}){
     const state={...this.units.get(id)}
     if(state.deltas)state.deltas=state.deltas.filter(d=>part==='buffs'?(d.attack||d.health)<0:part==='debuffs'&&(d.attack||d.health)>0)
+    if(state.fixedPower&&(part==='all'||state.fixedPower.negative===(part==='debuffs')))delete state.fixedPower
     if(state.attackOverride&&(part==='all'||state.attackOverride.negative===(part==='debuffs')))delete state.attackOverride
     if(part!=='debuffs'){
       delete state.enemyWardOwners
@@ -88,6 +98,8 @@ export class CreatureStates {
       delete state.drawMarks
       delete state.burn
       delete state.freeze
+      delete state.marked
+      delete state.skipAttack
       if(state.silenced){
         delete state.silenced
         delete state.suppressed
@@ -124,6 +136,7 @@ export class CreatureStates {
     if(unit.divine)return 'divine'
   }
   damage(id:number,amount:number,hp:number,source?:number):Damage{
+    if(amount>0&&this.get(id).marked)amount++
     const block=this.protection(id,amount)
     const before=this.get(id).armor??0
     const armor=block?0:Math.min(before,amount)
@@ -133,7 +146,10 @@ export class CreatureStates {
     return {block,armor,left:before-armor,hp:loss,poison}
   }
   absorb(id:number,damage?:Damage){
-    if(damage?.block==='divine')this.grant(id,{divine:false})
+    if(damage?.block==='divine'&&this.get(id).divine){
+      this.grant(id,{divine:false})
+      this.onShieldLost?.(id)
+    }
     if(damage?.armor)this.grant(id,{armor:damage.left})
     if(damage&&damage.hp>0)this.onDamage?.(id)
   }
@@ -141,7 +157,10 @@ export class CreatureStates {
     this.expire(d=>d.duration!=='turn')
     // These effects expire on either side at the end of the current turn.
     for(const [id,unit] of this.units)if(unit.barrier||unit.damageGuard||unit.turnAttack||unit.attackOverride)this.grant(id,{barrier:false,damageGuard:false,turnAttack:0,attackOverride:undefined})
-    for(const id of owners)if(this.get(id).freeze)this.grant(id,{freeze:false})
+    for(const id of owners){
+      const state=this.get(id)
+      if(state.freeze||state.skipAttack)this.grant(id,{freeze:false,skipAttack:false})
+    }
   }
   allows(id:number,enemies:readonly number[],attack:boolean){
     const target=this.get(id)

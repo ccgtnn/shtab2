@@ -17,12 +17,12 @@ export function unitArt(arena:Arena,id:number){
 const modes=['straight','arc','guide'] as const
 export type Strike={power:number,healing?:Healing[],hit:Hit,rows:number[][],route:RouteOptions,snapshot?:Snapshot,chord:Point}
 
-export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:Options,snapshot?:Snapshot):Strike|undefined{
+export function startStrike(arena:Arena,points:Circle[],from:number,to:number,o:Options,snapshot?:Snapshot,redirect=false):Strike|undefined{
   const weight=[presets.light,presets.medium,presets.heavy][o.strikeWeight]
   const params={...weight,shake:weight.shake*o.strikeShake/100,sparks:Math.round(weight.sparks*o.strikeSparks/100)}
   const art=arena.hero(to)?undefined:unitArt(arena,to)
   const material=art?materialFor(art,arena.card(to)?.material):'flesh'
-  if(!arena.attack(from,to,params,material))return
+  if(!arena.attack(from,to,params,material,redirect))return
   const route={mode:modes[o.strikeMode],bend:o.strikeBend,lean:o.strikeLean,trail:o.strikeTrail,color:palettes.scarlet.inner}
   const chord=delta(points[from],points[to])
   return {power:arena.power(from),hit:arena.tracks[0],rows:[arena.row(0),arena.row(1)],route,snapshot,chord}

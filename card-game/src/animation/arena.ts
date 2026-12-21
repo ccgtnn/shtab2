@@ -119,7 +119,7 @@ export class Arena {
       for(const id of row){
         const aura=this.card(id)?.tribe==='void'?effects.spawnHealth(id):0
         const state=states.get(id)
-        const bonus=aura+(state.growth??0)+total(state.deltas,'health',1)
+        const bonus=aura+(bonuses(row,id,this.card(id),states).health??0)+(state.growth??0)+total(state.deltas,'health',1)
         // Penalties cap HP without dealing damage. Removing a cap never triggers healing.
         const penalty=total(state.deltas,'health',-1)
         const prior=this.healthBonus.get(id)??0
@@ -144,7 +144,7 @@ export class Arena {
     return Math.min(amount,Math.max(0,this.maxHealth(id)-this.hp[id]))
   }
   healHero(id:number,amount:number){return this.hero(id)?this.heal(id,amount):0}
-  onHeroHurt?:(id:number,hp:number)=>void
+  onHeroHurt?:(id:number,hp:number,loss:number)=>void
   onUnitHeal?:(id:number,restored:number)=>void
   onFullHeal?:(id:number)=>void
   heal(id:number,amount:number){
@@ -165,7 +165,7 @@ export class Arena {
   hurt(id:number,damage:number){
     if(this.hero(id)&&this.defense?.get(id).damageGuard)return
     this.shown[id]=this.hp[id]=Math.max(0,this.hp[id]-damage)
-    if(damage>0&&this.hero(id))this.onHeroHurt?.(id,this.shown[id])
+    if(damage>0&&this.hero(id))this.onHeroHurt?.(id,this.shown[id],damage)
     if(!this.shown[id])this.refreshAuras()
   }
   withdraw(id:number){
@@ -205,21 +205,25 @@ export class Arena {
   }
   effective(id:number){
     const state=this.defense?.get(id)??{}
-    return this.bonus(id).charge?{...state,charge:true}:state
+    const {charge,rush}=this.bonus(id)
+    return charge?{...state,charge:true}:rush?{...state,rush:true}:state
   }
   equipmentPower?:(id:number)=>number
   basePower(id:number){
     if(this.hero(id))return 0
     return this.card(id)?.attack??this.powers[id]??(this.friendly(id)?2:1)
   }
-  power(id:number){
+  power(id:number,horizon:'now'|'afterTurn'='now'){
     const unit=this.defense?.get(id)
-    if(unit?.attackOverride)return unit.attackOverride.from==='hp'?this.shown[id]:this.maxHealth(id)
-    return Math.max(0,(unit?.copiedAttack??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
-      total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
+    const current=horizon==='now'
+    if(current&&unit?.attackOverride)return unit.attackOverride.from==='hp'?this.shown[id]:this.maxHealth(id)
+    const deltas=current?unit?.deltas:unit?.deltas?.filter(d=>d.duration!=='turn')
+    return Math.max(0,(unit?.copiedAttack??unit?.fixedPower?.value??this.basePower(id))+(unit?.attackBonus??0)+(current?unit?.turnAttack??0:0)+
+      total(deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }
   // Temporary control reserves the original slot until the turn ends or the unit leaves play.
   private borrowed=new Map<number,number>()
+  get hasBorrowed(){return this.borrowed.size>0}
   room(side:0|1){
     let free=7-this.row(side).length
     if(side===1)for(const id of this.borrowed.keys())if(this.shown[id])free--
@@ -263,6 +267,10 @@ export class Arena {
     const row=this.rows[0]
     return this.place(card,row,next===undefined?row.length:row.indexOf(next),readyOnArrival)
   }
+  spawnOpposite(card:Creature){
+    if(this.paused||this.closed||!this.room(1))return
+    return this.place(card,this.rows[1],this.rows[1].length,true)
+  }
   // Dead units stay in the internal row as anchors until every trigger has resolved.
   spawnAfter(source:number,card:Creature){
     const side=this.friendly(source)?0:1,row=this.rows[side],index=row.indexOf(source)
@@ -278,7 +286,7 @@ export class Arena {
     this.shown.push(card.health)
     this.summoned.set(id,card)
     this.onPlaced?.(id,this.friendly(id)?this.ownHero:this.enemyHero,card)
-    if(card.tribe==='void')this.refreshAuras()
+    this.refreshAuras()
     if(!readyOnArrival)this.spent.add(id)
     return id
   }
@@ -310,8 +318,9 @@ export class Arena {
     return !this.paused && !this.closed &&
       (this.rows[1].includes(id)||id===this.enemyHero) && this.ready(id)
   }
-  attack(from:number,to:number,params:Impact=presets.medium,override?:Material){
-    if((!this.friendly(from)&&from!==this.ownHero)||!this.ready(from)||!this.canTarget(to))return false
+  attack(from:number,to:number,params:Impact=presets.medium,override?:Material,redirect=false){
+    const valid=redirect?!this.closed&&!this.paused&&to!==from&&this.row(0).includes(to)&&!this.busy(to):this.canTarget(to)
+    if((!this.friendly(from)&&from!==this.ownHero)||!this.ready(from)||!valid)return false
     const hero=to===this.enemyHero
     const damage=this.power(from),retaliation=hero?0:this.power(to)
     if(damage<=0)return false
@@ -375,8 +384,8 @@ export class Arena {
         this.defense?.absorb(track.to,track.direct)
         if(track.reply)this.defense?.absorb(track.from,track.reply)
         this.shown[track.to]=this.hp[track.to]
-        if(track.direct?.hp&&this.hero(track.to))this.onHeroHurt?.(track.to,this.shown[track.to])
-        if(track.reply?.hp&&this.hero(track.from))this.onHeroHurt?.(track.from,this.shown[track.from])
+        if(track.direct?.hp&&this.hero(track.to))this.onHeroHurt?.(track.to,this.shown[track.to],track.direct.hp)
+        if(track.reply?.hp&&this.hero(track.from))this.onHeroHurt?.(track.from,this.shown[track.from],track.reply.hp)
         casualties||=!this.shown[track.to]||(!track.pulse&&!this.shown[track.from])
         contacts.push(track)
       }

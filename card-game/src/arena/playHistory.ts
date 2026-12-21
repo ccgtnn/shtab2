@@ -23,12 +23,22 @@ export class PlayHistory {
     }
     return false
   }
+  before(owner:number,unit:number){
+    let count=0
+    for(let i=this.start;i<this.entries.length;i++){
+      const e=this.entries[i]
+      if(e.unit===unit)break
+      if(e.owner===owner)count++
+    }
+    return count
+  }
   record(g:Match,card:Card,unit?:number){
     const owner=g.arena.ownHero
     const entry:PlayedCard=unit===undefined?{owner,card}:{owner,card,unit}
     this.entries.push(entry)
     g.secrets.arm(entry)
     g.decisions.after(()=>{
+      g.secrets.onPlay(g,card)
       if(card.kind==='spell')g.reactions.emit(g,'spellCast',owner,undefined,card.school)
       g.reactions.emit(g,'cardPlayed',owner,unit,undefined,card)
     })

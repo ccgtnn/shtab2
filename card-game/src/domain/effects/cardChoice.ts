@@ -15,7 +15,7 @@ export function validChoice(s:Record<string,unknown>){
   if(s.mode!=='copy')return (s.mode==='bottom'||s.mode==='exchange')&&Object.keys(s).length===4
   const c=s.copy
   return Object.keys(s).length===5&&!!c&&typeof c==='object'&&!Array.isArray(c)&&
-    'action' in c&&c.action==='copyCards'&&validCopy(c)
+    'action' in c&&c.action==='copyCards'&&!('repeat' in c)&&validCopy(c)
 }
 
 export function choiceText(s:CardChoice){

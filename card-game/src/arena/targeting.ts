@@ -123,7 +123,7 @@ export function targeting(canvas:HTMLCanvasElement,match:Match,wake:()=>void,upd
     if(to!==undefined){
       // A flick or second tap can finish before the next paint.
       const line=path.sample(rim(source),p,rim(to),to,settings(b.settings,b.phone,'attack'),b.w,b.h,0)
-      match.attack(source,to,line?.cubic??'straight')
+      if(match.attack(source,to,line?.cubic??'straight')&&match.needsLayout)update()
     }
     else if(!press.drag&&allyAt(p)===source&&press.previous!==source){
       press=undefined

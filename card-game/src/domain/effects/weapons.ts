@@ -2,7 +2,7 @@ import type {Seat} from '../duel.ts'
 import type {Damage} from '../creatureStates.ts'
 
 export type Weapon=Readonly<{cardId:string,name?:string,recipe?:import('../cards.ts').Card['recipe'],attack:number,durability:number}>
-type Slot=Readonly<{weapon:Weapon,remaining:number}>
+type Slot=Readonly<{weapon:Weapon,remaining:number,trophyUsed?:true}>
 type BreakReason='attack'|'replacement'|'effect'
 type Broken=Readonly<{seat:Seat,weapon:Weapon,reason:BreakReason}>
 
@@ -33,21 +33,29 @@ export class Equipment {
     return broken
   }
 
+  sharpen(seat:Seat,amount:number){
+    const old=this.slot(seat)
+    if(old&&Number.isSafeInteger(amount)&&amount>0)
+      this.slots.set(seat,{...old,weapon:{...old.weapon,attack:old.weapon.attack+amount}})
+  }
   change(seat:Seat,delta:number){
     if(!Number.isSafeInteger(delta))throw new RangeError('Invalid durability change')
     const old=this.slot(seat)
     if(!old||!delta)return
     const remaining=Math.min(old.weapon.durability,old.remaining+delta)
     if(remaining<=0)return this.destroy(seat,'effect')
-    this.slots.set(seat,{weapon:old.weapon,remaining})
+    this.slots.set(seat,{...old,remaining})
   }
 
   // Resolve once for an accepted strike, before dispatching its reactions.
-  contact(seat:Seat,hit:ReturnType<typeof heroHit>){
+  contact(seat:Seat,hit:ReturnType<typeof heroHit>,repair=0){
     const old=this.slot(seat)
     let broken:Broken|undefined
     if(old){
-      if(old.remaining===1)broken=this.destroy(seat,'attack')
+      if(hit.kill&&repair>0&&!old.trophyUsed){
+        const remaining=Math.min(old.weapon.durability,old.remaining-1+repair)
+        this.slots.set(seat,{...old,remaining,trophyUsed:true})
+      }else if(old.remaining===1)broken=this.destroy(seat,'attack')
       else this.change(seat,-1)
     }
     return {seat,weapon:old?.weapon,...hit,broken}

@@ -1,3 +1,4 @@
+import {gainCrystals} from './mana.ts'
 import {copyCards} from './cardCopy.ts'
 import {fallenCopy,placeCreated} from './creation.ts'
 import {printedCreature,returnCard} from './handEffects.ts'
@@ -11,7 +12,7 @@ import type {SimpleRattle} from '../domain/cards.ts'
 type Fallen={id:number,ally:boolean,slot:number}
 type MarkReward={kind:'markReward',owner:number,name:string,amount:number}
 type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>|MarkReward,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
-type Context=Pick<Match,'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'guards'|'justSummoned'|'random'> & {onFallen?:(ally:boolean)=>void}
+type Context=Pick<Match,'duel'|'player'|'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'guards'|'justSummoned'|'random'> & {onFallen?:(ally:boolean,id:number)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
 
@@ -42,7 +43,7 @@ export class Aftermath {
   }
   private enqueue(ctx:Context,unit:Fallen,earliest:number){
     const {arena,states,onFallen}=ctx
-    onFallen?.(unit.ally)
+    onFallen?.(unit.ally,unit.id)
     const {rattle,rebirth,drawMarks}=states.get(unit.id)
     const side=unit.ally?0:1
     let room=arena.room(side)-this.reserved[side]
@@ -118,6 +119,16 @@ export class Aftermath {
     }
     if(typeof effect==='object'&&effect.kind==='copyCards'){
       copyCards(ctx,effect.step,ally)
+      return
+    }
+    if(typeof effect==='object'&&effect.kind==='mana')return gainCrystals(ctx,ally,effect.step.amount)
+    if(typeof effect==='object'&&effect.kind==='grantShield'){
+      const pool=arena.row(ally?0:1)
+      if(pool.length){
+        const to=pool[Math.floor(ctx.random()*pool.length)]
+        states.grant(to,{divine:true})
+        history.step('Божественный щит · '+arena.card(to)?.name)
+      }
       return
     }
     if(typeof effect==='object'&&effect.kind==='returnSelf'){

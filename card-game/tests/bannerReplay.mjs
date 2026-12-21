@@ -1,0 +1,30 @@
+// Recorded with V0.16.5 at budget 12. Keep the missed turn independent of future planner changes.
+export function bannerReplay(){
+  return {version:1,rules:"VB-0.15.0",seed:102,decks:["machine","ritual"],moves:[
+    null,{"kind":"cast","id":5,"to":-1},{"kind":"summon","id":6,"to":-1,"slot":0},
+    null,{"kind":"power","to":-1},null,
+    {"kind":"power","to":-1},{"kind":"attack","id":16,"to":15},null,
+    {"kind":"cast","id":2,"to":16},{"kind":"attack","id":17,"to":14},null,
+    {"kind":"summon","id":2,"to":-1,"slot":1},{"kind":"attack","id":16,"to":17},null,
+    {"kind":"summon","id":7,"to":-1,"slot":0},null,{"kind":"summon","id":10,"to":-1,"slot":2},
+    {"kind":"attack","id":18,"to":15},{"kind":"power","to":-1},{"kind":"summon","id":3,"to":-1,"slot":3},
+    {"kind":"attack","id":16,"to":19},null,{"kind":"cast","id":8,"to":-1},
+    {"kind":"summon","id":1,"to":-1,"slot":2},null,{"kind":"summon","id":7,"to":-1,"slot":4},
+    {"kind":"attack","id":18,"to":24},null,{"kind":"attack","id":22,"to":14},
+    {"kind":"cast","id":3,"to":-1},{"kind":"attack","id":23,"to":14},null,
+    {"kind":"summon","id":11,"to":-1,"slot":1},{"kind":"cast","id":1,"to":21},null,
+    {"kind":"cast","id":6,"to":-1},{"kind":"summon","id":11,"to":-1,"slot":3},{"kind":"attack","id":22,"to":14},
+    {"kind":"attack","id":23,"to":14},null,{"kind":"summon","id":14,"to":-1,"slot":0},
+    null,{"kind":"cast","id":4,"to":-1},{"kind":"attack","id":22,"to":14},
+    {"kind":"attack","id":27,"to":14},{"kind":"attack","id":23,"to":14},{"kind":"attack","id":24,"to":14},
+    null,{"kind":"cast","id":8,"to":-1},{"kind":"summon","id":13,"to":28,"slot":1},
+    {"kind":"attack","id":28,"to":15},null,{"kind":"attack","id":32,"to":14},
+    {"kind":"summon","id":9,"to":-1,"slot":4},{"kind":"summon","id":12,"to":-1,"slot":5},{"kind":"attack","id":33,"to":14},
+    {"kind":"attack","id":34,"to":14},{"kind":"attack","id":35,"to":14},null,
+    {"kind":"attack","id":28,"to":15},{"kind":"attack","id":36,"to":15},{"kind":"cast","id":17,"to":38},
+    {"kind":"cast","id":9,"to":-1},{"kind":"cast","id":4,"to":-1},null,
+    {"kind":"cast","id":14,"to":15},{"kind":"summon","id":13,"to":-1,"slot":0},{"kind":"power","to":-1},
+    {"kind":"summon","id":10,"to":-1,"slot":2},null,{"kind":"summon","id":12,"to":-1,"slot":0},
+    {"kind":"summon","id":15,"to":-1,"slot":1},null,{"kind":"attack","id":40,"to":14},
+  ]}
+}

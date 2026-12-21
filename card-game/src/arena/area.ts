@@ -9,7 +9,7 @@ export function targetsFor(g:Pick<Match,'arena'|'states'>,{target,filter}:Pick<H
   const {arena}=g
   const enemies=arena.row(1)
   const pool=target==='allOthers'?[...arena.row(0).filter(id=>id!==source),...enemies]:
-    target==='randomEnemy'?[...enemies,arena.enemyHero]:enemies
+    target==='randomEnemy'||target==='allEnemies'?[...enemies,arena.enemyHero]:enemies
   return filter?pool.filter(id=>matches(filter,candidate(g,id))):pool
 }
 

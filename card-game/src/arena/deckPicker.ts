@@ -1,14 +1,14 @@
 import {playable,readDecks} from '../shared/deckStore.ts'
 import {parseDecks} from '../domain/deckBuilder.ts'
 import {duelDeck} from './catalog.ts'
-import {releaseDecks,type DuelDeck} from '../release/duelDecks.ts'
+import {playDecks,type DuelDeck} from '../release/duelDecks.ts'
 import type {Match} from './match.ts'
 
 export type Pair={decks:[DuelDeck,DuelDeck],code:string}
 const key='voidbreakers.duel.presets.1'
 
 export function deckPicker(panel:HTMLElement,match:Match,start:(selection:Pair)=>void,display?:(seat:0|1,deck:DuelDeck)=>void){
-  const presets=releaseDecks(match.library)
+  const presets=playDecks(match.library)
   const defaults:DuelDeck[]=[...presets,{id:'classic',name:'Классика · исходная колода',cards:duelDeck(match.deck)}]
   let options=defaults
   const selects=[1,2].map(n=>panel.querySelector<HTMLSelectElement>('#deck'+n)!)

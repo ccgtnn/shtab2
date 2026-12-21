@@ -1,3 +1,7 @@
+import {tribes} from '../abilityBuilder.ts'
+import {combinedText,isCombined} from './combined.ts'
+import {trapText} from './secrets.ts'
+import {manaText} from './mana.ts'
 import {controlText} from './control.ts'
 import {frostText} from './frostGroup.ts'
 import {schoolPriceText} from './schoolPrice.ts'
@@ -27,7 +31,7 @@ function aimed(step:Step):boolean{
   return step.target==='chosenUnit'&&(step.action==='freeze'||step.action==='damage')
 }
 export const automaticTargets={
-  randomEnemy:'случайному противнику',randomEnemyUnit:'случайному вражескому существу',
+  allEnemies:'всем противникам',randomEnemy:'случайному противнику',randomEnemyUnit:'случайному вражескому существу',
   enemyUnits:'всем вражеским существам',allOthers:'всем остальным существам'
 }
 export function automaticHit(s:Step){
@@ -42,7 +46,7 @@ export function supported(card:Card,value:unknown):value is Recipe{
   if(card.kind==='spell'){
     if(value.version!==2||value.passive||value.keywords.length||value.effects.length!==1||!['spark','bolt','fireball'].includes(card.spell))return false
     const {when,steps}=value.effects[0],s=steps[0]
-    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(s.action==='secret'||s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
+    return when==='play'&&steps.length===1&&(aimed(s)||automaticHit(s)||('action' in s&&(isCombined(s)||s.action==='mana'||s.action==='secret'||s.action==='splash'||s.action==='armorVolley'||s.action==='markDraw'||s.action==='control'||s.action==='freezeGroup'||s.action==='chooseCard'||s.action==='copyCards'||s.action==='groupStats'||s.action==='destroy'||s.action==='create'||s.action==='sequence'||s.action==='setAttack'||s.action==='health'||s.action==='draw'||s.action==='damage'&&s.target==='chosenCharacter')))
   }
   if(value.version===2&&value.effects.filter(e=>e.when==='death').length>1)return false
   const entries=value.effects.filter(e=>e.when==='enter').flatMap(e=>e.steps)
@@ -63,7 +67,31 @@ export function describe(s:Step,bonus=0,spell=false):string{
   }
   if('if' in s)return 'Если существо уже заморожено, '+describe(s.then[0],bonus)+'. Иначе '+describe(s.else[0],bonus)
   const scope='filter' in s&&s.filter?' (только если '+conditionText(s.filter)+')':''
+  if(isCombined(s))return combinedText(s,bonus)
+  if(s.action==='buffUnit')return 'дайте другому существу +'+s.amount+'/+'+s.amount+scope
+  if(s.action==='mana')return manaText(s)
+  if(s.action==='chargeWith')return 'получает Рывок, если у вас есть другое существо типа «'+tribes[s.tribe]+'»'
+  if(s.action==='recruit')return 'призовите из колоды '+s.amount+' случайных существ типа «'+tribes[s.tribe]+'» стоимостью до '+s.maxCost+' маны каждое'
+  if(s.action==='hunt'){
+    if(s.mode==='mark')return 'отметьте вражеское существо. Оно получает на 1 больше урона'
+    if(s.mode==='hit')return 'нанесите отмеченному врагу '+s.amount+' урона ('+(s.amount+1)+' с Меткой)'
+    return 'уничтожьте отмеченное вражеское существо и нанесите вражескому герою урон в размере его атаки, максимум '+s.amount
+  }
+  if(s.action==='selfHit')return 'нанесите вашему герою '+s.amount+' урона'
+  if(s.action==='reflect')return 'нанесите столько же урона вражескому герою'
+  if(s.action==='enemyWave')return 'нанесите '+s.amount+' урона всем противникам'
+  if(s.action==='combo'){
+    const stats='получает +'+s.amount+'/+'+s.amount
+    return s.mode==='perCard'?stats+' за каждую другую карту, разыгранную вами в этот ход':
+      'серия приёмов — '+(s.mode==='buff'?stats:drawText({action:'draw',target:'deck',amount:s.amount}))
+  }
+  if(s.action==='playSecret')return 'разыграйте случайный секрет из вашей колоды'
+  if(s.action==='rearm')return 'установите копию сработавшего секрета'
+  if(s.action==='retaliate')return 'нанесите '+s.amount+' урона случайному противнику'
+  if(s.action==='secret'&&'mode' in s)return trapText(s)
+  if(s.action==='healSelf')return 'восстанавливает себе '+s.amount+' здоровья'
   if(s.action==='secret')return 'секрет. Если после получения урона у вашего героя осталось от 1 до '+s.threshold+' ОЗ, предотвратите весь последующий урон герою до конца хода'
+  if(s.action==='restoreShield')return 'восстановите этому существу божественный щит'
   if(s.action==='healGrowth')return 'увеличьте его максимальное и текущее здоровье на величину восстановленного здоровья'+(s.amount===1?'':' × '+s.amount)
   if(s.action==='splash')return 'нанесите выбранному противнику '+(s.amount+bonus)+' урона и '+(s.adjacent+bonus)+' урона соседним с ним существам'
   if(s.action==='armorVolley')return 'нанесите всем существам '+(s.amount+bonus)+' урона. Можете потратить '+s.armor+' брони, чтобы нанести выжившим ещё '+(s.extra+bonus)+' урона'
@@ -78,6 +106,7 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(s.action==='create')return creationText(s)
   if(s.action==='copyStats')return 'скопируйте '+parts[s.part]+' выбранного существа'+scope
   if(s.action==='cleanse')return 'снимите с выбранного существа '+removable[s.part]+scope
+  if(s.action==='grantShield')return 'дайте случайному союзному существу божественный щит'
   if(s.action==='returnSelf')return 'верните его в руку игрока, который управлял им перед гибелью'
   if(s.action==='burn')return 'наложите горение ('+s.amount+') на '+burnGroups[s.target]
   if(s.action==='sequence')return sequenceText(s,bonus)

@@ -7,7 +7,7 @@ import {printedCreature} from './handEffects.ts'
 type Placement=Pick<Match,'arena'|'states'|'justSummoned'>
 export function placeCreated(g:Placement,card:Creature,ally:boolean,after?:number){
   const {arena,states}=g
-  const id=after===undefined?arena.insert(card,arena.row(0).length):arena.spawnAfter(after,card)
+  const id=after!==undefined?arena.spawnAfter(after,card):ally?arena.insert(card,arena.row(0).length):arena.spawnOpposite(card)
   if(id===undefined)return
   if(card.abilities)states.grant(id,card.abilities)
   if(ally)g.justSummoned.add(id)

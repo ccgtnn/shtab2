@@ -1,3 +1,4 @@
+import {dealLoss,endWave} from './loss.ts'
 import {matchesPlay} from '../domain/effects/playHistory.ts'
 import {copyCards} from './cardCopy.ts'
 import {applyGroup} from './groupStats.ts'
@@ -38,7 +39,7 @@ export class Reactions {
       if(effect.duration==='match')this.lasting.push({source,owner,name:card.name,effect,slot})
     })
   }
-  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none',played?:Card,restored=0){
+  emit(g:Match,when:Signal,owner:number,subject?:number,school:School='none',played?:Card,magnitude=0){
     const {arena,states}=g
     if(arena.closed)return
     const ally=owner===arena.ownHero
@@ -47,7 +48,9 @@ export class Reactions {
     if(when==='freezeEnemy')this.frozen.add(owner)
     const listeners=this.lasting.filter(x=>x.owner===owner&&x.effect.when===when)
     const row=when==='selfDamaged'&&subject!==undefined?[subject]:arena.row(ally?0:1)
+    if((when==='shieldLost'||when==='hitHero'||when==='killUnit')&&(subject===undefined||!row.includes(subject)))return
     for(const source of row){
+      if((when==='hitHero'||when==='killUnit')&&source!==subject)continue
       if(states.get(source).silenced||(when==='allyFull'||when==='cardPlayed')&&source===subject)continue
       const card=arena.card(source)
       card?.recipe?.effects.forEach((effect,slot)=>{
@@ -56,7 +59,11 @@ export class Reactions {
     }
     const anchors=new Map<number,number>()
     for(const {effect,source,slot,name} of listeners){
+      if(arena.closed)return
+      if(effect.shieldOwner==='self'&&source!==subject||effect.shieldOwner==='other'&&source===subject)continue
+      if(when==='turnEnd'&&!effect.duration&&!arena.shown[source])continue
       if(effect.school&&effect.school!==school||effect.first&&!first)continue
+      if(effect.summoned&&(played?.kind!=='creature'||played.tribe!==effect.summoned))continue
       if(effect.played&&(!played||!matchesPlay(played,effect.played,g.factionFor(ally))))continue
       const key=source+'/'+slot
       const used=this.uses.get(key)??0,turn=this.turnUses.get(key)??0
@@ -64,8 +71,22 @@ export class Reactions {
       if(effect.limit)this.uses.set(key,used+1)
       if(effect.perTurn)this.turnUses.set(key,turn+1)
       for(const step of effect.steps){
+        if(arena.closed)return
         if(!('action' in step))continue
         switch(step.action){
+          case 'reflect':dealLoss(g,ally?arena.enemyHero:arena.ownHero,magnitude,name);break
+          case 'enemyWave':endWave(g,ally,step.amount,name);break
+          case 'rearm':
+            if(played)g.secrets.arm({owner,card:played})
+            break
+          case 'retaliate':g.secrets.retaliate(owner,source,name,step.amount);break
+          case 'draw':g.drawCards(step,ally,name);break
+          case 'restoreShield':
+            if(subject!==undefined&&!states.get(subject).divine){
+              states.grant(subject,{divine:true})
+              g.history.step(name+' · божественный щит восстановлен')
+            }
+            break
           case 'copyCards':copyCards(g,step,ally);break
           case 'groupStats':applyGroup(g,step,source);break
           case 'create':{
@@ -83,9 +104,15 @@ export class Reactions {
             g.cries.gain={to:source,amount:step.amount,kind:'buff',age:0}
             g.history.step(name+' · атака +'+step.amount)
             break
+          case 'healSelf':{
+            const amount=arena.heal(source,step.amount)
+            if(amount)g.cries.gain={to:source,amount,kind:'heal',age:0}
+            g.history.step(name+' · восстановлено '+amount+' ОЗ')
+            break
+          }
           case 'healGrowth':
-            if(subject!==undefined&&restored>0){
-              const amount=step.amount*restored
+            if(subject!==undefined&&magnitude>0){
+              const amount=step.amount*magnitude
               grow(g,subject,amount)
               g.history.step(name+' · здоровье +'+amount)
             }

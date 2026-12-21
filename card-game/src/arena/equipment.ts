@@ -30,6 +30,9 @@ export class BattleGear extends Equipment{
   }
   play(g:Match,card:Extract<Card,{kind:'weapon'}>,cost:number){
     g.history.summon({name:card.name,cost})
+    this.wield(g,card)
+  }
+  wield(g:Match,card:import('../domain/effects/weapons.ts').Weapon){
     const broken=this.equip(this.seat(g,true),card)
     if(broken)this.onBreak(g,broken)
   }
@@ -55,8 +58,19 @@ export class BattleGear extends Equipment{
   }
   strike(g:Match,hit:Hit,before:number){
     const a=g.arena,seat=this.seat(g,true)
-    const result=this.contact(seat,heroHit(a.hero(hit.to)?'hero':'creature',before,hit.direct!))
+    const slot=this.slot(seat)
+    const repair=slot&&!slot.trophyUsed&&g.states.get(hit.to).marked?
+      gearRules(slot.weapon.recipe).reduce((n,s)=>s.kind==='trophy'?n+s.amount:n,0):0
+    const result=this.contact(seat,heroHit(a.hero(hit.to)?'hero':'creature',before,hit.direct!),repair)
+    if(result.kill&&repair)g.history.step('Убийство по Метке · прочность восстановлена')
     for(const s of gearRules(result.weapon?.recipe)){
+      if(s.kind==='inspire'){
+        const allies=a.row(0)
+        if(!allies.length)continue
+        const id=allies[Math.floor(g.random()*allies.length)]
+        g.states.modify([id],{action:'groupStats',target:'allUnits',attack:s.amount,health:s.amount,duration:'board'},a.ownHero)
+        g.history.step((result.weapon?.name??'Оружие')+' · +'+s.amount+'/+'+s.amount)
+      }
       if(s.kind==='kill'&&result.kill){
         this.bonuses.push({seat,amount:s.amount,ends:2})
         g.history.step('Атака героя +'+s.amount+' до конца следующего хода')

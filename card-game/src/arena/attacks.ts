@@ -24,6 +24,6 @@ export class AttackTurn {
   }
   remaining(id:number,s:CreatureState){
     if(this.tired(id,s))return 0
-    return Math.max(0,(s.windfury?2:1)-(this.used.get(id)??0))
+    return Math.max(0,(s.windfury?2:1)-Number(!!s.skipAttack)-(this.used.get(id)??0))
   }
 }

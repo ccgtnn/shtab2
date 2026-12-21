@@ -4,16 +4,16 @@ import {choiceText,type CardChoice} from '../domain/effects/cardChoice.ts'
 import {copyPool,giveCopies,resolvedCopy} from './cardCopy.ts'
 import type {Match} from './match.ts'
 
-export type Offer=Readonly<{cards:readonly Card[],confirmation?:{title:string,detail:string},action:string,skip?:string,description:string}>
+export type Offer=Readonly<{cards:readonly Card[],pickTop?:true,confirmation?:{title:string,detail:string},action:string,skip?:string,preferSkip?:boolean,description:string}>
 
 // The UI receives a stable snapshot. A stale click must never settle another decision.
 export class Decisions{
-  private current?:{offer:Offer,commit:(index:number)=>void,done?:()=>void}
+  private current?:{offer:Offer,commit:(index:number)=>void,alternate?:()=>void,done?:()=>void}
   get pending(){return this.current?.offer}
   clear(){this.current=undefined}
-  open(offer:Offer,commit:(index:number)=>void){
+  open(offer:Offer,commit:(index:number)=>void,alternate?:()=>void){
     if(this.current||!offer.cards.length)return
-    this.current={offer,commit}
+    this.current={offer,commit,alternate}
   }
   after(done:()=>void){
     if(this.current)this.current.done=done
@@ -25,6 +25,7 @@ export class Decisions{
     if(index===null?!offer.skip:!Number.isInteger(index)||index<0||index>=offer.cards.length)return false
     this.clear()
     if(index!==null)active.commit(index)
+    else active.alternate?.()
     active.done?.()
     return true
   }
