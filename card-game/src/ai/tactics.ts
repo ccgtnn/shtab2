@@ -1,3 +1,4 @@
+import {pressure,opportunity} from './continuations.ts'
 import {projectedDraws} from './forecast.ts'
 import {resources,carry,spareDraw} from './future.ts'
 import type {Match} from '../arena/match.ts'
@@ -46,11 +47,27 @@ function potential(g:Match){
   return extra
 }
 
-type Line={priority:number,game:Match,steps:Action[],value:number,earned:number,uncertain:boolean}
+type Line={reach:number,setup:number,priority:number,game:Match,steps:Action[],value:number,earned:number,uncertain:boolean}
+// Preserve the highest evaluation, then explore complementary lines. Two
+// different damage totals can represent opposite orders of summon and buff.
+function continuations(sorted:Line[],initial:number){
+  if(sorted.length<=4)return sorted
+  const keep=new Set([sorted[0]])
+  const setup=sorted.reduce((a,b)=>a.setup>=b.setup?a:b)
+  if(setup.setup)keep.add(setup)
+  const threats=sorted.filter(x=>x.reach>initial).sort((a,b)=>b.reach-a.reach)
+  if(threats.length){
+    keep.add(threats[0])
+    const other=threats.find(x=>x.reach<threats[0].reach)
+    if(other&&!setup.setup)keep.add(other)
+  }
+  return [...keep,...sorted.filter(x=>!keep.has(x))].slice(0,4)
+}
+
 export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
   const scoreOf=(g:Match)=>evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
-  const base=scoreOf(position)
-  let best:Line={priority:base,game:position,steps:[],value:base,earned:0,uncertain:false}
+  const base=scoreOf(position),initial=pressure(position)
+  let best:Line={reach:initial,setup:0,priority:base,game:position,steps:[],value:base,earned:0,uncertain:false}
   let draw:Action|undefined
   let frontier=[best],visited=0
   // Search a bounded number of continuations. Always replan after a real move.
@@ -72,13 +89,16 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
         const earned=line.earned+carry(line.game,game,step)
         const score=scoreOf(game)+(game.arena.finished?0:earned)
         const value=uncertain&&score===win?base+25:score
-        const next={priority:value+potential(game),game,steps:[...line.steps,step],value,earned,uncertain}
+        const next={game,steps:[...line.steps,step],value,earned,uncertain,
+          reach:pressure(game),setup:opportunity(line.game,game),priority:value+potential(game)}
         if(value>best.value)best=next
         if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk}
         if(!game.arena.closed)children.push(next)
       }
     }
-    frontier=children.sort((a,b)=>b.priority-a.priority).slice(0,4)
+    if(visited>=budget)break
+    children.sort((a,b)=>b.priority-a.priority)
+    frontier=continuations(children,initial)
   }
   const steps=!best.steps.length&&draw?[draw]:best.steps
   return {steps,visited,lethal:false}

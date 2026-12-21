@@ -92,3 +92,43 @@ test('an unrevealed secret prevents a guaranteed win claim',()=>{
   assert.equal(line.lethal,false)
   assert.equal(line.steps[0].to,g.arena.enemyHero)
 })
+
+test('search keeps a charge before a temporary group buff despite larger bodies',()=>{
+  const g=game(),a=g.arena
+  while(g.hand.cards.length)g.hand.remove()
+  g.hand.setMana(6)
+  g.player.powerUsed=true
+  for(let i=0;i<3;i++)a.insert({...unit(1,2),tribe:'beast'},i,true)
+  for(let i=0;i<5;i++)g.hand.add({...unit(6,8),cost:6})
+  g.hand.add({...unit(2,1),tribe:'beast',abilities:{charge:true},cost:3})
+  g.hand.add({...pool.find(c=>c.recipe?.effects.some(e=>e.steps.some(s=>
+    s.action==='groupStats'&&s.duration==='turn'&&s.attack===2&&s.filter?.tribe==='beast'))),cost:3})
+  a.hurtHero(a.enemyHero,17)
+  const result=plan(observe(g))
+  assert.ok(result.visited<=96)
+  assert.equal(result.lethal,true)
+  assert.deepEqual(result.steps.slice(0,2).map(m=>m.kind),['summon','cast'])
+})
+
+test('a preparation can bring a hostile unit into range of filtered removal',()=>{
+  const g=game(),a=g.arena
+  const target=a.insert(unit(2,9),0,true)
+  a.insert(unit(5,6),1,true)
+  a.insert(unit(4,5),2,true)
+  g.turn()
+  g.player.powerUsed=true
+  while(g.hand.cards.length)g.hand.remove()
+  const spell=step=>({kind:'spell',cost:2,spell:'spark',name:'Тест',art:'06',description:'',
+    recipe:{version:2,keywords:[],effects:[{when:'play',steps:[step]}]}})
+  g.hand.add(spell({action:'sequence',target:'chosenUnit',steps:[{op:'attack',amount:2}]}))
+  g.hand.add(spell({action:'destroy',target:'allOthers',
+    filter:{side:'either',health:'any',limit:{stat:'attack',op:'min',value:4}}}))
+  for(let i=0;i<4;i++)g.hand.add({...unit(2,2),cost:3})
+  g.hand.setMana(4)
+  const result=plan(observe(g))
+  assert.deepEqual(result.steps.map(s=>s.to),[target,-1])
+  for(const move of result.steps){
+    assert.ok(execute(g,move,layout(g))&&settle(g,move))
+  }
+  assert.deepEqual(a.row(1),[])
+})
