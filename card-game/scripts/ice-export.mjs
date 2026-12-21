@@ -8,13 +8,13 @@ import {validate} from '../src/ai/model.ts'
 import assert from 'node:assert/strict'
 
 const folder=process.argv[3]
-assert(folder && folder!=='--repeat','Specify export directory')
+assert(folder && !folder.startsWith('--'),'Specify export directory')
 mkdirSync(folder,{recursive:true})
 for(const games of [250,500,750,1000]){
   const model=validate(read('model-'+games))
   const buffer=read('buffer-'+games)
   assert.equal(model.generation,games/50)
-  assert.equal(model.path,'ice')
+  assert.equal(model.path,plan.path)
   assert.equal(buffer.length,4096)
   const checkpoint={games,nextSeed:plan.train+games/2,model,buffer}
   writeFileSync(join(folder,games+'.json.gz'),gzipSync(JSON.stringify(checkpoint),{level:9}))

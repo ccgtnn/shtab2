@@ -10,7 +10,7 @@ const base=blocks('base',plan.curve,30,null,true)
 await play([...training,...base])
 
 const models=[]
-let model=initial('ice'),buffer=[]
+let model=initial(plan.path),buffer=[]
 for(let cycle=1;cycle<=20;cycle++){
   for(const {name,start} of training.slice(5*cycle-5,5*cycle)){
     const block=read(name)
@@ -19,7 +19,7 @@ for(let cycle=1;cycle<=20;cycle++){
   }
   const key='model-'+cycle*50
   model=has(key)?validate(read(key)):await train(model,buffer)
-  assert.equal(model.path,'ice')
+  assert.equal(model.path,plan.path)
   assert.equal(model.generation,cycle)
   if(!has(key))save(key,model)
   if(cycle%5===0){

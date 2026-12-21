@@ -12,7 +12,7 @@ const snapshot=JSON.parse(gunzipSync(readFileSync(path)))
 assert.equal(snapshot.nextSeed,plan.train+500)
 const model=validate(snapshot.model)
 assert.equal(model.generation,20)
-assert.equal(model.path,'ice')
+assert.equal(model.path,plan.path)
 const start=plan.confirm
 assert.equal(trainingSeed(start,600),start)
 const base=blocks('fresh-base',start,60)

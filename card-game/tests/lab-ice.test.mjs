@@ -43,3 +43,16 @@ test('ice replication keeps the rotation but shares no seeds or weights',()=>{
   }
   assert.equal(used.size,1900)
 })
+
+test('mammoths use a distinct model, cache and deal ranges',()=>{
+  const m=icePlan(false,true)
+  assert.equal(m.path,'mammoths')
+  assert.equal(m.folder,'mammoths')
+  assert.deepEqual([m.train,m.curve,m.confirm],[52700001,52800001,52900001])
+  for(const repeat of [true,false]){
+    const ice=icePlan(repeat)
+    assert.equal(ice.path,'ice')
+    assert(ice.confirm+300<=m.train)
+  }
+  assert.throws(()=>icePlan(true,true))
+})
