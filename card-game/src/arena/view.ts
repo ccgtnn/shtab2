@@ -1,3 +1,5 @@
+import {landingFrame} from '../animation/landing.ts'
+import {progress} from '../animation/summon.ts'
 import {spellCue} from '../animation/spellCue.ts'
 import type {DeckLook} from '../shared/deckLook.ts'
 import type {opponent} from './pve.ts'
@@ -127,11 +129,18 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       let motion=hand.paint(dt)||field.moving||play.active
       weaponHud(c,b,match,art)
       const seal=cue.sample(match.played,match.arena.ownHero,home,t)
+      const a=play.arrival
+      const shake=a&&landingFrame(a.unit.card,progress(a))?.shake
+      if(a&&shake){
+        c.save()
+        const offset=shake*Math.min(60,a.unit.pose.r)*b.settings.strikeShake/100
+        c.translate(offset*.34,offset)
+      }
       motion=fight(c,t,seal)||!!seal||match.secrets.pending||motion
       burnMarkers(c,match)
       motion=heals.draw(c,field.points,t)||motion
-      const a=play.arrival
       if(a&&a.unit.card.profile?.summon?.visual!=='off')summon.draw(c,a,art.faces.get(a.unit.card)!)
+      if(shake)c.restore()
       drawCarry(c,play,art)
       drawGap(c,play,art,play.clock)
       c.restore()

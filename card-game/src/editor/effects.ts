@@ -1,4 +1,5 @@
 import {arrival} from '../animation/summon.ts'
+import {landingSound} from '../animation/landing.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
 import {summonNames} from '../domain/summon.ts'
 import {endings,voices} from '../domain/combatFx.ts'
@@ -11,7 +12,7 @@ import type {CardArt} from '../workshop/cardArt.ts'
 import {combatPreview} from './combatPreview.ts'
 
 const options={
-  summon:{visual:summonNames,sound:summonNames,label:'Призыв',hint:'«Авто» подбирает звук к анимации. Стандартный призыв беззвучный.'},
+  summon:{visual:summonNames,sound:summonNames,label:'Призыв',hint:'По умолчанию игра выбирает призыв по карте и стоимости. Здесь можно изменить анимацию и звук отдельно.'},
   deathFx:{visual:endings,sound:voices,label:'Гибель',hint:'Выбери анимацию для парного звука или назначь звук отдельно.'},
 }
 type Event=keyof typeof options
@@ -31,7 +32,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     button.textContent='▶　'+options[event].label
   }
   function choices(field:HTMLSelectElement,names:Record<string,string>,value?:string){
-    field.replaceChildren(new Option(field===sound?'Авто':event==='summon'?'По умолчанию · A':'Как на арене',''))
+    field.replaceChildren(new Option(field===sound?'Авто':event==='summon'?'Авто · как на арене':'Как на арене',''))
     for(const [id,name] of Object.entries(names))field.add(new Option(event==='summon'?id+' · '+name:name,id))
     field.add(new Option(field===visual?'Без анимации':'Без звука','off'))
     field.value=value??''
@@ -62,7 +63,7 @@ export function effectFields(art:CardArt,el:(id:string)=>HTMLElement,commit:(edi
     button.textContent='Загрузка…'
     try{
       if(event!=='summon')unlockImpact()
-      const audio=event==='summon'&&summonPlan(card.profile?.summon).sound!=='off'?player.prepare():undefined
+      const audio=event==='summon'&&(landingSound(card)!==undefined||summonPlan(card.profile?.summon).sound!=='off')?player.prepare():undefined
       await Promise.all([art.thumbnail(card.art).decode(),audio])
       if(id!==revision)return
       const render=event==='summon'?summon(card):combatPreview(c,art,card)
