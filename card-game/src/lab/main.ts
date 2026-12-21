@@ -1,6 +1,8 @@
+import {champion,recordSelection} from '../ai/champions.ts'
+import {showSelections} from './selectionView.ts'
 import {choices,profileControls} from './profileControls.ts'
 import {setupChallenges} from "./challengeView.ts"
-import {archive,empty,latest,loadArchive,title,type Entry} from '../ai/archive.ts'
+import {archive,empty,loadArchive,title,type Entry} from '../ai/archive.ts'
 import {validate} from '../ai/model.ts'
 import {artPath,artIds} from '../domain/gallery.ts'
 import {trainingSeed} from './training.ts'
@@ -37,12 +39,15 @@ function controls(){
   run.textContent=worker?paused?'Продолжить':'Пауза':batch?'Обучить все 16':training?'Начать обучение':'Начать серию'
   stop.hidden=!worker
   const entry=chosen(left)
+  button('qualify').hidden=mode.value!=='paths'||batch||!entry?.model.path
+  button('qualify').disabled=!!worker||entry===champion(state,entry?.model.path??'')
   get('gen').textContent=String(entry?.model.generation??0)
   get('size').textContent=entry?(new Blob([JSON.stringify(entry.model)]).size/1024).toFixed(1)+' КБ':'—'
 }
 function refresh(id?:string){
-  choices(state.models,id)
+  choices(state,id)
   controls()
+  showSelections(state)
   get('games').textContent=String(state.games)
   get('positions').textContent=String(state.positions)
   const chart=get('chart'),reports=get('reports')
@@ -96,7 +101,7 @@ function preview(){
     const hero=document.createElement('div')
     hero.className='hero'
     const name=document.createElement('strong')
-    const entry=special&&(i||batch)?latest(state.models,profile.id):chosen(i&&mode.value==='match'?right:left)
+    const entry=special&&(batch||i&&pair.first!==pair.second)?champion(state,profile.id):chosen(i&&mode.value==='match'?right:left)
     name.textContent=profile.name+' · '+title(entry)
     hero.append(name,portrait(profile.face,30))
     get(i?'upper':'lower').replaceChildren(hero)
@@ -143,15 +148,16 @@ function receive(data:EventData){
   if(data.kind==='save'){
     if(data.model){
       state.models.push(data.model)
-      state.nextSeed=1+(data.reports[0].seed+number('count')/2-1)%99999999
+      state.nextSeed=1+(data.nextSeed!-1)%99999999
       select('seed').value=String(state.nextSeed)
     }
+    if(data.selection)recordSelection(state,data.selection)
     state.games+=data.games
     state.positions+=data.positions
     state.history.push(...data.reports)
     completed+=data.games
     get('speed').textContent=(60000*completed/Math.max(1,performance.now()-started)).toFixed(1)
-    refresh(data.model?.id??left.value)
+    refresh(data.selection&&data.model&&number('a')>=0?undefined:data.model?.id??left.value)
     persist()
     return
   }
@@ -164,7 +170,9 @@ function receive(data:EventData){
   draw(frames.length-1)
   if(!paused)say(data.phase+' · '+data.n+'/'+data.total)
 }
-run.onclick=()=>{
+button('qualify').onclick=()=>start(true)
+run.onclick=()=>start(false)
+function start(check:boolean){
   if(worker){
     paused=!paused
     if(paused){pauseAt=performance.now();say('На паузе')}
@@ -173,7 +181,7 @@ run.onclick=()=>{
     controls()
     return
   }
-  const seed=number('seed')
+  const seed=check?1:number('seed')
   if(!Number.isInteger(seed)||seed<1||seed>99999999)return say('Код раздачи от 1 до 99 999 999')
   halt()
   recording=''
@@ -182,7 +190,8 @@ run.onclick=()=>{
   started=performance.now()
   completed=0
   say('Запуск симулятора…')
-  const job:Job={mode:mode.value as Job['mode'],parents:profiles.map(p=>latest(state.models,p.id)),
+  const job:Job={used:state.selections?.map(s=>s.rounds[0].seed)??[],
+    mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),
     seed,count:number('count'),cycles:number('cycles'),
     budget:number('budget'),a:number('a'),b:number('b'),left:chosen(left),right:chosen(right),id:nextId()}
   worker=new Worker(new URL('./worker.ts',import.meta.url),{type:'module'})
@@ -205,7 +214,7 @@ play.onclick=()=>{
 mode.onchange=choicesChanged
 select('a').onchange=()=>{if(mode.value==='paths')choicesChanged()}
 function choicesChanged(){
-  choices(state.models)
+  choices(state)
   controls()
 }
 left.onchange=right.onchange=controls

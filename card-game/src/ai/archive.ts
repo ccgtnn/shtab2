@@ -2,7 +2,11 @@ import {archetypes} from '../domain/factions.ts'
 import {validate,type Model} from './model.ts'
 export type Report={label:string,opponent:string,w:number,l:number,d:number,byDeck:Record<string,number[]>,seed:number,budget:number,thinking:number,decisions:number}
 export type Entry={id:string,model:Model}
-export type Archive={nextSeed?:number,models:Entry[],history:Report[],games:number,positions:number}
+export type Comparison={better:number,worse:number,tied:number,margin:number,p:number,rivals:number}
+export type Round={seed:number,scores:number[],against:Comparison[]}
+export type Selection={path:string,candidate:string,incumbent?:string,budget:number,rounds:Round[],promoted:boolean}
+
+export type Archive={champions?:Record<string,string>,selections?:Selection[],nextSeed?:number,models:Entry[],history:Report[],games:number,positions:number}
 export const empty=():Archive=>({models:[],history:[],games:0,positions:0})
 export async function archive(save?:Archive){
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{

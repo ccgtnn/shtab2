@@ -1,11 +1,13 @@
-import {latest,title,type Entry} from '../ai/archive.ts'
+import {champion} from '../ai/champions.ts'
+import {latest,title,type Archive,type Entry} from '../ai/archive.ts'
 import {profiles} from './schedule.ts'
 
 const select=(id:string)=>document.getElementById(id) as HTMLSelectElement
 const mode=select('mode'),a=select('a'),b=select('b'),left=select('left'),right=select('right')
 const text=(id:string,s:string)=>document.getElementById(id)!.textContent=s
 
-export function choices(entries:Entry[],id?:string){
+export function choices(state:Archive,id?:string){
+  const entries=state.models
   const path=profiles[Number(a.value)]?.id
   const batch=mode.value==='paths'&&!path
   const opponent=right.value
@@ -17,14 +19,14 @@ export function choices(entries:Entry[],id?:string){
       s.add(new Option(title(e),e.id))
     }
   }
-  left.value=id??(mode.value==='paths'&&path?latest(entries,path)?.id:entries.at(-1)?.id)??''
+  left.value=id??(mode.value==='paths'&&path?champion(state,path)?.id:entries.at(-1)?.id)??''
   if(left.selectedIndex<0)left.selectedIndex=mode.value==='train'&&left.length>1?1:0
   right.value=opponent
   const count=profiles.filter(p=>latest(entries,p.id)).length
   text('trained',count+' / '+profiles.length)
   profiles.forEach(({name,id},i)=>{
-    const model=mode.value==='paths'&&latest(entries,id)
-    a.options[i+1].text=model?name+' · П'+model.model.generation:name
+    const model=mode.value==='paths'&&champion(state,id)
+    a.options[i+1].text=model?name+' · ★ П'+model.model.generation:name
   })
 }
 
@@ -45,9 +47,9 @@ export function profileControls(primary?:Entry,opponent?:Entry){
   document.getElementById('cyclesLabel')!.hidden=match
   const pinned=match&&(a.disabled||b.disabled)
   const hint=match?(pinned?'Участники сохраняют свои колоды и меняются очерёдностью хода.':'Результат для участника А. После каждой партии боты меняются колодами и очерёдностью хода.'):
-    special?(batch?'Для каждого архетипа берётся модель с наибольшим номером поколения. Если её нет, начинает тактик. ':'Обучается только выбранный архетип. ')+
-      'После самоигры — контроль против тактика и, если есть, родителя.':
-    'Общая модель учится на позициях обеих сторон. После самоигры — контроль против тактика и, если есть, родителя.'
+    special?(batch?'Играет чемпион каждого архетипа или тактик. ':'Обучается только выбранный архетип. ')+
+      'Отбор после каждого цикла · 60–450 партий против 15 колод, поиск 96.':
+    'Общая модель учится на позициях обеих сторон. Отбор после каждого цикла · 60–450 партий против 15 колод, поиск 96.'
   text('hint',hint)
   return {batch}
 }

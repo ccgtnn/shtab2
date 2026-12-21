@@ -1,4 +1,5 @@
-import {latest,loadArchive,title} from '../ai/archive.ts'
+import {champion} from '../ai/champions.ts'
+import {loadArchive,title} from '../ai/archive.ts'
 import {adjustment} from '../ai/model.ts'
 
 export async function modelPicker(lobby:HTMLElement){
@@ -13,8 +14,8 @@ export async function modelPicker(lobby:HTMLElement){
     display(path:string){
       const previous=select.value
       select.replaceChildren(new Option(title(),''))
-      const newest=latest(state.models,path)
-      if(newest)select.add(new Option('Авто · П'+newest.model.generation,'auto'))
+      const best=champion(state,path)
+      if(state.models.some(e=>e.model.path===path))select.add(new Option(best?'Авто · чемпион П'+best.model.generation:'Авто · тактик','auto'))
       for(const e of state.models.slice().reverse()){
         if(!e.model.path||e.model.path===path)select.add(new Option(title(e),e.id))
       }
@@ -22,7 +23,7 @@ export async function modelPicker(lobby:HTMLElement){
       if(select.selectedIndex<0)select.selectedIndex=0
     },
     choose(path:string){
-      const entry=select.value==='auto'?latest(state.models,path):state.models.find(e=>e.id===select.value)
+      const entry=select.value==='auto'?champion(state,path):state.models.find(e=>e.id===select.value)
       return adjustment(entry?.model??null,path)
     }
   }

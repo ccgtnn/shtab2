@@ -68,3 +68,4 @@ h2{font-size:18px}
 .row:has(.unit:nth-child(7)) .unit:nth-child(odd){transform:translateY(24%)}
 .line span{max-width:54%;text-align:right}
 }
+#qualify{margin-top:10px}
