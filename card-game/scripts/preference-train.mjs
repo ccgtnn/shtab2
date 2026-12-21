@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {join} from 'node:path'
+import {plan} from './ice-plan.mjs'
+import {dir,read,save,has} from './ice-games.mjs'
+import {initial,validate} from '../src/ai/model.ts'
+import {train} from '../src/lab/train.ts'
+import {attach,measure,split} from './preference-metrics.mjs'
+
+assert(plan.folder!=='ice')
+const archive=name=>readFileSync(new URL('../docs/'+plan.folder+'/'+name,import.meta.url))
+const history=JSON.parse(archive('training.json'))
+const judge=Array.from({length:6},(_,i)=>{
+  const b=read('judge-'+i)
+  assert.equal(b.start,plan.train+1700000+5*i)
+  return b.samples
+}).flat()
+const report={path:plan.path,positions:0,pairs:0,judge:judge.length,curve:[]}
+const checkpoints=[]
+let model=initial(plan.path),buffer=[]
+for(let cycle=1;cycle<=20;cycle++){
+  for(let i=5*cycle-5;i<5*cycle;i++){
+    const {start,values,samples}=read('paired-'+i)
+    assert.equal(start,plan.train+i*5)
+    assert.deepEqual({start,values,positions:samples.length},history[i])
+    report.positions+=samples.length
+    report.pairs+=samples.filter(s=>s.pair).length
+    buffer=buffer.concat(samples).slice(-4096)
+  }
+  const games=cycle*50,key='pref-'+games
+  model=has(key)?validate(read(key)):await train(model,buffer)
+  assert.equal(model.path,plan.path)
+  assert.equal(model.generation,cycle)
+  if(!has(key))save(key,model)
+  if(cycle%5)continue
+  const ref=JSON.parse(gunzipSync(archive(games+'.json.gz')))
+  const {plain,labels}=split(buffer)
+  assert.deepEqual(plain,ref.buffer)
+  assert.deepEqual(attach(ref.buffer,labels),buffer)
+  assert(labels.length>0)
+  checkpoints.push({games,nextSeed:ref.nextSeed,model,labels})
+  report.curve.push({games,inBuffer:labels.length,A:measure(ref.model,judge),P:measure(model,judge)})
+}
+writeFileSync(join(dir,'preferences.json.gz'),gzipSync(JSON.stringify(checkpoints),{level:9}))
+save('learning',report)
+console.log(JSON.stringify(report))
