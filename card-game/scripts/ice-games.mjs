@@ -32,8 +32,8 @@ if(!isMainThread){
   parentPort.on('message',({name,start,model,collect,compare})=>{
     const samples=collect?[]:undefined
     const score=model?.key?researchScore(model,plan.path):undefined
-    const {values,lines}=run(index,start,10,score?null:model,samples,true,compare,score)
-    save(name,{start,values,lines,samples,path:plan.path})
+    const {values,lines,forks}=run(index,start,10,score?null:model,samples,true,compare,score)
+    save(name,{start,values,lines,samples,forks,path:plan.path})
     parentPort.postMessage(name)
   })
 }

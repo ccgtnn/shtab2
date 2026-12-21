@@ -17,11 +17,20 @@ const judge=Array.from({length:6},(_,i)=>{
   return b.samples
 }).flat()
 const report={path:plan.path,positions:0,pairs:0,judge:judge.length,curve:[]}
+const rollout=process.argv.includes('--rollout')
+if(rollout)report.forks=[]
 const checkpoints=[]
 let model=initial(plan.path),buffer=[]
 for(let cycle=1;cycle<=20;cycle++){
   for(let i=5*cycle-5;i<5*cycle;i++){
-    const {start,values,samples}=read('paired-'+i)
+    const {start,values,samples,forks}=read('paired-'+i)
+    assert.equal(Boolean(forks),rollout,'Use a separate study directory')
+    if(rollout){
+      assert.equal(forks.length,10)
+      assert.equal(forks.reduce((n,f)=>n+f.changed,0),samples.filter(s=>s.pair).length)
+      assert.equal(forks.reduce((n,f)=>n+f.improved,0),samples.filter(s=>s.corrected).length)
+      report.forks.push(...forks)
+    }
     assert.equal(start,plan.train+i*5)
     assert.deepEqual({start,values,positions:samples.length},history[i])
     report.positions+=samples.length
@@ -38,7 +47,7 @@ for(let cycle=1;cycle<=20;cycle++){
   const {plain,labels}=split(buffer)
   assert.deepEqual(plain,ref.buffer)
   assert.deepEqual(attach(ref.buffer,labels),buffer)
-  assert(labels.length>0)
+  if(!rollout)assert(labels.length>0)
   checkpoints.push({games,nextSeed:ref.nextSeed,model,labels})
   report.curve.push({games,inBuffer:labels.length,A:measure(ref.model,judge),P:measure(model,judge)})
 }

@@ -21,7 +21,8 @@ function tasks(key,snapshot){
   assert.equal(snapshot.nextSeed,plan.train+500)
   return blocks('hold-'+key,start,60,model)
 }
-const a=tasks('A',A),p=tasks('P',P)
+const rollout=process.argv.includes('--rollout')
+const a=rollout?[]:tasks('A',A),p=tasks(rollout?'R':'P',P)
 await play([...a,...p])
 function scores(list){
   return list.flatMap(t=>{
@@ -31,7 +32,14 @@ function scores(list){
     return b.values
   })
 }
-const base=scores(a),paired=scores(p)
+function archived(){
+  const file=new URL('../docs/preferences/results.json',import.meta.url)
+  const row=JSON.parse(readFileSync(file)).rounds.find(r=>r.learning.path===plan.path)
+  assert.equal(row.start,start)
+  assert.equal(row.A.length,600)
+  return row.A
+}
+const base=rollout?archived():scores(a),paired=scores(p)
 const result={...stats(paired,base),control:total(base)}
 save('control',{start,...result,A:base,P:paired})
 console.log(plan.path,result)

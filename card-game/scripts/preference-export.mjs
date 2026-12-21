@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
-import {verdict,attach} from './preference-metrics.mjs'
+import {verdict,attach,trainingGaps} from './preference-metrics.mjs'
 import {validate} from '../src/ai/model.ts'
 
 const root=process.argv[2],out=join(root,'export')
@@ -21,6 +21,7 @@ const rounds=['ice-repeat','mammoths'].map(folder=>{
     const base=JSON.parse(gunzipSync(readFileSync(file)))
     assert.equal(nextSeed,base.nextSeed)
     assert.equal(attach(base.buffer,labels).length,4096)
+    if(learning.forks)learning.curve[i].gaps=trainingGaps(base.model,model,labels)
   }
   writeFileSync(join(out,learning.path+'.json.gz'),packed)
   return {learning,...control}
