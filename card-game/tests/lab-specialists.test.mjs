@@ -28,11 +28,11 @@ test('all profiles have separate inputs and weights survive export without cross
 })
 test('legacy predictions are unchanged after extending the six-path schema',()=>{
   const m=initial()
-  const old={...m,rules:'VB-0.11.0',schema:schema.slice(0,-10),w:m.w.slice(0,-10*hidden),v:m.v.map(()=>.1)}
+  const old={...m,rules:'VB-0.11.0',schema:schema.slice(0,57),w:m.w.slice(0,57*hidden),v:m.v.map(()=>.1)}
   const copy=validate(old)
   for(const path of ['ice','swarm','custom-1']){
     const x=features(observe(restore(recording(10,'ice','swarm'))),path)
-    assert.equal(predict(copy,x),predict(old,x.slice(0,-10)))
+    assert.equal(predict(copy,x),predict(old,x.slice(0,57)))
   }
   assert.throws(()=>validate({...old,path:'ice'}))
 })

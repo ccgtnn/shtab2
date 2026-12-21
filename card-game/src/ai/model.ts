@@ -1,15 +1,17 @@
+import {tacticalFields,tacticalInputs} from './inputs.ts'
 import {prioritize,validateExamples,type Example,type Evaluation} from './priorities.ts'
 import type {Match} from '../arena/match.ts'
 import {playDecks,shuffleSource} from '../release/duelDecks.ts'
 
-const rules='VB-0.16.0'
+const rules='VB-0.16.18'
 const paths=['hounds','mammoths','ice','flame','genesis','memory']
 const ids=playDecks([]).map(d=>d.id)
 const added=ids.filter(id=>!paths.includes(id))
 const fields='hp armor attack frozen mana maximum powerUsed cards pile fatigue weapon durability units damage health shields guards poison frozenUnits wind rebirth drain'.split(' ')
 const legacy=['bias','turn',...paths,...['self','other'].flatMap(s=>fields.map(f=>s+'.'+f)),
   'secrets','affordable','spells','creatures','averageCost']
-export const schema=[...legacy,...added]
+const previous=[...legacy,...added]
+export const schema=[...previous,...tacticalFields]
 export const hidden=32
 export type Model={examples?:Example[],path?:string,rules:string,schema:string[],generation:number,w:number[],v:number[]}
 export type Sample={x:number[],y:number}
@@ -21,15 +23,16 @@ export function validate(data:unknown):Model{
   const m=data as Model
   const ok=(v:number[],n:number)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<100)
   // Append zero rows so existing weights retain their indices and predictions.
-  if(m?.rules==='VB-0.11.0'&&m.path===undefined&&JSON.stringify(m.schema)===JSON.stringify(legacy)
-    &&ok(m.w,legacy.length*hidden)){
-    return validate({...m,rules,schema,w:[...m.w,...Array(added.length*hidden).fill(0)]})
+  const old=m?.rules==='VB-0.11.0'&&m.path===undefined?legacy:m?.rules==='VB-0.16.0'?previous:undefined
+  if(old&&JSON.stringify(m.schema)===JSON.stringify(old)&&ok(m.w,old.length*hidden)){
+    if(m.examples!==undefined)validateExamples(m.examples,old.length)
+    return validate({...m,rules,schema,w:[...m.w,...Array((schema.length-old.length)*hidden).fill(0)]})
   }
   if(m?.rules!==rules||m.path!==undefined&&!ids.includes(m.path)||JSON.stringify(m.schema)!==JSON.stringify(schema)||!Number.isSafeInteger(m.generation)||
      m.generation<0||m.generation>1e8||!ok(m.w,schema.length*hidden)||!ok(m.v,hidden+1))
     throw Error('Несовместимая версия правил, признаки или веса модели')
   if(m.examples!==undefined&&!m.path)throw Error('Для примеров нужен архетип')
-  const extra=m.examples===undefined?{}:{examples:validateExamples(m.examples,schema.length)}
+  const extra=m.examples===undefined?{}:{examples:validateExamples(m.examples,schema.length,previous.length)}
   return {rules,schema,...extra,...(m.path?{path:m.path}:{}),generation:m.generation,w:m.w,v:m.v}
 }
 // Always encode the active seat's observation. Only the bot's own deck profile is supplied.
@@ -51,7 +54,7 @@ export function features(g:Match,path:string){
   x.push(g.secrets.count(a.ownHero)/5,hand.filter(i=>g.hand.cost(i.card)<=g.hand.mana).length/10,
     hand.filter(i=>i.card.kind==='spell').length/10,hand.filter(i=>i.card.kind==='creature').length/10,
     hand.reduce((n,i)=>n+g.hand.cost(i.card),0)/Math.max(1,hand.length)/10)
-  return x.concat(added.map(id=>Number(id===path)))
+  return x.concat(added.map(id=>Number(id===path)),tacticalInputs(g))
 }
 // The same dense tanh and sigmoid layers as the worker, without loading TensorFlow into PvE.
 export function predict(m:Model,x:number[]){

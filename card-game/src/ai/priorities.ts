@@ -38,7 +38,12 @@ export function prioritize(examples:Example[],g:Match,x:number[],moves:Action[])
   let best=.16,choice=''
   for(const e of examples){
     let distance=0
-    for(let i=0;i<input.length&&distance<=best;i++)distance+=(input[i]-e.x[i])**2
+    // Imported demonstrations have no tactical suffix. Preserve their original
+    // distance, including the two context values at the end of each vector.
+    const n=e.x.length-2
+    for(let i=0;i<n&&distance<=best;i++)distance+=(input[i]-e.x[i])**2
+    distance+=(input[x.length]-e.x[n])**2
+    distance+=(input[x.length+1]-e.x[n+1])**2
     if(distance<=best){best=distance;choice=e.move}
   }
   if(!choice)return
@@ -46,10 +51,10 @@ export function prioritize(examples:Example[],g:Match,x:number[],moves:Action[])
   if(index>0)moves.unshift(...moves.splice(index,1))
 }
 
-export function validateExamples(data:unknown,size:number){
+export function validateExamples(data:unknown,size:number,previous=size){
   if(!Array.isArray(data)||data.length>capacity)throw Error('Некорректное число примеров')
   return data.map(({x,move}):Example=>{
-    if(!Array.isArray(x)||x.length!==size+2||!x.every(v=>Number.isFinite(v)&&Math.abs(v)<100)||
+    if(!Array.isArray(x)||(x.length!==size+2&&x.length!==previous+2)||!x.every(v=>Number.isFinite(v)&&Math.abs(v)<100)||
        typeof move!=='string'||!move.length||move.length>512)throw Error('Некорректный пример')
     return {x,move}
   })
