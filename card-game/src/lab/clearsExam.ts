@@ -1,0 +1,50 @@
+import type {Challenge} from './puzzles.ts'
+
+export const clearsExam:Challenge[]=[
+  {id:'deal-513010-13',title:'Двойной иней',level:'Сложная',goal:'clear',set:'exam',
+    hint:'На замороженной цели повторная заморозка сработает иначе. Приберегите второй сильный удар.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":513010,"decks":["ice","hounds"],"moves":[
+      null,null,null,null,
+      null,{"kind":"summon","id":3,"to":-1,"slot":0},null,null,
+      {"kind":"summon","id":1,"to":-1,"slot":1},null,null,{"kind":"summon","id":2,"to":-1,"slot":2},
+      null,
+    ]}},
+  {id:'deal-610019-17',title:'На чужой стороне',level:'Сложная',goal:'clear',set:'exam',
+    hint:'Заимствованный боец должен успеть ослабить самого крепкого противника.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":610019,"decks":["memory","hounds"],"moves":[
+      null,null,null,null,
+      null,null,null,{"kind":"summon","id":3,"to":-1,"slot":0},
+      null,null,{"kind":"summon","id":1,"to":-1,"slot":1},null,
+      null,{"kind":"summon","id":11,"to":-1,"slot":2},null,null,
+      null,
+    ]}},
+  {id:'deal-710258-22',title:'Вторичная переработка',level:'Сложная',goal:'clear',set:'exam',
+    hint:'Превратите защитника в более слабые цели. Кто переживёт дождь без дополнительного удара?',
+    position:{"version":1,"rules":"VB-0.15.0","seed":710258,"decks":["expansion","mammoths"],"moves":[
+      null,null,null,null,
+      null,null,null,{"kind":"summon","id":3,"to":-1,"slot":0},
+      null,null,{"kind":"summon","id":10,"to":-1,"slot":1},null,
+      null,null,{"kind":"summon","id":5,"to":-1,"slot":0},null,
+      {"kind":"summon","id":6,"to":-1,"slot":2},null,null,null,
+      null,null,
+    ]}},
+  {id:'deal-810382-17',title:'Броневой резерв',level:'Сложная',goal:'clear',set:'exam',
+    hint:'Посчитайте остаток брони после залпа. Его можно потратить на последнего выжившего.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":810382,"decks":["mammoths","genesis"],"moves":[
+      null,null,null,null,
+      null,{"kind":"summon","id":1,"to":-1,"slot":0},null,null,
+      null,null,{"kind":"summon","id":10,"to":-1,"slot":1},null,
+      null,{"kind":"summon","id":9,"to":-1,"slot":2},null,null,
+      null,
+    ]}},
+  {id:'deal-912124-21',title:'Радиус поражения',level:'Сложная',goal:'clear',set:'exam',
+    hint:'Сначала выберите место падения кометы. Учитывайте урон соседям и усиление следующего заклинания.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":912124,"decks":["flame","mammoths"],"moves":[
+      null,null,null,null,
+      null,{"kind":"summon","id":4,"to":-1,"slot":0},null,null,
+      {"kind":"summon","id":2,"to":-1,"slot":1},null,null,{"kind":"summon","id":7,"to":-1,"slot":2},
+      null,null,{"kind":"summon","id":8,"to":-1,"slot":3},null,
+      {"kind":"summon","id":5,"to":-1,"slot":0},null,null,null,
+      null,
+    ]}},
+]

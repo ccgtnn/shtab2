@@ -1,9 +1,11 @@
+import {winsExam} from './winsExam.ts'
+import {clearsExam} from './clearsExam.ts'
 import {exam} from './exam.ts'
 import type {Challenge} from './puzzles.ts'
 
 
 // Fixed replay prefixes only. Keep winning lines in tests.
-export const challenges:Challenge[]=[
+const training:Challenge[]=[
   {id:'deal-60-42',title:'Шесть против двух',level:'Лёгкая',goal:'clear',set:'training',
     hint:'Сравните здоровье самого крепкого врага с уроном по всему полю.',
     position:{"version":1,"rules":"VB-0.15.0","seed":60,"decks":["hounds","mammoths"],"moves":[
@@ -67,5 +69,12 @@ export const challenges:Challenge[]=[
       null,{"kind":"summon","id":3,"to":-1,"slot":1},
       {"kind":"attack","id":20,"to":15},null,
     ]}},
-  ...exam
 ]
+export const independent=[...winsExam,...clearsExam]
+export const groups=[
+  {title:'Тренировка',tasks:training},
+  {title:'Экзамен I',tasks:exam},
+  {title:'Экзамен II · Победа',tasks:winsExam},
+  {title:'Экзамен II · Зачистка',tasks:clearsExam}
+]
+export const challenges=groups.flatMap(group=>group.tasks)

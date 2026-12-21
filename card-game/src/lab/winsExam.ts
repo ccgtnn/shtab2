@@ -1,0 +1,50 @@
+import type {Challenge} from './puzzles.ts'
+
+export const winsExam:Challenge[]=[
+  {id:'deal-10009-22',title:'Предел роста',level:'Сложная',goal:'win',set:'exam',
+    hint:'Одно усиление зависит от базового здоровья, другое — от текущего максимума. Подумайте, какое применить первым.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":10009,"decks":["genesis","ice"],"moves":[
+      null,null,null,null,
+      null,null,null,null,
+      {"kind":"summon","id":6,"to":-1,"slot":0},null,null,{"kind":"attack","id":16,"to":14},
+      null,null,{"kind":"attack","id":16,"to":14},null,
+      null,{"kind":"attack","id":16,"to":14},null,null,
+      null,null,
+    ]}},
+  {id:'deal-112982-19',title:'По команде капитана',level:'Сложная',goal:'win',set:'exam',
+    hint:'Оружие усиливает новобранцев, а удар героя меняет атаку всей команды.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":112982,"decks":["hounds","ice"],"moves":[
+      {"kind":"summon","id":1,"to":-1,"slot":0},null,null,{"kind":"summon","id":5,"to":-1,"slot":1},
+      {"kind":"attack","id":16,"to":14},null,null,{"kind":"attack","id":16,"to":14},
+      {"kind":"attack","id":17,"to":14},null,null,{"kind":"summon","id":6,"to":-1,"slot":2},
+      {"kind":"attack","id":16,"to":14},{"kind":"attack","id":17,"to":14},null,null,
+      {"kind":"attack","id":16,"to":14},null,null,
+    ]}},
+  {id:'deal-210033-19',title:'Общая боль',level:'Сложная',goal:'win',set:'exam',
+    hint:'Посчитайте, сколько раз каждый союзник отреагирует на урон вашему герою.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":210033,"decks":["ritual","ice"],"moves":[
+      null,null,{"kind":"summon","id":3,"to":-1,"slot":0},null,
+      null,{"kind":"attack","id":16,"to":14},null,null,
+      {"kind":"attack","id":16,"to":14},null,null,{"kind":"power","to":-1},
+      {"kind":"attack","id":16,"to":14},null,null,{"kind":"attack","id":16,"to":14},
+      {"kind":"summon","id":6,"to":-1,"slot":1},null,null,
+    ]}},
+  {id:'deal-310606-22',title:'Третий лишний',level:'Сложная',goal:'win',set:'exam',
+    hint:'Чтобы начать серию приёмов, не обязательно тратить ману или бить героя.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":310606,"decks":["blades","mammoths"],"moves":[
+      null,null,{"kind":"summon","id":4,"to":-1,"slot":0},null,
+      null,{"kind":"summon","id":3,"to":-1,"slot":1},{"kind":"attack","id":16,"to":14},null,
+      null,{"kind":"attack","id":16,"to":14},{"kind":"attack","id":17,"to":14},null,
+      null,{"kind":"attack","id":16,"to":14},{"kind":"attack","id":17,"to":14},null,
+      null,{"kind":"attack","id":16,"to":14},{"kind":"attack","id":17,"to":14},null,
+      {"kind":"summon","id":10,"to":-1,"slot":0},null,
+    ]}},
+  {id:'deal-410162-16',title:'Семеро и один',level:'Сложная',goal:'win',set:'exam',
+    hint:'В ряду уже нет места. Вспомните, кто ещё может атаковать.',
+    position:{"version":1,"rules":"VB-0.15.0","seed":410162,"decks":["swarm","ice"],"moves":[
+      null,null,{"kind":"cast","id":3,"to":-1},null,
+      null,{"kind":"attack","id":16,"to":14},{"kind":"attack","id":17,"to":14},null,
+      null,{"kind":"summon","id":4,"to":-1,"slot":2},{"kind":"attack","id":16,"to":14},{"kind":"attack","id":17,"to":14},
+      null,null,null,null,
+    ]}},
+]

@@ -1,6 +1,6 @@
 import {setupBenchmark} from './benchmark.ts'
 import {actions,type Action} from '../ai/simulator.ts'
-import {challenges} from './challenges.ts'
+import {challenges,groups} from './challenges.ts'
 import {beginPuzzle} from './puzzles.ts'
 import {drawBoard,control} from './puzzleBoard.ts'
 import {recordProgress,score} from './progress.ts'
@@ -26,7 +26,12 @@ export function setupChallenges(){
   }
   get('tasks').onclick=()=>tab(true)
   get('bots').onclick=()=>tab(false)
-  challenges.forEach((p,i)=>list.add(new Option((i+1)+'. '+p.title+' · '+p.level)))
+  for(const {title,tasks} of groups){
+    const group=document.createElement('optgroup')
+    group.label=title
+    for(const p of tasks)group.append(new Option((challenges.indexOf(p)+1)+'. '+p.title+' · '+p.level))
+    list.append(group)
+  }
   function reset(){
     task=challenges[list.selectedIndex]
     run=beginPuzzle(task)

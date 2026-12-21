@@ -1,7 +1,8 @@
-import {challenges} from './challenges.ts'
+import {challenges,groups,independent} from './challenges.ts'
 import {score} from './progress.ts'
 
 export function setupBenchmark(){
+  const budget=document.querySelector<HTMLSelectElement>('#exam-budget')!
   const button=document.querySelector<HTMLButtonElement>('#evaluate')!
   const summary=document.getElementById('summary')!,rows=document.getElementById('scores')!
   const results:{solved:boolean,count:number}[]=[]
@@ -9,6 +10,13 @@ export function setupBenchmark(){
     rows.replaceChildren()
     results.forEach(({solved,count},i)=>{
       const task=challenges[i],row=document.createElement('div')
+      const group=groups.find(g=>g.tasks[0]===task)
+      if(group){
+        const name=document.createElement('h3')
+        const batch=results.slice(i,i+group.tasks.length)
+        name.textContent=group.title+' — '+batch.filter(r=>r.solved).length+' из '+group.tasks.length
+        rows.append(name)
+      }
       const best=score(task.id).best
       const title=document.createElement('strong'),bot=document.createElement('span')
       title.textContent=task.title
@@ -18,10 +26,11 @@ export function setupBenchmark(){
     })
   }
   button.onclick=()=>{
+    const limit=Number(budget.value)
     let worker:Worker|undefined
     function stop(){
       worker?.terminate()
-      button.disabled=false
+      button.disabled=budget.disabled=false
     }
     function fail(){
       stop()
@@ -29,7 +38,7 @@ export function setupBenchmark(){
     }
     results.length=0
     render()
-    button.disabled=true
+    button.disabled=budget.disabled=true
     summary.textContent='Идёт проверка…'
     try{
       worker=new Worker(new URL('./benchmarkWorker.ts',import.meta.url),{type:'module'})
@@ -37,16 +46,16 @@ export function setupBenchmark(){
       worker.onmessage=({data})=>{
         results.push(data)
         render()
-        if(results.length<challenges.length)return
-        stop()
-        const total=(set:string)=>{
-          const group=results.filter((_,i)=>challenges[i].set===set)
-          return group.filter(r=>r.solved).length+' из '+group.length
+        if(results.length<challenges.length){
+          summary.textContent='Проверено '+results.length+' из '+challenges.length
+          return
         }
-        summary.textContent='Тренировка — '+total('training')+' · Экзамен — '+total('exam')+
+        stop()
+        const solved=results.filter((r,i)=>r.solved&&independent.includes(challenges[i])).length
+        summary.textContent='Экзамен II — '+solved+' из '+independent.length+' при бюджете '+limit+
           '. Числа рядом с галочкой показывают количество действий.'
       }
-      worker.postMessage('start')
+      worker.postMessage(limit)
     }catch{fail()}
   }
   return render
