@@ -40,7 +40,8 @@ test('Exam deals are separate and tactic attempts replay independently',()=>{
   assert.deepEqual(trainingSet(challenges),challenges.slice(0,3))
   for(const p of challenges){
     const result=attempt(p)
-    assert.equal(checkSolution(p,result.moves),result.solved)
+    assert.ok(result.solved,p.title)
+    assert.equal(checkSolution(p,result.moves),true)
   }
 })
 

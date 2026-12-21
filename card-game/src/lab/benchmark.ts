@@ -2,6 +2,7 @@ import {challenges,groups,independent} from './challenges.ts'
 import {score} from './progress.ts'
 
 export function setupBenchmark(){
+  const mode=document.querySelector<HTMLSelectElement>('#exam-mode')!
   const budget=document.querySelector<HTMLSelectElement>('#exam-budget')!
   const button=document.querySelector<HTMLButtonElement>('#evaluate')!
   const summary=document.getElementById('summary')!,rows=document.getElementById('scores')!
@@ -26,11 +27,11 @@ export function setupBenchmark(){
     })
   }
   button.onclick=()=>{
-    const limit=Number(budget.value)
+    const limit=Number(budget.value),label=mode.selectedOptions[0].text
     let worker:Worker|undefined
     function stop(){
       worker?.terminate()
-      button.disabled=budget.disabled=false
+      button.disabled=mode.disabled=budget.disabled=false
     }
     function fail(){
       stop()
@@ -38,7 +39,7 @@ export function setupBenchmark(){
     }
     results.length=0
     render()
-    button.disabled=budget.disabled=true
+    button.disabled=mode.disabled=budget.disabled=true
     summary.textContent='Идёт проверка…'
     try{
       worker=new Worker(new URL('./benchmarkWorker.ts',import.meta.url),{type:'module'})
@@ -52,10 +53,10 @@ export function setupBenchmark(){
         }
         stop()
         const solved=results.filter((r,i)=>r.solved&&independent.includes(challenges[i])).length
-        summary.textContent='Экзамен II — '+solved+' из '+independent.length+' при бюджете '+limit+
+        summary.textContent=label+' · Экзамен II — '+solved+' из '+independent.length+' при бюджете '+limit+
           '. Числа рядом с галочкой показывают количество действий.'
       }
-      worker.postMessage(limit)
+      worker.postMessage({budget:limit,mode:mode.value})
     }catch{fail()}
   }
   return render

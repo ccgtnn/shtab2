@@ -1,8 +1,9 @@
+import {achieved,type Objective} from '../ai/objectives.ts'
 import {observe,type Action} from '../ai/simulator.ts'
 import {plan} from '../ai/tactics.ts'
 import {advance,maxCommands,positionAt,restore,type Position} from './positions.ts'
 
-export type Puzzle={position:Position,goal:'win'|'clear',set:'training'|'exam'}
+export type Puzzle={position:Position,goal:Objective,set:'training'|'exam'}
 export type Challenge=Puzzle & {id:string,title:string,level:string,hint:string}
 
 function start(p:Puzzle){
@@ -10,7 +11,7 @@ function start(p:Puzzle){
     throw Error('Неизвестная цель или набор')
   const g=restore(p.position),a=g.arena
   if(a.closed||p.goal==='clear'&&!a.row(1).length)throw Error('Нужна нерешённая позиция')
-  const solved=()=>a.shown[a.ownHero]>0&&(p.goal==='win'?a.shown[a.enemyHero]===0:!a.row(1).length)
+  const solved=()=>achieved(g,p.goal)
   return {g,solved}
 }
 
@@ -50,12 +51,12 @@ export function checkSolution(p:Puzzle,moves:readonly Action[]){
 }
 
 // A failed attempt is not proof of impossibility. Replan after every real outcome.
-export function attempt(p:Puzzle,budget=96){
+export function attempt(p:Puzzle,budget=96,mode:'objective'|'battle'='objective'){
   if(!Number.isSafeInteger(budget)||budget<1||budget>4096)throw Error('Некорректный бюджет поиска')
   const {g,solved}=start(p)
   const moves:Action[]=[]
   while(!solved()&&!g.arena.closed&&moves.length<maxCommands){
-    const next=plan(observe(g),budget,g.secrets.count(g.arena.enemyHero)>0).steps[0]
+    const next=plan(observe(g),budget,g.secrets.count(g.arena.enemyHero)>0,undefined,mode==='battle'?undefined:p.goal).steps[0]
     if(!next)break
     advance(g,next)
     moves.push(next)

@@ -1,3 +1,4 @@
+import {achieved,order,progress,reserve,type Objective} from './objectives.ts'
 import {pressure,opportunity} from './continuations.ts'
 import {projectedDraws} from './forecast.ts'
 import {resources,carry,spareDraw} from './future.ts'
@@ -50,12 +51,20 @@ function potential(g:Match){
 type Line={reach:number,setup:number,priority:number,game:Match,steps:Action[],value:number,earned:number,uncertain:boolean}
 // Preserve the highest evaluation, then explore complementary lines. Two
 // different damage totals can represent opposite orders of summon and buff.
-function continuations(sorted:Line[],initial:number){
+function continuations(sorted:Line[],initial:number,goal?:Objective){
   if(sorted.length<=4)return sorted
   const keep=new Set([sorted[0]])
   const setup=sorted.reduce((a,b)=>a.setup>=b.setup?a:b)
   if(setup.setup)keep.add(setup)
-  const threats=sorted.filter(x=>x.reach>initial).sort((a,b)=>b.reach-a.reach)
+  // Save a low-cost line that leaves mana for removal after trading.
+  if(goal==='clear'){
+    const trades=sorted.filter(x=>{
+      const last=x.steps.at(-1)
+      return last?.kind==='attack'&&last.to!==x.game.arena.enemyHero
+    })
+    if(trades.length)keep.add(trades.reduce((a,b)=>a.game.hand.mana>=b.game.hand.mana?a:b))
+  }
+  const threats=goal==='clear'?[]:sorted.filter(x=>x.reach>initial).sort((a,b)=>b.reach-a.reach)
   if(threats.length){
     keep.add(threats[0])
     const other=threats.find(x=>x.reach<threats[0].reach)
@@ -64,16 +73,26 @@ function continuations(sorted:Line[],initial:number){
   return [...keep,...sorted.filter(x=>!keep.has(x))].slice(0,4)
 }
 
-export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
-  const scoreOf=(g:Match)=>evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
-  const base=scoreOf(position),initial=pressure(position)
+export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number,goal?:Objective){
+  function scoreOf(g:Match,reach:number){
+    if(!goal)return evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
+    if(achieved(g,goal))return win
+    if(g.arena.closed)return -win
+    return progress(g,goal,reach)*10+evaluate(g)*.2
+  }
+  const initial=pressure(position),base=scoreOf(position,initial)
   let best:Line={reach:initial,setup:0,priority:base,game:position,steps:[],value:base,earned:0,uncertain:false}
   let draw:Action|undefined
   let frontier=[best],visited=0
   // Search a bounded number of continuations. Always replan after a real move.
   for(let depth=0;depth<12&&frontier.length&&visited<budget;depth++){
     const children:Line[]=[]
-    const queues=frontier.map(line=>actions(line.game))
+    const queues=frontier.map(({game})=>goal?order(game,goal,actions(game)):actions(game))
+    // Keep enough visits for a follow-up after a setup in wide positions.
+    if(goal&&depth>0){
+      const width=Math.max(4,Math.ceil((budget-visited)/(2*frontier.length)))
+      for(const queue of queues)if(queue.length>width)queue.length=width
+    }
     while(visited<budget&&queues.some(q=>q.length)){
       for(const [i,line] of frontier.entries()){
         const step=queues[i].shift()
@@ -84,21 +103,22 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
         let uncertain=line.uncertain
         game.random=()=>{uncertain=true;return .5}
         if(!execute(game,step,layout(game))||!settle(game,step))continue
-        if(depth===0&&step.kind==='power'&&spareDraw(position,game))draw=step
+        if(!goal&&depth===0&&step.kind==='power'&&spareDraw(position,game))draw=step
         uncertain||=projectedDraws.has(game.duel!.active)
-        const earned=line.earned+carry(line.game,game,step)
-        const score=scoreOf(game)+(game.arena.finished?0:earned)
+        const earned=goal?0:line.earned+carry(line.game,game,step)
+        const reach=pressure(game)
+        const score=scoreOf(game,reach)+(game.arena.finished?0:earned)
         const value=uncertain&&score===win?base+25:score
         const next={game,steps:[...line.steps,step],value,earned,uncertain,
-          reach:pressure(game),setup:opportunity(line.game,game),priority:value+potential(game)}
+          reach,setup:opportunity(line.game,game),priority:value+(goal?reserve(game,goal):potential(game))}
         if(value>best.value)best=next
-        if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk}
-        if(!game.arena.closed)children.push(next)
+        if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk&&game.arena.shown[game.arena.enemyHero]===0}
+        if(!game.arena.closed&&!(goal&&score===win))children.push(next)
       }
     }
     if(visited>=budget)break
     children.sort((a,b)=>b.priority-a.priority)
-    frontier=continuations(children,initial)
+    frontier=continuations(children,initial,goal)
   }
   const steps=!best.steps.length&&draw?[draw]:best.steps
   return {steps,visited,lethal:false}
@@ -106,8 +126,8 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
 
 // Synchronous driver for headless simulations. The browser resumes the same
 // generator within its frame budget, so speed never changes the chosen move.
-export function plan(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
-  const work=search(position,budget,secretRisk,bonus)
+export function plan(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number,goal?:Objective){
+  const work=search(position,budget,secretRisk,bonus,goal)
   let result=work.next()
   while(!result.done)result=work.next()
   return result.value

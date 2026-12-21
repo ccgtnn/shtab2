@@ -40,6 +40,7 @@ test('hand, draws, enemy secrets and live randomness are not search inputs',()=>
   g.hand.setMana(4)
   const line=plan(observe(g))
   assert.ok(line.steps.length)
+  const puzzle=plan(observe(g),32,false,undefined,'win')
   const enemy=g.duel.rival
   for(const {id} of enemy.hand.cards)enemy.hand.replace(id,unit(99,99))
   for(const p of g.duel.players){
@@ -52,6 +53,8 @@ test('hand, draws, enemy secrets and live randomness are not search inputs',()=>
   assert.ok(visible.duel.rival.hand.cards.every(x=>x.card.name==='?'))
   assert.ok(visible.duel.active.deckSnapshot().every(c=>c.name==='?'))
   assert.deepEqual(plan(visible),line)
+  assert.deepEqual(plan(visible,32,false,undefined,'win'),puzzle)
+  assert.ok(puzzle.visited<=32)
 })
 test('search respects windfury, armor, attack limits and both seats',()=>{
   for(const seat of [0,1]){
@@ -131,4 +134,37 @@ test('a preparation can bring a hostile unit into range of filtered removal',()=
     assert.ok(execute(g,move,layout(g))&&settle(g,move))
   }
   assert.deepEqual(a.row(1),[])
+})
+
+test('a clear targets the last unit even when attacking the hero would win',()=>{
+  const g=game(),a=g.arena
+  const enemy=a.insert(unit(1,2),0,true)
+  g.turn()
+  g.hand.setMana(0)
+  const id=a.insert(unit(4,4),0,true)
+  a.hurtHero(a.enemyHero,26)
+  const view=observe(g)
+  assert.equal(plan(view).steps[0].to,a.enemyHero)
+  const clear=plan(view,96,false,undefined,'clear')
+  assert.deepEqual(clear.steps,[{kind:'attack',id,to:enemy}])
+  assert.equal(clear.lethal,false)
+  assert.equal(plan(view,96,false,undefined,'win').lethal,true)
+  assert.equal(a.shown[enemy],2)
+})
+
+test('objective search pays for every step and respects enemy armor and hidden secrets',()=>{
+  const g=game(),a=g.arena
+  a.insert(unit(3,2),0,true)
+  a.insert(unit(4,2),1,true)
+  a.hurtHero(a.enemyHero,24)
+  g.states.grant(a.enemyHero,{armor:1})
+  const limited=plan(observe(g),1,false,undefined,'win')
+  assert.equal(limited.visited,1)
+  assert.equal(limited.lethal,false)
+  const full=plan(observe(g),8,false,undefined,'win')
+  assert.equal(full.lethal,true)
+  assert.equal(full.steps.length,2)
+  assert.equal(plan(observe(g),8,true,undefined,'win').lethal,false)
+  g.states.grant(a.enemyHero,{armor:5})
+  assert.equal(plan(observe(g),8,false,undefined,'win').lethal,false)
 })

@@ -43,7 +43,11 @@ main:has(#challenges:not([hidden])) h1{margin:8px 0;font-size:23px}
 #palm button{height:78px;font-size:11px}
 #decision{font-size:13px;padding:6px}
 }
-.exam-controls{max-width:490px;align-items:end}
+.exam-controls{max-width:670px;grid-template-columns:1fr 1.2fr 1fr;align-items:end}
+@media(max-width:600px){
+  .exam-controls{grid-template-columns:1fr 1.4fr}
+  #evaluate{grid-column:1/-1}
+}
 #scores h3{font:18px Georgia;color:var(--gold);margin:22px 0 10px}
 #scores>div{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;border-top:1px solid var(--line);padding:9px 0;align-items:center}
 #scores span{color:var(--aqua)}
