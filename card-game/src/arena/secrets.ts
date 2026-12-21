@@ -73,6 +73,11 @@ export class Secrets {
     for(const s of this.active.slice()){
       const {entry,step}=s
       if(entry.owner!==to||!('mode' in step))continue
+      if(step.mode==='repel'){
+        withdraw(g,from,step.delta,[a.row(0),a.row(1)])
+        this.reveal(g,s)
+        return
+      }
       if(step.mode==='snare'){
         const rows=[a.row(0),a.row(1)]
         dealLoss(g,from,step.damage,entry.card.name)

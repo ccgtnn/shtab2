@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {reinforcements,isReinforcement} from '../src/domain/reinforcements.ts'
+import {artPath,releaseArt} from '../src/domain/gallery.ts'
+import {supported} from '../src/domain/effects/runtime.ts'
+import {discoveryCatalog} from '../src/release/cardPool.ts'
+import {Secrets} from '../src/arena/secrets.ts'
+import {resolveCombined} from '../src/arena/combined.ts'
+
+const pool=discoveryCatalog({}).filter(c=>isReinforcement(c.cardId))
+const card=n=>pool.find(c=>c.cardId===reinforcements.find(r=>r.slot===n).id)
+test('Подкрепление — полный каталог, уникальные ID и иллюстрации',()=>{
+  assert.equal(reinforcements.length,41)
+  assert.equal(new Set(reinforcements.map(c=>c.id)).size,41)
+  for(const {id,art} of reinforcements){
+    assert.equal(releaseArt(id),art)
+    for(const size of ['tokens','cards','large']){
+      const file=readFileSync('public/art/'+artPath(art,size))
+      assert.equal(file.toString('ascii',8,12),'WEBP')
+    }
+  }
+})
+test('Подкрепление — в колодах только поддерживаемые рецепты',()=>{
+  assert.equal(pool.length,17)
+  for(const c of pool){
+    assert.equal(supported(c,c.recipe),true,c.name)
+    assert.equal(c.art,releaseArt(c.cardId))
+  }
+})
+test('Ложная цель отменяет атаку существа по герою, возвращает нападающего за +2',()=>{
+  const secrets=new Secrets(),unit=card(37),returned=[]
+  secrets.arm({owner:8,card:card(31)})
+  const g={arena:{hero:id=>id>=7,row:i=>i?[2]:[1],shown:{1:1},friendly:id=>id===1,
+    withdraw:id=>id===1,card:()=>unit,enemyHero:8},rowChanged(){},states:{remove(){}},justSummoned:new Set(),
+    hand:{add:(c,d)=>returned.push([c,d]),cards:[{card:unit}],cost:()=>4},history:{step(){}},reactions:{emit(){}}}
+  assert.equal(secrets.intercept(g,7,8),8)
+  assert.equal(secrets.intercept(g,1,2),2)
+  assert.equal(secrets.intercept(g,1,8),undefined)
+  assert.deepEqual(returned,[[unit,2]])
+  assert.equal(secrets.count(8),0)
+})
+test('Добор за солдат ограничен тремя, горение проверяется только у врагов',()=>{
+  const counts=[],burn=new Set([1])
+  const g={arena:{row:i=>i?[6]:[1,2,3,4,5],enemyHero:8,card:id=>({tribe:id===1?'machine':'soldier'})},
+    states:{get:id=>({burn:Number(burn.has(id))})},drawCards:s=>counts.push(s.amount)}
+  const play=n=>resolveCombined(g,card(n).recipe.effects[0].steps[0],card(n),card(n).cost,-1)
+  play(22)
+  play(7)
+  burn.add(6)
+  play(7)
+  assert.deepEqual(counts,[3,1,2])
+})
+test('Бронебойный снаряд сохраняет броню и передаёт её величину в расчёт урона',()=>{
+  const state={armor:6},hits=[]
+  const g={arena:{ownHero:7,row:()=>[],friendly:()=>false},states:{get:()=>state},
+    spells:{start:(_spell,to,_bonus,amount)=>hits.push([to,amount])},spellPower:0}
+  resolveCombined(g,card(3).recipe.effects[0].steps[0],card(3),3,1)
+  assert.deepEqual(hits,[[1,6]])
+  assert.equal(state.armor,6)
+})

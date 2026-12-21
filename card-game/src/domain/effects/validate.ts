@@ -169,6 +169,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='selfHit')return v.version===3&&e.when==='enter'
         if(s.action==='enemyWave')return v.version===3&&e.when==='turnEnd'
         if(s.action==='reflect')return v.version===3&&e.when==='heroDamaged'
+        if(s.action==='retaliate'&&e.when==='shieldLost')return v.version===3
         if(s.action==='retaliate'||s.action==='rearm')return v.version===3&&e.when==='secretTriggered'
         if(s.action==='chargeWith'||s.action==='recruit'||s.action==='hunt'||s.action==='combo'||s.action==='playSecret'||s.action==='buffUnit')return e.when==='enter'&&v.version===3
         if(s.action==='mana')return e.when==='play'||v.version===3&&e.when==='death'&&s.mode==='empty'
@@ -188,7 +189,7 @@ export function validRecipe(v:unknown):v is Recipe{
         if(s.action==='chooseCard'||s.action==='destroy')return e.when==='play'||v.version===3&&e.when==='enter'
         if(s.action==='create'&&('beforeBuff' in s||'emptyDraw' in s))return e.when==='play'
         if(s.action==='create')return e.when==='play'||v.version===3&&(e.when==='enter'||
-          s.target==='free'&&(e.when==='turnEnd'||e.when==='death'&&s.zone==='board'&&!s.grant))
+          s.target==='free'&&(e.when==='turnEnd'||(e.when==='heroDamaged'||e.when==='death')&&s.zone==='board'&&!s.grant))
         if(s.action==='grantShield'||s.action==='returnSelf')return v.version===3&&e.when==='death'
         if(s.action==='burn'||'part' in s)return v.version===3&&e.when==='enter'
         return true

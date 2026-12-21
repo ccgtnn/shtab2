@@ -1,3 +1,4 @@
+import {reinforcements,reinforcementArt} from './reinforcements.ts'
 import {secondArt} from './release2.ts'
 import {upcoming} from './upcoming.ts'
 // Existing short IDs keep V0.7.13 editor exports compatible.
@@ -194,15 +195,18 @@ export const illustrations=[
   ['vb2-093', 'neutral', 'minion', 'Морвайна, Похитительница душ'],
   ['vb2-094', 'neutral', 'minion', 'Астер, Странник Разлома'],
   ['vb2-robot', 'neutral', 'minion', 'Робот 2/2 · Автономная фабрика'],
+  ...reinforcements.map(c=>[c.art,'neutral',c.kind,c.name] as const),
   ...upcoming.map(([id,faction,kind,name])=>[id,faction==='sun'?'paladin':faction==='mirage'?'rogue':faction==='cult'?'warlock':faction==='flawless'?'hunter':'druid',kind,name] as const),
 ] as const
 export const artIds=new Set<string>(illustrations.map(([id])=>id))
 export function releaseArt(id:string){
+  if(reinforcementArt.has(id))return reinforcementArt.get(id)
   if(secondArt.has(id))return secondArt.get(id)
   const key='vb2-'+id.slice(-3)
   return id.startsWith('VB-B2000')&&artIds.has(key)?key:undefined
 }
 export function artPath(id:string,size:'tokens'|'cards'|'large'='cards'){
+  if(id.startsWith('vb2-r1-'))return 'cards/'+id+'.webp'
   if(id.startsWith('vb2-'))return size+'/'+id+'.webp'
   return (id.includes('-')?'library/':'')+id+'.webp'
 }

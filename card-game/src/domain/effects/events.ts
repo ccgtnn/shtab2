@@ -22,10 +22,10 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   const {armor,heal,attack,growth}=reactionActions
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
-  if(when==='secretTriggered')return {retaliate:'Урон случайному противнику',rearm:'Установить копию секрета'}
-  if(when==='heroDamaged')return {...reactionActions,reflect:'Повторить урон по герою противника'}
+  if(when==='secretTriggered')return {draw:reactionActions.draw,retaliate:'Урон случайному противнику',rearm:'Установить копию секрета'}
+  if(when==='heroDamaged')return {...reactionActions,create:'Создать существо',reflect:'Повторить урон по герою противника'}
   if(when==='killUnit')return {...reactionActions,healSelf:'Исцелить источник'}
-  if(when==='shieldLost')return {...reactionActions,restoreShield:'Вернуть потерянный щит'}
+  if(when==='shieldLost')return {...reactionActions,retaliate:'Урон случайному противнику',restoreShield:'Вернуть потерянный щит'}
   if(when==='turnEnd')return {...reactionActions,enemyWave:'Урон всем противникам',create:'Создать существо'}
   if(when==='allyHealed')return {healGrowth:'Увеличить здоровье исцелённого существа',armor,heal,attack,growth}
   if(when==='allyFull')return {armor,heal,attack,growth,copyCards:copyLabel,groupStats:groupLabel}

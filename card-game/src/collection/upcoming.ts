@@ -3,18 +3,23 @@ import {upcoming,previewTypes} from '../domain/upcoming.ts'
 import {archetypes} from '../domain/factions.ts'
 import {artPath} from '../domain/gallery.ts'
 
+import {reinforcements} from '../domain/reinforcements.ts'
+import {reinforcementEdits} from '../release/reinforcements.ts'
+
+const pending=reinforcements.filter(c=>!reinforcementEdits[c.id])
+const additions=pending.map(c=>[c.art,c.faction,c.kind,c.name,c.cost,c.stats,c.text,c.rarity==='legendary',c.archetype] as const)
 const detail=document.createElement('dialog')
 detail.className='card-detail preview-detail'
 document.body.append(detail)
 detail.onclick=e=>{if(e.target===detail)detail.close()}
 
 export function previews(root:HTMLElement,faction:string,query:string,type:string,cost:string,rarity:string){
-  const set=upcoming.filter(row=>!second.active.has(row[0])&&(!faction||row[1]===faction))
+  const set=[...(type==='r1'?[]:upcoming),...additions].filter(row=>!second.active.has(row[0])&&(!faction||row[1]===faction))
   if(!set.length)return {count:0,extras:0}
-  const rows=set.filter(([, ,kind,name,mana,,rules,legend,path])=>
-    (!type||type===(kind==='minion'?'creature':kind))&&
+  const rows=set.filter(([art, ,kind,name,mana,,rules,legend,path])=>
+    (!type||type==='r1'||type===(kind==='minion'?'creature':kind))&&
     (!cost||mana!==null&&Number(cost)===Math.min(mana,7))&&
-    (!rarity||rarity==='legendary'&&legend)&&
+    (!rarity||(art.startsWith('vb2-r1-')?pending.find(c=>c.art===art)?.rarity===rarity:rarity==='legendary'&&legend))&&
     [name,rules,archetypes[path],previewTypes[kind]].join(' ').toLowerCase().includes(query))
   if(rows.length&&!root.childElementCount)root.replaceChildren()
   for(const [id,,kind,name,mana,stats,rules,legend,path] of rows){
