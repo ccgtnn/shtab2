@@ -4,6 +4,8 @@ import type {Recipe} from '../domain/effects/model.ts'
 import {templates} from '../domain/effects/creation.ts'
 import {creature,spell} from './recipes.ts'
 
+const grow=()=>[{action:'attack',target:'self',amount:1,duration:'board'} as const,
+  {action:'growth',target:'self',amount:1} as const]
 const recipes:Partial<Record<number,Recipe>>={
   1:creature([],{when:'enter',steps:[{action:'draw',target:'search',amount:1,kind:'weapon'}]}),
   3:spell({action:'sequence',target:'chosenUnit',steps:[{op:'damage',amount:{from:'armor',factor:1}}]}),
@@ -11,10 +13,13 @@ const recipes:Partial<Record<number,Recipe>>={
   7:spell({action:'ashDraw',target:'free',amount:1}),
   9:creature(['taunt']),
   10:spell({action:'sequence',target:'free',steps:[{op:'allies',amount:2},{op:'draw',amount:1}]}),
+  12:creature([],{when:'cardPlayed',played:'foreign',steps:grow()}),
   13:creature([],{when:'enter',steps:[{action:'draw',target:'search',amount:1,kind:'creature',tribe:'tentacle'}]}),
   14:spell({action:'groupStats',target:'allUnits',attack:2,health:2,duration:'board',filter:{side:'ally',health:'any',tribe:'tentacle'}}),
   16:creature([],{when:'heroDamaged',steps:[{action:'create',target:'free',zone:'board',amount:1,token:templates.tentacle}]}),
+  18:creature([],{when:'allyDeath',fallen:'beast',steps:[{action:'draw',target:'deck',amount:1}]}),
   20:spell({action:'sequence',target:'chosenUnit',steps:[{op:'damage',amount:1},{op:'damage',amount:1},{op:'damage',amount:1}]}),
+  21:creature([],{when:'allyDeath',fallen:'soldier',steps:grow()}),
   22:spell({action:'soldierDraw',target:'free',amount:3}),
   24:creature([],{when:'shieldLost',steps:[{action:'retaliate',target:'randomEnemy',amount:2}]}),
   26:creature([],{when:'enter',steps:[{action:'damage',target:'chosenUnit',amount:4}]}),

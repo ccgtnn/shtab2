@@ -46,6 +46,7 @@ export function validEvent(e:Record<string,unknown>,version:unknown){
   if(turnEvent(when)&&e.duration==='match')keys.push('duration')
   if(when==='shieldLost'&&(e.shieldOwner==='self'||e.shieldOwner==='other'))keys.push('shieldOwner')
   if(when==='freezeEnemy'&&e.first===true&&!('perTurn' in e))keys.push('first')
+  if(when==='allyDeath'&&typeof e.fallen==='string'&&Object.hasOwn(tribes,e.fallen))keys.push('fallen')
   if(when==='summoned'&&typeof e.summoned==='string'&&Object.hasOwn(tribes,e.summoned))keys.push('summoned')
   if(when==='cardPlayed'){if(!validPlayFilter(e.played))return false;keys.push('played')}
   if(when==='spellCast'&&typeof e.school==='string'&&Object.hasOwn(schools,e.school))keys.push('school')
@@ -69,7 +70,7 @@ export function eventText(e:Effect){
     spellCast:'При розыгрыше вами заклинания '+school,
     allyHealed:'После исцеления союзного существа',
     allyFull:'Когда другое союзное существо полностью исцелено',
-    allyDeath:'После гибели другого союзного существа',enemyDeath:'После гибели вражеского существа',
+    allyDeath:'После гибели другого союзного существа'+(e.fallen?' типа «'+tribes[e.fallen]+'»':''),enemyDeath:'После гибели вражеского существа',
     selfDamaged:'После получения урона этим существом'
   }
   const name=prefix[e.when as keyof typeof prefix]

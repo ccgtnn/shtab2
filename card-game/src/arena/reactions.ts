@@ -63,6 +63,7 @@ export class Reactions {
       if(effect.shieldOwner==='self'&&source!==subject||effect.shieldOwner==='other'&&source===subject)continue
       if(when==='turnEnd'&&!effect.duration&&!arena.shown[source])continue
       if(effect.school&&effect.school!==school||effect.first&&!first)continue
+      if(effect.fallen&&(source===subject||played?.kind!=='creature'||played.tribe!==effect.fallen))continue
       if(effect.summoned&&(played?.kind!=='creature'||played.tribe!==effect.summoned))continue
       if(effect.played&&(!played||!matchesPlay(played,effect.played,g.factionFor(ally))))continue
       const key=source+'/'+slot

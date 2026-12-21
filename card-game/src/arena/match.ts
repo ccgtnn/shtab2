@@ -304,7 +304,7 @@ export class Match {
   }
   readonly onFallen=(ally:boolean,id:number)=>{
     const {ownHero,enemyHero}=this.arena
-    this.reactions.emit(this,'allyDeath',ally?ownHero:enemyHero)
+    this.reactions.emit(this,'allyDeath',ally?ownHero:enemyHero,id,undefined,this.arena.card(id)??undefined)
     this.reactions.emit(this,'enemyDeath',ally?enemyHero:ownHero)
     if(this.states.get(id).marked)this.reactions.emit(this,'markedDeath',ally?enemyHero:ownHero)
   }

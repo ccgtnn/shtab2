@@ -22,7 +22,7 @@ test('Подкрепление — полный каталог, уникальн
   }
 })
 test('Подкрепление — в колодах только поддерживаемые рецепты',()=>{
-  assert.equal(pool.length,20)
+  assert.equal(pool.length,23)
   for(const c of pool){
     assert.equal(supported(c,c.recipe),true,c.name)
     assert.equal(c.art,releaseArt(c.cardId))
@@ -60,4 +60,21 @@ test('Бронебойный снаряд использует броню без
 test('Ледяной фамильяр использует заморозку существа и фильтр противника',()=>{
   assert.deepEqual(card(5).battlecry,{kind:'freeze',target:'creature'})
   assert.equal(card(5).recipe.effects[0].steps[0].filter.side,'enemy')
+})
+import {Reactions} from '../src/arena/reactions.ts'
+test('Погибшие звери и солдаты вызывают разные реакции, чужая карта усиливает паразита',()=>{
+  const reactions=new Reactions(),buffs={},draws=[]
+  const g={arena:{ownHero:7,row:()=>[12,18,21],card},history:{step(){}},cries:{},
+    factionFor:()=>'arcanum',drawCards:s=>draws.push(s.amount),
+    states:{get:id=>buffs[id]??{},grant:(id,delta)=>buffs[id]={...buffs[id],...delta}}}
+  const death=tribe=>reactions.emit(g,'allyDeath',7,4,undefined,{kind:'creature',tribe})
+  death('machine')
+  death('beast')
+  assert.deepEqual(draws,[1])
+  assert.deepEqual(buffs,{})
+  death('soldier')
+  assert.deepEqual(draws,[1])
+  assert.deepEqual(buffs,{21:{attackBonus:1,growth:1}})
+  for(const slot of [9,37,5])reactions.emit(g,'cardPlayed',7,slot,undefined,card(slot))
+  assert.deepEqual(buffs[12],{attackBonus:1,growth:1})
 })

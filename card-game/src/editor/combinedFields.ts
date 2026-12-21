@@ -6,6 +6,8 @@ import type {Controls} from './recipeControls.ts'
 
 export function initialCombined(action:Combined['action']):Combined{
   switch(action){
+    case 'ashDraw':return {action,target:'free',amount:1}
+    case 'soldierDraw':return {action,target:'free',amount:3}
     case 'drawByAttack':return {action,target:'free',amount:3,attack:1}
     case 'prey':return {action,target:'chosenUnit',amount:1}
     case 'markVolley':return {action,target:'free',amount:1}
@@ -20,6 +22,8 @@ export function initialCombined(action:Combined['action']):Combined{
 export function combinedFields(ui:Controls,s:Combined){
   if(isRitual(s))return ritualFields(ui,s)
   switch(s.action){
+    case 'ashDraw':ui.number('Базовый добор',s.amount,v=>s.amount=v,1,10);break
+    case 'soldierDraw':ui.number('Предел добора',s.amount,v=>s.amount=v,1,10);break
     case 'drawByAttack':
       ui.number('Точная атака',s.attack,v=>s.attack=v,0)
       ui.number('Предел добора',s.amount,v=>s.amount=v,1,10)
