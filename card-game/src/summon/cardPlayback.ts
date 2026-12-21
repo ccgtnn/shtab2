@@ -1,3 +1,9 @@
+import {legendFrame} from '../animation/legendEntrance.ts'
+import {entrance} from './legends/index.ts'
+import {riftFrame} from '../animation/malzar.ts'
+import {abyss} from './malzar.ts'
+import {solarFrame} from '../animation/solarius.ts'
+import {sunrise,solarImpact} from './solarius.ts'
 import {fireAudio,mixer,unlockImpact} from '../audio.ts'
 import {cues,summonPlan} from '../animation/cardSummon.ts'
 import {progress,type Arrival} from '../animation/summon.ts'
@@ -31,7 +37,14 @@ export function playback(images:Pictures){
     const {x,y}=a.unit.pose
     c.save()
     c.translate(x,y)
-    animations[a.variant]({c,a,t:progress(a),art,get fx(){return effects()},strength:1})
+    const t=progress(a),solar=solarFrame(a.unit.card,t)
+    const rift=riftFrame(a.unit.card,t)
+    const legend=legendFrame(a.unit.card,t)
+    if(legend)entrance(c,legend,a.unit.pose.r)
+    if(rift)abyss(c,rift,a.unit.pose.r)
+    if(solar)sunrise(c,solar,a.unit.pose.r)
+    animations[a.variant]({c,a,t,art,get fx(){return effects()},strength:1})
+    if(solar)solarImpact(c,solar,a.unit.pose.r,t)
     c.restore()
   }
   return {prepare,sound,draw,stop:()=>audio.stop()}
