@@ -11,7 +11,7 @@ export function* counterplay(source:Match,cap:number){
   const root=replyView(source)
   let random=false,visited=1
   root.random=()=>{random=true;return .5}
-  if(!root.turn()||!settle(root)||random)return {visited,loss:0}
+  if(!root.turn()||!settle(root)||random)return {visited,loss:0,uncertain:true}
   if(root.arena.closed){
     const a=root.arena
     return {visited,loss:!a.shown[source.arena.ownHero]&&a.shown[source.arena.enemyHero]?200:0}

@@ -41,6 +41,7 @@ function controls(){
   const {batch}=profileControls(chosen(left),chosen(right))
   peeking.refresh()
   const count=batch?cases.reduce((n,list)=>n+list.length,0):cases[number('a')]?.length??0
+  get('decisionLabel').hidden=mode.value!=='paths'&&mode.value!=='train'
   get('lessonLabel').hidden=mode.value!=='paths'||!count
   get('lessonCount').textContent='Учиться на ошибках · позиций '+count
   if(!frames.length&&!worker)preview()
@@ -163,6 +164,12 @@ function finish(message:string){
   play.disabled=seek.disabled=!frames.length
 }
 function receive(data:EventData){
+  if(data.kind==='pairs'){
+    const result=get('decisionResult')
+    result.hidden=false
+    result.textContent='Пар решений в последнем обучающем наборе — '+data.count
+    return
+  }
   if(data.kind==='exhibition'){
     const result=get('peekResult')
     result.hidden=false
@@ -221,6 +228,7 @@ function start(check:boolean){
   const seed=check?1:number('seed')
   if(!Number.isInteger(seed)||seed<1||seed>99999999)return say('Код раздачи от 1 до 99 999 999')
   halt()
+  get('decisionResult').hidden=true
   get('peekResult').hidden=true
   recording=''
   frames=[]
@@ -229,7 +237,9 @@ function start(check:boolean){
   completed=0
   if(mode.value==='league')showLeague(state,{code:seed,budget:number('budget'),players:[],matches:[]})
   say('Запуск симулятора…')
-  const job:Job={peeks:peeking.read(),cases:!check&&mode.value==='paths'&&lessons.checked?cases:[],
+  const job:Job={
+    decisions:!check&&(mode.value==='paths'||mode.value==='train')&&(get('decisions') as HTMLInputElement).checked,
+    peeks:peeking.read(),cases:!check&&mode.value==='paths'&&lessons.checked?cases:[],
     review:(get('review') as HTMLInputElement).checked,used:state.selections?.map(s=>s.rounds[0].seed)??[],
     mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),
     seed,count:number('count'),cycles:number('cycles'),
@@ -254,6 +264,7 @@ play.onclick=()=>{
 mode.onchange=choicesChanged
 select('a').onchange=()=>{if(mode.value==='paths')choicesChanged()}
 function choicesChanged(){
+  get('decisionResult').hidden=true
   get('peekResult').hidden=true
   choices(state)
   controls()

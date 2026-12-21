@@ -14,7 +14,8 @@ const previous=[...legacy,...added]
 export const schema=[...previous,...tacticalFields]
 export const hidden=32
 export type Model={examples?:Example[],path?:string,rules:string,schema:string[],generation:number,w:number[],v:number[]}
-export type Sample={x:number[],y:number}
+export type Preference={preferred:number[],other:number[]}
+export type Sample={x:number[],y:number,pair?:Preference}
 export function initial(path?:string):Model{
   const random=shuffleSource('1100')!
   return {rules,schema,...(path?{path}:{}),generation:0,w:Array.from({length:schema.length*hidden},()=>random()*.32-.16),v:Array(hidden+1).fill(0)}

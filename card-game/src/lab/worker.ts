@@ -11,9 +11,10 @@ import {title,type Entry,type Report,type Selection,type League} from '../ai/arc
 import {profiles,pairing,scheduled,trainingSamples} from './schedule.ts'
 import {tracks,trainingSeed} from './training.ts'
 
-export type Job={peeks?:Peeks,cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
+export type Job={decisions?:boolean,peeks?:Peeks,cases:Case[][],review:boolean,used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
+  |{kind:'pairs',count:number}
   |{kind:'exhibition',summary:string}
   |{kind:'table',result:League}
   |{kind:'lessons',profile:string}
@@ -23,10 +24,10 @@ export type EventData={kind:'progress',phase:string,n:number,total:number,frame:
 const send=(event:EventData)=>self.postMessage(event)
 let paused=false
 const yieldThread=()=>new Promise(resolve=>setTimeout(resolve,0))
-async function simulate(pair:ReturnType<typeof pairing>,seats:(Entry|undefined)[],budget:number,phase:string,n:number,total:number,peeks?:Peeks){
+async function simulate(pair:ReturnType<typeof pairing>,seats:(Entry|undefined)[],budget:number,phase:string,n:number,total:number,peeks?:Peeks,compare?:'own'|'both'){
   const labels=[pair.first,pair.second].map((id,i)=>(peeks?(i===pair.seat?'А · ':'Б · '):'')+profiles[id].name+' · '+title(seats[i]))
   const bots=[pair.seat,1-pair.seat].map(i=>seats[i]?.model??null)
-  const it=game(pair,bots,budget,peeks)
+  const it=game(pair,bots,budget,peeks,compare)
   let last=-Infinity
   for(;;){
     while(paused)await new Promise(resolve=>setTimeout(resolve,60))
@@ -84,7 +85,8 @@ async function run(j:Job){
         const rival=pair.seat?pair.first:pair.second
         const opponent=learn&&path?(rival===index?parent:j.parents[rival]):right
         const seats=pair.seat?[opponent,left]:[left,opponent]
-        const outcome=await simulate(pair,seats,budget,phase,n,count,peeks)
+        const compare=learn&&j.decisions?(path?'own':'both'):undefined
+        const outcome=await simulate(pair,seats,budget,phase,n,count,peeks,compare)
         if(review){
           send({kind:'review',game:n+1,total:count})
           let last=performance.now()
@@ -132,6 +134,7 @@ async function run(j:Job){
       break
     }
     await play('Самоигра · цикл '+(cycle+1),parent,parent,j.count,true)
+    if(j.decisions)send({kind:'pairs',count:memory.filter(s=>s.pair).length})
     const trained=await train(weights[slot]??initial(path),memory)
     const cases=path?j.cases[index]??[]:[]
     if(cases.length)send({kind:'lessons',profile:names[index]})
