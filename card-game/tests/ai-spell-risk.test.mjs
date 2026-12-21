@@ -94,8 +94,12 @@ test('damage and hero power must fit the same turn, armor and immediate wins tak
   a.hurtHero(a.ownHero,23)
   assert.equal(risk(g),0)
   g.duel.rival.maximum=5
-  assert.ok(risk(g)>0)
+  const unarmored=risk(g)
+  assert.ok(unarmored>0)
   g.states.grant(a.ownHero,{armor:1})
+  // One armor stops six damage plus the power, but two spells can deal nine.
+  assert.ok(risk(g)>0&&risk(g)<unarmored)
+  g.states.grant(a.ownHero,{armor:3})
   assert.equal(risk(g),0)
   g.states.grant(a.ownHero,{armor:0})
   a.insert(unit(30,1),0,true)

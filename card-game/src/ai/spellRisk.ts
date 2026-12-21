@@ -4,6 +4,8 @@ import {powerCost} from '../arena/heroPower.ts'
 import {matches,type Candidate} from '../domain/effects/filters.ts'
 import type {Filter,Step} from '../domain/effects/model.ts'
 import {attackReply,disruption} from './disruption.ts'
+import {detonation,spellPairs} from './spellPairs.ts'
+import {pairedRisk} from './replyOdds.ts'
 import {incoming} from './defense.ts'
 import {chance,opponents} from './opponent.ts'
 
@@ -76,13 +78,17 @@ export function strongest(costs:number[],foe:NonNullable<Match['duel']>['rival']
 
 export function forecastRisk(position:Match,options=replies(position)){
   const {mana,profiles}=options
-  const answers=profiles.map(({weight,spells})=>({
-    weight,spells:[...new Set(spells)].flatMap(card=>{
+  const answers=profiles.map(({weight,spells})=>{
+    let count=0
+    const cards=[...new Set(spells)].flatMap(card=>{
       const step=card.recipe?.effects.find(e=>e.when==='play')?.steps[0]
-      const copies=spells.filter(c=>c===card).length
-      return step?[{step,cost:card.cost,copies,reply:attackReply(step)}]:[]
+      if(!step)return []
+      const copies=spells.filter(c=>c===card).length,start=count
+      count+=copies
+      return [{card,step,cost:card.cost,copies,start,reply:attackReply(step)}]
     })
-  }))
+    return {weight,cards,count,pairs:spellPairs(cards,mana,position.duel!.rival.faction)}
+  })
   return (g:Match,board:number)=>{
     if(!profiles.length)return 0
     const a=g.arena,foe=g.duel!.rival
@@ -92,22 +98,21 @@ export function forecastRisk(position:Match,options=replies(position)){
     const bonus=a.row(1).reduce((n,id)=>n+(g.states.get(id).spellPower??0),0)
     const spread=a.row(0).length>=3
     let basic:number|undefined,risk=0
-    for(const {weight,spells} of answers){
-      const costs:number[]=[]
-      for(const {step,cost,copies,reply} of spells){
-        const add=(loss:number)=>{
-          for(let i=0;i<copies;i++)costs.push(loss)
-        }
+    const available=(cost:number)=>mana-cost>=powerCost?board:(basic??=incoming(g,0))
+    const ctx={g,hero,bonus}
+    const vulnerable=!g.states.protectedHeroes.has(a.ownHero)
+    for(const {weight,cards,count,pairs} of answers){
+      const costs=new Array<number>(count).fill(0)
+      for(const {step,cost,copies,start,reply} of cards){
+        const add=(loss:number)=>costs.fill(loss,start,start+copies)
         if(reply){
           const loss=disruption(g,reply,mana-cost,board,life)
           if(loss)add(loss)
           continue
         }
-        const {face,sweep}=threat(step,hero,bonus)
-        if(face&&board+face>=life&&!g.states.protectedHeroes.has(a.ownHero)){
-          const other=mana-cost>=powerCost?board:(basic??=incoming(g,0))
-          if(other+face>=life){add(12);continue}
-        }
+        const hit=threat(step,hero,bonus),sweep=hit.sweep
+        const face=hit.face||('action' in step&&step.action==='sequence'&&hero.burning?detonation(step,ctx):0)
+        if(face&&vulnerable&&board+face>=life&&available(cost)+face>=life){add(12);continue}
         if(!spread||!sweep||(sweep.self??0)>=enemyLife)continue
         const own=losses(g,sweep,0)
         if(own.count<3)continue
@@ -116,8 +121,9 @@ export function forecastRisk(position:Match,options=replies(position)){
         // whole board just to fall below the sweep threshold.
         if(net>0)add(Math.min(12,net*(own.count-2)/own.count))
       }
-      // Expected strongest single reply. A card with both effects counts once.
-      risk+=weight*strongest(costs,foe)
+      const edges=vulnerable&&foe.hand.cards.length?pairs?.(ctx,life,board,available,costs):undefined
+      risk+=weight*(edges?.length?pairedRisk(costs,edges,foe.hand.cards.length,foe.remaining):
+        strongest(costs.filter(Boolean),foe))
     }
     return risk
   }
