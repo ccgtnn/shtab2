@@ -1,3 +1,4 @@
+import {rolloutReference} from './preference-reference.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -9,10 +10,11 @@ import {blocks,dir,play,read,save} from './ice-games.mjs'
 import {stats,total} from './ice-stats.mjs'
 
 assert(plan.folder!=='ice')
-const start=plan.train+1800000
+const priority=process.argv.includes('--priority')
+const start=plan.train+(priority?2700000:1800000)
 assert.equal(trainingSeed(start,600),start)
 const load=path=>JSON.parse(gunzipSync(readFileSync(path)))
-const A=load(new URL('../docs/'+plan.folder+'/1000.json.gz',import.meta.url))
+const A=priority?rolloutReference(plan.path).snapshots.at(-1):load(new URL('../docs/'+plan.folder+'/1000.json.gz',import.meta.url))
 const P=load(join(dir,'preferences.json.gz')).at(-1)
 function tasks(key,snapshot){
   const model=validate(snapshot.model)
@@ -22,7 +24,9 @@ function tasks(key,snapshot){
   return blocks('hold-'+key,start,60,model)
 }
 const rollout=process.argv.includes('--rollout')
-const a=rollout?[]:tasks('A',A),p=tasks(rollout?'R':'P',P)
+const reuse=rollout && !priority
+const a=reuse?[]:tasks(priority?'ordinary':'A',A)
+const p=tasks(priority?'priority':rollout?'R':'P',P)
 await play([...a,...p])
 function scores(list){
   return list.flatMap(t=>{
@@ -39,7 +43,7 @@ function archived(){
   assert.equal(row.A.length,600)
   return row.A
 }
-const base=rollout?archived():scores(a),paired=scores(p)
+const base=reuse?archived():scores(a),paired=scores(p)
 const result={...stats(paired,base),control:total(base)}
 save('control',{start,...result,A:base,P:paired})
 console.log(plan.path,result)

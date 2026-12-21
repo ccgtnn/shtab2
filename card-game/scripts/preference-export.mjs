@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
+import {rolloutReference} from './preference-reference.mjs'
 import assert from 'node:assert/strict'
 import {verdict,attach,trainingGaps} from './preference-metrics.mjs'
 import {validate} from '../src/ai/model.ts'
@@ -10,6 +11,7 @@ mkdirSync(out,{recursive:true})
 const rounds=['ice-repeat','mammoths'].map(folder=>{
   const load=name=>readFileSync(join(root,folder,name))
   const learning=JSON.parse(load('learning.json'))
+  const reference=learning.priority?rolloutReference(learning.path):null
   const control=JSON.parse(load('control.json'))
   const packed=load('preferences.json.gz')
   const checkpoints=JSON.parse(gunzipSync(packed))
@@ -21,7 +23,8 @@ const rounds=['ice-repeat','mammoths'].map(folder=>{
     const base=JSON.parse(gunzipSync(readFileSync(file)))
     assert.equal(nextSeed,base.nextSeed)
     assert.equal(attach(base.buffer,labels).length,4096)
-    if(learning.forks)learning.curve[i].gaps=trainingGaps(base.model,model,labels)
+    if(reference)assert.deepEqual(labels,reference.snapshots[i].labels)
+    if(learning.forks)learning.curve[i].gaps=trainingGaps(reference?.snapshots[i].model??base.model,model,labels)
   }
   writeFileSync(join(out,learning.path+'.json.gz'),packed)
   return {learning,...control}

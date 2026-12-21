@@ -45,3 +45,16 @@ test('rollout diagnostic uses signed differences and strict preferences',()=>{
   assert(r.meanBonusShift>0)
   assert.equal(trainingGaps(base,trained,[]).meanBonusShift,null)
 })
+
+test('ordinary rollout references retain the correct profile, labels and corrections',async()=>{
+  const {rolloutReference}=await import('../scripts/preference-reference.mjs')
+  for(const path of ['ice','mammoths']){
+    const {learning,snapshots}=rolloutReference(path)
+    assert.equal(learning.forks.length,1000)
+    for(const [i,s] of snapshots.entries()){
+      assert.equal(s.model.path,path)
+      assert.equal(s.labels.length,learning.curve[i].inBuffer)
+      assert.equal(s.labels.filter(l=>l[2]).length,learning.curve[i].gaps.corrections)
+    }
+  }
+})

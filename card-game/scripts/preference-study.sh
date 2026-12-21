@@ -2,7 +2,12 @@
 set -euo pipefail
 dir=${1:?Specify a dedicated work directory}
 shift
-if [[ ${1:-} == --rollout ]]; then dir="$dir/rollout"; fi
+case "$*" in
+  "") ;;
+  --rollout) dir="$dir/rollout" ;;
+  --priority) dir="$dir/priority"; set -- --rollout --priority ;;
+  *) echo "Expected --rollout or --priority" >&2; exit 2 ;;
+esac
 for profile in --repeat --mammoths; do
   node scripts/preference-data.mjs "$dir" "$profile" "$@"
   node scripts/preference-train.mjs "$dir" "$profile" "$@"

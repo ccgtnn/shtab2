@@ -1,3 +1,4 @@
+import {rolloutReference} from './preference-reference.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
@@ -18,6 +19,10 @@ const judge=Array.from({length:6},(_,i)=>{
 }).flat()
 const report={path:plan.path,positions:0,pairs:0,judge:judge.length,curve:[]}
 const rollout=process.argv.includes('--rollout')
+const priority=process.argv.includes('--priority')
+if(priority)assert(rollout)
+const refRun=priority?rolloutReference(plan.path):null
+if(priority)report.priority=true
 if(rollout)report.forks=[]
 const checkpoints=[]
 let model=initial(plan.path),buffer=[]
@@ -27,6 +32,7 @@ for(let cycle=1;cycle<=20;cycle++){
     assert.equal(Boolean(forks),rollout,'Use a separate study directory')
     if(rollout){
       assert.equal(forks.length,10)
+      if(priority)assert.deepEqual(forks,refRun.learning.forks.slice(i*10,i*10+10))
       assert.equal(forks.reduce((n,f)=>n+f.changed,0),samples.filter(s=>s.pair).length)
       assert.equal(forks.reduce((n,f)=>n+f.improved,0),samples.filter(s=>s.corrected).length)
       report.forks.push(...forks)
@@ -37,8 +43,8 @@ for(let cycle=1;cycle<=20;cycle++){
     report.pairs+=samples.filter(s=>s.pair).length
     buffer=buffer.concat(samples).slice(-4096)
   }
-  const games=cycle*50,key='pref-'+games
-  model=has(key)?validate(read(key)):await train(model,buffer)
+  const games=cycle*50,key=(priority?'priority-':'pref-')+games
+  model=has(key)?validate(read(key)):await train(model,buffer,priority)
   assert.equal(model.path,plan.path)
   assert.equal(model.generation,cycle)
   if(!has(key))save(key,model)
@@ -48,6 +54,11 @@ for(let cycle=1;cycle<=20;cycle++){
   assert.deepEqual(plain,ref.buffer)
   assert.deepEqual(attach(ref.buffer,labels),buffer)
   if(!rollout)assert(labels.length>0)
+  if(priority){
+    const ordinary=refRun.snapshots[cycle/5-1]
+    assert.deepEqual(labels,ordinary.labels)
+    ref.model=ordinary.model
+  }
   checkpoints.push({games,nextSeed:ref.nextSeed,model,labels})
   report.curve.push({games,inBuffer:labels.length,A:measure(ref.model,judge),P:measure(model,judge)})
 }
