@@ -19,8 +19,21 @@ export function carry(before:Match,after:Match,move:Action){
   const card=before.hand.cards.find(x=>x.id===move.id)?.card
   const entry=after.played.at(-1)
   if(!card||entry?.card!==card||entry.owner!==hero)return value
+  const received=after.hand.cards.length-before.hand.cards.length+1
   for(const effect of card.recipe?.effects??[]){
-    for(const s of effect.steps)if('action' in s&&s.action==='pickTop'){
+    if(effect.when!=='play')continue
+    for(const s of effect.steps){
+      if(!('action' in s))continue
+      // Hand size already scores extra cards. Give a small edge to a blind exchange.
+      // Cap the estimate because a projected card's real cost is unknown.
+      if(s.action==='copyCards'&&s.side==='enemy'&&s.from==='hand')value+=.1
+      if(s.action==='copyCards'||(s.action==='draw'&&s.target==='search')){
+        const discount=Math.max(0,-(s.delta??0))
+        if(discount)for(const {card:c} of after.hand.cards.slice(-received)){
+          value+=.25*Math.min(3,discount,Math.max(0,c.cost-after.hand.cost(c)))
+        }
+      }
+      if(s.action!=='pickTop')continue
       const choices=Math.min(s.amount,before.duel!.active.remaining)
       if(choices>1)value+=.25*(choices-1)
     }

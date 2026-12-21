@@ -213,11 +213,13 @@ export class Arena {
     if(this.hero(id))return 0
     return this.card(id)?.attack??this.powers[id]??(this.friendly(id)?2:1)
   }
-  power(id:number){
+  power(id:number,horizon:'now'|'afterTurn'='now'){
     const unit=this.defense?.get(id)
-    if(unit?.attackOverride)return unit.attackOverride.from==='hp'?this.shown[id]:this.maxHealth(id)
-    return Math.max(0,(unit?.copiedAttack??unit?.fixedPower?.value??this.basePower(id))+(unit?.attackBonus??0)+(unit?.turnAttack??0)+
-      total(unit?.deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
+    const current=horizon==='now'
+    if(current&&unit?.attackOverride)return unit.attackOverride.from==='hp'?this.shown[id]:this.maxHealth(id)
+    const deltas=current?unit?.deltas:unit?.deltas?.filter(d=>d.duration!=='turn')
+    return Math.max(0,(unit?.copiedAttack??unit?.fixedPower?.value??this.basePower(id))+(unit?.attackBonus??0)+(current?unit?.turnAttack??0:0)+
+      total(deltas,'attack')+this.bonus(id).attack+(this.equipmentPower?.(id)??0))
   }
   // Temporary control reserves the original slot until the turn ends or the unit leaves play.
   private borrowed=new Map<number,number>()

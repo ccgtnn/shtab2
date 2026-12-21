@@ -19,9 +19,13 @@ export function evaluate(g:Match){
     if(gear)score+=gear.weapon.attack*(.5+.55*gear.remaining)
     for(const id of a.row(side)){
       const s=a.effective(id)
-      const power=a.power(id)*(s.windfury?1.7:1)
-      if(s.skipAttack&&!s.freeze)score-=a.power(id)*.8
-      score+=power*(s.freeze ? .65 : 1.45)+a.shown[id]*.78+(s.armor??0)*.7+
+      // Simulated attacks already score their damage. Only lasting attack remains on board.
+      const attack=a.power(id,'afterTurn')
+      const temporary=s.deltas?.reduce((sum,d)=>sum+(d.duration==='turn'?d.health:0),0)??0
+      const health=temporary>0?Math.min(a.shown[id],Math.max(1,a.maxHealth(id)-temporary)):a.shown[id]
+      const power=attack*(s.windfury?1.7:1)
+      if(s.skipAttack&&!s.freeze)score-=attack*.8
+      score+=power*(s.freeze ? .65 : 1.45)+health*.78+(s.armor??0)*.7+
         (s.divine?2:0)+(s.taunt?1:0)+(s.poison?2:0)+(s.rebirth?2:0)+(s.lifesteal?1:0)
     }
     return score
@@ -29,11 +33,24 @@ export function evaluate(g:Match){
   return value(0)-value(1)+g.secrets.count(a.ownHero)*2+g.hand.mana*.04
 }
 
-type Line={game:Match,steps:Action[],value:number,earned:number,uncertain:boolean}
+// Keep a buff in the beam long enough to try the attack, without scoring unused damage.
+function potential(g:Match){
+  const a=g.arena
+  let extra=0
+  for(const id of a.row(0)){
+    const s=g.states.get(id)
+    if((s.attackOverride||s.turnAttack||s.deltas?.some(d=>d.duration==='turn'))&&g.canAttack(id)){
+      extra+=Math.max(0,a.power(id)-a.power(id,'afterTurn'))
+    }
+  }
+  return extra
+}
+
+type Line={priority:number,game:Match,steps:Action[],value:number,earned:number,uncertain:boolean}
 export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Match)=>number){
   const scoreOf=(g:Match)=>evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
   const base=scoreOf(position)
-  let best:Line={game:position,steps:[],value:base,earned:0,uncertain:false}
+  let best:Line={priority:base,game:position,steps:[],value:base,earned:0,uncertain:false}
   let draw:Action|undefined
   let frontier=[best],visited=0
   // Search a bounded number of continuations. Always replan after a real move.
@@ -55,13 +72,13 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
         const earned=line.earned+carry(line.game,game,step)
         const score=scoreOf(game)+(game.arena.finished?0:earned)
         const value=uncertain&&score===win?base+25:score
-        const next={game,steps:[...line.steps,step],value,earned,uncertain}
+        const next={priority:value+potential(game),game,steps:[...line.steps,step],value,earned,uncertain}
         if(value>best.value)best=next
         if(score===win&&!uncertain)return {steps:next.steps,visited,lethal:!secretRisk}
         if(!game.arena.closed)children.push(next)
       }
     }
-    frontier=children.sort((a,b)=>b.value-a.value).slice(0,4)
+    frontier=children.sort((a,b)=>b.priority-a.priority).slice(0,4)
   }
   const steps=!best.steps.length&&draw?[draw]:best.steps
   return {steps,visited,lethal:false}
