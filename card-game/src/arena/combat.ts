@@ -1,3 +1,4 @@
+import {fatalEffect} from '../animation/fatalEffect.ts'
 import {strikeWake,strikeWave} from './strikePaint.ts'
 import type {duelEffects} from './duelEffects.ts'
 import {auraUnderlay} from './auraPaint.ts'
@@ -199,10 +200,15 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(rise!==undefined){
         returnPortrait(layer,art.flames())(c,rise,t,id)
       }else if(!arena.shown[id]&&deathAge>=0){
-        const style=arena.card(id)?.profile?.deathFx?.visual??art.style.unit.deathStyle
+        const override=arena.card(id)?.profile?.deathFx?.visual
+        const style=override??art.style.unit.deathStyle
         onDeath(id)
         if(style==='off'){c.restore();return}
-        if(!deaths.has(id))deaths.set(id,demise(layer,style,art.style.unit.reactionPower))
+        if(!deaths.has(id)){
+          const pulse=match.spells.contacts.get(id)?.hit.pulse
+          const effect=fatalEffect(override,style,poisoned,pulse)
+          deaths.set(id,demise(layer,style,art.style.unit.reactionPower,effect))
+        }
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
       }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
       if(arena.shown[id]&&effects.marked)drawReticle(c)
