@@ -1,3 +1,5 @@
+import {showLeague} from './leagueView.ts'
+import {rounds} from './league.ts'
 import {champion,recordSelection} from '../ai/champions.ts'
 import {showSelections} from './selectionView.ts'
 import {choices,profileControls} from './profileControls.ts'
@@ -36,18 +38,19 @@ function controls(){
   button('export').disabled=!!worker||!chosen(left)
   button('import').disabled=!!worker
   run.disabled=false
-  run.textContent=worker?paused?'Продолжить':'Пауза':batch?'Обучить все 16':training?'Начать обучение':'Начать серию'
+  run.textContent=worker?paused?'Продолжить':'Пауза':mode.value==='league'?'Начать турнир':batch?'Обучить все 16':training?'Начать обучение':'Начать серию'
   stop.hidden=!worker
   const entry=chosen(left)
   button('qualify').hidden=mode.value!=='paths'||batch||!entry?.model.path
   button('qualify').disabled=!!worker||entry===champion(state,entry?.model.path??'')
-  get('gen').textContent=String(entry?.model.generation??0)
-  get('size').textContent=entry?(new Blob([JSON.stringify(entry.model)]).size/1024).toFixed(1)+' КБ':'—'
+  get('gen').textContent=mode.value==='league'?'—':String(entry?.model.generation??0)
+  get('size').textContent=entry&&mode.value!=='league'?(new Blob([JSON.stringify(entry.model)]).size/1024).toFixed(1)+' КБ':'—'
 }
 function refresh(id?:string){
   choices(state,id)
   controls()
   showSelections(state)
+  showLeague(state)
   get('games').textContent=String(state.games)
   get('positions').textContent=String(state.positions)
   const chart=get('chart'),reports=get('reports')
@@ -94,14 +97,16 @@ function preview(){
   const special=mode.value==='paths',batch=special&&number('a')<0
   const seed=Math.max(1,Math.floor(number('seed')||1))
   const first=mode.value==='match'?seed:trainingSeed(seed,number('count'))
-  const pair=scheduled(0,first,batch?0:number('a'),number('b'),
+  const league=mode.value==='league'
+  const opening=league?rounds(seed)[0][0]:undefined
+  const pair=opening?scheduled(0,opening.seed,opening.a,opening.b,true):scheduled(0,first,batch?0:number('a'),number('b'),
     special||select('a').disabled||select('b').disabled)
   for(const [i,key] of [pair.first,pair.second].entries()){
     const profile=profiles[key]
     const hero=document.createElement('div')
     hero.className='hero'
     const name=document.createElement('strong')
-    const entry=special&&(batch||i&&pair.first!==pair.second)?champion(state,profile.id):chosen(i&&mode.value==='match'?right:left)
+    const entry=league||special&&(batch||i&&pair.first!==pair.second)?champion(state,profile.id):chosen(i&&mode.value==='match'?right:left)
     name.textContent=profile.name+' · '+title(entry)
     hero.append(name,portrait(profile.face,30))
     get(i?'upper':'lower').replaceChildren(hero)
@@ -139,13 +144,16 @@ function finish(message:string){
   worker=undefined
   paused=false
   controls()
+  if(mode.value==='league')showLeague(state)
   say(message)
   play.disabled=seek.disabled=!frames.length
 }
 function receive(data:EventData){
+  if(data.kind==='table')return showLeague(state,data.result)
   if(data.kind==='error')return finish(data.message)
   if(data.kind==='done')return finish('Серия завершена')
   if(data.kind==='save'){
+    if(data.result)state.leagues=[...(state.leagues??[]),data.result].slice(-10)
     if(data.model){
       state.models.push(data.model)
       state.nextSeed=1+(data.nextSeed!-1)%99999999
@@ -189,6 +197,7 @@ function start(check:boolean){
   seek.disabled=play.disabled=true
   started=performance.now()
   completed=0
+  if(mode.value==='league')showLeague(state,{code:seed,budget:number('budget'),players:[],matches:[]})
   say('Запуск симулятора…')
   const job:Job={used:state.selections?.map(s=>s.rounds[0].seed)??[],
     mode:check?'qualify':mode.value as Job['mode'],parents:profiles.map(p=>champion(state,p.id)),
@@ -200,7 +209,7 @@ function start(check:boolean){
   worker.postMessage(job)
   controls()
 }
-stop.onclick=()=>finish('Остановлено · сохранены завершённые циклы')
+stop.onclick=()=>finish(mode.value==='league'?'Турнир остановлен · неполные результаты отброшены':'Остановлено · сохранены завершённые циклы')
 seek.oninput=()=>{halt();draw(Number(seek.value))}
 play.onclick=()=>{
   if(timer)return halt()

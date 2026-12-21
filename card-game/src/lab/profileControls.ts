@@ -31,6 +31,8 @@ export function choices(state:Archive,id?:string){
 }
 
 export function profileControls(primary?:Entry,opponent?:Entry){
+  const league=mode.value==='league'
+  for(const id of ['decks','primary','limits','transfer'])document.getElementById(id)!.hidden=league
   const match=mode.value==='match',special=mode.value==='paths'
   const pin=(s:HTMLSelectElement,entry?:Entry)=>{
     s.disabled=match&&!!entry?.model.path
@@ -46,7 +48,7 @@ export function profileControls(primary?:Entry,opponent?:Entry){
   document.getElementById('opponent')!.hidden=!match
   document.getElementById('cyclesLabel')!.hidden=match
   const pinned=match&&(a.disabled||b.disabled)
-  const hint=match?(pinned?'Участники сохраняют свои колоды и меняются очерёдностью хода.':'Результат для участника А. После каждой партии боты меняются колодами и очерёдностью хода.'):
+  const hint=league?'Каждый архетип играет с каждым дважды со сменой сторон. Всего 240 партий. При отсутствии чемпиона играет тактик. Обучение и отбор отключены.':match?(pinned?'Участники сохраняют свои колоды и меняются очерёдностью хода.':'Результат для участника А. После каждой партии боты меняются колодами и очерёдностью хода.'):
     special?(batch?'Играет чемпион каждого архетипа или тактик. ':'Обучается только выбранный архетип. ')+
       'Отбор после каждого цикла · 60–450 партий против 15 колод, поиск 96.':
     'Общая модель учится на позициях обеих сторон. Отбор после каждого цикла · 60–450 партий против 15 колод, поиск 96.'

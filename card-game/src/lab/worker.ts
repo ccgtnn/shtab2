@@ -1,20 +1,53 @@
 import {controlBudget,drawBlock,qualify} from './selection.ts'
+import {league} from './league.ts'
 import {game,type Frame} from './series.ts'
 import {train} from './train.ts'
-import {initial,type Model} from '../ai/model.ts'
-import {title,type Entry,type Report,type Selection} from '../ai/archive.ts'
+import {initial} from '../ai/model.ts'
+import {title,type Entry,type Report,type Selection,type League} from '../ai/archive.ts'
 import {profiles,pairing,scheduled,trainingSamples} from './schedule.ts'
 import {tracks,trainingSeed} from './training.ts'
 
-export type Job={used:number[],mode:'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
+export type Job={used:number[],mode:'league'|'qualify'|'train'|'match'|'paths',parents:(Entry|undefined)[],seed:number,count:number,budget:number,a:number,b:number,
   left?:Entry,right?:Entry,cycles:number,id:number}
 export type EventData={kind:'progress',phase:string,n:number,total:number,frame:Frame,pair:ReturnType<typeof pairing>,names:string[],replay?:Frame[]}
-  |{kind:'save',selection?:Selection,nextSeed?:number,model?:Entry,reports:Report[],games:number,positions:number}
+  |{kind:'table',result:League}
+  |{kind:'save',result?:League,selection?:Selection,nextSeed?:number,model?:Entry,reports:Report[],games:number,positions:number}
   |{kind:'done'}|{kind:'error',message:string}
 const send=(event:EventData)=>self.postMessage(event)
 let paused=false
 const yieldThread=()=>new Promise(resolve=>setTimeout(resolve,0))
+async function simulate(pair:ReturnType<typeof pairing>,seats:(Entry|undefined)[],budget:number,phase:string,n:number,total:number){
+  const labels=[pair.first,pair.second].map((id,i)=>profiles[id].name+' · '+title(seats[i]))
+  const bots=[pair.seat,1-pair.seat].map(i=>seats[i]?.model??null)
+  const it=game(pair,bots,budget)
+  let last=-Infinity
+  for(;;){
+    while(paused)await new Promise(resolve=>setTimeout(resolve,60))
+    const step=it.next()
+    if(step.done){
+      const {winner,frames}=step.value
+      const text=winner<0?'Ничья':'Победа · '+labels[winner]
+      send({kind:'progress',phase,n:n+1,total,frame:{...frames.at(-1)!,text},pair,names:labels,replay:n===total-1?frames:undefined})
+      await yieldThread()
+      return step.value
+    }
+    if(performance.now()-last>35){
+      last=performance.now()
+      send({kind:'progress',phase,n,total,frame:step.value,pair,names:labels})
+      await yieldThread()
+    }
+  }
+}
 async function run(j:Job){
+  if(j.mode==='league'){
+    const total=profiles.length*(profiles.length-1)
+    const result=await league(j.seed,j.budget,j.parents,async(pair,first,second,n)=>{
+      const phase='Турнир · тур '+(1+Math.floor(n/profiles.length))
+      return (await simulate(pair,[first,second],j.budget,phase,n,total)).winner
+    },result=>send({kind:'table',result}))
+    send({kind:'save',result,games:total,positions:0,reports:[]})
+    return send({kind:'done'})
+  }
   let seed=j.seed,id=j.id
   const names=profiles.map(p=>p.name)
   const match=j.mode==='match',check=j.mode==='qualify'
@@ -41,40 +74,22 @@ async function run(j:Job){
         const pair=scheduled(n,start,index,other,pinned)
         const rival=pair.seat?pair.first:pair.second
         const opponent=learn&&path?(rival===index?parent:j.parents[rival]):right
-        const bots:(Model|null)[]=[left?.model??null,opponent?.model??null]
-        const it=game(pair,bots,budget)
-        const labels=[0,1].map(i=>names[i?pair.second:pair.first]+' · '+title(i===pair.seat?left:opponent))
-        let last=-Infinity
-        for(;;){
-          while(paused)await new Promise(resolve=>setTimeout(resolve,60))
-          const step=it.next()
-          if(step.done){
-            const {winner,samples,frames}=step.value
-            report.thinking+=step.value.thinking
-            report.decisions+=step.value.decisions
-            games++
-            if(learn){
-              const own=trainingSamples(samples,path?pair.seat:undefined)
-              positions+=own.length
-              memory.push(...own)
-              if(memory.length>4096)memory.splice(0,memory.length-4096)
-            }
-            const k=winner<0?2:winner===pair.seat?0:1
-            report[(['w','l','d'] as const)[k]]++
-            scores.push([1,0,.5][k])
-            const deck=names[pair.seat?pair.second:pair.first]
-            ;(report.byDeck[deck]??=[0,0,0])[k]++
-            const result=winner<0?'Ничья':'Победа · '+labels[winner]
-            send({kind:'progress',phase,n:n+1,total:count,frame:{...frames.at(-1)!,text:result},pair,names:labels,replay:n===count-1?frames:undefined})
-            await yieldThread()
-            break
-          }
-          if(performance.now()-last>35){
-            last=performance.now()
-            send({kind:'progress',phase,n,total:count,frame:step.value,pair,names:labels})
-            await yieldThread()
-          }
+        const seats=pair.seat?[opponent,left]:[left,opponent]
+        const outcome=await simulate(pair,seats,budget,phase,n,count)
+        report.thinking+=outcome.thinking
+        report.decisions+=outcome.decisions
+        games++
+        if(learn){
+          const own=trainingSamples(outcome.samples,path?pair.seat:undefined)
+          positions+=own.length
+          memory.push(...own)
+          if(memory.length>4096)memory.splice(0,memory.length-4096)
         }
+        const k=outcome.winner<0?2:outcome.winner===pair.seat?0:1
+        report[(['w','l','d'] as const)[k]]++
+        scores.push([1,0,.5][k])
+        const deck=names[pair.seat?pair.second:pair.first]
+        ;(report.byDeck[deck]??=[0,0,0])[k]++
       }
       if(!learn)reports.push(report)
       return scores

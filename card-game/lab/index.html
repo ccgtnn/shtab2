@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="../src/lab/style.css">
 <link rel="stylesheet" href="../src/lab/challenges.css">
 </head><body><main>
-<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.16.1</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.16.2</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
 <h1>Лаборатория</h1>
 <nav class="pair lab-nav"><button id="bots" aria-pressed="true">Обучение и серии</button><button id="tasks" aria-pressed="false">Головоломки</button></nav>
 <div id="challenges" hidden>
@@ -47,18 +47,18 @@
 <div class="columns">
 <section class="controls">
 <fieldset id="config" disabled>
-<label>Режим<select id="mode"><option value="paths">Обучение по архетипам</option><option value="train">Общая модель</option><option value="match">Соревнование</option></select></label>
-<div><label><span id="firstLabel">Архетип</span><select id="a"></select></label><label><span id="secondLabel">Противник</span><select id="b"></select></label></div>
-<label><span id="role">Исходная модель</span><select id="left"></select></label>
+<label>Режим<select id="mode"><option value="paths">Обучение по архетипам</option><option value="train">Общая модель</option><option value="league">Турнир чемпионов</option><option value="match">Соревнование</option></select></label>
+<div id="decks"><label><span id="firstLabel">Архетип</span><select id="a"></select></label><label><span id="secondLabel">Противник</span><select id="b"></select></label></div>
+<label id="primary"><span id="role">Исходная модель</span><select id="left"></select></label>
 <label id="opponent" hidden>Соперник<select id="right"></select></label>
-<div class="pair"><label>Партий в серии<select id="count"><option>2</option><option>6</option><option>12</option><option>24</option><option>60</option></select></label>
+<div class="pair" id="limits"><label>Партий в серии<select id="count"><option>2</option><option>6</option><option>12</option><option>24</option><option>60</option></select></label>
 <label id="cyclesLabel">Поколений<select id="cycles"><option>1</option><option>3</option><option>10</option><option>30</option></select></label></div>
 <div class="pair"><label>Код раздачи<input id="seed" type="number" value="101" min="1" max="99999999"></label>
 <label>Поиск на решение<select id="budget"><option value="12">12 ветвей</option><option value="32">32 ветви</option><option value="96" selected>96 ветвей</option></select></label></div>
 <p id="hint"></p>
 </fieldset>
 <div class="actions"><button id="run" disabled>Начать обучение</button><button id="stop" hidden>Стоп</button></div>
-<div class="pair"><button id="export" disabled>Экспорт</button><button id="import" disabled>Импорт</button></div>
+<div class="pair" id="transfer"><button id="export" disabled>Экспорт</button><button id="import" disabled>Импорт</button></div>
 <button hidden id="qualify">Проверить претендента</button>
 <input type="file" id="file" accept=".json" hidden>
 </section>
@@ -72,6 +72,11 @@
 <div class="line" id="playback"><button id="play" disabled>Повтор</button><input id="seek" type="range" min="0" max="0" value="0" disabled aria-label="Действие"><span id="turn">Ход —</span></div>
 </section>
 </div>
+<section class="results" id="league" hidden>
+<h2>Турнир чемпионов</h2>
+<select id="season" aria-label="Результаты турнира"></select>
+<p id="round"></p><div id="ranking"></div>
+</section>
 <section class="results"><h2>Чемпионы архетипов</h2><p id="leaders"></p><div id="selections"></div></section>
 <section class="results"><div class="line"><h2>Победы по сериям</h2><span>Победы / поражения / ничьи</span></div>
 <div id="chart"></div><div id="reports"></div></section>
