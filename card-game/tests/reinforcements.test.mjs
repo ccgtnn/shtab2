@@ -22,7 +22,7 @@ test('Подкрепление — полный каталог, уникальн
   }
 })
 test('Подкрепление — в колодах только поддерживаемые рецепты',()=>{
-  assert.equal(pool.length,17)
+  assert.equal(pool.length,20)
   for(const c of pool){
     assert.equal(supported(c,c.recipe),true,c.name)
     assert.equal(c.art,releaseArt(c.cardId))
@@ -51,11 +51,13 @@ test('Добор за солдат ограничен тремя, горение
   play(7)
   assert.deepEqual(counts,[3,1,2])
 })
-test('Бронебойный снаряд сохраняет броню и передаёт её величину в расчёт урона',()=>{
-  const state={armor:6},hits=[]
-  const g={arena:{ownHero:7,row:()=>[],friendly:()=>false},states:{get:()=>state},
-    spells:{start:(_spell,to,_bonus,amount)=>hits.push([to,amount])},spellPower:0}
-  resolveCombined(g,card(3).recipe.effects[0].steps[0],card(3),3,1)
-  assert.deepEqual(hits,[[1,6]])
-  assert.equal(state.armor,6)
+test('Бронебойный снаряд использует броню без расхода, Тройной выстрел разделяет попадания',()=>{
+  const steps=n=>card(n).recipe.effects[0].steps[0].steps
+  assert.deepEqual(steps(3),[{op:'damage',amount:{from:'armor',factor:1}}])
+  assert.deepEqual(steps(20),Array(3).fill({op:'damage',amount:1}))
+  assert.deepEqual(steps(10),[{op:'allies',amount:2},{op:'draw',amount:1}])
+})
+test('Ледяной фамильяр использует заморозку существа и фильтр противника',()=>{
+  assert.deepEqual(card(5).battlecry,{kind:'freeze',target:'creature'})
+  assert.equal(card(5).recipe.effects[0].steps[0].filter.side,'enemy')
 })

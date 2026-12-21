@@ -23,6 +23,7 @@ export function applyCreatureRecipe(card:Creature,recipe:Recipe){
   const rules:Rules={...recipe.passive}
   for(const key of recipe.keywords)rules[key]=true
   const last=recipe.effects.filter(e=>e.when==='enter').at(-1)?.steps.at(-1)
+  if(last&&'action' in last&&last.action==='freeze')rules.cry='freezeUnit'
   if(last&&'action' in last&&last.action==='heal'&&last.target==='chosenCharacter'&&typeof last.amount==='number'){
     rules.cry='heal'
     rules.cryValue=last.amount

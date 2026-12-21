@@ -6,12 +6,15 @@ import {creature,spell} from './recipes.ts'
 
 const recipes:Partial<Record<number,Recipe>>={
   1:creature([],{when:'enter',steps:[{action:'draw',target:'search',amount:1,kind:'weapon'}]}),
-  3:spell({action:'armorShot',target:'chosenUnit',amount:1}),
+  3:spell({action:'sequence',target:'chosenUnit',steps:[{op:'damage',amount:{from:'armor',factor:1}}]}),
+  5:creature([],{when:'enter',steps:[{action:'freeze',target:'chosenUnit',filter:{side:'enemy',health:'any'}}]}),
   7:spell({action:'ashDraw',target:'free',amount:1}),
   9:creature(['taunt']),
+  10:spell({action:'sequence',target:'free',steps:[{op:'allies',amount:2},{op:'draw',amount:1}]}),
   13:creature([],{when:'enter',steps:[{action:'draw',target:'search',amount:1,kind:'creature',tribe:'tentacle'}]}),
   14:spell({action:'groupStats',target:'allUnits',attack:2,health:2,duration:'board',filter:{side:'ally',health:'any',tribe:'tentacle'}}),
   16:creature([],{when:'heroDamaged',steps:[{action:'create',target:'free',zone:'board',amount:1,token:templates.tentacle}]}),
+  20:spell({action:'sequence',target:'chosenUnit',steps:[{op:'damage',amount:1},{op:'damage',amount:1},{op:'damage',amount:1}]}),
   22:spell({action:'soldierDraw',target:'free',amount:3}),
   24:creature([],{when:'shieldLost',steps:[{action:'retaliate',target:'randomEnemy',amount:2}]}),
   26:creature([],{when:'enter',steps:[{action:'damage',target:'chosenUnit',amount:4}]}),

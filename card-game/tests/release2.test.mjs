@@ -1,3 +1,4 @@
+import {reinforcementEdits} from '../src/release/reinforcements.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {upcoming} from '../src/domain/upcoming.ts'
@@ -22,7 +23,7 @@ test('summon art accepts every token, distinguishes both beasts and rejects non-
 })
 
 test('no second release activation leaks into the existing 94 cards or local saves',()=>{
-  assert.equal(discoveryCatalog({}).length,94+second.active.size)
+  assert.equal(discoveryCatalog({}).length,94+second.active.size+Object.keys(reinforcementEdits).length)
   assert.deepEqual(localEdits(originals),{})
   for(let i=1;i<=94;i++){
     const n=String(i).padStart(3,'0')

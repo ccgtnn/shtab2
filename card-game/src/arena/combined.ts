@@ -22,11 +22,6 @@ export function resolveCombined(g:Match,s:Combined,card:Extract<Card,{kind:'spel
   const draw=(amount:number)=>g.drawCards({action:'draw',target:'deck',amount},true,name)
   const rows=[a.row(0),a.row(1)]
   switch(s.action){
-    case 'armorShot':{
-      const armor=g.states.get(a.ownHero).armor??0
-      if(armor+g.spellPower>0&&directedDamage(g,to,card.spell,armor))return {name,cost,rows}
-      return
-    }
     case 'ashDraw':return draw(s.amount+Number([...rows[1],a.enemyHero].some(id=>g.states.get(id).burn)))
     case 'soldierDraw':{
       const n=rows[0].filter(id=>a.card(id)?.tribe==='soldier').length

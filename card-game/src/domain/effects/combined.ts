@@ -3,13 +3,12 @@ import {templates} from './creation.ts'
 import {drawText} from './drawText.ts'
 
 export const combined={...rituals,
-  armorShot:'Урон по броне',ashDraw:'Добор за горение',soldierDraw:'Добор за солдат',
+  ashDraw:'Добор за горение',soldierDraw:'Добор за солдат',
   prey:'Метка и добор',markVolley:'Метка и урон по ряду',weaponBuff:'Усилить оружие',drawByAttack:'Добор по атаке союзников',heroBoost:'Атака и броня героя',
   damageChoice:'Урон или урон с добором',damageSpawn:'Массовый урон и призыв за гибель',
   destroySpawn:'Уничтожение и призыв на стороне цели'
 }
 export type Combined=Ritual
-  | {action:'armorShot',target:'chosenUnit',amount:number}
   | {action:'ashDraw'|'soldierDraw',target:'free',amount:number}
   | {action:'prey',target:'chosenUnit',amount:number}
   | {action:'markVolley',target:'free',amount:number}
@@ -28,7 +27,6 @@ export function validCombined(s:Record<string,unknown>){
   const int=(v:unknown,min=1,max=99)=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max
   if(!int(s.amount))return false
   const size=Object.keys(s).length
-  if(s.action==='armorShot')return size===3&&s.target==='chosenUnit'&&s.amount===1
   if(s.action==='ashDraw'||s.action==='soldierDraw')return size===3&&s.target==='free'&&int(s.amount,1,10)
   if(s.action==='damageChoice')return s.target==='chosenUnit'&&size===5&&int(s.alternate)&&int(s.draw,1,10)
   if(s.action==='prey')return size===3&&s.target==='chosenUnit'&&int(s.amount,1,10)
@@ -43,7 +41,6 @@ export function validCombined(s:Record<string,unknown>){
 export function combinedText(s:Combined,bonus=0){
   if(isRitual(s))return ritualText(s,bonus)
   switch(s.action){
-    case 'armorShot':return 'нанесите существу урон, равный вашей броне. Броня не расходуется'
     case 'ashDraw':return drawText({action:'draw',target:'deck',amount:s.amount})+'. Если есть горящий противник, возьмите ещё одну карту'
     case 'soldierDraw':return 'возьмите по карте за каждого вашего солдата (максимум '+s.amount+')'
     case 'drawByAttack':return 'возьмите по карте за каждое союзное существо с атакой '+s.attack+' (максимум '+s.amount+')'
