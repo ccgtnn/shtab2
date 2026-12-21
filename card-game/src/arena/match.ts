@@ -1,3 +1,4 @@
+import {coin} from '../release/coin.ts'
 import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
 import {Quests} from './quests.ts'
@@ -108,6 +109,7 @@ export class Match {
   duel?:Duel
   startDuel(first:readonly Card[],second:readonly Card[],shuffle=this.random,homes?:ConstructorParameters<typeof Duel>[3]){
     this.prepareDuel(first,second,shuffle,homes)
+    this.duel!.players[1].hand.add({...coin})
     this.beginTurn(this.duel!)
   }
   prepareDuel(first:readonly Card[],second:readonly Card[],shuffle:()=>number,homes?:ConstructorParameters<typeof Duel>[3]){

@@ -25,7 +25,7 @@ test('release · every printed definition survives catalogue v2 and enters both 
   g.startDuel(release,release)
   for(const own of [true,false]){
     const hand=own?g.hand:g.opposingHand
-    const pile=[...g.deckFor(own),...hand.cards.map(x=>x.card)]
+    const pile=[...g.deckFor(own),...hand.cards.map(x=>x.card).filter(c=>!c.token)]
     assert.deepEqual(pile.map(c=>c.cardId).sort(),release.map(c=>c.cardId).sort())
   }
 })
@@ -55,7 +55,7 @@ for(const phone of [true,false])test('release · alternating turns with secrets 
     if(a.ownHero===h){
       if(g.hand.mana>=4&&!g.secrets.count(h))cast(26)
     }else{
-      while(!a.closed&&g.hand.mana>=2&&g.hand.cards.length){
+      while(!a.closed&&g.hand.mana>=2&&g.hand.cards.some(x=>x.card.releaseId===card(41).releaseId)){
         const before=a.shown[h]
         cast(41,h)
         if(before===a.shown[h])blocked=true

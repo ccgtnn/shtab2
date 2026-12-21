@@ -45,7 +45,7 @@ test('Both legal Cult decks and guaranteed quest for either seat without additio
     g.startDuel(list,list,()=>seed)
     for(const p of g.duel.players){
       assert.equal(p.hand.cards[0].card,card(1))
-      assert.equal(p.hand.cards.length,4)
+      assert.equal(p.hand.cards.length,4+p.seat)
       assert.equal(p.remaining,26)
     }
   }

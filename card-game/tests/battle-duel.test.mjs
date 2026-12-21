@@ -41,8 +41,8 @@ for(const fixed of [false,true])for(const phone of [true,false])test((fixed?'PvE
   assert.equal(p.y<b.mid,fixed)
   assert.equal(g.field.points[two].y<b.mid,fixed)
   assert.equal(g.field.points[one].y>b.mid,fixed)
-  assert.equal(b.cards.length,fixed?4:5)
-  assert.equal(g.hand.cards.length,5)
+  assert.equal(b.cards.length,fixed?4:6)
+  assert.equal(g.hand.cards.length,6)
   assert.ok(g.aim(1,p,phone,b)&&g.drop(p,b))
   const id=a.row(0)[0]
   assert.ok(!g.turn())

@@ -69,7 +69,7 @@ test('search respects windfury, armor, attack limits and both seats',()=>{
     assert.ok(settle(g,line.steps[0]))
     assert.equal(plan(observe(g)).steps.length,1)
     g.states.freeze(id)
-    assert.deepEqual(actions(observe(g)),[])
+    assert.deepEqual(actions(observe(g)),seat?[{kind:'cast',id:g.hand.cards.find(x=>x.card.token).id,to:-1}]:[])
   }
 })
 test('discounted charge from hand leads to lethal without spending the real mana',()=>{

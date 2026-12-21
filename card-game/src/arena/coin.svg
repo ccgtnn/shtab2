@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="-320 -320 640 640">
+  <defs>
+    <radialGradient id="void">
+      <stop stop-color="#fff5b9"/><stop offset=".45" stop-color="#28b8cb"/>
+      <stop offset=".72" stop-color="#213e66"/><stop offset="1" stop-color="#100f28"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".63" y2="1">
+      <stop stop-color="#fffacd"/><stop offset=".23" stop-color="#ffbd42"/>
+      <stop offset=".42" stop-color="#fffddb"/><stop offset=".58" stop-color="#d6801b"/>
+      <stop offset=".85" stop-color="#ffdf77"/><stop offset="1" stop-color="#a75410"/>
+    </linearGradient>
+    <path id="star" d="M0-22 4-4 18 0 4 4 0 22-4 4-18 0-4-4Z" fill="#fffaec"/>
+  </defs>
+  <path fill="url(#void)" d="M-320-320H320V320H-320Z"/>
+  <g transform="rotate(-24)" fill="none" stroke="#99edf9">
+    <ellipse rx="356" ry="113"/><ellipse rx="341" ry="134" opacity=".4"/>
+    <circle r="219" stroke-dasharray="2 11" stroke-width="7"/>
+  </g>
+  <g transform="rotate(18) scale(.88 1)">
+    <circle cy="17" r="180" fill="#773811" stroke="#ffbf47" stroke-width="6"/>
+    <circle r="180" fill="url(#gold)" stroke="#fff7bc" stroke-width="5"/>
+    <circle r="159" fill="#72390d" stroke="#a15a1d" stroke-width="6"/>
+    <circle r="149" fill="#192336" stroke="url(#gold)" stroke-width="11" stroke-dasharray="5 10"/>
+    <circle r="129" fill="url(#void)" stroke="url(#gold)" stroke-width="7"/>
+    <path d="M0-125 29-39 87-87 39-29 125 0 39 29 87 87 29 39 0 125-29 39-87 87-39 29-125 0-39-29-87-87-29-39Z" fill="url(#gold)" stroke="#ffefa6" stroke-width="4"/>
+    <path d="M0-62 38 0 0 62-38 0Z" fill="#054773" stroke="#fff9c7" stroke-width="5"/>
+    <path d="M0-55 31 0 0 51-31 0Z" fill="#1ae2eb"/><path d="M0-55V9L-31 0Z" fill="white"/>
+  </g>
+  <use href="#star" x="-107" y="-130" transform="scale(1.5)"/>
+  <use href="#star" x="178" y="108"/><use href="#star" x="196" y="-147"/>
+  <use href="#star" x="-209" y="59"/>
+</svg>

@@ -1,3 +1,5 @@
+import coinUrl from './coin.svg?inline'
+import {coin} from '../release/coin.ts'
 import {rewards,inserts} from '../release/bonuses.ts'
 import {templates} from '../domain/effects/creation.ts'
 import {instanceSurfaces} from './instanceSurfaces.ts'
@@ -30,6 +32,9 @@ import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
 export async function assets(deck:Card[],library:readonly Card[]=[]){
   const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=await cardArt()
   await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
+  const coinImage=new Image()
+  coinImage.src=coinUrl
+  pictures.set(coin.art,coinImage)
   const heroImages=new Map<string,HTMLImageElement|HTMLCanvasElement>(pictures)
   await Promise.all(Object.keys(crops).map(async key=>{
     const image=thumbnail(key)
@@ -37,7 +42,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     heroImages.set(key,cropFace(image,key))
   }))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
-  const required=new Set<string>(['vb2-sun-23'])
+  const required=new Set<string>(['vb2-sun-23',coin.art])
   for(const card of [...deck,...library]){
     required.add(card.art)
     for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
