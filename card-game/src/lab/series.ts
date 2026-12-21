@@ -1,16 +1,15 @@
 import type {pairing} from './schedule.ts'
-import {Match} from '../arena/match.ts'
-import {catalog} from '../arena/catalog.ts'
+import type {Match} from '../arena/match.ts'
+import {maxCommands,maxTurns,recording,restore} from './positions.ts'
 import {secretStep} from '../arena/secrets.ts'
 import {heroPower} from '../arena/heroPower.ts'
-import {discoveryCatalog} from '../release/cardPool.ts'
-import {releaseDecks,shuffleSource} from '../release/duelDecks.ts'
+import {releaseDecks} from '../release/duelDecks.ts'
 import {layout,observe,execute,settle,type Action} from '../ai/simulator.ts'
 import {adjustment,features,type Model} from '../ai/model.ts'
 import {plan} from '../ai/tactics.ts'
 import {heroFace} from '../shared/heroFace.ts'
 
-const pool=discoveryCatalog({}),decks=releaseDecks(pool)
+const decks=releaseDecks([])
 function describe(g:Match,move?:Action){
   if(!move)return 'Конец хода'
   const name=(id:number)=>g.arena.card(id)?.name??'Герой'
@@ -33,17 +32,15 @@ export type Frame=ReturnType<typeof frame>
 export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget:number){
   const order=[decks[pair.first],decks[pair.second]]
   const score=order.map((d,i)=>adjustment(bots[i===pair.seat?0:1],d.id))
-  const g=new Match(catalog(),100,pool)
-  g.random=shuffleSource(String(pair.seed+21827))!
-  g.startDuel(order[0].cards,order[1].cards,shuffleSource(String(pair.seed)),order.map(d=>d.faction))
+  const record=recording(pair.seed,order[0].id,order[1].id)
+  const g=restore(record)
   const a=g.arena,d=g.duel!
   const samples:{x:number[],seat:number,y:number}[]=[]
   const frames:Frame[]=[]
   let moves=0,thinking=0,decisions=0
-  if(!settle(g))throw Error('Ошибка начала партии')
   while(!a.closed){
     const {turn,active:{seat}}=d
-    if(turn>120||moves++>40)throw Error('Превышен лимит действий · раздача '+pair.seed)
+    if(turn>maxTurns||++moves>maxCommands)throw Error('Превышен лимит действий · раздача '+pair.seed)
     const b=layout(g),position=observe(g)
     const start=performance.now()
     const line=plan(position,budget,g.secrets.count(a.enemyHero)>0,score[seat])
@@ -52,11 +49,12 @@ export function* game(pair:ReturnType<typeof pairing>,bots:(Model|null)[],budget
     samples.push({x:features(position,order[seat].id),seat,y:.5})
     if(!move)moves=0
     if(!(move?execute(g,move,b):g.turn())||!settle(g,move))throw Error('Ошибка действия · '+pair.seed+' · '+turn+' · '+text)
+    record.moves.push(move??null)
     const shot=frame(g,turn,seat,text)
     frames.push(shot)
     yield shot
   }
   const winner=a.shown[a.ownHero]?d.active.seat:a.shown[a.enemyHero]?d.rival.seat:-1
   for(const s of samples)s.y=winner===-1?.5:Number(winner===s.seat)
-  return {winner,frames,samples,thinking,decisions}
+  return {winner,frames,samples,thinking,decisions,record}
 }
