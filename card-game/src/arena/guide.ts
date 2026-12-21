@@ -30,6 +30,19 @@ export function drawGuide(c:CanvasRenderingContext2D,b:Board,path:AimPath,intent
     pen.circle(to.x,to.y,r).stroke({width:9,color,alpha:.22*s.glow})
     pen.circle(to.x,to.y,r).stroke({width:2+wave,color})
     pen.circle(to.x,to.y,r+2).stroke({width:1,color:0xfff6df,alpha:.7})
+    // Compass points tighten towards the rim without covering the portrait.
+    c.save()
+    c.translate(to.x,to.y)
+    const span=Math.min(6,to.r*.18)
+    for(let i=0;i<4;i++){
+      const tip=r+1
+      pen.poly([{x:tip,y:0},{x:tip+span,y:-span*.75},{x:tip+2*span,y:0},{x:tip+span,y:span*.75}])
+        .stroke({color:0x180e20,width:2.5,join:'round'})
+      pen.fill(color)
+      pen.circle(tip+span,0,span*.38).fill(0xfff9db)
+      c.rotate(Math.PI/2)
+    }
+    c.restore()
   }
   if(line)paint(pen,pen,line,s,!!to,phase)
   c.restore()

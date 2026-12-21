@@ -12,7 +12,6 @@ import {returnPortrait} from '../scene/creature/rebirth.ts'
 import {impactAt,pulseDuration} from './aftermath.ts'
 import {battlePoison} from '../animation/poison.ts'
 import {deathDefaults} from '../animation/death.ts'
-import type {Damage} from '../domain/creatureStates.ts'
 import {storm} from './storm.ts'
 import {lightning} from './lightning.ts'
 import {projectileFx} from './fireball.ts'
@@ -24,7 +23,7 @@ import type {Art} from './assets.ts'
 import type {Match} from './match.ts'
 import type {Board} from './layout.ts'
 import type {targeting} from './targeting.ts'
-import type {Circle} from '../scene/aim.ts'
+import {damage} from './impactBadge.ts'
 
 type Pen=CanvasRenderingContext2D
 function drawReticle(c:Pen){
@@ -71,35 +70,6 @@ function drawMark(c:Pen,count:number){
     c.textBaseline='middle'
     c.font='bold 54px system-ui'
     c.fillText(String(count),0,1,64)
-  }
-  c.restore()
-}
-function damage(c:Pen,p:Circle,value:number,age:number,style:'strike'|'storm'|'spell'='spell',loss?:Damage){
-  const armor=loss?.armor??0
-  value=loss?.hp??value
-  if(age<0||age>=510||(!value&&!armor))return
-  const t=age/510
-  c.save()
-  c.translate(p.x,p.y)
-  if(style==='spell'){
-    c.globalAlpha=Math.max(0,1-t*4)
-    const glow=c.createRadialGradient(0,0,0,0,0,p.r*1.5)
-    glow.addColorStop(0,'#fff4c9');glow.addColorStop(1,'#ff462000')
-    c.fillStyle=glow;c.fillRect(-2*p.r,-2*p.r,4*p.r,4*p.r)
-  }else if(style==='strike'){
-    const pop=Math.min(1,age/125)
-    const scale=1-.55*(1-pop)**3+.33*Math.sin(pop*Math.PI)
-    c.scale(scale,scale)
-  }
-  c.globalAlpha=Math.min(1,4*(1-t))
-  c.font='bold '+Math.max(18,p.r*.84)+'px Georgia'
-  c.lineWidth=4;c.strokeStyle=style==='storm'?'#141643':'#580c18';c.fillStyle=style==='storm'?'#e1faff':'#fff3cb';c.textAlign='center'
-  const y=p.r*(.22-t)
-  if(value){c.strokeText('−'+value,0,y);c.fillText('−'+value,0,y)}
-  if(armor){
-    c.strokeStyle='#142944';c.fillStyle='#aeeaff'
-    const top=value?y-Math.max(19,p.r*.85):y
-    c.strokeText('−'+armor,0,top);c.fillText('−'+armor,0,top)
   }
   c.restore()
 }
