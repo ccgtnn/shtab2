@@ -3,6 +3,7 @@ import {plan} from '../ai/tactics.ts'
 import {advance,maxCommands,positionAt,restore,type Position} from './positions.ts'
 
 export type Puzzle={position:Position,goal:'win'|'clear',set:'training'|'exam'}
+export type Challenge=Puzzle & {id:string,title:string,level:string,hint:string}
 
 function start(p:Puzzle){
   if(!['win','clear'].includes(p.goal)||!['training','exam'].includes(p.set))

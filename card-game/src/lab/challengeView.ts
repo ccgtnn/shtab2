@@ -1,3 +1,4 @@
+import {setupBenchmark} from './benchmark.ts'
 import {actions,type Action} from '../ai/simulator.ts'
 import {challenges} from './challenges.ts'
 import {beginPuzzle} from './puzzles.ts'
@@ -9,6 +10,7 @@ const source=(m:Action)=>m.kind==='power'?'power':(m.kind==='attack'?'a':'c')+m.
 const aim=(m:Action)=>'to' in m?m.to:-1
 
 export function setupChallenges(){
+  const updateScores=setupBenchmark()
   const list=get('challenge') as HTMLSelectElement
   const finish=get('finish') as HTMLButtonElement
   const clue=get('clue') as HTMLDetailsElement
@@ -51,6 +53,7 @@ export function setupChallenges(){
     if(move)r.play(move)
     else r.finish()
     if(first||r.solved())saved=recordProgress(task.id,first,r.solved()?r.count:0)
+    if(r.solved())updateScores()
     refresh()
   }
   function choose(moves:Action[],text:string){

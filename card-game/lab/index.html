@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="../src/lab/style.css">
 <link rel="stylesheet" href="../src/lab/challenges.css">
 </head><body><main>
-<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.15.1</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
+<header><a href="../">‹ Главное меню</a><small>VOIDBREAKERS II　/　0.15.2</small><a href="../arena/?mode=pve">Против ИИ ›</a></header>
 <h1>Лаборатория</h1>
 <nav class="pair lab-nav"><button id="bots" aria-pressed="true">Обучение и серии</button><button id="tasks" aria-pressed="false">Головоломки</button></nav>
 <div id="challenges" hidden>
@@ -26,6 +26,13 @@
 </section>
 </div>
 <p>Цель проверяется после каждого действия. Попытка учитывается с первого действия или завершения хода. Дополнительные выборы карт выполняются автоматически.</p>
+<section class="benchmark">
+<h2>Как сыграет тактик?</h2>
+<p>Бот начнёт каждую задачу с исходной позиции. Он играет как в бою и не знает, что в некоторых задачах нужна зачистка. Ваши попытки и модели не изменятся.</p>
+<button id="evaluate">Проверить тактика</button>
+<p role="status" id="summary"></p>
+<div id="scores"></div>
+</section>
 </div>
 <div id="training">
 <p hidden id="storage" role="alert">Хранилище недоступно. Экспортируйте модель до закрытия страницы.</p>

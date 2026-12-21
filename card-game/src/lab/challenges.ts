@@ -1,6 +1,6 @@
-import type {Puzzle} from './puzzles.ts'
+import {exam} from './exam.ts'
+import type {Challenge} from './puzzles.ts'
 
-type Challenge=Puzzle & {id:string,title:string,level:string,hint:string}
 
 // Fixed replay prefixes only. Keep winning lines in tests.
 export const challenges:Challenge[]=[
@@ -67,4 +67,5 @@ export const challenges:Challenge[]=[
       null,{"kind":"summon","id":3,"to":-1,"slot":1},
       {"kind":"attack","id":20,"to":15},null,
     ]}},
+  ...exam
 ]

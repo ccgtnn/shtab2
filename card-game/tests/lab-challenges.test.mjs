@@ -1,13 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {challenges} from '../src/lab/challenges.ts'
-import {beginPuzzle,checkSolution} from '../src/lab/puzzles.ts'
+import {beginPuzzle,checkSolution,trainingSet,attempt} from '../src/lab/puzzles.ts'
 const attack=(id,to)=>({kind:'attack',id,to})
 const cast=(id,to)=>({kind:'cast',id,to})
 const answers=[
   [cast(11,-1)],
   [cast(4,-1),attack(16,19)],
-  [attack(19,14),attack(21,14),attack(23,14),cast(8,14)]
+  [attack(19,14),attack(21,14),attack(23,14),cast(8,14)],
+  [cast(7,-1),cast(1,18),{kind:'power',to:17}],
+  [{kind:'summon',id:5,to:-1,slot:4},cast(3,-1),...[16,17,18,19,20].map(id=>attack(id,14))],
+  [cast(7,17),{kind:'summon',id:1,to:17,slot:1},cast(6,14)],
+  [cast(6,16),cast(10,-1)]
 ]
 for(const [index,p] of challenges.entries()){
   test(p.title+' accepts a full solution, locks the result and resets',()=>{
@@ -26,4 +30,14 @@ test('Alternate order and early finish',()=>{
   run.finish()
   assert.throws(()=>run.play(answers[2][0]))
   assert.equal(checkSolution(challenges[2],answers[2].toReversed()),true)
+})
+
+test('Exam deals are separate and tactic attempts replay independently',()=>{
+  assert.equal(challenges.length,answers.length)
+  assert.equal(new Set(challenges.map(p=>p.id)).size,challenges.length)
+  assert.deepEqual(trainingSet(challenges),challenges.slice(0,3))
+  for(const p of challenges){
+    const result=attempt(p)
+    assert.equal(checkSolution(p,result.moves),result.solved)
+  }
 })

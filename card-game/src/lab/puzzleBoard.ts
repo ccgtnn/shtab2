@@ -45,7 +45,7 @@ export function drawBoard(g:Match,ready:Set<string>,targets:Set<number>,selected
     }
     for(const id of a.row(side)){
       const card=a.card(id)!,s=g.states.get(id)
-      const flags=[s.taunt&&'Провокация',s.freeze&&'Заморозка',s.divine&&'Щит',s.barrier&&'Барьер',
+      const flags=[s.marked&&'Метка',s.taunt&&'Провокация',s.freeze&&'Заморозка',s.divine&&'Щит',s.barrier&&'Барьер',
         s.cloak&&'Маскировка',s.burn&&'Горение '+s.burn,s.armor&&'Броня '+s.armor].filter(Boolean).join(' · ')
       const unit=piece('a'+id,card.name,[flags,card.description].filter(Boolean).join('. '),card.art,id)
       unit.textContent=a.power(id)+' / '+a.shown[id]
