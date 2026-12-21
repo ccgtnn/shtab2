@@ -1,3 +1,4 @@
+import {heroPower} from '../arena/heroPower.ts'
 import type {Match} from '../arena/match.ts'
 import type {Action} from './simulator.ts'
 
@@ -25,4 +26,18 @@ export function carry(before:Match,after:Match,move:Action){
     }
   }
   return value
+}
+
+// Only replace a pass. Reserve a hand slot for next turn and avoid early fatigue.
+export function spareDraw(before:Match,after:Match){
+  const d=before.duel!,a=after.arena
+  if(heroPower(d.active.faction)?.kind!=='lifeDraw'||a.closed||d.active.remaining<3)return false
+  if(after.hand.cards.length!==before.hand.cards.length+1||after.hand.cards.length>=10)return false
+  const life=a.shown[a.ownHero]
+  if(life<12)return false
+  const weapon=after.gear.slot(d.rival.seat)
+  let threat=weapon?.weapon.attack??0
+  for(const id of a.row(1))threat+=a.power(id)*(a.effective(id).windfury?2:1)
+  // Leave a margin for damage from hand, using only public information.
+  return life>threat+4
 }

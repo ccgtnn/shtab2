@@ -1,5 +1,5 @@
 import {projectedDraws} from './forecast.ts'
-import {resources,carry} from './future.ts'
+import {resources,carry,spareDraw} from './future.ts'
 import type {Match} from '../arena/match.ts'
 import {actions,execute,layout,observe,settle,type Action} from './simulator.ts'
 
@@ -34,6 +34,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
   const scoreOf=(g:Match)=>evaluate(g)+(bonus&&!g.arena.finished?bonus(g):0)
   const base=scoreOf(position)
   let best:Line={game:position,steps:[],value:base,earned:0,uncertain:false}
+  let draw:Action|undefined
   let frontier=[best],visited=0
   // Search a bounded number of continuations. Always replan after a real move.
   for(let depth=0;depth<12&&frontier.length&&visited<budget;depth++){
@@ -49,6 +50,7 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
         let uncertain=line.uncertain
         game.random=()=>{uncertain=true;return .5}
         if(!execute(game,step,layout(game))||!settle(game,step))continue
+        if(depth===0&&step.kind==='power'&&spareDraw(position,game))draw=step
         uncertain||=projectedDraws.has(game.duel!.active)
         const earned=line.earned+carry(line.game,game,step)
         const score=scoreOf(game)+(game.arena.finished?0:earned)
@@ -61,7 +63,8 @@ export function* search(position:Match,budget=96,secretRisk=false,bonus?:(g:Matc
     }
     frontier=children.sort((a,b)=>b.value-a.value).slice(0,4)
   }
-  return {steps:best.steps,visited,lethal:false}
+  const steps=!best.steps.length&&draw?[draw]:best.steps
+  return {steps,visited,lethal:false}
 }
 
 // Synchronous driver for headless simulations. The browser resumes the same
