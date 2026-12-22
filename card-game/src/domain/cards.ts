@@ -114,6 +114,13 @@ export class Hand {
     }
   }
   get cards():readonly CardInstance[]{return this.items}
+  private readonly drawn=new WeakSet<CardInstance>()
+  fromDeck(item:CardInstance){return this.drawn.has(item)}
+  addFromDeck(card:Card,delta=0){
+    if(!this.add(card,delta))return false
+    this.drawn.add(this.items.at(-1)!)
+    return true
+  }
   add(card:Card,delta=0,fixed?:number){
     if(this.items.length>=10)return false
     // Hand-only prices never travel through another zone into a later hand.
@@ -123,11 +130,12 @@ export class Hand {
     this.items.push({id:++this.serial,card})
     return true
   }
-  replace(id:number,incoming:Card){
+  replace(id:number,incoming:Card,origin:'deck'|'effect'='effect'){
     const i=this.items.findIndex(x=>x.id===id)
     if(i<0)return
     const outgoing=this.items[i].card
     this.items[i]={id:++this.serial,card:{...incoming}}
+    if(origin==='deck')this.drawn.add(this.items[i])
     return {...outgoing}
   }
   remove(id=this.items.at(-1)?.id){

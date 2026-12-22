@@ -29,7 +29,7 @@ export function choiceDialog(g:Match,art:Art,update:()=>void){
     dialog.querySelector('strong')!.textContent=q.confirmation?.title??(top?'Верхняя карта колоды':q.cards.length===1?q.cards[0].name:'Выберите карту')
     dialog.querySelector('p')!.textContent=q.description[0].toUpperCase()+q.description.slice(1)+(/[.!?]$/.test(q.description)?'':'.')
     if(top)dialog.querySelector('p')!.textContent=q.skip?'Оставить карту сверху или отправить вниз?':'Отправьте карту вниз колоды.'
-    dialog.style.width=Math.min(1100,Math.max(560,212*q.cards.length))+'px'
+    dialog.style.width=q.cards.length>1?'96vw':'560px'
     dialog.style.setProperty('--columns',String(Math.min(5,q.cards.length)))
     function answer(index:number|null){
       if(g.decisions.answer(q!,index))update()

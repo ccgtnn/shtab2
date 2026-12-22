@@ -21,3 +21,14 @@
   #cardChoice .answers{gap:8px}
   #cardChoice .answers button{padding:10px 9px;font-size:15px}
 }
+@media(min-width:681px){
+  #cardChoice[open]:has(.offers button:nth-child(2)){
+    height:min(98dvh,1150px);justify-content:center;gap:clamp(6px,1.1dvh,15px)
+  }
+  #cardChoice .offers:has(button:nth-child(2)){
+    container-type:size;min-height:0;flex:1;align-content:center;gap:12px;padding:10px
+  }
+  #cardChoice .offers button:not(:only-child){width:min(calc(100% / var(--columns) - 12px),65cqh)}
+  #cardChoice .offers:has(button:nth-child(6)) button{width:min(calc(20% - 12px),calc(32cqh - 5px))}
+  #cardChoice .detail,#cardChoice p{max-width:min(90vw,1050px)}
+}

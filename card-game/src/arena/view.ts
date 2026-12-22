@@ -128,7 +128,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       }
       c.drawImage(layer,0,0)
       c.save();c.scale(dpr,dpr)
-      let motion=hand.paint(dt)||field.moving||play.active
+      let motion=hand.paint(dt,c)||field.moving||play.active
       weaponHud(c,b,match,art)
       const seal=cue.sample(match.played,match.arena.ownHero,home,t)
       const a=play.arrival

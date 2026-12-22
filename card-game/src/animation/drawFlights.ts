@@ -1,7 +1,7 @@
 import type {CardInstance} from '../domain/cards.ts'
 import type {Box} from './handLayout.ts'
 
-const duration=820
+export const drawDuration=820
 // A repeated card and even the same numeric ID in a different hand are distinct.
 export class DrawFlights {
   private seen=new WeakSet<CardInstance>()
@@ -22,15 +22,15 @@ export class DrawFlights {
   }
   advance(dt:number){
     for(const [card,age] of this.live){
-      if(age+dt>=duration)this.live.delete(card)
+      if(age+dt>=drawDuration)this.live.delete(card)
       else this.live.set(card,age+dt)
     }
   }
 }
 
 export function drawFrame(deck:{x:number,y:number,width:number},to:Box,age:number){
-  if(age>=duration)return
-  const t=Math.max(0,age/duration),u=t*t*(3-2*t)
+  if(age>=drawDuration)return
+  const t=Math.max(0,age/drawDuration),u=t*t*(3-2*t)
   const arc=Math.sin(Math.PI*t),lift=arc*arc
   const size=deck.width+(to.width-deck.width)*u+to.width*.62*lift
   const turn=Math.sign(deck.x-to.x)
