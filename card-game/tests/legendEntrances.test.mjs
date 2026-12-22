@@ -8,7 +8,7 @@ import {riftFrame} from '../src/animation/malzar.ts'
 import {solarFrame} from '../src/animation/solarius.ts'
 
 const cards=Object.keys(originals).map(id=>editedCard(id,originals))
-test('exactly one custom entrance per main-set legendary creature',()=>{
+test('exactly one custom entrance per released legendary creature',()=>{
   const seen=new Set()
   for(const c of cards){
     const frames=[solarFrame,riftFrame,legendFrame].map(f=>f(c,.4)).filter(Boolean)
@@ -16,7 +16,7 @@ test('exactly one custom entrance per main-set legendary creature',()=>{
     assert.equal(frames.length,Number(wanted),c.name)
     if(wanted)seen.add(frames[0].effect??c.cardId)
   }
-  assert.equal(seen.size,19)
+  assert.equal(seen.size,20)
 })
 test('entrances respect overrides, seek and release at the default impact',()=>{
   for(const card of cards){
