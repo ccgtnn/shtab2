@@ -1,3 +1,4 @@
+import {loadGuardFrames} from '../scene/creature/guardFrame.ts'
 import {originals,library,firstPrototype,localEdits,changed} from './library.ts'
 import {creatureProperties} from './creatureProperties.ts'
 import {materialField} from './material.ts'
@@ -208,7 +209,7 @@ function editor(art:CardArt,initial:Edits){
   show()
   el('entries').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
 }
-cardArt().then(art=>{
+Promise.all([cardArt(),loadGuardFrames()]).then(([art])=>{
   editor(art,loadEdits())
   document.getElementById('loading')!.remove()
 }).catch(error=>{document.getElementById('loading')!.textContent='Ошибка загрузки · '+error.message})

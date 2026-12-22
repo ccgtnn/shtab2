@@ -1,3 +1,4 @@
+import {loadGuardFrames} from '../scene/creature/guardFrame.ts'
 import {profileData} from './rarityEffects.ts'
 import {rarityPanel} from './rarityPanel.ts'
 import {abilityPanel,type AbilityCue} from './abilityPanel.ts'
@@ -224,6 +225,7 @@ function actions(){
   new ResizeObserver(schedule).observe(canvas)
 }
 async function start(){
+  await loadGuardFrames()
   await Promise.all([...Object.keys(faces),'serafina','fire-trail','fire-burst'].map(async key=>{
     const image=new Image()
     const file=key.startsWith('fire-')?'fire/'+key+'.jpg':key+'.webp'

@@ -8,7 +8,7 @@ import type {CardArt} from '../workshop/cardArt.ts'
 export function unitLayer(art:CardArt,card:Creature,cache:ReturnType<typeof layerCache>,density:number,
   values:Crop={...centered,...card.profile?.portrait}){
   const image=art.thumbnail(card.art)
-  const look={...art.style.unit,...values,face:card.art,legend:!!(card.legend||card.profile?.gold),
+  const look={...art.style.unit,...values,face:card.art,legend:!!(card.rarity==='legendary'||card.legend||card.profile?.gold),
     side:'ally',state:'normal',hp:card.health,baseHP:card.health,attack:card.attack,
     taunt:card.abilities?.taunt?'active':'none',cloak:!!card.abilities?.cloak,divine:!!card.abilities?.divine,freeze:false,
     poison:!!card.abilities?.poison,rebirth:!!card.abilities?.rebirth,lifesteal:!!card.abilities?.lifesteal,
