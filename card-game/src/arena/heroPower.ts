@@ -56,10 +56,10 @@ export function activatePower(g:Match,to:number){
   if(kind==='boost')boostHero(g,name,amount,amount)
   if(kind==='armor')grantArmor(g,name,true,amount)
   if(kind==='heal'){
-    const restored=a.heal(to,amount)
+    const restored=a.heal(to,amount,'power')
     const target=to===a.ownHero?'наш герой':to===a.enemyHero?'герой соперника':a.card(to)?.name??'Существо'
     g.history.step(name+' · '+target+' +'+restored+' ОЗ')
-    if(restored)g.powerHeal={hero:to,contact:a.ownHero,amount:restored}
+    if(restored)g.powerHeal={power:true,hero:to,contact:a.ownHero,amount:restored}
   }
   if(kind==='shoot')to=a.enemyHero
   if(kind==='damage'||kind==='shoot'){

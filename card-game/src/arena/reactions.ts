@@ -106,7 +106,6 @@ export class Reactions {
             break
           case 'healSelf':{
             const amount=arena.heal(source,step.amount)
-            if(amount)g.cries.gain={to:source,amount,kind:'heal',age:0}
             g.history.step(name+' · восстановлено '+amount+' ОЗ')
             break
           }
@@ -129,10 +128,7 @@ export class Reactions {
             }
             if(to<0)break
             const amount=arena.heal(to,step.amount)
-            if(amount){
-              g.cries.gain={to,amount,kind:'heal',age:0}
-              g.history.step(name+' · лечение союзника +'+amount)
-            }
+            if(amount)g.history.step(name+' · лечение союзника +'+amount)
           }
         }
       }

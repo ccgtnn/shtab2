@@ -1,11 +1,16 @@
+import {restoration} from './restoration.ts'
 import {lifeTiming} from '../../animation/lifeTiming.ts'
 import {pigments,type Pigment} from './markArt.ts'
 import type {Circle} from '../aim.ts'
 
 type Style={lifestealColor:Pigment,lifePower:number,lifeSpeed:number}
-export function lifeFlow(c:CanvasRenderingContext2D,from:Circle,to:Circle,amount:number,age:number,s:Style){
+export function lifeFlow(c:CanvasRenderingContext2D,from:Circle,to:Circle,amount:number,age:number,s:Style,power=false){
   const t=age*s.lifeSpeed/100
   if(t<0||t>=lifeTiming.end||amount<=0)return false
+  if(power&&t>=lifeTiming.arrival){
+    restoration(c,to,amount,950*(t-lifeTiming.arrival)/(lifeTiming.end-lifeTiming.arrival))
+    return true
+  }
   const [light,mid]=pigments[s.lifestealColor]
   const dx=to.x-from.x,dy=to.y-from.y
   const length=Math.max(1,Math.hypot(dx,dy))

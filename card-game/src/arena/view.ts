@@ -1,3 +1,4 @@
+import {restoration} from '../scene/creature/restoration.ts'
 import {freezeHistory} from '../animation/iceCrust.ts'
 import {landingFrame} from '../animation/landing.ts'
 import {progress} from '../animation/summon.ts'
@@ -140,6 +141,11 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       }
       motion=fight(c,t,seal)||!!seal||match.secrets.pending||motion
       burnMarkers(c,match)
+      for(const [id,e] of match.restorations){
+        if(!match.arena.shown[id])continue
+        restoration(c,field.points[id],e.amount,e.age)
+        motion=true
+      }
       motion=heals.draw(c,field.points,t)||motion
       if(a&&a.unit.card.profile?.summon?.visual!=='off'){
         const id=play.arriving
