@@ -143,14 +143,16 @@ export class Arena {
     if(!this.hp[id]||amount<=0)return 0
     return Math.min(amount,Math.max(0,this.maxHealth(id)-this.hp[id]))
   }
-  healHero(id:number,amount:number){return this.hero(id)?this.heal(id,amount):0}
+  healHero(id:number,amount:number,source:'direct'|'drain'='direct'){return this.hero(id)?this.heal(id,amount,source):0}
   onHeroHurt?:(id:number,hp:number,loss:number)=>void
   onUnitHeal?:(id:number,restored:number)=>void
   onFullHeal?:(id:number)=>void
-  heal(id:number,amount:number){
+  onRestore?:(id:number,amount:number)=>void
+  heal(id:number,amount:number,source:'direct'|'drain'|'power'='direct'){
     const restored=this.availableHealing(id,amount)
     if(!restored)return 0
     this.hp[id]+=restored
+    if(source==='direct')this.onRestore?.(id,restored)
     this.shown[id]=this.hp[id]
     if(!this.hero(id)){
       const full=this.hp[id]===this.maxHealth(id)

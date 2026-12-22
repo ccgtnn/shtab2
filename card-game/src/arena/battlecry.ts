@@ -38,11 +38,10 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
   heal:{
     intent:'beneficial',prompt:'Выбери цель лечения',
     legal:()=>true,
-    execute:(cries,g,_source,to,cry)=>{
+    execute:(_cries,g,_source,to,cry)=>{
       if(cry.kind!=='heal')return
       const amount=g.arena.heal(to,cry.amount)
       g.history.cry(cry.kind,label(g,to),amount)
-      if(amount)cries.gain={to,kind:'heal',amount,age:0}
     }
   },
   boost:{
