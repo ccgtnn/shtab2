@@ -13,6 +13,7 @@ export type DrawStep=
   | {action:'draw',target:'deck',amount:number,frozenBonus?:keyof typeof import('./drawText.ts').bonusSpells}
   | {action:'draw',target:'spellDeck'|'expensiveDeck',amount:number}
 export type Step=
+  | import('./reinforcement.ts').Special
   | {action:'chargeWith',target:'self',tribe:import('../cards.ts').Tribe,amount?:never}
   | {action:'recruit',target:'free',tribe:import('../cards.ts').Tribe,amount:number,maxCost:number}
   | {action:'hunt',target:'chosenUnit',mode:'mark',amount?:never}
@@ -69,5 +70,5 @@ type Blocks={
   keywords:(keyof typeof import('../abilityBuilder.ts').keywords)[]
   effects:Effect[]
 }
-export type CreatureRecipe=Blocks & {version:3,firstPrice?:import('./playHistory.ts').FirstPrice,equipment?:import('./equipment.ts').GearRule[],auras:import('../cards.ts').Aura[],passive?:Properties}
+export type CreatureRecipe=Blocks & {version:3,trait?:keyof typeof import('./reinforcement.ts').traits,firstPrice?:import('./playHistory.ts').FirstPrice,equipment?:import('./equipment.ts').GearRule[],auras:import('../cards.ts').Aura[],passive?:Properties}
 export type Recipe=CreatureRecipe | (Blocks & {version:2,auras?:never,passive?:Properties & LegacyAura})

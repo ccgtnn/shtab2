@@ -33,6 +33,7 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
 }
 
 export function reactionStep(s:Step,when:Trigger,persistent:boolean){
+  if('action' in s&&s.action==='reinforce')return !persistent&&(when==='spellCast'&&s.mode==='ignite'||when==='turnEnd'&&s.mode==='trophy')
   if(!('action' in s)||!Object.hasOwn(reactionOptions(when,persistent),s.action))return false
   return s.action!=='heal'||s.target==='ownHero'&&typeof s.amount==='number'
 }

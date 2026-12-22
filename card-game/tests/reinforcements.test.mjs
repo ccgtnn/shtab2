@@ -22,7 +22,7 @@ test('Подкрепление — полный каталог, уникальн
   }
 })
 test('Подкрепление — в колодах только поддерживаемые рецепты',()=>{
-  assert.equal(pool.length,23)
+  assert.equal(pool.length,41)
   for(const c of pool){
     assert.equal(supported(c,c.recipe),true,c.name)
     assert.equal(c.art,releaseArt(c.cardId))

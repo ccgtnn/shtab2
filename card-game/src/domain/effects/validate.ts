@@ -1,3 +1,4 @@
+import {modes,traits,type Mode} from './reinforcement.ts'
 import {bonusSpells} from './drawText.ts'
 import {validControl} from './control.ts'
 import {combined,validCombined} from './combined.ts'
@@ -44,6 +45,7 @@ function steps(items:unknown,depth=0):boolean{
     if(s.if==='chosenFrozen')return exact(s,'if','then','else')&&steps(s.then,depth+1)&&steps(s.else,depth+1)
     const direct=s.target==='chosenCharacter'||s.target==='chosenUnit'
     const unit=unitOnly(s.target)
+    if(s.action==='reinforce')return !depth&&exact(s,'action','mode','target')&&typeof s.mode==='string'&&Object.hasOwn(modes,s.mode)&&s.target===modes[s.mode as Mode][1]
     const extra='filter' in s?['filter']:[]
     if('filter' in s){
       if(depth!==0||!filter(s.filter,unit))return false
@@ -158,7 +160,8 @@ export function validRecipe(v:unknown):v is Recipe{
   }
   if('equipment' in v&&(v.version!==3||!validEquipment(v.equipment)))return false
   if('firstPrice' in v&&(v.version!==3||!validFirstPrice(v.firstPrice)))return false
-  return exact(v,...('firstPrice' in v?['firstPrice']:[]),...('equipment' in v?['equipment']:[]),'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
+  if('trait' in v&&(v.version!==3||typeof v.trait!=='string'||!Object.hasOwn(traits,v.trait)))return false
+  return exact(v,...('trait' in v?['trait']:[]),...('firstPrice' in v?['firstPrice']:[]),...('equipment' in v?['equipment']:[]),'version','keywords','effects',...('passive' in v?['passive']:[]),...(v.version===3?['auras']:[]))&&
     Array.isArray(v.keywords)&&v.keywords.length<=Object.keys(keywords).length&&
     new Set(v.keywords).size===v.keywords.length&&v.keywords.every(k=>typeof k==='string'&&Object.hasOwn(keywords,k))&&
     !(v.keywords.includes('charge')&&v.keywords.includes('rush'))&&
@@ -166,6 +169,7 @@ export function validRecipe(v:unknown):v is Recipe{
       (e.when==='play'&&v.version===2||typeof e.when==='string'&&Object.hasOwn(triggers,e.when))&&steps(e.steps)&&
       (e.steps as Row[]).every(s=>{
         if(typeof s.action==='string'&&Object.hasOwn(combined,s.action))return e.when==='play'
+        if(s.action==='reinforce')return modes[s.mode as Mode][0]===e.when&&v.version===(e.when==='play'?2:3)&&(e.steps as Row[]).length===1&&(v.effects as Row[]).length===1
         if(s.action==='selfHit')return v.version===3&&e.when==='enter'
         if(s.action==='enemyWave')return v.version===3&&e.when==='turnEnd'
         if(s.action==='reflect')return v.version===3&&e.when==='heroDamaged'

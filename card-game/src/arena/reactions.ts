@@ -1,3 +1,4 @@
+import {react} from './reinforcement.ts'
 import {dealLoss,endWave} from './loss.ts'
 import {matchesPlay} from '../domain/effects/playHistory.ts'
 import {copyCards} from './cardCopy.ts'
@@ -75,6 +76,7 @@ export class Reactions {
         if(arena.closed)return
         if(!('action' in step))continue
         switch(step.action){
+          case 'reinforce':react(g,step.mode,ally);break
           case 'reflect':dealLoss(g,ally?arena.enemyHero:arena.ownHero,magnitude,name);break
           case 'enemyWave':endWave(g,ally,step.amount,name);break
           case 'rearm':

@@ -1,3 +1,4 @@
+import {special,modes,type Mode} from '../domain/effects/reinforcement.ts'
 import {reinforcements} from '../domain/reinforcements.ts'
 import type {Edits} from '../domain/edits.ts'
 import type {Recipe} from '../domain/effects/model.ts'
@@ -6,7 +7,17 @@ import {creature,spell} from './recipes.ts'
 
 const grow=()=>[{action:'attack',target:'self',amount:1,duration:'board'} as const,
   {action:'growth',target:'self',amount:1} as const]
+function ability(mode:Mode){
+  const when=modes[mode][0],step=special(mode)
+  return when==='play'?spell(step):creature([],{when,steps:[step]})
+}
 const recipes:Partial<Record<number,Recipe>>={
+  2:{...creature([]),trait:'boarding'},
+  4:ability('siege'),6:ability('frostArmor'),8:ability('ignite'),11:ability('weaken'),15:ability('revenge'),
+  17:{...creature([]),trait:'pack',passive:{tribe:'beast'}},
+  19:ability('trophy'),23:ability('flank'),25:{...creature([]),trait:'awaken'},
+  27:ability('infect'),28:ability('absorb'),29:ability('forge'),30:ability('dance'),
+  40:ability('dispel'),41:ability('shatter'),44:ability('swap'),45:ability('fill'),
   1:creature([],{when:'enter',steps:[{action:'draw',target:'search',amount:1,kind:'weapon'}]}),
   3:spell({action:'sequence',target:'chosenUnit',steps:[{op:'damage',amount:{from:'armor',factor:1}}]}),
   5:creature([],{when:'enter',steps:[{action:'freeze',target:'chosenUnit',filter:{side:'enemy',health:'any'}}]}),

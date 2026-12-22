@@ -36,6 +36,7 @@ export function validBranches(s:Extract<Step,{if:'matches'}>,spell:boolean){
 }
 export function acceptsStep(when:Trigger,s:Step,last:boolean){
   if('if' in s)return s.if==='matches'&&when==='enter'&&last&&validBranches(s,false)
+  if(s.action==='reinforce')return when==='enter'||when==='spellCast'||when==='turnEnd'
   if(s.action==='freeze')return when==='enter'&&last&&s.filter?.side==='enemy'
   if(when==='play'||s.action==='sequence')return false
   if(s.action==='create'&&s.target==='chosenUnit')return when==='enter'&&last

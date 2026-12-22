@@ -26,6 +26,14 @@ export class Secrets {
     if(this.active.some(({entry})=>entry.owner===owner&&
       (entry.card.cardId??entry.card.name)===(card.cardId??card.name)))return 'Этот секрет уже активен'
   }
+  dispel(g:Match,owner:number){
+    const pool=this.active.filter(s=>s.entry.owner===owner)
+    if(!pool.length)return
+    const secret=pool[Math.floor(g.random()*pool.length)]
+    this.active.splice(this.active.indexOf(secret),1)
+    delete secret.entry.hidden
+    g.history.step('Уничтожен секрет · '+secret.entry.card.name)
+  }
   arm(entry:PlayedCard){
     const step=secretStep(entry.card)
     if(!step||this.reason(entry.owner,entry.card))return

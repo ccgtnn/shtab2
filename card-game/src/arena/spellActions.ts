@@ -1,3 +1,4 @@
+import {castSpecial,offerings} from './reinforcement.ts'
 import {isCombined} from '../domain/effects/combined.ts'
 import {resolveCombined} from './combined.ts'
 import {resolveMana} from './mana.ts'
@@ -23,6 +24,9 @@ export function blockedSpell(g:Match,id:number,s?:Step){
   if(!s||!('action' in s))return
   const hero=g.arena.ownHero
   switch(s.action){
+    case 'reinforce':
+      if(s.mode==='revenge'&&!offerings(g).length)return 'Нет союзника для жертвы'
+      break
     case 'secret':return g.secrets.reason(hero,g.hand.cards.find(c=>c.id===id)!.card)
     case 'summonQuest':return g.quests.reason(g,hero)
     case 'prey':case 'skipDraw':case 'sacrificeDraw':case 'destroyShuffle':case 'hurtBuff':case 'killHeal':{
@@ -66,6 +70,7 @@ export function blockedSpell(g:Match,id:number,s?:Step){
 export function afterPayment(g:Match,card:Extract<Card,{kind:'spell'}>,to:number,cost:number):undefined|(()=>CastState|void){
   const s=card.recipe?.effects[0]?.steps[0]
   if(!s||!('action' in s))return
+  if(s.action==='reinforce')return ()=>castSpecial(g,s.mode,card,to,cost)
   if(isCombined(s))return ()=>resolveCombined(g,s,card,cost,to)
   switch(s.action){
     case 'mana':return ()=>resolveMana(g,s,card)

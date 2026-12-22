@@ -1,3 +1,4 @@
+import {enter} from './reinforcement.ts'
 import {recruit,resolveHunt} from './hunt.ts'
 import {dealLoss} from './loss.ts'
 import {launchFrost,freezeGroup} from './frostGroup.ts'
@@ -69,6 +70,9 @@ const choices:Record<Targeted['kind'],ChoiceRule>={
 
 export function cryChoice(card:Creature){
   const hit=directedCry(card.recipe)
+  if(hit&&'action' in hit&&hit.action==='reinforce')return {intent:'harmful' as const,
+    target:hit.mode==='shatter'?'character' as const:'creature' as const,hit,
+    prompt:hit.mode==='shatter'?'Чью броню разрушить?':'Кому поменять атаку и здоровье?'}
   if(hit&&'action' in hit&&hit.action==='hunt')return {intent:'harmful' as const,target:'creature' as const,hit,prompt:hit.mode==='mark'?'Кого отметить?':'Выберите отмеченную цель'}
   if(hit&&'action' in hit&&hit.action==='destroy')return {intent:'harmful' as const,target:'creature' as const,hit,prompt:'Кого уничтожить?'}
   if(hit&&'action' in hit&&hit.action==='buffUnit')return {intent:'beneficial' as const,target:'creature' as const,hit,prompt:'Кого усилить?'}
@@ -186,6 +190,7 @@ export class Battlecries {
       let anchor:number|undefined=id
       for(const cmd of plan(card.recipe,'enter',{chosen:choice?.chosen,enemyUnits:g.arena.row(1).length})){
         this.cue={id,age:0}
+        if(cmd.action==='reinforce')enter(g,id,cmd.mode,choice?.to)
         if(cmd.action==='chargeWith'&&g.arena.row(0).some(other=>other!==id&&g.arena.card(other)?.tribe===cmd.tribe)){
           g.states.grant(id,{charge:true})
           g.arena.spent.delete(id)

@@ -13,6 +13,7 @@ export function directedCry(recipe?:Recipe){
   const s=selectedStep(recipe)
   if(s&&'if' in s&&s.if==='matches')return s
   if(s&&'action' in s&&(s.action==='hunt'||s.action==='buffUnit'||s.action==='destroy'||s.action==='create')&&s.target==='chosenUnit')return s
+  if(s&&'action' in s&&s.action==='reinforce'&&s.target!=='free')return s
   if(s&&'part' in s)return s
   return directed(s)?s:undefined
 }
