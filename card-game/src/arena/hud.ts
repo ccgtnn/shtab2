@@ -1,4 +1,4 @@
-import {paintPower,weaponInset} from '../scene/heroIcons.ts'
+import {paintPower,paintTile,weaponInset} from '../scene/heroIcons.ts'
 import {weaponCover} from '../scene/weaponCover.ts'
 import {heroPower,powerCost} from './heroPower.ts'
 import {deckPoint,manaBox,rivalCards,heroSlot} from './heroHud.ts'
@@ -77,7 +77,7 @@ function token(c:Pen,x:number,y:number,r:number,weapon:boolean,image?:HTMLImageE
   c.fillStyle='#101932';c.beginPath();c.arc(0,0,32,0,Math.PI*2);c.fill()
   c.save()
   c.clip()
-  if(!weapon&&image)paintPower(c,image,'damage')
+  if(!weapon&&image)paintTile(c,image,'damage')
   else if(image){
     const d=Math.min(image.width,image.height)
     if(d)c.drawImage(image,(image.width-d)/2,(image.height-d)/2,d,d,-32,-32,64,64)
@@ -156,7 +156,7 @@ function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:bool
   c.save()
   c.clip()
   if(!ready)c.globalAlpha=player.powerUsed ? .28 : .65
-  if(power)paintPower(c,art.powerAtlas,power.kind)
+  if(power)paintPower(c,art.powerAtlas,power,art.heroImages)
   else compass(c,20,'#98a3b2')
   c.restore()
   ring(c,31,'#7a5335',4);ring(c,32,ready?'#ffe196':'#b19470',2)

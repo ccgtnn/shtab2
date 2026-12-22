@@ -1,10 +1,20 @@
 type Pen=CanvasRenderingContext2D
-const tiles={armor:0,damage:1,heal:2,shoot:3,lifeDraw:4,equip:5,boost:6,summon:7}
-type Kind=keyof typeof tiles
-export const powerTile=(kind:Kind)=>tiles[kind]
+const tiles={armor:0,damage:1,heal:2,lifeDraw:4}
+type PowerArt={kind:'armor'|'damage'|'heal'}|{kind:'lifeDraw'|'shoot'|'equip'|'boost'|'summon',art:string}
+type Portraits=ReadonlyMap<string,HTMLImageElement|HTMLCanvasElement>
 
-export function paintPower(c:Pen,atlas:HTMLImageElement,kind:Kind){
-  const i=powerTile(kind),d=atlas.naturalWidth/4
+export function paintPower(c:Pen,atlas:HTMLImageElement,power:PowerArt,images:Portraits){
+  if(!('art' in power)){
+    paintTile(c,atlas,power.kind)
+  }else if(power.kind==='lifeDraw'){
+    paintTile(c,atlas,'lifeDraw')
+  }else{
+    c.drawImage(images.get(power.art)!,-32,-32,64,64)
+  }
+}
+
+export function paintTile(c:Pen,atlas:HTMLImageElement,kind:keyof typeof tiles){
+  const i=tiles[kind],d=atlas.naturalWidth/4
   c.drawImage(atlas,i%4*d,Math.floor(i/4)*d,d,d,-32,-32,64,64)
 }
 
