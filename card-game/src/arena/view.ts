@@ -1,3 +1,4 @@
+import {UnitArmor} from '../animation/unitArmor.ts'
 import {restoration} from '../scene/creature/restoration.ts'
 import {freezeHistory} from '../animation/iceCrust.ts'
 import {landingFrame} from '../animation/landing.ts'
@@ -35,6 +36,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const effects=duelEffects(match,art.style.hero)
   const audio=impactAudio(match.arena)
   const summon=playback(art)
+  const unitArmor=new UnitArmor()
   const heals=healPaint(art.style.unit)
   const layer=document.createElement('canvas'),base=document.createElement('canvas')
   const p=layer.getContext('2d')!,background=base.getContext('2d')!
@@ -63,7 +65,12 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
-    if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();cue.reset(match.played)}
+    if(session!==match.hand){
+      audio.stop();summon.stop();stopFrost();heals.clear();cue.reset(match.played)
+      unitArmor.clear()
+      for(const side of [0,1] as const)for(const id of match.arena.row(side))
+        unitArmor.seed(id,match.states.get(id).armor??0)
+    }
     if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop,(id,frozen,now)=>frost(match.duel??match.hand,id,frozen,now));previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
@@ -97,7 +104,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     inspect.layout(b)
     hand.layout(b,bot?.active())
     aim.layout(b)
-    const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit))
+    const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit),unitArmor)
     const {field,play}=match
     let lastTime=clock.seconds()
     let running=false,idle=false
@@ -140,6 +147,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
         c.translate(offset*.34,offset)
       }
       motion=fight(c,t,seal)||!!seal||match.secrets.pending||motion
+      if(unitArmor.takeCue())audio.unitGain(art.style.unit)
       burnMarkers(c,match)
       for(const [id,e] of match.restorations){
         if(!match.arena.shown[id])continue
@@ -173,7 +181,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   }
   function connect(){
     effects.connect()
-    if(art.style.hero.armorVolume)audio.prepareGain()
+    audio.prepareGain(art.style.hero.armorVolume,art.style.unit.armorVolume)
   }
   return Object.assign(redraw,{pause,connect})
 }

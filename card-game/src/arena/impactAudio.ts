@@ -17,14 +17,22 @@ function strength(loss?:Damage){
 export function impactAudio(arena:Arena){
   const armor=new ArmorAudio(bank)
   const guard=new ArmorAudio(bank)
-  function prepareGain(){
+  const unitGuard=new ArmorAudio(bank)
+  function prepareGain(hero:number,unit:number){
     const output=unlockImpact()
-    if(output)void guard.prepare(output).catch(()=>{})
+    if(!output)return
+    if(hero)void guard.prepare(output).catch(()=>{})
+    if(unit)void unitGuard.prepare(output).catch(()=>{})
   }
   function gain(settings:Pick<Settings,'armorVolume'|'guardVoice'|'breakVoice'>){
     if(!settings.armorVolume)return
     const output=unlockImpact()
     if(output)void guard.play(output,'guard',settings).catch(()=>{})
+  }
+  function unitGain(settings:Pick<Settings,'armorVolume'|'guardVoice'|'breakVoice'>){
+    if(!settings.armorVolume)return
+    const output=unlockImpact()
+    if(output)void unitGuard.play(output,'guard',{...settings,armorVolume:settings.armorVolume*.65}).catch(()=>{})
   }
   let cue=0
   function sound(hit:Hit,contact:boolean){
@@ -62,5 +70,5 @@ export function impactAudio(arena:Arena){
   function sync(){
     for(const id of played)if(arena.shown[id])played.delete(id)
   }
-  return {sound,rattle,flush,prepareGain,gain,death,sync,stop(){cue=0;guard.stop();armor.stop();played.clear()}}
+  return {sound,rattle,flush,prepareGain,unitGain,gain,death,sync,stop(){cue=0;guard.stop();unitGuard.stop();armor.stop();played.clear()}}
 }
