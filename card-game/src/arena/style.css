@@ -115,3 +115,17 @@ body:has(#pass[open]) main{visibility:hidden}
 :is(#cardChoice,#pause,#confirmExit,#info,#pass) button:focus-visible{
   outline:2px solid #fff3d1;outline-offset:3px
 }
+
+#handLayer[data-caption]{z-index:4}
+#handLayer[data-caption]::before,#handLayer[data-caption]::after{position:absolute;opacity:var(--focus-alpha)}
+#handLayer[data-caption]::before{content:"";inset:0;background:linear-gradient(#03091466,#020611a1)}
+#handLayer[data-caption]::after{
+  content:attr(data-caption);z-index:6;top:var(--caption-y);left:clamp(min(50%,164px),var(--focus-x),max(50%,100% - 164px));transform:translateX(-50%);
+  max-width:min(312px,100% - 16px);width:max-content;min-height:calc(var(--caption-height) - 6px);
+  display:grid;align-items:center;padding:3px 14px;box-sizing:border-box;text-align:center;
+  border:1px solid #a78358;border-radius:16px;color:#ffe3b9;background:#151524f7;
+  font:600 13px/1.15 system-ui;box-shadow:0 3px 12px #0009
+}
+#handLayer.ready::after{border-color:#54ba9b;color:#a3ffe1;background:#09252af7}
+#handLayer .selected{filter:brightness(1.16) drop-shadow(0 0 2px #fff5c1) drop-shadow(0 0 5px #ffaa35)}
+#handLayer[data-caption] canvas:not(.selected,.preview){filter:brightness(.78)}

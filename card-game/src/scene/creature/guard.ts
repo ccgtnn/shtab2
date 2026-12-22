@@ -1,3 +1,4 @@
+import {forge} from './guardMetal.ts'
 import {texture,type SurfaceFinish} from './texture.ts'
 import {guardScale,type Geometry,type Guard} from './geometry.ts'
 
@@ -13,9 +14,19 @@ const cuts:Record<Guard['tauntStyle'],string>={
   T2:'M-122 -180 H122 L193 -111 V18 L165 110 L64 178 L0 207 L-64 178 L-165 110 L-193 18 V-111Z',
   T3:'M0 -206 Q82 -121 198 -192 Q163 -114 183 -42 L198 -61 Q186 51 135 92 Q61 142 0 214 Q-61 142 -135 92 Q-186 51 -198 -61 L-183 -42 Q-163 -114 -198 -192 Q-82 -121 0 -206Z'
 }
+export function guardMetal(state:Guard['taunt'],legend:boolean){
+  return state==='active'?(legend?'gold':'steel'):undefined
+}
+
+export function guardSweep(time:number){
+  const progress=time%4
+  return progress<1?(progress*2-1)*230:undefined
+}
+
 // First paint on the empty portrait cache. Fade the finished shield only once.
 export function guard(c:Pen,s:Geometry & Guard & SurfaceFinish & {legend:boolean}){
-  const muted=s.taunt==='suppressed',gold=s.legend&&!muted
+  const metal=guardMetal(s.taunt,s.legend),gold=metal==='gold'
+  if(s.taunt==='none')return
   const {x,y}=guardScale(s)
   const outer=new Path2D(cuts[s.tauntStyle])
   function finish(colors:string[]){
@@ -26,18 +37,22 @@ export function guard(c:Pen,s:Geometry & Guard & SurfaceFinish & {legend:boolean
   c.save()
   c.scale(x,y)
   c.lineJoin='round'
-  c.fillStyle=muted?'#6b7280':finish(gold?
-    ['#ad6b24','#704019','#402012','#603511','#b2782e']:
-    ['#6d869e','#334961','#172536','#2d415a','#617c96'])
-  c.fill(outer)
-  if(!muted)texture(c,outer,s)
-  c.strokeStyle=muted?'#cbd3db':finish(gold?
-    ['#fff4bd','#edb448','#fff1ab','#cd8735','#ffe594']:
-    ['#f2fbff','#aac2d9','#f3fcff','#7897b5','#e1f4ff'])
-  c.lineWidth=6
-  c.stroke(outer)
+  if(metal){
+    c.fillStyle=finish(gold?
+      ['#ffc459','#814215','#301509','#64310f','#ce8836']:
+      ['#96c5ed','#37516f','#0a1426','#233b57','#659dc3'])
+    c.fill(outer)
+    texture(c,outer,s)
+    forge(c,outer,metal,s.tauntStyle==='B')
+  }else{
+    c.fillStyle='#6b7280'
+    c.fill(outer)
+    c.strokeStyle='#cbd3db'
+    c.lineWidth=6
+    c.stroke(outer)
+  }
   c.restore()
-  if(muted){
+  if(!metal){
     c.save()
     c.globalCompositeOperation='destination-out'
     c.globalAlpha=1-s.ghost/100
@@ -51,12 +66,13 @@ export function guardGlint(s:Geometry & Guard){
   const path=new Path2D(cuts[s.tauntStyle])
   const {x,y}=guardScale(s)
   return (c:Pen,time:number,intensity:number)=>{
-    const progress=time%4
-    if(progress>=1)return
-    const pos=(progress*2-1)*220
+    const pos=guardSweep(time)
+    if(pos===undefined)return
     c.save()
     c.scale(x,y)
-    const g=c.createLinearGradient(pos-35,0,pos+35,0)
+    c.save()
+    c.clip(path)
+    const g=c.createLinearGradient(pos-38,-10,pos+38,10)
     g.addColorStop(0,'#fff0bd00')
     g.addColorStop(.5,'#fff5bf')
     g.addColorStop(1,'#fff0bd00')
@@ -64,8 +80,28 @@ export function guardGlint(s:Geometry & Guard){
     c.globalAlpha=intensity
     c.strokeStyle=g
     c.lineJoin='round'
-    c.lineWidth=6
+    c.lineWidth=30
     c.stroke(path)
+    c.restore()
+    const flash=Math.max(0,1-Math.abs(pos+46)/58)
+    if(s.tauntStyle==='B'&&flash){
+      c.translate(0,-181)
+      c.globalCompositeOperation='lighter'
+      c.globalAlpha=intensity*flash
+      const light=c.createRadialGradient(0,0,0,0,0,38)
+      light.addColorStop(0,'#fffde7')
+      light.addColorStop(1,'#ff9d1600')
+      c.fillStyle=light
+      c.fillRect(-38,-38,76,76)
+      c.beginPath()
+      c.moveTo(0,-32)
+      for(let i=0;i<4;i++){
+        c.quadraticCurveTo(2,-2,32,0)
+        c.rotate(Math.PI/2)
+      }
+      c.fillStyle='#fffce2'
+      c.fill()
+    }
     c.restore()
   }
 }

@@ -77,12 +77,12 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void,block?:Contact)=>{
     if(hit?.running)recoil(c,hit,136,s.reactionShake)
     back?.(c)
+    shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     let playing=false
     if(veil)playing=veil(c,phase,slot)
     else face(c)
     tint?.(c,t)
     rim(c)
-    shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     if(s.frame==='D'&&s.motion)energy(c,s,phase*s.speed/100)
     if(animates(s))legendLight(c,s,phase,slot)
     if(aura){

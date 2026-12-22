@@ -15,10 +15,12 @@ import {handInput} from '../handInput.ts'
 import type {Card} from '../domain/cards.ts'
 import type {Art} from './assets.ts'
 import {fit,type Board} from './layout.ts'
+import {handFocus} from './handFocus.ts'
 
 export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>,prepareSummon:()=>Promise<void>){
   const root=document.getElementById('handLayer')!
   const {motion,play}=match
+  const focus=handFocus(root,motion,match)
   const notice=document.getElementById('notice')!
   let left=0
   function message(text:string){
@@ -139,6 +141,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   let previous:Match['hand']|undefined
   let concealed=false
   function layout(b:Board,hide=false){
+    focus.clear()
     concealed=hide
     reset()
     board=b
@@ -184,6 +187,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     canvas.classList.toggle('carrying',!!play.floating)
     dirty=false
     motion.advance(dt)
+    focus.paint()
     const origin=draws.active?deckPoint(board,board.sides[1]):undefined
     if(origin){
       for(const v of motion.views.values()){
@@ -217,7 +221,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
           notice.style.top=(y+height*.29)+'px'
         }
         surface.hidden=!full&&id===play.floating?.id
-        surface.className=full?'preview':flying?'drawing':drag?'drag':motion.hovered===id?'hover':!match.reason(id)?'playable':''
+        surface.className=full?'preview':flying?'drawing':drag?'drag':motion.inspected===id?'selected':
+          motion.hovered===id?'hover':!match.reason(id)?'playable':''
         const style=surface.style
         if(!full){
           const age=draws.age(item)

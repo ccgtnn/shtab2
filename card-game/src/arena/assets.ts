@@ -114,7 +114,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       const i=enemy?id-arena.count:id
       const face=preview?.art??unitArt(arena,id)
       const hp=preview?.health??arena.shown[id],baseHP=preview?.health??arena.baseHP[id],attack=preview?.attack??arena.power(id)
-      const legend=card?artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):i===1
+      const legend=card?artwork.get(card)?.legend??!!(card.rarity==='legendary'||card.legend||card.profile?.gold):i===1
       const {lifesteal=false,silenced=false,suppressed=false,rattle=0,rebirth=false,armor=0,poison=false,taunt=false,cloak=false,freeze=false,divine=false,barrier=false}=effects
       const enhanced=!preview&&attack>arena.basePower(id)
       const key=[card?.cardId,face,hp,attack,enhanced,baseHP,state,legend,lifesteal,taunt,cloak,freeze,divine,barrier,armor,poison,poisoned,rattle,rebirth,boost,silenced,suppressed,left,scale<.3].join('/')

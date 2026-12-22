@@ -2,15 +2,22 @@ import type {CardInstance} from '../domain/cards.ts'
 import {total} from "../domain/effects/groupStats.ts"
 import {abilities} from "../workshop/cardText.ts"
 export {abilities,cardText} from "../workshop/cardText.ts"
-import {besideCursor} from '../animation/handLayout.ts'
+import {besideCursor,handPreview} from '../animation/handLayout.ts'
 import type {Board} from './layout.ts'
 import type {Match} from './match.ts'
 import type {Art} from './assets.ts'
 export function unitBox(b:Board,p:{x:number,y:number,r:number}){
-  const box=besideCursor(b.hand,p.x,p.y)
+  const box=b.phone?besideCursor(b.hand,p.x,p.y):handPreview(b.hand)
+  if(!b.phone){
+    const room=Math.max(p.x,b.w-p.x)-p.r-21
+    const scale=Math.min(1,Math.max(1,room)/box.width)
+    box.width*=scale
+    box.height*=scale
+  }
   const distance=p.r+12+box.width/2
   const right=p.x+distance,left=p.x-distance
-  const y=besideCursor(b.hand,p.x,p.y+box.height/2+12).y
+  const edge=box.height/2+8
+  const y=Math.max(edge,Math.min((b.phone?b.h:b.hand.field)-edge,p.y))
   if(right+box.width/2<=b.w-8)return {...box,x:right,y}
   if(left-box.width/2>=8)return {...box,x:left,y}
   // On portrait screens reserve the wider vertical gap above or below the unit.
