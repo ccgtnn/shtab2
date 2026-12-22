@@ -86,16 +86,16 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
   }
   function portraits(looks:readonly DeckLook[]=[],activeTop=false,ice?:(id:number,frozen:boolean,now:number)=>Demos['freeze']){
     const bottom:SecretTarget={x:0,y:0,r:0,slots:[]}
-    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,progress:number,required:number,hp:number,baseHP:number,armor:number,movingArmor:boolean,attack:number,freeze:boolean,canvas:HTMLCanvasElement,slots:SecretTarget['slots']}>()
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,progress=0,required=0,movingArmor=false){
+    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secretColors:readonly string[],progress:number,required:number,hp:number,baseHP:number,armor:number,movingArmor:boolean,attack:number,freeze:boolean,canvas:HTMLCanvasElement,slots:SecretTarget['slots']}>()
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secretColors:readonly string[]=[],progress=0,required=0,movingArmor=false){
       const old=heroes.get(side),face=heroFace(player,side)
       const frame=player?looks[player.seat]?.frame:undefined
-      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.movingArmor===movingArmor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets&&old.progress===progress&&old.required===required)return old
+      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.movingArmor===movingArmor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secretColors.length===secretColors.length&&secretColors.every((color,i)=>color===old.secretColors[i])&&old.progress===progress&&old.required===required)return old
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=portraitHalf*2
       const pen=canvas.getContext('2d')!
       pen.translate(portraitHalf,portraitHalf);pen.scale(portraitZoom,portraitZoom)
-      const look={...style.hero,...heroFrame(frame??'profile'),movingArmor,freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:required>0,progress,required:required||1,questCounter:true,questSize:146,mini:0,bleed:false}
+      const look={...style.hero,...heroFrame(frame??'profile'),movingArmor,freeze,ally:!side,hp,baseHP,armor,attack,secrets:secretColors.length,secretColors,quest:required>0,progress,required:required||1,questCounter:true,questSize:146,mini:0,bleed:false}
       const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
       overlay?.setTransform(pen.getTransform())
       const slots=drawHero(pen,heroImages.get(face)!,look,overlay)
@@ -104,7 +104,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         pen.resetTransform()
         pen.drawImage(overlay.canvas,0,0)
       }
-      const entry={slots,movingArmor,frame,face,secrets,hp,baseHP,armor,attack,freeze,progress,required,canvas}
+      const entry={slots,movingArmor,frame,face,secretColors,hp,baseHP,armor,attack,freeze,progress,required,canvas}
       heroes.set(side,entry)
       return entry
     }

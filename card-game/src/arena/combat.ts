@@ -1,3 +1,4 @@
+import {secretColor} from './secretTarget.ts'
 import type {UnitArmor} from '../animation/unitArmor.ts'
 import {spellWard,wardKind} from '../scene/creature/ward.ts'
 import {shieldContact} from '../animation/shieldImpact.ts'
@@ -146,7 +147,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const quest=match.quests.get(heroId)
       const pose=enemy?scene?.enemy:scene?.ally
       const guard=(!pose||pose.effect==='idle')&&state.armor?match.guards.get(heroId):undefined
-      const portrait=actors.hero(Number(side.top),arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId),quest?.progress,quest?.rule.amount,!!guard)
+      const portrait=actors.hero(Number(side.top),arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.cards(heroId).map(secretColor),quest?.progress,quest?.rule.amount,!!guard)
       if(!enemy&&match.canAttack(heroId)){
         c.save()
         c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'
@@ -183,7 +184,6 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();c.restore()
       }
     }
-    for(const side of b.sides)if(side.side||hit?.from!==arena.ownHero)drawHero(side)
     function draw(id:number){
       const chain=match.aftermath?.deaths.get(id)
       const age=chain!==undefined?match.aftermath!.age-chain:death?.ids.includes(id)?death.age:m?.age??match.spells.contacts.get(id)?.age??-1
@@ -256,6 +256,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       c.restore()
     }
     for(const id of ids)if(id!==hit?.from)draw(id)
+    for(const side of b.sides)if(side.side||hit?.from!==arena.ownHero)drawHero(side)
     if(hit&&m&&flight){
       c.save()
       c.globalCompositeOperation='lighter'

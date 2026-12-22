@@ -45,11 +45,17 @@ export function board(w:number,h:number,s:Options,activeTop=false){
   // Only positions depend on the live counts, including the opponent's.
   const fullRows=phone?2:1
   const fullHeight=fullRows*cardWidth(fullRows)*1.28+(fullRows-1)*s.lineGap
-  const {room:capacity}=lanes(h-bottom-fullHeight-6-top)
+  const fullEnd=h-bottom-fullHeight-6
+  const full=lanes(fullEnd-top)
+  // Reserve the bottom hero's glass orbs and the unit's lowest ready arrow.
+  // Use full-hand geometry so adding a secret or drawing a card never resizes units.
+  const crown=1.22,arrow=1.34,centre=1.08,pad=4
+  const playerInset=h*Math.max(-1,s.playerY)/100
+  const available=fullEnd-2+playerInset-full.mid-(1+crown)*full.hero-pad
   const offset=phone?s.zig/100:0
   const diagonal=Math.max(1,2*Math.sqrt(Math.max(0,1-offset*offset)))
   const spanAtCapacity=phone?Math.max(6*2.04,2+6*diagonal):7*2.04
-  const limit=Math.min(capacity/(2+2*offset),field/spanAtCapacity,h*.109,w*.15,135)
+  const limit=Math.min(full.room/(2+2*offset),Math.max(2,available/(arrow+centre+2*offset)),field/spanAtCapacity,h*.109,w*.15,135)
   const r=scaled(limit,s.unit,125)
   const sides=([1,0] as const).map(side=>{
     // Keep active-relative indices for commands and use screen coordinates for profiles.
@@ -57,7 +63,7 @@ export function board(w:number,h:number,s:Options,activeTop=false){
     const n=logical?s.foe:s.ally,sign=side?-1:1
     const shift=phone?w*.17:Math.max(0,Math.min(w*.17,w/2-rail-hero*3.95))
     const x=fit(w/2+(flank?sign*shift:0)+w*(side?s.enemyX:s.playerX)/100,hero,w-hero)
-    const y=fit((side?top+hero+2:end-hero-2)+h*(side?s.enemyY:s.playerY)/100,hero+2,h-hero-2)
+    const desiredY=(side?top+hero+2:end-hero-2)+h*(side?s.enemyY:s.playerY)/100
     const room=Math.max(8,(side?mid-top:end-mid)-hero*2-bridge-9)
     const stagger=phone&&n===7
     const zig=stagger?offset:0
@@ -69,7 +75,13 @@ export function board(w:number,h:number,s:Options,activeTop=false){
     const center=points.reduce((sum,p)=>sum+p.y,0)/Math.max(1,n)
     const span=(n-1)/2*spread+r
     const rowX=fit(w/2+w*(side?s.enemiesX:s.alliesX)/100,span,w-span)
-    const rowY=fit(mid+sign*(bridge+distance)+h*(side?s.enemiesY:s.alliesY)/100,depth,h-depth)
+    const requested=mid+sign*(bridge+distance)+h*(side?s.enemiesY:s.alliesY)/100
+    const inset=(side?1.05:crown)*hero+r*((side?1.12:arrow)+zig)+pad
+    const inner=mid+sign*r*(centre+zig)
+    const y=side?fit(desiredY,hero+2,Math.max(hero+2,inner-inset))
+      :fit(desiredY,Math.min(end-hero-2,inner+inset),end-hero-2)
+    const rowY=side?fit(requested,Math.min(y+inset,inner),inner)
+      :fit(requested,inner,Math.max(inner,y-inset))
     const row=points.map((p,i)=>({
       x:rowX+(i-(n-1)/2)*spread,y:rowY+Math.sign(p.y-center)*r*zig,r
     }))

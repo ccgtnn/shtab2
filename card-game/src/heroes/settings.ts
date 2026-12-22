@@ -117,7 +117,7 @@ export const desktop:Settings={...defaults,
   bleed:true,dropX:51,dropY:-42,dropSize:111,dropGlow:37,faction:'Бирюзовый',shield:95,
   material:'C3',secrets:5,quest:false,attack:26,armor:26,digits:88,x:-10,y:-4,ax:9,ay:14}
 export type Settings=typeof defaults
-export const phone:Settings={...defaults,variant:'B',secretSize:150}
+export const phone:Settings={...defaults,variant:'B',sphere:'B',secretSize:150}
 
 export function restore(saved:Partial<Omit<Settings,'mini'> & {mini:boolean|number}>|null,preset=defaults,onOverflow?:()=>void){
   const result={...preset}
