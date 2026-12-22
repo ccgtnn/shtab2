@@ -11,7 +11,7 @@ import type {SimpleRattle} from '../domain/cards.ts'
 
 type Fallen={id:number,ally:boolean,slot:number}
 type MarkReward={kind:'markReward',owner:number,name:string,amount:number}
-type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>|MarkReward,places:number,lane:number,start:number,to?:number,loss?:Damage,done?:boolean}
+type Trigger=Fallen & {effect:Exclude<SimpleRattle,{kind:'resurrect'}>|MarkReward,places:number,lane:number,start:number,to?:number,recipient?:number,loss?:Damage,done?:boolean}
 type Context=Pick<Match,'duel'|'player'|'library'|'factionFor'|'played'|'deckFor'|'graveyard'|'hand'|'opposingHand'|'drawCards'|'arena'|'states'|'history'|'guards'|'justSummoned'|'random'> & {onFallen?:(ally:boolean,id:number)=>void}
 export const pulseDuration=1050,impactAt=370
 const stagger=180,riseDuration=1180
@@ -111,6 +111,7 @@ export class Aftermath {
       }
       const to=choices[Math.floor(ctx.random()*choices.length)]
       if(arena.takeControl(to,side)){
+        trigger.recipient=to
         if(ally)ctx.justSummoned.add(to)
         else ctx.justSummoned.delete(to)
         history.step((arena.card(id)?.name??'Предсмертный хрип')+' · захват '+(arena.card(to)?.name??'существа'))
@@ -127,7 +128,8 @@ export class Aftermath {
       if(pool.length){
         const to=pool[Math.floor(ctx.random()*pool.length)]
         states.grant(to,{divine:true})
-        history.step('Божественный щит · '+arena.card(to)?.name)
+        trigger.recipient=to
+        history.step('Божественный щит · '+(arena.card(to)?.name??'существо №'+(pool.indexOf(to)+1)))
       }
       return
     }

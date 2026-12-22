@@ -1,3 +1,4 @@
+import {rattleCue} from './rattleCue.ts'
 import {landingFrame,recoil} from '../animation/landing.ts'
 import {progress} from '../animation/summon.ts'
 import type {Seal} from '../animation/spellCue.ts'
@@ -266,6 +267,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(age<0||age>=pulseDuration)continue
       const p=field.points[sequence.anchor(id)]
       if(!p)continue
+      rattleCue(c,b,match,sequence,trigger,p)
       const layer=actors.unit(arena,id,'normal',match.states.get(id),t,false,p.r/173)
       c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
       layer.pulse?.(c,age/pulseDuration)
