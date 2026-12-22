@@ -3,6 +3,13 @@ import {draw,type Effect} from './shared.ts'
 
 export const barrier:Effect={
   stamp(c){
+    const glass=c.createRadialGradient(-6,-8,60,0,0,121)
+    glass.addColorStop(0,'#4436d500')
+    glass.addColorStop(.56,'#4a1ed82e')
+    glass.addColorStop(.82,'#6534f683')
+    glass.addColorStop(.95,'#56dfffc4')
+    glass.addColorStop(1,'#5123fc50')
+    c.fillStyle=glass;c.beginPath();c.arc(0,0,121,0,tau);c.fill()
     c.lineJoin='round'
     c.shadowBlur=9
     c.shadowColor='#9f5aff'
