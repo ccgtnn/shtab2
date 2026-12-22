@@ -1,3 +1,4 @@
+import type {Hit} from '../animation/arena.ts'
 import type {CardInstance} from '../domain/cards.ts'
 import {bladeTime,type Blade} from '../animation/blades.ts'
 import {drawBlades} from '../scene/blades.ts'
@@ -18,14 +19,21 @@ function select(e:AbilityEvent):Blade|undefined{
 type Cue={e:AbilityEvent,kind:Blade,origin:Circle,start?:number,waiting:boolean}
 export function blades(g:Match,art:Art){
   const shadows=new WeakSet<CardInstance>()
+  const replaced=new WeakSet<Hit>()
   let active:Cue[]=[]
   g.onAbility=e=>{
     const kind=select(e),p=g.field.points[e.id]
     if(!kind||!p)return
     if(kind==='shadow'&&e.event==='cast'&&e.returned)shadows.add(e.returned)
-    active.push({kind,e,origin:{...p},waiting:kind==='stab'||kind==='phase'})
+    const waiting=kind==='stab'||kind==='phase'
+    if(waiting){
+      const hit=g.arena.tracks.find(h=>h.to===e.id&&h.pulse?.storm?.spell==='spark')
+      if(hit)replaced.add(hit)
+    }
+    active.push({kind,e,origin:{...p},waiting})
   }
   return {
+    replaced,
     amber(item:CardInstance){return shadows.has(item)},
     clear(){active=[]},
     paint(c:CanvasRenderingContext2D,now:number){

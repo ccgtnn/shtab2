@@ -262,5 +262,37 @@ test('Shadows spiral in without flipping orientation mid-flight',()=>{
   const next=echoPose(.26,0,4)
   assert.notEqual(first.x,next.x)
   assert.equal(first.mirror,next.mirror)
+  assert.equal(first.lean,next.lean)
   assert.ok(first.alpha>echoPose(.12,3,4).alpha)
+})
+
+test('Mirage separates the far and near blade, and brackets the unit with four scrolls',async()=>{
+  const {orbit,scrollPose}=await import('../src/animation/blades.ts')
+  for(let i=0;i<=100;i++){
+    const pair=[0,1].map(n=>orbit(i/100,n))
+    assert.notEqual(pair[0].behind,pair[1].behind)
+    for(const p of pair)assert.ok(Math.hypot(p.x,p.y)>1)
+  }
+  const pages=[0,1,2,3].map(i=>scrollPose(.5,i))
+  assert.equal(new Set(pages.map(p=>[Math.sign(p.x),Math.sign(p.y)].join())).size,4)
+  assert.ok(pages.every(p=>Math.hypot(p.x,p.y)>1))
+})
+test('Kassim keeps one runner per earlier play and a clear central portrait',()=>{
+  for(const count of [1,2,3,4,6]){
+    const poses=Array.from({length:count},(_,i)=>echoPose(.31,i,count))
+    assert.equal(new Set(poses.map(p=>p.x+','+p.y)).size,count)
+    for(const p of poses)assert.ok(Math.hypot(p.x,p.y)>1.12&&p.mirror===(p.x>0))
+  }
+})
+
+test('Only the exact blade hit replaces the default lightning',async()=>{
+  const {blades}=await import('../src/arena/blades.ts')
+  for(const n of [2,6]){
+    const g=game(n),id=add(g,7,true),fx=blades(g,{})
+    assert.ok(g.cast(g.hand.cards[0].id,id))
+    const hit=g.arena.tracks.find(x=>x.to===id)
+    assert.ok(hit)
+    assert.ok(fx.replaced.has(hit))
+    assert.ok(!fx.replaced.has({...hit}))
+  }
 })

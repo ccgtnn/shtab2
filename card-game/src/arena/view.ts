@@ -112,7 +112,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     inspect.layout(b,actors.bottom)
     hand.layout(b,bot?.active())
     aim.layout(b)
-    const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit),unitArmor,sand.paint)
+    const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit),unitArmor,sand)
     const {field,play}=match
     let lastTime=clock.seconds()
     let running=false,idle=false

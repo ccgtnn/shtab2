@@ -7,7 +7,7 @@ import type {Match} from './match.ts'
 import type {Art} from './assets.ts'
 
 // Canvas equivalent of the lab's Pixi pass. Resolve both ends against the live layout.
-export function lightning(c:CanvasRenderingContext2D,match:Match,art:Art){
+export function lightning(c:CanvasRenderingContext2D,match:Match,art:Art,replaced:WeakSet<Hit>){
   const {spells,field,arena}=match
   const charge=spells.chains.charge
   c.save()
@@ -31,7 +31,7 @@ export function lightning(c:CanvasRenderingContext2D,match:Match,art:Art){
   }
   function arc(hit:Hit,age:number){
     const pulse=hit.pulse!,storm=pulse.storm
-    if(!storm)return
+    if(!storm||replaced.has(hit))return
     const {index}=pulse,duration=lifetime(index,storm.spell)
     if(age>=duration)return
     const b=field.points[hit.to]
