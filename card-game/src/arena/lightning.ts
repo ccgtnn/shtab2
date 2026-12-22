@@ -1,3 +1,4 @@
+import {discharge,corona} from './discharge.ts'
 import {sky,spells as timings} from '../animation/magic.ts'
 import {surge} from '../animation/tempest.ts'
 import {filament,introMs,lifetime,peak,reveal} from '../animation/thunder.ts'
@@ -57,7 +58,9 @@ export function lightning(c:CanvasRenderingContext2D,match:Match,art:Art){
     c.translate(a.x,a.y);c.rotate(Math.atan2(dy,dx))
     c.lineJoin='round';c.lineCap='round'
     const width=Math.max(1,Math.min(a.r,b.r)*(spark?.042:heavy?.15:.078))
-    for(let strand=0;strand<(spark?1:3);strand++){
+    const chain=storm.spell===undefined
+    if(chain)discharge(c,len,reach,width*1.12,pulse.chain+index,hit.times.contact+age,fade**1.8)
+    else for(let strand=0;strand<(spark?1:3);strand++){
       c.beginPath()
       for(let i=0;i<=12;i++){
         const offset=filament(pulse.chain+strand+pass,index,hit.times.contact+age,i)
@@ -69,6 +72,7 @@ export function lightning(c:CanvasRenderingContext2D,match:Match,art:Art){
     }
     c.restore()
     if(age>=0){
+      if(chain)corona(c,b.x,b.y,b.r,age,fade**2)
       const r=b.r*(spark?1.3:2.2)
       c.globalAlpha=hot
       c.drawImage(art.flash,b.x-r,b.y-r,r*2,r*2)

@@ -7,7 +7,7 @@ import {anyCharacter,automaticHit} from '../domain/effects/runtime.ts'
 import type {Card,CardSpell} from '../domain/cards.ts'
 
 export type Intent='attack'|'harmful'|'beneficial'
-export type Target=Intent|'character'|'free'|'row'|'creature'
+export type Target=Intent|'enemyUnit'|'character'|'free'|'row'|'creature'
 export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Target,'attack'>{
   if(recipe){
     const s=recipe.effects[0].steps[0]
@@ -20,6 +20,7 @@ export function spellTarget(kind:CardSpell,recipe?:Card['recipe']):Exclude<Targe
     if(automaticHit(s)||'action' in s&&s.action==='draw')return 'free'
     return anyCharacter(recipe)?'character':'creature'
   }
+  if(kind==='meteor')return 'enemyUnit'
   if(kind==='silence')return 'creature'
   return kind==='tempest'?'row':'harmful'
 }
@@ -64,6 +65,7 @@ type Battle={arena:Arena,states:CreatureStates,attacks:AttackTurn}
 export function accepts({arena,states,attacks}:Battle,kind:Target,id:number,from?:number){
   if(arena.closed||arena.paused)return false
   if(kind==='attack'&&from!==undefined&&id===arena.enemyHero&&attacks.unitsOnly(from,arena.effective(from)))return false
+  if(kind==='enemyUnit'&&arena.hero(id))return false
   if(kind==='free')return id===-1
   if(kind==='row')return id===-1&&arena.row(1).length>0
   if(kind==='character'||kind==='creature'){

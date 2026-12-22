@@ -22,12 +22,16 @@ function board(n=7){
   return {a,t,cast}
 }
 
-test('one exact contact on the visible rim and no collateral damage, including hero',()=>{
+test('one exact contact on the visible rim and no collateral damage, including fireball against hero',()=>{
   for(const kind of kinds)for(const id of [7,10,13,14]){
     const {a,t,cast}=board()
     const before=a.shown.slice()
     const {contactMs}=mix[kind]
     assert.ok(!cast(kind,a.ownHero))
+    if(kind==='meteor'&&a.hero(id)){
+      assert.ok(!t.canCast(kind,id)&&!cast(kind,id))
+      continue
+    }
     assert.ok(cast(kind,id))
     t.advance(contactMs-1)
     assert.deepEqual(a.shown,before)
@@ -57,13 +61,18 @@ test('edge targets, hero clearance, growth, acceleration and contact geometry',(
       const own=rim(t.points[a.ownHero]),enemy=rim(t.points[a.enemyHero])
       for(const id of [...a.row(1),a.enemyHero])for(const kind of kinds){
         const target=rim(t.points[id]),hero=id===a.enemyHero
+        if(hero&&kind==="meteor")continue
         const side=target.x<=width/2?1:-1
         const sample=u=>projectile(kind,side,u,{target,hero,own,enemy,frame:{width,height}})
         const start=sample(0),end=sample(1)
         near(distance(end,target),end.r+target.r)
         if(kind==='meteor'){
           assert.ok(start.y<0&&end.r>start.r*2)
-          assert.ok((start.x-target.x)*side>0)
+          assert.ok(end.y>start.y)
+          for(let j=1;j<20;j++){
+            const p=sample(j/20)
+            near((p.x-start.x)*(end.y-start.y),(p.y-start.y)*(end.x-start.x))
+          }
         }
         assert.ok(distance(end,sample(.9))>distance(start,sample(.1)))
         for(let j=0;j<100;j++){
