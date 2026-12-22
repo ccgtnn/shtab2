@@ -83,7 +83,12 @@ export class Reactions {
             if(played)g.secrets.arm({owner,card:played})
             break
           case 'retaliate':g.secrets.retaliate(owner,source,name,step.amount);break
-          case 'draw':g.drawCards(step,ally,name);break
+          case 'draw':{
+            const card=when==='spellCast'&&arena.card(source)
+            if(card)g.onAbility?.({event:'draw',card,id:source,count:step.amount})
+            g.drawCards(step,ally,name)
+            break
+          }
           case 'restoreShield':
             if(subject!==undefined&&!states.get(subject).divine){
               states.grant(subject,{divine:true})

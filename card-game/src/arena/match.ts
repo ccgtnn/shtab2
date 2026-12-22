@@ -35,12 +35,17 @@ import {HandMotion} from '../animation/hand.ts'
 import {BattleFormation} from './formation.ts'
 import {BattleHistory} from './history.ts'
 import {accepts,spellEligible,spellTarget} from './targets.ts'
-import {Hand,type Card,type Creature,type CardSpell} from '../domain/cards.ts'
+import {Hand,type Card,type CardInstance,type Creature,type CardSpell} from '../domain/cards.ts'
 import type {Board,Options} from './layout.ts'
 
 const stats=[4,6,2,5,3,7,1].map((health,i)=>({health,attack:[3,5,2,4,1,5,1][i]}))
+export type AbilityEvent=
+  |{event:'cast',card:Card,id:number,count:number,returned?:CardInstance}
+  |{event:'combo'|'draw',card:Card,id:number,count:number}
+
 // Session state is independent of the two saved layout profiles.
 export class Match {
+  onAbility?:(e:AbilityEvent)=>void
   random=()=>Math.random()
   readonly states=new CreatureStates()
   readonly arena=new Arena(0,this.states)
@@ -298,6 +303,7 @@ export class Match {
     const resolve=afterPayment(this,card,to,cost)
     if(!this.hand.play(id,kind=>resolve?true:card.recipe?launchRecipe(this,card.recipe,to,kind,card.name,cost)
       :this.spells.start(kind,to,this.spellBonus(kind,to),card.damage)))return false
+    const remaining=this.hand.cards.length
     const charges=this.schoolPrices.paid(this.arena.ownHero,card)
     const name=secretStep(card)?'Секрет':card.name
     if(charges.length)this.history.step(name+' · цена по школе · осталось применений: '+charges.join(', '))
@@ -306,6 +312,8 @@ export class Match {
       const continuation=resolve()
       if(continuation)this.castState=continuation
     }else if(!this.cries.ice.flying)this.castState={rows:[this.arena.row(0),this.arena.row(1)],name:card.name,cost,frost:!!this.arena.tracks[0]?.pulse?.frost}
+    this.onAbility?.({event:'cast',card,id:to,count:Number(this.plays.has(this,'any')),
+      returned:this.hand.cards.length>remaining?this.hand.cards.at(-1):undefined})
     this.plays.record(this,card)
     this.motion.consume(id)
     return true

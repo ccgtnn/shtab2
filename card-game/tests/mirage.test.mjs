@@ -1,3 +1,4 @@
+import {bladeTime,flight,echoPose} from '../src/animation/blades.ts'
 import {validRecipe} from '../src/domain/effects/validate.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -190,4 +191,43 @@ test('Unsupported trap templates, trigger contexts and parameters are rejected',
   const r=structuredClone(card(16).recipe)
   r.effects[0].when='turnEnd'
   assert.equal(validRecipe(r),false)
+})
+
+test('Blade cues follow confirmed casts, active listeners and actual combo counts',()=>{
+  const g=game(6,[card(1),card(1)]),events=[]
+  g.onAbility=e=>events.push(e)
+  const keeper=add(g,7)
+  assert.equal(g.cast(g.hand.cards[0].id,-1),false)
+  play(g,g.arena.ownHero)
+  g.states.silence(keeper)
+  play(g,g.arena.enemyHero)
+  assert.deepEqual(events.map(e=>[e.event,e.id,e.count]),[
+    ['cast',g.arena.ownHero,0],['draw',keeper,1],['cast',g.arena.enemyHero,1]])
+  for(const n of [3,8])for(const count of [0,4]){
+    const h=game(n),seen=[]
+    h.onAbility=e=>seen.push(e.count)
+    for(let i=0;i<count;i++)h.plays.record(h,card(1))
+    play(h)
+    assert.deepEqual(seen,count?[4]:[])
+  }
+})
+test('Shadow step points to the returned instance even with identical cards',()=>{
+  const g=game(4),id=add(g,1),seen=[]
+  g.onAbility=e=>seen.push(e)
+  g.hand.add(card(1))
+  play(g,id)
+  assert.equal(seen[0].returned,g.hand.cards.at(-1))
+  assert.equal(seen[0].id,id)
+})
+
+test('Sand travels to the actual slot and all echoes disappear on the battle clock',()=>{
+  const from={x:73,y:210},to={x:304,y:711}
+  assert.deepEqual(flight(0,from,to,36),from)
+  assert.deepEqual(flight(1,from,to,36),to)
+  for(let i=0;i<6;i++){
+    assert.ok(echoPose(.25,i,6).alpha>0)
+    assert.equal(echoPose(1,i,6).alpha,0)
+  }
+  assert.equal(bladeTime('phase',-1),0)
+  assert.equal(bladeTime('shadow',800),1)
 })
