@@ -17,7 +17,7 @@ for(const [kind,base] of Object.entries({fireball:4,meteor:6,bolt:3,spark:1,judg
     const m=setup(),a=m.arena
     assert.equal(m.spellPower,2)
     const {id,card}=m.hand.cards.find(x=>x.card.spell===kind)
-    const to=kind==='tempest'?-1:kind==='silence'?a.row(1)[0]:a.enemyHero
+    const to=kind==='tempest'?-1:kind==='silence'||kind==='meteor'?a.row(1)[0]:a.enemyHero
     assert.ok(m.cast(id,to))
     assert.equal(m.hand.mana,6-card.cost)
     const hits=[]

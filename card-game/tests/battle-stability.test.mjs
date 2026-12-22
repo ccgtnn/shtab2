@@ -41,15 +41,17 @@ test('a second command can replace a released strike without repeating its damag
 
 test('late meteor visuals survive a rejected command and yield to a valid attack',()=>{
   const g=game('meteor','bolt'),hero=g.arena.enemyHero
-  assert.ok(g.cast(1,hero))
+  const unit=g.arena.row(1)[1]
+  g.states.grant(unit,{divine:true})
+  assert.ok(g.cast(1,unit))
   g.advance(919)
   assert.ok(!g.turn()&&!g.attack(0,hero))
   g.advance(281)
-  assert.ok(!g.cast(2,hero))
+  assert.ok(!g.cast(2,unit))
   assert.ok(g.casting&&!g.locked)
   assert.ok(g.attack(0,hero))
   g.advance(2000)
-  assert.equal(g.arena.shown[hero],15)
+  assert.equal(g.arena.shown[hero],21)
   assert.equal(g.log.length,2)
 })
 

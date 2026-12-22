@@ -22,6 +22,8 @@ test('storm and wave follow mirrored rows, including all seven staggered positio
     for(const p of row){
       const start={x:180,y:h/2}
       assert.deepEqual(iceFront(start,p,1),{x:p.x,y:p.y})
+      assert.ok(iceFront(start,p,1.5).y<p.y-p.r)
+      assert.ok(iceFront(start,flip(p),1.5).y>flip(p).y+p.r)
       assert.equal(iceFront(start,p,.6).y+iceFront(start,flip(p),.6).y,h)
     }
   }

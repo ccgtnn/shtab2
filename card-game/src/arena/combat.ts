@@ -1,4 +1,4 @@
-import {iceShelf} from '../scene/iceShelf.ts'
+import {squall} from '../scene/snowSquall.ts'
 import {meteorGround} from './meteor.ts'
 import {rattleCue} from './rattleCue.ts'
 import {landingFrame,recoil} from '../animation/landing.ts'
@@ -114,7 +114,10 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     const land=arrival&&landingFrame(arrival.unit.card,progress(arrival))
     const shot=match.shot
     const frost=match.cries.frost.cast
-    if(frost?.variant==='wave')iceShelf(c,frost,field.points)
+    if(frost?.variant==='wave'){
+      const a=typeof frost.from==='number'?field.points[frost.from]:frost.from
+      squall(c,frost,a,frost.targets.map(id=>field.points[id]),true)
+    }
     if(shot?.kind==='meteor')meteorGround(c,shot,field.points[shot.to])
     if(match.casting)storm(c,match,b,art)
     const gain=gainFrame(match),recipient=match.cries.gain?.to
@@ -253,7 +256,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       damage(c,anchor(flight.b.r,1),match.strike!.power,m.age,'strike',hit.direct)
       c.restore()
     }
-    if(frost)drawFrost(c,frost,field.points,b.w,b.h,true)
+    if(frost)drawFrost(c,frost,field.points,b.w,b.h)
     const ice=match.cries.ice.shot
     if(ice){
       drawIce(c,ice,field.points[ice.from],field.points[ice.to])

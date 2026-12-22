@@ -17,7 +17,8 @@ export function stormView(hero:Circle,row:Circle[],h:number){
   const mirror=(p:Circle)=>({...p,y:h-p.y})
   return {flip,hero:flip?mirror(hero):hero,row:flip?row.map(mirror):row}
 }
-export function iceFront(a:Point,b:Point,t:number){
+export function iceFront(a:Point,b:Circle,t:number){
+  if(t>=1)return {x:b.x,y:b.y+Math.sign(b.y-a.y)*b.r*3.6*(t-1)}
   const u=clamp((t-.18)/.82)
   return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}
 }
