@@ -1,3 +1,4 @@
+import type {Contact} from '../../animation/shieldImpact.ts'
 import {iceMask,refract} from '../states/iceGlass.ts'
 import {rattleEnabled} from '../../animation/rattle.ts'
 import {rattleLayer} from './rattle.ts'
@@ -73,7 +74,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const origin=rattleEnabled(s)?row.find(p=>p.key==='rattle'):undefined
   const pulse=origin?rattleLayer(cache,s,origin,density):undefined
   const base=(c:Context)=>{face(c);tint?.(c,1);rim(c)}
-  const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void)=>{
+  const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void,block?:Contact)=>{
     if(hit?.running)recoil(c,hit,136,s.reactionShake)
     back?.(c)
     let playing=false
@@ -87,7 +88,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     if(aura){
       c.save()
       c.scale(ratio,1)
-      playing=aura(c,0,0,136,phase)||playing
+      playing=aura(c,0,0,136,phase,block)||playing
       c.restore()
     }
     if(turn)playing=turn(c,phase,slot)||playing

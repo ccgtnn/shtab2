@@ -6,13 +6,13 @@ import {clamp} from './death.ts'
 export type Contact={angle:number,age:number}
 type Normal={nx:number,ny:number,age:number}
 
-export function shieldContact(id:number,p:Point,hit?:Hit,m?:Normal,spell?:{hit:Hit,age:number}):Contact|undefined{
+export function shieldContact(id:number,p:Point,hit?:Hit,m?:Normal,spell?:{hit:Hit,age:number},kind:'divine'|'barrier'='divine'):Contact|undefined{
   if(hit&&m&&m.age>=0){
-    const side=id===hit.to&&hit.direct?.block==='divine'?-1:id===hit.from&&hit.reply?.block==='divine'?1:0
+    const side=id===hit.to&&hit.direct?.block===kind?-1:id===hit.from&&hit.reply?.block===kind?1:0
     if(side)return {angle:Math.atan2(side*m.ny,side*m.nx),age:m.age}
   }
   const source=spell?.hit.pulse?.origin
-  if(source&&spell?.hit.direct?.block==='divine'&&spell.age>=0)
+  if(source&&spell?.hit.direct?.block===kind&&spell.age>=0)
     return {angle:Math.atan2(source.y-p.y,source.x-p.x),age:spell.age}
 }
 

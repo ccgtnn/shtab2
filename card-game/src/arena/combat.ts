@@ -107,6 +107,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
     const m=hit&&flight?.sample()
+    const barrierAt=(id:number)=>shieldContact(id,field.points[id],hit,m,match.spells.contacts.get(id),'barrier')
     if(m&&flight){
       c.save()
       c.translate(m.dx*m.shake,m.dy*m.shake)
@@ -153,7 +154,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
       if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r,side.top)
       if(state.barrier||state.damageGuard){
-        actors.immunity?.(c,x,y-r*.05,r,t)
+        actors.immunity?.(c,x,y-r*.05,r,t,barrierAt(heroId))
         active=true
       }
       const badge=gainFrame(match,heroId)??(recipient===heroId?gain:undefined)
@@ -234,7 +235,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
           deaths.set(id,demise(layer,style,art.style.unit.reactionPower,effect))
         }
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
-      }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
+      }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined,
+        effects.barrier?barrierAt(id):undefined)||active
       if(arena.shown[id]&&effects.marked)drawReticle(c)
       if(arena.shown[id]&&effects.drawMarks?.length)drawMark(c,effects.drawMarks.length)
       c.restore()
@@ -249,7 +251,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(hit.from===arena.ownHero)drawHero(b.sides[1])
       else draw(hit.from)
       c.save()
-      if(hit.direct?.block!=='divine'){
+      if(!hit.direct?.block){
         strikeWave(c,flight,m)
         drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
       }
@@ -287,7 +289,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         const hero=field.points[sequence.anchor(to)]
         const multiple=sequence.triggers.some(other=>other.to===to&&other!==trigger)
         const offset=multiple?[-.67,.67,0][trigger.lane%3]:0
-        damage(c,{...hero,x:hero.x+hero.r*offset,r:multiple?hero.r*.8:hero.r},0,age-impactAt,'spell',loss)
+        damage(c,{...hero,x:hero.x+hero.r*offset,r:multiple?hero.r*.8:hero.r},0,age-impactAt,'rattle',loss)
       }
     }
     return active
