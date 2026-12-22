@@ -13,7 +13,7 @@ import {Match} from './match.ts'
 import {assets} from './assets.ts'
 import {view} from './view.ts'
 import {device,read,type Device} from './layout.ts'
-import {get,handoffText,showHistory,layoutHud} from './duelUi.ts'
+import {get,handoffText,layoutHud} from './duelUi.ts'
 import {heroFace} from './heroHud.ts'
 import {factionNames} from '../domain/factions.ts'
 
@@ -115,7 +115,6 @@ async function init(){
       schedule()
     }
   }
-  get('log').onclick=()=>showHistory(history,match)
   history.querySelector<HTMLButtonElement>('.close')!.onclick=()=>history.close()
   get('settings').onclick=()=>{draw.pause(true);pause.showModal()}
   get('resume').onclick=()=>pause.close()

@@ -1,3 +1,4 @@
+import {playStrip} from './playStrip.ts'
 import {handShelf} from '../scene/handShelf.ts'
 import {UnitArmor} from '../animation/unitArmor.ts'
 import {restoration} from '../scene/creature/restoration.ts'
@@ -31,6 +32,7 @@ import type {Board,Options,Device} from './layout.ts'
 
 export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void,looks:readonly DeckLook[]=[],bot?:ReturnType<typeof opponent>){
   const c=canvas.getContext('2d')!
+  const recent=playStrip(canvas.parentElement!,match,art,!!bot)
   const clock=frameClock()
   const cue=spellCue()
   const home=()=>match.factionFor(true)
@@ -65,6 +67,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let previous:Device|undefined
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
+    recent(b)
     const profile=b.phone?'phone':'desktop'
     if(session!==match.hand){
       audio.stop();summon.stop();stopFrost();heals.clear();cue.reset(match.played)
