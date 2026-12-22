@@ -1,3 +1,4 @@
+import {paintPower,weaponInset} from '../scene/heroIcons.ts'
 import {weaponCover} from '../scene/weaponCover.ts'
 import {heroPower,powerCost} from './heroPower.ts'
 import {deckPoint,manaBox,rivalCards,heroSlot} from './heroHud.ts'
@@ -76,9 +77,11 @@ function token(c:Pen,x:number,y:number,r:number,weapon:boolean,image?:HTMLImageE
   c.fillStyle='#101932';c.beginPath();c.arc(0,0,32,0,Math.PI*2);c.fill()
   c.save()
   c.clip()
-  if(image){
+  if(!weapon&&image)paintPower(c,image,'damage')
+  else if(image){
     const d=Math.min(image.width,image.height)
     if(d)c.drawImage(image,(image.width-d)/2,(image.height-d)/2,d,d,-32,-32,64,64)
+    weaponInset(c)
   }else weaponCover(c)
   c.restore()
   ring(c,31,'#765439',4);ring(c,32,gold,1.5);ring(c,28,'#ffe7ad88')
@@ -89,7 +92,7 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   const {side}=s,{phone}=b
   if(!player){
     const p=heroSlot(b,s,'power')
-    token(c,p.x,p.y,p.r,false,art.fire)
+    token(c,p.x,p.y,p.r,false,art.powerAtlas)
   }
   const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??Math.max(8,mana)
   drawMana(c,manaBox(b,s),mana,max,phone)
@@ -153,20 +156,8 @@ function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:bool
   c.save()
   c.clip()
   if(!ready)c.globalAlpha=player.powerUsed ? .28 : .65
-  if(power?.kind==='damage')c.drawImage(art.fire,-34,-34,68,68)
-  else if(power&&'art' in power)c.drawImage(art.heroImages.get(power.art)!,-32,-32,64,64)
-  else if(power?.kind==='armor'){
-    const outline=[0,-22,19,-15,16,4,10,13,0,20,-10,13,-16,4,-19,-15,0,-22]
-    line(c,outline,'#325485',1,true)
-    line(c,[0,-21,18,-14,14,5,0,19],'#81bef6',1,true)
-    line(c,outline,gold,3)
-    line(c,[0,-12,6,-3,0,9,-6,-3],'#fff3cc',1,true)
-  }else if(power?.kind==='heal'){
-    glow(c,0,0,32,'#00eaa8')
-    ring(c,18,tint,1.5)
-    line(c,[0,-16,0,14],'#dcfff1',9)
-    line(c,[-15,-1,15,-1],'#dcfff1',9)
-  }else compass(c,20,'#98a3b2')
+  if(power)paintPower(c,art.powerAtlas,power.kind)
+  else compass(c,20,'#98a3b2')
   c.restore()
   ring(c,31,'#7a5335',4);ring(c,32,ready?'#ffe196':'#b19470',2)
   ring(c,28,ready?tint:'#ffe7ad55')
