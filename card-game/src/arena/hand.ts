@@ -53,7 +53,20 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     floating=undefined
     refresh()
   }
+  function carry(id:number,e:PointerEvent){
+    const slot=motion.views.get(id)?.to
+    if(!slot)return false
+    const p=local(e)
+    const x=fit(p.x,slot.width/2,board.w-slot.width/2)
+    const y=fit(p.y-slot.height*(e.pointerType==='mouse'?.12:.68),slot.height/2,board.h-slot.height/2)
+    play.reclaim(id)
+    floating=id
+    motion.dragTo(id,x,y)
+    refresh()
+    return true
+  }
   const cancel=handInput(canvas,motion,()=>board.hand.field,{
+    carry,
     select(id){
       const kind=match.hand.spell(id)
       const card=surfaces.get(id)?.instance.card
@@ -75,6 +88,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         const kind=match.hand.spell(id)
         const weapon=surfaces.get(id)?.instance.card.kind==='weapon'
         if(kind||weapon){
+          floating=undefined
           spell=id
           const slot=motion.views.get(id)!.to
           const origin={x:slot.x,y:board.hand.field+slot.height*.24}
@@ -104,15 +118,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         return ok
       }
       message(reason)
-      const slot=motion.views.get(id)?.to
-      if(!slot)return false
-      const rect=canvas.getBoundingClientRect()
-      const x=fit(e.clientX-rect.left,slot.width/2,board.w-slot.width/2)
-      const y=fit(e.clientY-rect.top-(e.pointerType==='mouse'?0:slot.height*.68),slot.height/2,board.h-slot.height/2)
-      floating=id
-      motion.dragTo(id,x,y)
-      refresh()
-      return true
+      return carry(id,e)
     },
     end:release
   },refresh)
@@ -171,6 +177,10 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     canvas.classList.toggle('carrying',!!play.floating)
     dirty=false
     motion.advance(dt)
+    if(floating!==undefined&&motion.inspected!==undefined){
+      motion.returnToSlot(floating)
+      floating=undefined
+    }
     canvas.style.cursor=floating!==undefined||play.drag?'grabbing':motion.hovered!==undefined?'grab':''
     for(const [layer,full] of [[motion.views,false],[motion.previews,true]] as const){
       for(const [id,{pose,to}] of layer){

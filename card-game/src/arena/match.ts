@@ -474,6 +474,7 @@ export class Match {
     this.fire.resize(this.arena,this.field.points,this.frame)
     Object.assign(this.cries.origin,{x:w/2,y:b.mid,r:b.hero*.7})
     this.play.minY=activeTop?b.top:b.mid
+    this.play.maxY=activeTop?b.mid:b.hand.field
     this.play.sync()
     return b
   }

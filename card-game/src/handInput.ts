@@ -2,6 +2,7 @@ import type {HandMotion} from './animation/hand'
 
 type Gesture={
   togglePreview?:boolean
+  carry?:(id:number,event:PointerEvent)=>void
   select:(id:number)=>void
   aim:(id:number,event:PointerEvent)=>boolean
   end:(event?:PointerEvent)=>void
@@ -10,7 +11,7 @@ type Gesture={
 // Capture the pointer across gaps. A vertical pull from the lower row
 // must not pick up the card it passes on its way to the battlefield.
 export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,gesture:Gesture,render:()=>void=()=>{}){
-  let drag:{pointer:number,id:number,aiming:boolean}|undefined
+  let drag:{pointer:number,id:number,aiming:boolean,x:number,y:number}|undefined
   let crossing:{x:number,y:number}|undefined
   let menuPoint:{x:number,y:number}|undefined
   function point(e:MouseEvent){
@@ -28,11 +29,11 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     render()
   }
   function cancel(){
-    const aiming=drag?.aiming
+    const active=drag&&(drag.aiming||gesture.carry)
     drag=undefined
     motion.hovered=undefined
     motion.inspect()
-    if(aiming)gesture.end()
+    if(active)gesture.end()
   }
   window.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()})
   // With multiple mouse buttons, pointerup only fires on the final release.
@@ -77,9 +78,10 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     if(e.button!==0)return
     if(id===undefined)return
     crossing=undefined
-    drag={pointer:e.pointerId,id,aiming:false}
+    drag={pointer:e.pointerId,id,aiming:false,x,y}
     field.setPointerCapture(e.pointerId)
     gesture.select(id)
+    gesture.carry?.(id,e)
     if(e.pointerType!=='mouse')motion.inspect(id,true)
   })
   field.addEventListener('pointermove',e=>{
@@ -100,6 +102,12 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     if(drag.aiming){
       drag.aiming=false
       gesture.end()
+    }
+    if(gesture.carry&&motion.inspected===undefined){
+      // The tolerance keeps a stationary touch eligible for inspection, never delays pickup.
+      if(motion.holding&&Math.hypot(x-drag.x,y-drag.y)>6)motion.inspect()
+      gesture.carry(drag.id,e)
+      return
     }
     // Mouse drags keep the pressed card. Touch can slide between previews.
     if(e.pointerType==='mouse')return
@@ -127,6 +135,7 @@ export function handInput(field:HTMLElement,motion:HandMotion,bottom:()=>number,
     // Fast flicks may reach the target between the last move and pointerup.
     const above=point(e).y<bottom()
     if(aiming||(above&&gesture.aim(id,e)))gesture.end(above?e:undefined)
+    else if(gesture.carry)gesture.end()
     if(above)hover()
   })
   field.addEventListener('lostpointercapture',e=>{if(!gesture.togglePreview&&e.pointerType==='mouse')dismiss();if(drag?.pointer===e.pointerId)cancel()})
