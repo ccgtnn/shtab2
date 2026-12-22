@@ -34,7 +34,9 @@ import {layerCache} from '../scene/creature/cache.ts'
 import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
 
 export async function assets(deck:Card[],library:readonly Card[]=[]){
-  const [powerAtlas,{surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}]=await Promise.all([load('hero-powers.webp'),cardArt(),loadGuardFrames()])
+  const [relics,sand,powerAtlas,{surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}]=await Promise.all([
+    load('mirage/relics.webp'),load('mirage/sand.webp'),load('hero-powers.webp'),cardArt(),loadGuardFrames()
+  ])
   await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
   const coinImage=new Image()
   coinImage.src=coinUrl
@@ -160,6 +162,6 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     }
     return {bottom,hero,unit,venom,immunity,shield}
   }
-  return {powerAtlas,thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {relics,sand,powerAtlas,thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

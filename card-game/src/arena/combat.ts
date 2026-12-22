@@ -1,3 +1,4 @@
+import type {blades} from './blades.ts'
 import {secretColor} from './secretTarget.ts'
 import type {UnitArmor} from '../animation/unitArmor.ts'
 import {spellWard,wardKind} from '../scene/creature/ward.ts'
@@ -97,7 +98,7 @@ function gainFrame(match:Match):Frame|undefined{
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
-export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,onDeath:(id:number)=>void,armor:UnitArmor){
+export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,aim:ReturnType<typeof targeting>,art:Art,effects:ReturnType<typeof duelEffects>,onDeath:(id:number)=>void,armor:UnitArmor,abilities:ReturnType<typeof blades>){
   const {arena,field}=match
   let flight:ReturnType<typeof trajectory>|undefined
   let signal:ReturnType<typeof placementPaint>|undefined,signalId:number|undefined,signalSpeed=100
@@ -284,7 +285,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       active=true
     }
     if(shot)projectileFx(c,shot,field.points[arena.ownHero],field.points[shot.to],art)
-    else if(match.casting)lightning(c,match,art)
+    else if(match.casting)lightning(c,match,art,abilities.replaced)
+    if(abilities.paint(c,t))active=true
     for(const [id,{hit,age}] of match.spells.contacts){
       damage(c,field.points[id],hit.pulse!.damage,age,hit.pulse!.frost||hit.pulse!.storm?.spell==='tempest'?'storm':'spell',hit.direct)
     }

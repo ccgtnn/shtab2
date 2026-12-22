@@ -13,12 +13,12 @@ import {spellTarget} from './targets.ts'
 import type {targeting} from './targeting.ts'
 import type {Match} from './match.ts'
 import {handInput} from '../handInput.ts'
-import type {Card} from '../domain/cards.ts'
+import type {Card,CardInstance} from '../domain/cards.ts'
 import type {Art} from './assets.ts'
 import {fit,type Board} from './layout.ts'
 import {handFocus} from './handFocus.ts'
 
-export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>,prepareSummon:()=>Promise<void>){
+export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:Match,update:()=>void,aim:ReturnType<typeof targeting>,prepareSummon:()=>Promise<void>,amber:(item:CardInstance)=>boolean){
   const root=document.getElementById('handLayer')!
   const {motion,play}=match
   const focus=handFocus(root,motion,match)
@@ -217,7 +217,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         else{
           const frame=materialFrame(v.to,age+dt)
           v.pose=frame??v.to
-          if(frame)sparks(c,frame)
+          if(frame)sparks(c,frame,amber(v.card))
         }
       }
       draws.advance(dt)
@@ -246,7 +246,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         const style=surface.style
         if(!full){
           const age=draws.age(item)
-          if(age!==undefined&&!flying)materialPaint(style,materialFrame(to,age))
+          if(age!==undefined&&!flying)materialPaint(style,materialFrame(to,age),amber(item))
           else if(style.maskImage)materialPaint(style)
         }
         style.zIndex=String(full?4+to.alpha:drag?3:flying?2:1)

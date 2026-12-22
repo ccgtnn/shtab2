@@ -1,3 +1,4 @@
+import {bladeTime,flight,echoPose} from '../src/animation/blades.ts'
 import {validRecipe} from '../src/domain/effects/validate.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -190,4 +191,108 @@ test('Unsupported trap templates, trigger contexts and parameters are rejected',
   const r=structuredClone(card(16).recipe)
   r.effects[0].when='turnEnd'
   assert.equal(validRecipe(r),false)
+})
+
+test('Blade cues follow confirmed casts, active listeners and actual combo counts',()=>{
+  const g=game(6,[card(1),card(1)]),events=[]
+  g.onAbility=e=>events.push(e)
+  const keeper=add(g,7)
+  assert.equal(g.cast(g.hand.cards[0].id,-1),false)
+  play(g,g.arena.ownHero)
+  g.states.silence(keeper)
+  play(g,g.arena.enemyHero)
+  assert.deepEqual(events.map(e=>[e.event,e.id,e.count]),[
+    ['cast',g.arena.ownHero,0],['draw',keeper,1],['cast',g.arena.enemyHero,1]])
+  for(const n of [3,8])for(const count of [0,4]){
+    const h=game(n),seen=[]
+    h.onAbility=e=>seen.push(e.count)
+    for(let i=0;i<count;i++)h.plays.record(h,card(1))
+    play(h)
+    assert.deepEqual(seen,count?[4]:[])
+  }
+})
+test('Shadow step points to the returned instance even with identical cards',()=>{
+  const g=game(4),id=add(g,1),seen=[]
+  g.onAbility=e=>seen.push(e)
+  g.hand.add(card(1))
+  play(g,id)
+  assert.equal(seen[0].returned,g.hand.cards.at(-1))
+  assert.equal(seen[0].id,id)
+})
+
+test('Sand travels to the actual slot and all echoes disappear on the battle clock',()=>{
+  const from={x:73,y:210},to={x:304,y:711}
+  assert.deepEqual(flight(0,from,to,36),from)
+  assert.deepEqual(flight(1,from,to,36),to)
+  for(let i=0;i<6;i++){
+    assert.ok(echoPose(.25,i,6).alpha>0)
+    assert.equal(echoPose(1,i,6).alpha,0)
+  }
+  assert.equal(bladeTime('phase',-1),0)
+  assert.equal(bladeTime('shadow',800),1)
+})
+
+test('Shadow step uses amber only on the returned instance, even after the trail ends',async()=>{
+  const {blades}=await import('../src/arena/blades.ts')
+  const g=game(4),id=add(g,1),fx=blades(g,{})
+  g.hand.add(card(1))
+  play(g,id)
+  const item=g.hand.cards.at(-1)
+  assert.equal(fx.amber(item),true)
+  assert.equal(fx.amber(g.hand.cards.at(-2)),false)
+  assert.equal(fx.amber({...item}),false)
+})
+
+test('Relics open and close on one clock, and circling blades stay opposite',async()=>{
+  const {orbit,unroll,grain}=await import('../src/animation/blades.ts')
+  assert.equal(unroll(0),0)
+  assert.equal(unroll(.5),1)
+  assert.equal(unroll(1),0)
+  for(const t of [.02,.27,.52,.94]){
+    const a=orbit(t,0),b=orbit(t,1)
+    assert.ok(Math.abs(a.x+b.x)+Math.abs(a.y+b.y)<1e-8)
+    assert.ok(a.scale!==b.scale)
+    assert.deepEqual(grain(11,t),grain(11,t))
+  }
+  assert.equal(grain(23,1).light,0)
+})
+
+test('Shadows spiral in without flipping orientation mid-flight',()=>{
+  const first=echoPose(.12,0,4)
+  const next=echoPose(.26,0,4)
+  assert.notEqual(first.x,next.x)
+  assert.equal(first.mirror,next.mirror)
+  assert.equal(first.lean,next.lean)
+  assert.ok(first.alpha>echoPose(.12,3,4).alpha)
+})
+
+test('Mirage separates the far and near blade, and brackets the unit with four scrolls',async()=>{
+  const {orbit,scrollPose}=await import('../src/animation/blades.ts')
+  for(let i=0;i<=100;i++){
+    const pair=[0,1].map(n=>orbit(i/100,n))
+    assert.notEqual(pair[0].behind,pair[1].behind)
+    for(const p of pair)assert.ok(Math.hypot(p.x,p.y)>1)
+  }
+  const pages=[0,1,2,3].map(i=>scrollPose(.5,i))
+  assert.equal(new Set(pages.map(p=>[Math.sign(p.x),Math.sign(p.y)].join())).size,4)
+  assert.ok(pages.every(p=>Math.hypot(p.x,p.y)>1))
+})
+test('Kassim keeps one runner per earlier play and a clear central portrait',()=>{
+  for(const count of [1,2,3,4,6]){
+    const poses=Array.from({length:count},(_,i)=>echoPose(.31,i,count))
+    assert.equal(new Set(poses.map(p=>p.x+','+p.y)).size,count)
+    for(const p of poses)assert.ok(Math.hypot(p.x,p.y)>1.12&&p.mirror===(p.x>0))
+  }
+})
+
+test('Only the exact blade hit replaces the default lightning',async()=>{
+  const {blades}=await import('../src/arena/blades.ts')
+  for(const n of [2,6]){
+    const g=game(n),id=add(g,7,true),fx=blades(g,{})
+    assert.ok(g.cast(g.hand.cards[0].id,id))
+    const hit=g.arena.tracks.find(x=>x.to===id)
+    assert.ok(hit)
+    assert.ok(fx.replaced.has(hit))
+    assert.ok(!fx.replaced.has({...hit}))
+  }
 })

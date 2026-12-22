@@ -208,6 +208,7 @@ export class Battlecries {
             const n=cmd.amount*(cmd.mode==='perCard'?count:1)
             g.states.modify([id],{action:'groupStats',target:'allUnits',attack:n,health:n,duration:'board'},owner)
             this.gain={to:id,amount:n,kind:'buff',age:0}
+            g.onAbility?.({event:'combo',card,id,count})
             g.history.step(card.name+' · +'+n+'/+'+n)
           }
         }
