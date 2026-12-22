@@ -57,7 +57,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const aim=targeting(canvas,match,()=>wake(),update)
   const inspect=inspection(canvas,match,art)
   const guide=aimLayer(canvas,aim)
-  const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare)
+  const hand=arenaHand(canvas,art,()=>wake(),match,update,aim,summon.prepare,sand.amber)
   const syncDecision=choiceDialog(match,art,update)
   match.cries.onDestroy=id=>audio.death(id,art.style.unit,true)
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)

@@ -231,3 +231,14 @@ test('Sand travels to the actual slot and all echoes disappear on the battle clo
   assert.equal(bladeTime('phase',-1),0)
   assert.equal(bladeTime('shadow',800),1)
 })
+
+test('Shadow step uses amber only on the returned instance, even after the trail ends',async()=>{
+  const {blades}=await import('../src/arena/blades.ts')
+  const g=game(4),id=add(g,1),fx=blades(g,{})
+  g.hand.add(card(1))
+  play(g,id)
+  const item=g.hand.cards.at(-1)
+  assert.equal(fx.amber(item),true)
+  assert.equal(fx.amber(g.hand.cards.at(-2)),false)
+  assert.equal(fx.amber({...item}),false)
+})
