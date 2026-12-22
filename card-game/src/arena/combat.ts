@@ -1,3 +1,4 @@
+import {shieldContact} from '../animation/shieldImpact.ts'
 import {squall} from '../scene/snowSquall.ts'
 import {meteorGround} from './meteor.ts'
 import {rattleCue} from './rattleCue.ts'
@@ -215,7 +216,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const state=preview?'chosen':aim.state(id)??(effects.freeze||!ally||match.enemyTurn||attacking||arena.closed?'normal':
         match.readiness(id))
       const poisoned=!!(attacking?hit?.reply:hit?.to===id?hit.direct:undefined)?.poison
-      const layer=actors.unit(arena,id,state,effects,t,poisoned,p.r/173,effects.windfury?windCount(match,id,attacking&&age<0):undefined,preview)
+      const layer=actors.unit(arena,id,state,effects,t,poisoned,p.r/173,effects.windfury?windCount(match,id,attacking&&age<0):undefined,preview,
+        shieldContact(id,p,hit,m,match.spells.contacts.get(id)))
       const deathAge=poisoned?age-battlePoison.death:age
       const progress=poisoned?Math.min(1,Math.max(0,(age-battlePoison.onset)/battlePoison.duration)):1
       const rise=match.aftermath?.rise(id)
@@ -247,8 +249,10 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(hit.from===arena.ownHero)drawHero(b.sides[1])
       else draw(hit.from)
       c.save()
-      strikeWave(c,flight,m)
-      drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
+      if(hit.direct?.block!=='divine'){
+        strikeWave(c,flight,m)
+        drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
+      }
       c.restore()
       // Leave both numbers at the collision while the attacker returns home.
       const anchor=(r:number,side:number)=>({x:m.point.x+side*m.nx*r,y:m.point.y+side*m.ny*r,r})

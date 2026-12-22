@@ -1,3 +1,4 @@
+import type {Contact} from '../animation/shieldImpact.ts'
 import coinUrl from './coin.svg?inline'
 import {coin} from '../release/coin.ts'
 import {rewards,inserts} from '../release/bonuses.ts'
@@ -106,7 +107,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     const look=style.unit
     const venom=poisonLayer(cache,look,.85)
     const rendered=new Map<number,{key:string,paint:ReturnType<typeof surface>,effects:CreatureState,demos:Demos,wind:ReturnType<typeof windChange>}>()
-    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature){
+    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature,contact?:Contact){
       const boost=Math.min(1.3,smallBoost(scale))
       const card=preview??arena.card(id)
       const enemy=!preview&&!arena.friendly(id)
@@ -124,6 +125,8 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       else if(old&&!old.effects.freeze)demos.freeze={start:now,action:'apply'}
       for(const effect of ['divine','barrier'] as const){
         if(effects[effect])delete demos[effect]
+        else if(effect==='divine'&&contact&&old?.effects.divine)
+          demos.divine={start:now-contact.age/1000,action:'remove',angle:contact.angle}
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}
       }
       const appearance={...look,...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,

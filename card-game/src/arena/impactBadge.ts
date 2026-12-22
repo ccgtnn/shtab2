@@ -56,7 +56,8 @@ export function damage(c:Pen,p:Circle,value:number,age:number,style:Style='spell
   const {size,y,alpha,flash,marks}=frame
   c.save()
   c.translate(p.x,p.y)
-  if(flash){
+  const divine=loss?.block==='divine'
+  if(flash&&!divine){
     const radius=p.r*(1.6-.5*flash)
     const glow=c.createRadialGradient(0,0,0,0,0,radius)
     glow.addColorStop(0,'#fffce4')
@@ -69,7 +70,8 @@ export function damage(c:Pen,p:Circle,value:number,age:number,style:Style='spell
   for(const mark of marks){
     c.save()
     c.translate(0,y+mark.y)
-    c.scale(size,size)
+    const radius=divine?size*.74:size
+    c.scale(radius,radius)
     seal(c,mark.armor,style==='storm',mark.value)
     c.restore()
   }

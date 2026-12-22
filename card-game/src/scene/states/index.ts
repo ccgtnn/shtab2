@@ -1,3 +1,4 @@
+import {shieldImpact} from './shieldImpact.ts'
 import {bleed} from './bleed.ts'
 import {freeze} from './freeze.ts'
 import {divine} from './divine.ts'
@@ -32,7 +33,8 @@ export function stateLayer(s:Appearance,demos:Demos,now:number,motion:Partial<Re
       c.save()
       c.globalAlpha*=power
       prepare?.(c,time*speed,level)
-      effect.paint(c,layer,time*speed,level,burst,s)
+      if(demo?.angle!==undefined)shieldImpact(c,layer,demo.angle,burst)
+      else effect.paint(c,layer,time*speed,level,burst,s)
       c.restore()
     }
     c.restore()
