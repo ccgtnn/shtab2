@@ -2,7 +2,7 @@ import {stolenHealth} from '../domain/lifesteal.ts'
 import type {Hit,Arena} from '../animation/arena.ts'
 import type {CreatureStates} from '../domain/creatureStates.ts'
 
-export type Healing={hero:number,amount:number,contact:number}
+export type Healing={power?:boolean,hero:number,amount:number,contact:number}
 export function drain(arena:Arena,states:CreatureStates,hit:Hit,fromHP:number,toHP:number,report:(event:Healing)=>void){
   function apply(source:number,loss:number,before:number,hero:number){
     if(!states.get(source).lifesteal||arena.hero(source))return

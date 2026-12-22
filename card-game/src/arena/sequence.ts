@@ -14,12 +14,6 @@ function snapshot(g:Match,to:number,previous:number):Values{
     armor:states.get(arena.ownHero).armor??0,enemies:arena.row(1).length,allies:arena.row(0).length}
 }
 
-function restore(g:Match,to:number,n:number){
-  const amount=g.arena.heal(to,n)
-  if(amount)g.cries.gain={to,kind:'heal',amount,age:0}
-  return amount
-}
-
 // Only the current cast owns this cursor. Resume on the battle clock after a volley.
 export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,name:string,rows:number[][]){
   let index=0,previous=0
@@ -93,7 +87,7 @@ export function sequenceRun(g:Match,sequence:Sequence,to:number,spell:CardSpell,
           break
         case 'restore':case 'heal':case 'allies':{
           const ids=op==='allies'?arena.row(0):[op==='heal'?to:arena.ownHero]
-          for(const id of ids)previous+=restore(g,id,n)
+          for(const id of ids)previous+=arena.heal(id,n)
           history.step(name+' · восстановлено '+previous+' ОЗ')
           break
         }

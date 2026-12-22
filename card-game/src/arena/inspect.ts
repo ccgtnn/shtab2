@@ -1,3 +1,4 @@
+import type {CardInstance} from '../domain/cards.ts'
 import {total} from "../domain/effects/groupStats.ts"
 import {abilities} from "../workshop/cardText.ts"
 export {abilities,cardText} from "../workshop/cardText.ts"
@@ -19,16 +20,26 @@ export function unitBox(b:Board,p:{x:number,y:number,r:number}){
   return {width,height,x:box.x,y:p.y+(above?-1:1)*(p.r+12+height/2)}
 }
 
+// During PvE automation the human is the rival, shown along the bottom edge.
+export function humanSlot(g:Match,b:Board,x:number,y:number){
+  if(!b.activeTop||g.arena.finished||g.duel?.rival.seat!==0)return
+  const i=b.cards.findIndex(p=>Math.abs(x-p.x)<=p.width/2&&Math.abs(y-p.y)<=p.height/2)
+  return g.duel.rival.hand.cards[i]
+}
+
 // Right press never starts a drag or takes part in selecting an attack target.
 export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
   let board:Board
   let preview:HTMLCanvasElement|undefined
   let owner:number|undefined
+  const stage=canvas.parentElement!
+  let held:CardInstance|undefined
   let menu=false
   function close(){
     preview?.remove()
     preview=undefined
     owner=undefined
+    held=undefined
   }
   function at(e:MouseEvent){
     const r=canvas.getBoundingClientRect()
@@ -39,9 +50,27 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
       if(p&&Math.hypot(p.x-x,p.y-y)<=p.r)return id
     }
   }
-  canvas.addEventListener('pointerdown',e=>{
+  stage.addEventListener('pointerdown',e=>{
+    if(!board||(!board.activeTop&&e.target!==canvas))return
     menu=false
     if(e.pointerType!=='mouse'||e.button!==2||!e.isPrimary)return
+    const r=canvas.getBoundingClientRect(),x0=e.clientX-r.left,y0=e.clientY-r.top
+    const item=humanSlot(match,board,x0,y0)
+    if(item){
+      menu=true
+      e.preventDefault()
+      close()
+      held=item
+      const box=besideCursor(board.hand,x0,y0)
+      const bonus=match.arena.row(1).reduce((n,id)=>n+(match.states.get(id).spellPower??0),0)
+      preview=art.handSurface(item).preview(bonus,match.duel!.rival.hand.cost(item.card))
+      preview.className='unitPreview'
+      Object.assign(preview.style,{width:box.width+'px',height:box.height+'px',
+        transform:'translate('+box.x+'px,'+box.y+'px) translate(-50%,-50%)'})
+      stage.append(preview)
+      stage.setPointerCapture(e.pointerId)
+      return
+    }
     const id=at(e)
     if(id===undefined)return
     menu=true
@@ -59,16 +88,25 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
     Object.assign(preview.style,{width:width+'px',height:height+'px',
       transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%)'})
     canvas.parentElement!.append(preview)
-    canvas.setPointerCapture(e.pointerId)
+    if(board.activeTop)stage.setPointerCapture(e.pointerId)
+    else canvas.setPointerCapture(e.pointerId)
   })
-  canvas.addEventListener('contextmenu',e=>{
+  stage.addEventListener('contextmenu',e=>{
+    if(!board)return
     if(menu||at(e)!==undefined)e.preventDefault()
     menu=false
   })
   window.addEventListener('mouseup',e=>{if(e.button===2)close()},true)
-  for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,close)
+  for(const name of ['pointercancel','lostpointercapture'])stage.addEventListener(name,close)
   window.addEventListener('blur',close)
   window.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
   document.addEventListener('visibilitychange',close)
-  return {layout(b:Board){close();board=b},sync(){if(owner!==undefined&&!match.arena.shown[owner])close()}}
+  return {
+    layout(b:Board){
+      if(!held||!b.activeTop||match.arena.finished||!match.duel?.rival.hand.cards.includes(held)||
+         b.w!==board.w||b.h!==board.h)close()
+      board=b
+    },
+    sync(){if(owner!==undefined&&!match.arena.shown[owner])close()}
+  }
 }

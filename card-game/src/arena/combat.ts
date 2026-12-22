@@ -1,3 +1,4 @@
+import {spellWard,wardKind} from '../scene/creature/ward.ts'
 import {shieldContact} from '../animation/shieldImpact.ts'
 import {squall} from '../scene/snowSquall.ts'
 import {meteorGround} from './meteor.ts'
@@ -237,6 +238,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
       }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined,
         effects.barrier?barrierAt(id):undefined)||active
+      const ward=arena.shown[id]?wardKind(effects):undefined
+      if(ward){spellWard(c,ward,t);active=true}
       if(arena.shown[id]&&effects.marked)drawReticle(c)
       if(arena.shown[id]&&effects.drawMarks?.length)drawMark(c,effects.drawMarks.length)
       c.restore()

@@ -1,3 +1,4 @@
+import {restoration} from '../scene/creature/restoration.ts'
 import {freezeHistory} from '../animation/iceCrust.ts'
 import {landingFrame} from '../animation/landing.ts'
 import {progress} from '../animation/summon.ts'
@@ -128,7 +129,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       }
       c.drawImage(layer,0,0)
       c.save();c.scale(dpr,dpr)
-      let motion=hand.paint(dt)||field.moving||play.active
+      let motion=hand.paint(dt,c)||field.moving||play.active
       weaponHud(c,b,match,art)
       const seal=cue.sample(match.played,match.arena.ownHero,home,t)
       const a=play.arrival
@@ -140,6 +141,11 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       }
       motion=fight(c,t,seal)||!!seal||match.secrets.pending||motion
       burnMarkers(c,match)
+      for(const [id,e] of match.restorations){
+        if(!match.arena.shown[id])continue
+        restoration(c,field.points[id],e.amount,e.age)
+        motion=true
+      }
       motion=heals.draw(c,field.points,t)||motion
       if(a&&a.unit.card.profile?.summon?.visual!=='off'){
         const id=play.arriving

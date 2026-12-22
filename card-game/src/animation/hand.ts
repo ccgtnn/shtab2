@@ -72,6 +72,7 @@ export class HandMotion {
   private focused?:number
   hovered?:number
   private anchor?:{x:number,y:number}
+  get inspected(){return this.focused}
   get pinned(){return this.anchor!==undefined}
   insidePreview(x:number,y:number){
     const box=this.focused===undefined?undefined:this.previews.get(this.focused)?.to
