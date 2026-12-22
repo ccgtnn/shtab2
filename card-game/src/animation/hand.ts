@@ -39,6 +39,8 @@ function fit(p:Pose,{w,h}:HandArea):Pose{
 }
 
 export class HandMotion {
+  private readonly previewBox?:(area:HandArea,anchor?:{x:number,y:number})=>Box
+  constructor(previewBox?:HandMotion['previewBox']){this.previewBox=previewBox}
   readonly views=new Map<number,Flight>()
   readonly previews=new Map<number,Flight>()
   bursts:{pose:Pose,age:number}[]=[]
@@ -72,12 +74,14 @@ export class HandMotion {
   private focused?:number
   hovered?:number
   private anchor?:{x:number,y:number}
+  get inspected(){return this.focused}
   get pinned(){return this.anchor!==undefined}
   insidePreview(x:number,y:number){
     const box=this.focused===undefined?undefined:this.previews.get(this.focused)?.to
     return !!box&&Math.abs(x-box.x)<=box.width/2&&Math.abs(y-box.y)<=box.height/2
   }
   private target(area:HandArea,x:number){
+    if(this.previewBox)return this.previewBox(area,this.anchor)
     return this.anchor?besideCursor(area,this.anchor.x,this.anchor.y):enlarged(area,x)
   }
   get active(){

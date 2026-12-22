@@ -1,3 +1,5 @@
+import type {Contact} from '../../animation/shieldImpact.ts'
+import {iceMask,refract} from '../states/iceGlass.ts'
 import {rattleEnabled} from '../../animation/rattle.ts'
 import {rattleLayer} from './rattle.ts'
 import type {Frame} from '../../animation/reaction.ts'
@@ -31,9 +33,12 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const aura=stateLayer({...s,bleed:false},{...demos,bleed:undefined},now,{
     divine:{speed:s.divineSpeed/100,prepare(c,t,level){
       c.scale(s.divineSize/100,s.divineSize/100)
-      sphereMotion(c,s,t,level)
+      if(demos.divine?.angle===undefined)sphereMotion(c,s,t,level)
     }},
-    freeze:{speed:s.freezeSpeed/100},barrier:{speed:s.barrierSpeed/100}
+    freeze:{speed:s.freezeSpeed/100,prepare(c,_t,level){
+      if(!glass||!level)return
+      c.save();iceMask(c,level);c.globalAlpha*=level*.72;glass(c);c.restore()
+    }},barrier:{speed:s.barrierSpeed/100}
   })
   const drop=blood(s,demos.bleed,ratio)
   const taunt=shieldState(s)
@@ -48,6 +53,8 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const face=cache.get(['face',...shape,s.face,s.zoom,s.panX,s.panY],
     density,c=>portrait(c,image,s),136)
   const veil=maskedFace(s,face,demos.cloak)
+  const glass=!veil&&(s.freeze||demos.freeze)&&s.freezePower?cache.get(
+    ['ice',...shape,s.face,s.zoom,s.panX,s.panY],density,c=>refract(c,face.source,ratio),100):undefined
   const rim=cache.get(['rim',...frame,s.side,s.glow,s.legend&&[s.legendStyle,s.goldWidth,s.goldGlow]],
     density,c=>{
       material(c,s)
@@ -67,21 +74,21 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const origin=rattleEnabled(s)?row.find(p=>p.key==='rattle'):undefined
   const pulse=origin?rattleLayer(cache,s,origin,density):undefined
   const base=(c:Context)=>{face(c);tint?.(c,1);rim(c)}
-  const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void)=>{
+  const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void,block?:Contact)=>{
     if(hit?.running)recoil(c,hit,136,s.reactionShake)
     back?.(c)
+    shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     let playing=false
     if(veil)playing=veil(c,phase,slot)
     else face(c)
     tint?.(c,t)
     rim(c)
-    shine?.(c,phase*s.goldSpeed/100,s.glint/100)
     if(s.frame==='D'&&s.motion)energy(c,s,phase*s.speed/100)
     if(animates(s))legendLight(c,s,phase,slot)
     if(aura){
       c.save()
       c.scale(ratio,1)
-      playing=aura(c,0,0,136,phase)||playing
+      playing=aura(c,0,0,136,phase,block)||playing
       c.restore()
     }
     if(turn)playing=turn(c,phase,slot)||playing

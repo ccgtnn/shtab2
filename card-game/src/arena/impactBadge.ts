@@ -3,7 +3,7 @@ import type {Damage} from '../domain/creatureStates.ts'
 import type {Circle} from '../scene/aim.ts'
 
 type Pen=CanvasRenderingContext2D
-type Style='strike'|'storm'|'spell'
+type Style='rattle'|'strike'|'storm'|'spell'
 
 // Separate silhouettes keep a pierced shield readable without relying on hue.
 function seal(c:Pen,armor:boolean,cold:boolean,value:number){
@@ -51,6 +51,7 @@ function seal(c:Pen,armor:boolean,cold:boolean,value:number){
 }
 
 export function damage(c:Pen,p:Circle,value:number,age:number,style:Style='spell',loss?:Damage){
+  if(loss?.block==='divine'||loss?.block==='barrier'&&style!=='rattle')return
   const frame=impactFrame(p.r,age,loss?.hp??value,loss?.armor??0,!!loss?.block)
   if(!frame)return
   const {size,y,alpha,flash,marks}=frame

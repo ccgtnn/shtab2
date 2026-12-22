@@ -12,6 +12,7 @@ export function spellText(kind:CardSpell,bonus:number,base=baseDamage[kind]){
   const extra=bonus?' (+'+bonus+' от отрядов)':''
   switch(kind){
     case 'silence':return bonus?'Немота, затем '+base+' ед. урона. Бонус других отрядов сохраняется. Сейчас до '+spellDamage(kind,bonus,base)+' ед.':'Накладывает немоту на выбранное существо, затем наносит ему '+base+' ед. урона.'
+    case 'meteor':return 'Наносит '+value+' выбранному вражескому отряду'+extra+'.'
     case 'tempest':return 'Наносит '+value+' каждому вражескому отряду'+extra+'.'
     case 'chain':return 'Наносит по '+value+' цели и ещё максимум 4 случайным врагам'+extra+'.'
     default:return 'Наносит '+value+' выбранному врагу'+extra+'.'

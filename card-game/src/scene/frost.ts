@@ -1,3 +1,4 @@
+import {squall} from './snowSquall.ts'
 import {fan,frostTail,type Cast} from '../animation/frost.ts'
 import {noise,tau,type Pen} from '../summon/stage.ts'
 import type {Circle} from './aim.ts'
@@ -5,43 +6,6 @@ import {unit,line,ribbon,sigil,mist,motes,spear,fracture} from './frostArt.ts'
 import {glow,burst} from './iceArt.ts'
 
 type Row={x:number,y:number,rx:number,ry:number,r:number}
-function crest(c:Pen,s:Cast,a:Circle,b:Row,u:number,aimRow:boolean){
-  const p=unit((u-.18)/.82),{r}=b
-  // Align with the target row even when its center is offset.
-  const center=aimRow?a.x+(b.x-a.x)*p:a.x
-  const width=aimRow?b.rx:b.rx+Math.abs(a.x-b.x)
-  const y=a.y+(b.y-a.y)*p
-  const span=width*(.04+.96*Math.sin(p*Math.PI/2))
-  const edge=(k:number)=>y+k*k*r*.81*Math.sin(p*Math.PI)+r*.045*Math.sin(18*k+u*11)
-  const veil=c.createLinearGradient(0,y-r*.4,0,y+2*r)
-  veil.addColorStop(0,'#c6ffff77');veil.addColorStop(.23,'#2eafffc0')
-  veil.addColorStop(.55,'#3848e863');veil.addColorStop(1,'#562bcc00')
-  const path=new Path2D()
-  for(let j=-48;j<=48;j++){
-    const k=j/48,x=center+k*span
-    path.lineTo(x,edge(k))
-  }
-  const fill=new Path2D(path)
-  fill.lineTo(center+span*.68,y+2*r);fill.lineTo(center-span*.68,y+2*r)
-  c.fillStyle=veil;c.fill(fill)
-  const n=Math.ceil((width/r)*2.6*s.density/100)
-  for(let i=-n;i<=n;i++){
-    const k=i/n,v=noise(i+150)
-    const x=center+k*span,h=edge(k)
-    c.save();c.globalAlpha*=unit(p*4)*(.5+v*.48)
-    spear(c,x,h,k*.49+.14*Math.cos(i*7),r*(.21+v*.79)*(.5+p*.5)*Math.sqrt(s.intensity/100),r*(.09+.15*v))
-    c.restore()
-    if(i%3===0)mist(c,i+2*n,x,h+r*.56,r*3,r*1.95,.36*unit(p*3))
-  }
-  ribbon(c,path,r)
-  for(let i=0;i<s.density*1.1;i++){
-    const k=noise(19+i)*2-1,f=(u*2+noise(i))%1
-    const x=center+k*span,y=edge(k)+r*(f*1.8-.48)
-    c.fillStyle=i%2?'#6cfbff':'#f3ffff'
-    c.fillRect(x,y,1+noise(i+3)*1.3,r*.13*(1-f)+1)
-  }
-}
-
 function storm(c:Pen,s:Cast,b:Row,u:number){
   const {x,y,r}=b
   const rx=b.rx*(1.12-.26*unit(u)),ry=b.ry*1.24
@@ -101,7 +65,7 @@ function volley(c:Pen,s:Cast,a:Circle,row:Circle[],u:number){
   }
 }
 
-export function drawFrost(c:Pen,s:Cast,points:Circle[],w:number,h:number,aimRow=false){
+export function drawFrost(c:Pen,s:Cast,points:Circle[],w:number,h:number){
   const a=typeof s.from==='number'?points[s.from]:s.from,row=s.targets.map(id=>points[id])
   const left=Math.min(...row.map(b=>b.x-b.r)),right=Math.max(...row.map(b=>b.x+b.r))
   const top=Math.min(...row.map(b=>b.y-b.r)),bottom=Math.max(...row.map(b=>b.y+b.r))
@@ -113,18 +77,18 @@ export function drawFrost(c:Pen,s:Cast,points:Circle[],w:number,h:number,aimRow=
   c.globalAlpha=unit(u*6)*unit(1-age/frostTail)*unit(s.intensity/100)
   c.fillStyle='#020c2d73';c.fillRect(0,0,w,h)
   c.lineCap='round';c.lineJoin='round'
+  if(s.variant==='wave')squall(c,s,a,row,false)
   if(age<250){
     c.save();c.globalAlpha*=unit(1-age/250)
     const radius=a.r*(.38+1.05*unit(u*4))*gain
     glow(c,a.x,a.y,radius*1.5)
     sigil(c,a.x,a.y,radius,u*.95)
     motes(c,a.x,a.y,radius,s.elapsed,s.density*.35)
-    if(s.variant==='wave')crest(c,s,a,b,u,aimRow)
     if(s.variant==='blizzard')storm(c,s,b,u)
     if(s.variant==='volley')volley(c,s,a,row,u)
     c.restore()
   }
-  if(age>=0)for(const [i,q] of row.entries()){
+  if(age>=0&&s.variant!=='wave')for(const [i,q] of row.entries()){
     if(age<430)burst(c,{...q,r:q.r*gain},age/430)
     if(age<610)fracture(c,q,i,age/610)
     mist(c,i,q.x,q.y-age*.036,q.r*3,q.r*2,.45)

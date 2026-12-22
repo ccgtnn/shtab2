@@ -1,3 +1,6 @@
+import type {Contact} from '../../animation/shieldImpact.ts'
+import {barrierImpact} from './barrierImpact.ts'
+import {shieldImpact} from './shieldImpact.ts'
 import {bleed} from './bleed.ts'
 import {freeze} from './freeze.ts'
 import {divine} from './divine.ts'
@@ -20,7 +23,7 @@ export function stateLayer(s:Appearance,demos:Demos,now:number,motion:Partial<Re
       animated:name!=='bleed'||s.dropPulse,demo:demos[name]}]
   })
   if(!items.length)return
-  return (c:CanvasRenderingContext2D,x:number,y:number,r:number,time:number)=>{
+  return (c:CanvasRenderingContext2D,x:number,y:number,r:number,time:number,block?:Contact)=>{
     let playing=false
     c.save()
     c.translate(x,y)
@@ -32,8 +35,10 @@ export function stateLayer(s:Appearance,demos:Demos,now:number,motion:Partial<Re
       c.save()
       c.globalAlpha*=power
       prepare?.(c,time*speed,level)
-      effect.paint(c,layer,time*speed,level,burst,s)
+      if(demo?.angle!==undefined)shieldImpact(c,layer,demo.angle,burst)
+      else effect.paint(c,layer,time*speed,level,burst,s)
       c.restore()
+      if(effect===barrier&&block)barrierImpact(c,block,power)
     }
     c.restore()
     return playing

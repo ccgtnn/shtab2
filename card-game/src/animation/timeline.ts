@@ -53,7 +53,7 @@ export class Timeline{
   get points(){return this.field.points}
   canCast(kind:Strike|FireKind,to:number){
     return kind==='fireball'||kind==='meteor'
-      ?this.fire.canStart(this.arena,to)
+      ?this.fire.canStart(this.arena,to,kind)
       :this.magic.canStart(this.arena,kind,to)
   }
   startSpell(kind:Strike|FireKind,to:number,power:number,params:Impact,material?:Material){

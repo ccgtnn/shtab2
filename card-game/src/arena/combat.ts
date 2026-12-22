@@ -1,3 +1,8 @@
+import {spellWard,wardKind} from '../scene/creature/ward.ts'
+import {shieldContact} from '../animation/shieldImpact.ts'
+import {squall} from '../scene/snowSquall.ts'
+import {meteorGround} from './meteor.ts'
+import {rattleCue} from './rattleCue.ts'
 import {landingFrame,recoil} from '../animation/landing.ts'
 import {progress} from '../animation/summon.ts'
 import type {Seal} from '../animation/spellCue.ts'
@@ -103,6 +108,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     const hit=match.strike?.hit
     if(match.strike&&flight?.hit!==hit)flight=trajectory(match.strike,field.points,arena,b)
     const m=hit&&flight?.sample()
+    const barrierAt=(id:number)=>shieldContact(id,field.points[id],hit,m,match.spells.contacts.get(id),'barrier')
     if(m&&flight){
       c.save()
       c.translate(m.dx*m.shake,m.dy*m.shake)
@@ -110,6 +116,12 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     const arrival=match.play.arrival
     const land=arrival&&landingFrame(arrival.unit.card,progress(arrival))
     const shot=match.shot
+    const frost=match.cries.frost.cast
+    if(frost?.variant==='wave'){
+      const a=typeof frost.from==='number'?field.points[frost.from]:frost.from
+      squall(c,frost,a,frost.targets.map(id=>field.points[id]),true)
+    }
+    if(shot?.kind==='meteor')meteorGround(c,shot,field.points[shot.to])
     if(match.casting)storm(c,match,b,art)
     const gain=gainFrame(match),recipient=match.cries.gain?.to
     const death=match.cries.death
@@ -143,7 +155,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
       if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r,side.top)
       if(state.barrier||state.damageGuard){
-        actors.immunity?.(c,x,y-r*.05,r,t)
+        actors.immunity?.(c,x,y-r*.05,r,t,barrierAt(heroId))
         active=true
       }
       const badge=gainFrame(match,heroId)??(recipient===heroId?gain:undefined)
@@ -206,7 +218,8 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const state=preview?'chosen':aim.state(id)??(effects.freeze||!ally||match.enemyTurn||attacking||arena.closed?'normal':
         match.readiness(id))
       const poisoned=!!(attacking?hit?.reply:hit?.to===id?hit.direct:undefined)?.poison
-      const layer=actors.unit(arena,id,state,effects,t,poisoned,p.r/173,effects.windfury?windCount(match,id,attacking&&age<0):undefined,preview)
+      const layer=actors.unit(arena,id,state,effects,t,poisoned,p.r/173,effects.windfury?windCount(match,id,attacking&&age<0):undefined,preview,
+        shieldContact(id,p,hit,m,match.spells.contacts.get(id)))
       const deathAge=poisoned?age-battlePoison.death:age
       const progress=poisoned?Math.min(1,Math.max(0,(age-battlePoison.onset)/battlePoison.duration)):1
       const rise=match.aftermath?.rise(id)
@@ -223,7 +236,10 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
           deaths.set(id,demise(layer,style,art.style.unit.reactionPower,effect))
         }
         deaths.get(id)!(c,Math.min(1,deathAge/(poisoned?deathDefaults.duration:500)),t,id)
-      }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined)||active
+      }else active=layer(c,t,id,recipient===id?gain:undefined,progress,poisoned?actors.venom:undefined,
+        effects.barrier?barrierAt(id):undefined)||active
+      const ward=arena.shown[id]?wardKind(effects):undefined
+      if(ward){spellWard(c,ward,t);active=true}
       if(arena.shown[id]&&effects.marked)drawReticle(c)
       if(arena.shown[id]&&effects.drawMarks?.length)drawMark(c,effects.drawMarks.length)
       c.restore()
@@ -238,8 +254,10 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(hit.from===arena.ownHero)drawHero(b.sides[1])
       else draw(hit.from)
       c.save()
-      strikeWave(c,flight,m)
-      drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
+      if(!hit.direct?.block){
+        strikeWave(c,flight,m)
+        drawContact(new CanvasPen(c),m,flight.a,flight.b,hit)
+      }
       c.restore()
       // Leave both numbers at the collision while the attacker returns home.
       const anchor=(r:number,side:number)=>({x:m.point.x+side*m.nx*r,y:m.point.y+side*m.ny*r,r})
@@ -247,8 +265,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       damage(c,anchor(flight.b.r,1),match.strike!.power,m.age,'strike',hit.direct)
       c.restore()
     }
-    const frost=match.cries.frost.cast
-    if(frost)drawFrost(c,frost,field.points,b.w,b.h,true)
+    if(frost)drawFrost(c,frost,field.points,b.w,b.h)
     const ice=match.cries.ice.shot
     if(ice){
       drawIce(c,ice,field.points[ice.from],field.points[ice.to])
@@ -266,6 +283,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       if(age<0||age>=pulseDuration)continue
       const p=field.points[sequence.anchor(id)]
       if(!p)continue
+      rattleCue(c,b,match,sequence,trigger,p)
       const layer=actors.unit(arena,id,'normal',match.states.get(id),t,false,p.r/173)
       c.save();c.translate(p.x,p.y);c.scale(p.r/173,p.r/173)
       layer.pulse?.(c,age/pulseDuration)
@@ -274,7 +292,7 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         const hero=field.points[sequence.anchor(to)]
         const multiple=sequence.triggers.some(other=>other.to===to&&other!==trigger)
         const offset=multiple?[-.67,.67,0][trigger.lane%3]:0
-        damage(c,{...hero,x:hero.x+hero.r*offset,r:multiple?hero.r*.8:hero.r},0,age-impactAt,'spell',loss)
+        damage(c,{...hero,x:hero.x+hero.r*offset,r:multiple?hero.r*.8:hero.r},0,age-impactAt,'rattle',loss)
       }
     }
     return active

@@ -44,14 +44,14 @@ export class Player {
   }
   opening(size:number){
     const quest=this.pile.findIndex(c=>c.recipe?.effects.some(e=>e.steps.some(s=>'action' in s&&s.action==='summonQuest')))
-    if(quest>=0&&size>0)this.hand.add(this.pile.splice(quest,1)[0])
+    if(quest>=0&&size>0)this.hand.addFromDeck(this.pile.splice(quest,1)[0])
     while(this.hand.cards.length<Math.min(10,size)&&this.remaining)this.draw()
   }
   chooseTop(n:number,index:number){
     const top=this.pile.splice(-n).reverse()
     const [card]=top.splice(index,1)
     this.pile.unshift(...top.reverse())
-    if(card)this.hand.add(card)
+    if(card)this.hand.addFromDeck(card)
   }
   shuffleIn(card:Card,count:number,random:()=>number){
     for(let i=0;i<count;i++)this.pile.splice(Math.floor(random()*(this.remaining+1)),0,{...card})
@@ -63,7 +63,7 @@ export class Player {
   exchange(id:number,random:()=>number){
     if(!this.pile.length||!this.hand.cards.some(x=>x.id===id))return false
     const i=Math.floor(random()*this.pile.length)
-    const card=this.hand.replace(id,this.pile[i])
+    const card=this.hand.replace(id,this.pile[i],'deck')
     if(!card)return false
     this.pile[i]=card
     return true
@@ -92,7 +92,7 @@ export class Player {
     const card=this.pile.splice(index,1)[0]
     if(!card){this.fatigue++;return 'fatigue'}
     if(step?.target==='search'&&step.school==='distinct'&&card.school)used.add(card.school)
-    return this.hand.add(card,step?.target==='search'?step.delta:0)?'card':'burn'
+    return this.hand.addFromDeck(card,step?.target==='search'?step.delta:0)?'card':'burn'
   }
   begin(){
     this.powerUsed=false

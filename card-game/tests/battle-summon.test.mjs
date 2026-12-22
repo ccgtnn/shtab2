@@ -77,3 +77,40 @@ test('crossing to enemy half removes preview, then a new session clears previous
  assert.deepEqual(g.arena.row(0),[0,1,2,3])
  assert.equal(g.hand.mana,6)
 })
+
+for(const phone of [true,false])test('whole friendly half selects nearest slot by x · '+(phone?'phone':'PC'),()=>{
+  for(let n=0;n<7;n++){
+    const {game:g,layout}=setup(phone,n)
+    const b=layout(),slots=g.field.expanded()
+    const before=g.arena.row(0)
+    for(const y of [b.mid,b.hand.field-1]){
+      for(const [i,slot] of slots.entries()){
+        assert.ok(g.aim(1,{x:slot.x,y},phone,b))
+        assert.deepEqual(g.play.gap,slot)
+      }
+    }
+    for(const p of [{x:1,y:b.mid-1},{x:1,y:b.hand.field},{x:-1,y:b.mid},{x:b.w+1,y:b.mid}]){
+      g.aim(1,p,phone,b)
+      assert.equal(g.play.gap,undefined)
+    }
+    g.aim(1,{x:1,y:b.hand.field-1},phone,b)
+    assert.deepEqual(g.play.gap,slots[0])
+    assert.deepEqual(g.arena.row(0),before)
+    assert.equal(g.hand.mana,6)
+    assert.ok(g.drop({x:b.w-1,y:b.mid+1},b))
+    assert.deepEqual(g.arena.row(0).slice(0,-1),before)
+    assert.equal(g.hand.mana,4)
+  }
+})
+test('top player gets the mirrored placement zone only',()=>{
+  const {game:g}=setup(true,2)
+  g.startDuel(g.deck,g.deck,()=>.99)
+  for(let i=0;i<3;i++)assert.ok(g.turn())
+  const b=g.layout(390,844,read(null,'phone'),true)
+  g.motion.place(g.hand.cards,b.hand,b.cards)
+  g.aim(1,{x:1,y:b.mid},true,b)
+  assert.equal(g.play.gap,undefined)
+  g.aim(1,{x:1,y:b.top+1},true,b)
+  assert.deepEqual(g.play.gap,g.field.expanded()[0])
+  assert.ok(g.drop({x:1,y:b.top+1},b))
+})

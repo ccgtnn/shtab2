@@ -1,6 +1,7 @@
 import {boarding,conditionBonus,spores,trait} from './reinforcement.ts'
 import {coin} from '../release/coin.ts'
 import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
+import {Restorations} from '../animation/restoration.ts'
 import {ArmorGains} from '../animation/armorGains.ts'
 import {Quests} from './quests.ts'
 import {Secrets,secretStep} from './secrets.ts'
@@ -29,6 +30,7 @@ import type {Snapshot} from '../animation/route.ts'
 import {BattleSpells,type CastState} from './spells.ts'
 import {Arena,type Hit} from '../animation/arena.ts'
 import {ArenaSummon} from '../animation/arenaSummon.ts'
+import {handPreview} from '../animation/handLayout.ts'
 import {HandMotion} from '../animation/hand.ts'
 import {BattleFormation} from './formation.ts'
 import {BattleHistory} from './history.ts'
@@ -47,7 +49,7 @@ export class Match {
   get casting(){return !!this.castState}
   get fire(){return this.spells.fire}
   get shot(){return this.fire.shots[0]}
-  readonly motion=new HandMotion()
+  readonly motion=new HandMotion(handPreview)
   private formation=new BattleFormation(this.arena)
   readonly field=this.formation.field
   readonly spells=new BattleSpells(this.arena,this.field)
@@ -72,6 +74,7 @@ export class Match {
   readonly deck:readonly Card[]
   private readonly lifeSpeed:number
   readonly reactions=new Reactions()
+  readonly restorations=new Restorations()
   readonly guards=new ArmorGains()
   constructor(deck:readonly Card[],lifeSpeed=100,library:readonly Card[]=[]){
     this.lifeSpeed=lifeSpeed
@@ -98,6 +101,7 @@ export class Match {
       if(id===(this.enemyTurn?arena.enemyHero:arena.ownHero))
         reactions.emit(this,'heroDamaged',id,id,undefined,undefined,loss)
     }
+    arena.onRestore=(id,n)=>this.restorations.add(id,n)
     arena.onUnitHeal=(id,n)=>reactions.emit(this,'allyHealed',owner(id),id,'none',undefined,n)
     arena.onFullHeal=id=>reactions.emit(this,'allyFull',owner(id),id)
     this.reset()
@@ -185,6 +189,7 @@ export class Match {
     this.history.clear()
     this.entrances.clear()
     this.reactions.reset()
+    this.restorations.clear()
     this.guards.clear()
     this.aftermath=undefined
     this.cries.reset()
@@ -340,6 +345,7 @@ export class Match {
   advance(dt:number,sound?:(hit:Hit,contact:boolean)=>void,impact?:(loss:Damage,to:number)=>void,heal?:(event:Healing)=>void):boolean{
     if(this.arena.paused||this.decisions.pending)return false
     if(this.powerHeal){heal?.(this.powerHeal);this.powerHeal=undefined}
+    this.restorations.advance(dt)
     this.guards.advance(dt)
     for(const [id,age] of this.entrances){
       if(age+dt>=620||!this.arena.shown[id])this.entrances.delete(id)
@@ -409,7 +415,7 @@ export class Match {
     }
     if(strike.healing&&hit.elapsed>=hit.times.contact+lifeDelay(this.lifeSpeed)){
       for(const {hero,amount} of strike.healing){
-        const restored=this.arena.healHero(hero,amount)
+        const restored=this.arena.healHero(hero,amount,'drain')
         if(restored)this.history.heal(hero===this.arena.ownHero,restored)
       }
       strike.healing=undefined
@@ -481,6 +487,7 @@ export class Match {
     this.fire.resize(this.arena,this.field.points,this.frame)
     Object.assign(this.cries.origin,{x:w/2,y:b.mid,r:b.hero*.7})
     this.play.minY=activeTop?b.top:b.mid
+    this.play.maxY=activeTop?b.mid:b.hand.field
     this.play.sync()
     return b
   }

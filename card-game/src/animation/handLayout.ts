@@ -42,3 +42,17 @@ export function besideCursor({w,h}:HandArea,x:number,y:number):Box{
   return {width,height,x:width/2+Math.max(8,Math.min(w-width-8,left)),
     y:height/2+Math.max(8,Math.min(h-height-8,y-gap-height))}
 }
+
+// Keep the arena's hand exposed while reading. Touch slides share a fixed centre.
+export const captionHeight=38
+export function handPreview({w,field}:HandArea,anchor?:{x:number}):Box{
+  const width=Math.max(1,Math.min(378,w-16,(field-captionHeight-16)*348/528))
+  const height=width*528/348
+  let x=w/2
+  if(anchor){
+    const offset=width/2+12
+    if(anchor.x+offset+width/2<=w-8)x=anchor.x+offset
+    else if(anchor.x-offset-width/2>=8)x=anchor.x-offset
+  }
+  return {x,y:(field-captionHeight)/2,width,height}
+}

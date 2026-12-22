@@ -58,10 +58,13 @@ export function anyCharacter(recipe:Recipe){
   const s=recipe.effects[0].steps[0]
   return 'target' in s&&s.target==='chosenCharacter'
 }
+function damageText(n:number){
+  return n+(n%10===1&&n%100!==11?' урон':' урона')
+}
 export function describe(s:Step,bonus=0,spell=false):string{
   if('if' in s&&s.if==='matches'){
     const yes=s.then[0],no=s.else[0]
-    const line=(step:Step)=>'action' in step&&step.action==='damage'?'нанесите '+(step.amount+bonus)+' урона':'заморозьте цель'
+    const line=(step:Step)=>'action' in step&&step.action==='damage'?'нанесите '+damageText(step.amount+bonus):'заморозьте цель'
     const pick=s.target==='chosenUnit'?'Выберите существо':'Выберите персонажа'
     const scope=s.filter?' ('+conditionText(s.filter)+')':''
     return pick+scope+'. Если '+conditionText(s.test)+', '+line(yes)+'. Иначе '+line(no)
@@ -117,7 +120,7 @@ export function describe(s:Step,bonus=0,spell=false):string{
   if(s.action==='growth')return 'это существо получает +'+s.amount+' здоровья'
   if(s.action==='freeze')return 'заморозьте существо'+scope
   if(s.action==='draw')return drawText(s)
-  if(s.action==='damage')return 'нанесите '+(s.amount+bonus)+' урона '+(s.target==='chosenCharacter'||s.target==='chosenUnit'?
+  if(s.action==='damage')return 'нанесите '+damageText(s.amount+bonus)+' '+(s.target==='chosenCharacter'||s.target==='chosenUnit'?
     targetText(s):s.target==='allOthers'&&spell?'всем существам':automaticTargets[s.target])+(s.target==='chosenCharacter'||s.target==='chosenUnit'?'':scope)+(s.previous?previousText(s.previous,bonus):'')
   if(s.action==='setAttack')return 'до конца хода атака существа'+scope+' равна его '+(s.from==='hp'?'текущему':'максимальному')+' здоровью'
   if(s.action==='health')return 'дайте '+targetText(s)+' +'+s.amount+' здоровья'+

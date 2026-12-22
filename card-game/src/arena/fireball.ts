@@ -1,3 +1,4 @@
+import {meteorDebris} from './meteor.ts'
 import type {Shot} from '../animation/fire.ts'
 import {fireTiming} from '../animation/firePath.ts'
 import type {Circle} from '../scene/aim.ts'
@@ -14,6 +15,7 @@ export function projectileFx(c:CanvasRenderingContext2D,s:Shot,own:Circle,target
     c.restore()
     return
   }
+  if(meteor)meteorDebris(c,s,target)
   const charge=s.charge/timing.charge
   const head=s.hit?s.head:{x:own.x,y:own.y-own.r*.78,r:own.r*.41*charge}
   const {x,y,r}=head

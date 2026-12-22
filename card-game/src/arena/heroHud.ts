@@ -45,3 +45,11 @@ export function heroSlot(b:Board,side:Board['sides'][number],kind:'weapon'|'powe
   const y=side.y+h*(kind==='weapon'?o.weaponY:o.powerY)/100
   return {x:fit(x,r+3,w-r-3),y:fit(y,r+3,h-r-3),r}
 }
+
+export function deckPoint(b:Board,s:Board['sides'][number]){
+  const {phone,w,h,flank,hero,settings:o}=b
+  const width=Math.min(phone?w*.089:b.rail*.48,hero*.96)*o.deck/100
+  const dx=phone?w*(flank ? .918 : .082):w-b.rail*.5
+  const rx=width*.6+3,ry=width*.75+9
+  return {width,x:fit(dx+w*o.deckX/100,rx,w-rx),y:fit(s.y+h*o.deckY/100,ry,h-ry)}
+}

@@ -1,3 +1,4 @@
+import type {Contact} from '../animation/shieldImpact.ts'
 import coinUrl from './coin.svg?inline'
 import {coin} from '../release/coin.ts'
 import {rewards,inserts} from '../release/bonuses.ts'
@@ -80,7 +81,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
-  function portraits(looks:readonly DeckLook[]=[],activeTop=false){
+  function portraits(looks:readonly DeckLook[]=[],activeTop=false,ice?:(id:number,frozen:boolean,now:number)=>Demos['freeze']){
     const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,progress:number,required:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
     function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,progress=0,required=0){
       const old=heroes.get(side),face=heroFace(player,side)
@@ -106,24 +107,25 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     const look=style.unit
     const venom=poisonLayer(cache,look,.85)
     const rendered=new Map<number,{key:string,paint:ReturnType<typeof surface>,effects:CreatureState,demos:Demos,wind:ReturnType<typeof windChange>}>()
-    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature){
+    function unit(arena:Arena,id:number,state:Turn['state'],effects:CreatureState,now:number,poisoned:boolean,scale:number,left?:number,preview?:Creature,contact?:Contact){
       const boost=Math.min(1.3,smallBoost(scale))
       const card=preview??arena.card(id)
       const enemy=!preview&&!arena.friendly(id)
       const i=enemy?id-arena.count:id
       const face=preview?.art??unitArt(arena,id)
       const hp=preview?.health??arena.shown[id],baseHP=preview?.health??arena.baseHP[id],attack=preview?.attack??arena.power(id)
-      const legend=card?artwork.get(card)?.legend??!!(card.legend||card.profile?.gold):i===1
+      const legend=card?artwork.get(card)?.legend??!!(card.rarity==='legendary'||card.legend||card.profile?.gold):i===1
       const {lifesteal=false,silenced=false,suppressed=false,rattle=0,rebirth=false,armor=0,poison=false,taunt=false,cloak=false,freeze=false,divine=false,barrier=false}=effects
       const enhanced=!preview&&attack>arena.basePower(id)
       const key=[card?.cardId,face,hp,attack,enhanced,baseHP,state,legend,lifesteal,taunt,cloak,freeze,divine,barrier,armor,poison,poisoned,rattle,rebirth,boost,silenced,suppressed,left,scale<.3].join('/')
       const old=rendered.get(id)
       if(old?.key===key)return old.paint
       const demos:Demos={...old?.demos}
-      if(!freeze)delete demos.freeze
-      else if(old&&!old.effects.freeze)demos.freeze={start:now,action:'apply'}
+      demos.freeze=ice?.(id,freeze,now)
       for(const effect of ['divine','barrier'] as const){
         if(effects[effect])delete demos[effect]
+        else if(effect==='divine'&&contact&&old?.effects.divine)
+          demos.divine={start:now-contact.age/1000,action:'remove',angle:contact.angle}
         else if(old?.effects[effect])demos[effect]={start:now,action:'remove'}
       }
       const appearance={...look,...card?.profile?.portrait,face,enhanced,lifesteal,lifestealSize:look.lifestealSize*boost,poisonSize:look.poisonSize*boost,rattleSize:look.rattleSize*boost,rebirthSize:look.rebirthSize*boost,

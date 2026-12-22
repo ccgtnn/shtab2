@@ -17,11 +17,12 @@ export class Fire{
   private serial=0
   rushAt=(kind:FireKind):number=>kind==='meteor'?680:243
   onCue?:(shot:Shot,event:FireCue)=>void
-  canStart(arena:Arena,to:number){
+  canStart(arena:Arena,to:number,kind:FireKind){
+    if(kind==='meteor'&&arena.hero(to))return false
     return arena.canTarget(to)&&!this.shots.some(s=>s.to===to&&!s.hit)
   }
   start(arena:Arena,points:Circle[],kind:FireKind,to:number,power:number,params:Impact,material?:Material,damage=fireTiming[kind].damage){
-    if(!this.canStart(arena,to))return false
+    if(!this.canStart(arena,to,kind))return false
     const side=points[to].x<=points[arena.ownHero].x?1:-1
     const shot:Shot={kind,to,id:++this.serial,side,power,damage,params:{...params},material,
       charge:0,trail:[],head:rim(points[arena.ownHero]),age:-1,fresh:false}

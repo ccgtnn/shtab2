@@ -45,7 +45,7 @@ test('cancel, insufficient mana, creature, invalid and dead targets preserve the
   assert.equal(hand.mana,10)
 })
 
-for(const [kind,cost,contact] of [['spark',1,34],['fireball',3,530],['judgment',5,505],['meteor',6,920]]){
+for(const [kind,cost,contact] of [['spark',1,34],['fireball',3,530],['judgment',5,505]]){
   test(kind+' commits once, contacts live hero during 6 → 5 reflow',()=>{
     const {arena,time,hand,area,play}=setup(kind,cost)
     const hero=arena.enemyHero
@@ -263,4 +263,12 @@ test('1280×720 mouse drag keeps Fireball when the diagonal crosses Steel Guard'
   send('pointermove',target)
   send('pointerup',target)
   assert.deepEqual(actions,[['select',id],['aim',id],['end',true]])
+})
+
+test('meteor cannot spend a hand card on a hero',()=>{
+  const {arena,hand,play}=setup('meteor',6)
+  assert.equal(play(3,arena.enemyHero),false)
+  assert.equal(hand.mana,10)
+  assert.ok(play(3,arena.row(1)[1]))
+  assert.equal(hand.mana,4)
 })

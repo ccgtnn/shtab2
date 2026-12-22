@@ -14,7 +14,7 @@ function setup(kind,foe=7){
 for(const [kind,cost,ms,damage] of [['spark',1,34,1],['meteor',6,920,6],['chain',6,400,2]]){
   test(kind+' validates before spending and hits only at contact',()=>{
     const g=setup(kind),a=g.arena
-    const id=a.enemyHero
+    const id=kind==='meteor'?a.row(1)[1]:a.enemyHero,hp=a.shown[id]
     for(const invalid of [0,a.ownHero,-1,90])assert.ok(!g.cast(1,invalid))
     assert.equal(g.hand.mana,6)
     g.hand.setMana(cost-1)
@@ -25,13 +25,13 @@ for(const [kind,cost,ms,damage] of [['spark',1,34,1],['meteor',6,920,6],['chain'
     assert.equal(g.hand.cards.length,0)
     assert.ok(!g.turn()&&!g.cast(1,id))
     g.advance(ms-1)
-    assert.equal(a.shown[id],24)
+    assert.equal(a.shown[id],hp)
     g.layout(1280,720,read(null))
     g.advance(1)
-    assert.equal(a.shown[id],24-damage)
+    assert.equal(a.shown[id],hp-damage)
     g.reset()
     g.advance(3000)
-    assert.equal(a.shown[id],24)
+    assert.equal(a.shown[id],hp)
     assert.equal(g.log.length,0)
     assert.equal(g.spells.contacts.size,0)
     assert.ok(!g.locked)
@@ -68,5 +68,16 @@ test('chain stops on a short board or lethal hero contact even in one long frame
     assert.equal(hits.length,count)
     assert.equal(new Set(hits).size,count)
     assert.ok(!g.casting)
+  }
+})
+
+test('meteor only targets enemy units and rejects heroes before payment',()=>{
+  for(let n=1;n<=7;n++)for(let i=0;i<n;i++){
+    const g=setup('meteor',n),a=g.arena
+    for(const id of [a.ownHero,a.enemyHero,a.row(0)[0]])assert.equal(g.cast(1,id),false)
+    assert.equal(g.hand.mana,6)
+    assert.ok(g.cast(1,a.row(1)[i]))
+    g.advance(1600)
+    assert.equal(a.shown[a.enemyHero],24)
   }
 })
