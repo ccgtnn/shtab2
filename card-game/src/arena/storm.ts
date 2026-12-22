@@ -1,3 +1,6 @@
+import {stormView} from '../animation/spellAtmosphere.ts'
+import {noise} from '../summon/stage.ts'
+import {discharge} from './discharge.ts'
 import {spells} from '../animation/magic.ts'
 import {network,surge} from '../animation/tempest.ts'
 import {clamp} from '../animation/death.ts'
@@ -18,9 +21,21 @@ export function storm(c:CanvasRenderingContext2D,match:Match,b:Board,art:Art){
   const power=clamp(ms/350)*(1-clamp((ms-charge-dash)/tail))**1.35
   const hot=age===undefined?0:surge(age)
   const flicker=ms>350&&ms<650?Math.sin(Math.PI*(ms-350)/300)**2*(.56+.44*Math.sin(ms*.051)):0
-  const hero=match.field.points[match.arena.enemyHero]
+  const {hero,row:targets,flip}=stormView(match.field.points[match.arena.enemyHero],b.sides[0].row,b.h)
   const w=b.w,h=b.hand.field,width=Math.max(h*.66,w*.52)
   c.save()
+  if(flip){c.translate(0,b.h);c.scale(1,-1)}
+  c.globalAlpha=power*.49;c.fillStyle='#05051e';c.fillRect(0,0,w,b.h)
+  c.save()
+  c.lineWidth=1.05
+  for(let i=0;i<(b.phone?64:132);i++){
+    const y=((noise(i+9)+ms*(.0007+.0004*noise(i)))%1)*b.h
+    const x=(noise(i+42)*(w+200)-y*.26+w)%(w+200)-60
+    c.globalAlpha=power*(.12+.29*noise(i+14))
+    c.strokeStyle='#a9cfff'
+    c.beginPath();c.moveTo(x,y);c.lineTo(x-6,y+12+noise(i)*22);c.stroke()
+  }
+  c.restore()
   const shade=c.createLinearGradient(0,0,0,b.mid)
   shade.addColorStop(0,'#060e32dd');shade.addColorStop(1,'#04062300')
   c.globalAlpha=power;c.fillStyle=shade;c.fillRect(0,0,w,b.mid)
@@ -38,14 +53,16 @@ export function storm(c:CanvasRenderingContext2D,match:Match,b:Board,art:Art){
     }
   }
   if(flicker||age!==undefined&&age<340){
-    const row=age===undefined?[]:b.sides[0].row
+    const row=age===undefined?[]:targets
     const strength=age===undefined?flicker:hot+.13*(1-age/340)
     c.globalCompositeOperation='lighter'
     for(const part of network(hero,row,age===undefined?Math.floor(ms/90):age<100?52:53)){
       const dx=part.b.x-part.a.x,dy=part.b.y-part.a.y
       c.save();c.translate(part.a.x,part.a.y);c.rotate(Math.atan2(dy,dx))
       c.globalAlpha=clamp(strength*part.strength)
-      c.drawImage(art.streak,0,-part.span/2,Math.hypot(dx,dy),part.span)
+      const len=Math.hypot(dx,dy)
+      c.drawImage(art.streak,0,-part.span/2,len,part.span)
+      discharge(c,len,1,Math.min(3.4,part.span*.066),Math.round(part.a.x),ms,c.globalAlpha)
       c.restore()
     }
   }

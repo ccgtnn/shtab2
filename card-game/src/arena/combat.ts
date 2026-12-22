@@ -1,3 +1,5 @@
+import {iceShelf} from '../scene/iceShelf.ts'
+import {meteorGround} from './meteor.ts'
 import {rattleCue} from './rattleCue.ts'
 import {landingFrame,recoil} from '../animation/landing.ts'
 import {progress} from '../animation/summon.ts'
@@ -111,6 +113,9 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
     const arrival=match.play.arrival
     const land=arrival&&landingFrame(arrival.unit.card,progress(arrival))
     const shot=match.shot
+    const frost=match.cries.frost.cast
+    if(frost?.variant==='wave')iceShelf(c,frost,field.points)
+    if(shot?.kind==='meteor')meteorGround(c,shot,field.points[shot.to])
     if(match.casting)storm(c,match,b,art)
     const gain=gainFrame(match),recipient=match.cries.gain?.to
     const death=match.cries.death
@@ -248,7 +253,6 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       damage(c,anchor(flight.b.r,1),match.strike!.power,m.age,'strike',hit.direct)
       c.restore()
     }
-    const frost=match.cries.frost.cast
     if(frost)drawFrost(c,frost,field.points,b.w,b.h,true)
     const ice=match.cries.ice.shot
     if(ice){

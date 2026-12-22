@@ -119,7 +119,13 @@ export function drawFrost(c:Pen,s:Cast,points:Circle[],w:number,h:number,aimRow=
     glow(c,a.x,a.y,radius*1.5)
     sigil(c,a.x,a.y,radius,u*.95)
     motes(c,a.x,a.y,radius,s.elapsed,s.density*.35)
-    if(s.variant==='wave')crest(c,s,a,b,u,aimRow)
+    if(s.variant==='wave'){
+      if(b.y>a.y){
+        c.save();c.translate(0,h);c.scale(1,-1)
+        crest(c,s,{...a,y:h-a.y},{...b,y:h-b.y},u,aimRow)
+        c.restore()
+      }else crest(c,s,a,b,u,aimRow)
+    }
     if(s.variant==='blizzard')storm(c,s,b,u)
     if(s.variant==='volley')volley(c,s,a,row,u)
     c.restore()
