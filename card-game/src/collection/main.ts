@@ -1,3 +1,4 @@
+import {isReinforcement} from '../domain/reinforcements.ts'
 import {previews} from './upcoming.ts'
 import {discoveryCatalog} from '../release/cardPool.ts'
 import {loadEdits} from '../workshop/cardStore.ts'
@@ -9,10 +10,11 @@ const pool=discoveryCatalog(loadEdits()).sort((a,b)=>a.cost-b.cost||a.name.local
 const view=gallery(document.querySelector('#cards')!)
 const search=document.querySelector<HTMLInputElement>('#findCard')!
 const type=document.querySelector<HTMLSelectElement>('#typeFilter')!
+type.add(new Option('Подкрепление','r1'))
 const {faction,cost,rarity}=iconFilters([...pool,{faction:'sun'},{faction:'growth'},{faction:'mirage'},{faction:'cult'},{faction:'flawless'}],render)
 function render(){
   const query=search.value.trim().toLowerCase()
-  const cards=pool.filter(c=>(!faction.value||faction.value===c.faction)&&(!type.value||type.value===c.kind)&&
+  const cards=pool.filter(c=>(!faction.value||faction.value===c.faction)&&(!type.value||(type.value==='r1'?isReinforcement(c.cardId):type.value===c.kind))&&
     (!rarity.value||rarity.value===c.rarity)&&(!cost.value||Number(cost.value)===Math.min(7,c.cost))&&
     (c.name+' '+cardText(c,true)).toLowerCase().includes(query))
   document.querySelector('#found')!.textContent='Карты　'+cards.length+' / '+pool.length

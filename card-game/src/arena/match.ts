@@ -1,3 +1,4 @@
+import {boarding,conditionBonus,spores,trait} from './reinforcement.ts'
 import {coin} from '../release/coin.ts'
 import {activatePower,heroPower,powerCost,powerTargets} from './heroPower.ts'
 import {Restorations} from '../animation/restoration.ts'
@@ -80,7 +81,8 @@ export class Match {
     this.deck=deck
     this.library=library
     const {arena,reactions}=this
-    arena.equipmentPower=id=>this.gear.power(this,id)
+    arena.equipmentPower=id=>this.gear.power(this,id)+conditionBonus(this,id)
+    arena.conditionalHealth=id=>trait(arena.card(id))==='awaken'?conditionBonus(this,id):0
     const owner=(id:number)=>arena.friendly(id)?arena.ownHero:arena.enemyHero
     this.states.onShieldLost=id=>{
       if(!arena.hero(id))reactions.emit(this,'shieldLost',owner(id),id)
@@ -147,6 +149,7 @@ export class Match {
     const player=duel.active
     this.hand=player.hand
     const draw=player.begin()
+    this.states.onAuraChange?.()
     duel.draw=draw
     const id=this.arena.ownHero
     const loss=draw==='fatigue'?fatigue(this,player,id):0
@@ -216,7 +219,7 @@ export class Match {
     if(this.secrets.pending||this.decisions.pending||this.castState?.resume||this.play.preview||this.cries.pending||this.aftermath||this.strike?.healing)return true
     const rows=this.castState?.rows??this.strike?.rows
     if(!rows)return false
-    if(this.arena.closed||rows.some((row,i)=>row.length!==this.arena.row(i?1:0).length))return true
+    if(this.arena.closed||rows.some(row=>row.some(id=>!this.arena.shown[id])))return true
     return this.spells.pending||this.arena.tracks.some(h=>h.elapsed<h.times.release)
   }
   private finishTail(){
@@ -309,7 +312,8 @@ export class Match {
   }
   readonly onFallen=(ally:boolean,id:number)=>{
     const {ownHero,enemyHero}=this.arena
-    this.reactions.emit(this,'allyDeath',ally?ownHero:enemyHero)
+    spores(this,id)
+    this.reactions.emit(this,'allyDeath',ally?ownHero:enemyHero,id,undefined,this.arena.card(id)??undefined)
     this.reactions.emit(this,'enemyDeath',ally?enemyHero:ownHero)
     if(this.states.get(id).marked)this.reactions.emit(this,'markedDeath',ally?enemyHero:ownHero)
   }
@@ -396,7 +400,10 @@ export class Match {
         if(toHP&&!this.arena.shown[hit.to])this.reactions.emit(this,'killUnit',ownHero,hit.from)
         if(fromHP&&!this.arena.shown[hit.from])this.reactions.emit(this,'killUnit',this.arena.friendly(hit.to)?ownHero:enemyHero,hit.to)
       }
-      if(hit.from===this.arena.ownHero)this.gear.strike(this,contact,toHP)
+      if(hit.from===this.arena.ownHero){
+        this.gear.strike(this,contact,toHP)
+        if(!this.arena.closed)boarding(this)
+      }
       drain(this.arena,this.states,contact,fromHP,toHP,event=>{
         const arrival=hit.times.contact+lifeDelay(this.lifeSpeed)
         hit.times.release=Math.max(hit.times.release,arrival)

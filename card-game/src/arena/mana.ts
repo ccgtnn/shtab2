@@ -8,6 +8,7 @@ export function gainCrystals(g:Pick<Match,'duel'|'player'|'history'>,ally:boolea
   if(!player)return
   const gained=Math.min(amount,10-player.maximum)
   player.maximum+=gained
+  if('states' in g)(g as Match).states.onAuraChange?.()
   g.history.step((ally?'Наши кристаллы':'Кристаллы соперника')+' +'+gained+' · '+player.maximum+'/10')
 }
 export function resolveMana(g:Match,s:Mana,card:Card){

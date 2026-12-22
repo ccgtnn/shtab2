@@ -1,3 +1,4 @@
+import {procession} from './procession.ts'
 import type {Entrance} from '../../animation/legendEntrance.ts'
 import type {Pen} from '../stage.ts'
 import {type Brush,halo,noise,tau,repeat} from './paint.ts'
@@ -6,6 +7,7 @@ import {genesis,memory,worlds,beacon,souls,fracture} from './arcana.ts'
 import {standards,hive,spores,sand,mirrors,claws,hunt} from './factions.ts'
 
 const themes:Record<Entrance['effect'],[Brush,string]>={
+  procession:[procession,'#9664ff'],
   cutlasses:[cutlasses,'#ffab33'],tusks:[tusks,'#cf6932'],winter:[winter,'#50caff'],
   inferno:[inferno,'#ff4914'],genesis:[genesis,'#51f9be'],memory:[memory,'#aa5bff'],
   worlds:[worlds,'#4783fe'],beacon:[beacon,'#53ffdb'],souls:[souls,'#34b583'],

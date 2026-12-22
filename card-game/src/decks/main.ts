@@ -1,3 +1,4 @@
+import {isReinforcement} from '../domain/reinforcements.ts'
 import {deckLook,saveLook} from '../shared/deckLook.ts'
 import {shelf} from './shelf.ts'
 import type {Card} from '../domain/cards.ts'
@@ -27,6 +28,7 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],initial:s
   const select=(id:string)=>get<HTMLSelectElement>(id)
   const saved=select('savedDeck'),home=select('home'),cost=select('costFilter')
   const type=select('typeFilter'),side=select('sideFilter')
+  side.add(new Option('Подкрепление','r1'))
   const name=get<HTMLInputElement>('deckName'),search=get<HTMLInputElement>('findCard')
   let selection='',lookSource=''
   const message=get('deckMessage'),catalog=get('catalogRows'),list=get('listRows')
@@ -69,7 +71,7 @@ export function deckBuilder(library:readonly Card[],presets:DuelDeck[],initial:s
     const query=search.value.trim().toLowerCase()
     const cards=library.filter(c=>eligible(c,draft.faction)&&
       (!cost.value||Math.min(c.cost,7)===Number(cost.value))&&(!type.value||c.kind===type.value)&&
-      (!side.value||(side.value==='own'?c.faction===draft.faction:c.faction==='neutral'))&&
+      (!side.value||(side.value==='r1'?isReinforcement(c.cardId):side.value==='own'?c.faction===draft.faction:c.faction==='neutral'))&&
       (c.name+' '+cardText(c,true)).toLowerCase().includes(query)).sort(order)
     galleryView.show(cards,c=>{
       const id=c.cardId!,n=counts.get(id)??0,limit=copyLimit(c)

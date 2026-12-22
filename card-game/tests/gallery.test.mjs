@@ -6,8 +6,8 @@ import {artIds,artPath,illustrations} from '../src/domain/gallery.ts'
 import {readEdits,editedCard,duplicate,availableArt} from '../src/domain/edits.ts'
 import {cropBox} from '../src/domain/crop.ts'
 const read=cards=>readEdits(JSON.stringify({version:1,cards}))
-test('313 unique WebP illustrations include legacy IDs without aliases',()=>{
-  assert.equal(artIds.size,313)
+test('354 unique WebP illustrations include legacy IDs without aliases',()=>{
+  assert.equal(artIds.size,354)
   const hashes=new Set()
   for(const [id,,,name] of illustrations){
     const file=readFileSync('public/art/'+artPath(id))
@@ -15,7 +15,7 @@ test('313 unique WebP illustrations include legacy IDs without aliases',()=>{
     assert.ok(name)
     hashes.add(createHash('sha256').update(file).digest('hex'))
   }
-  assert.equal(hashes.size,313)
+  assert.equal(hashes.size,354)
   assert.equal(artPath('06'),'06.webp')
 })
 test('spells and creatures share the same exclusive art pool without changing their abilities',()=>{

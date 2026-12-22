@@ -7,6 +7,7 @@ export type CreatureState=UnitAbilities & Readonly<{
   skipAttack?:boolean
   fixedPower?:{value:number,negative:boolean}
   attackOverride?:{from:'hp'|'maxHP',negative:boolean}
+  sporeOwners?:readonly number[]
   drawMarks?:readonly {owner:number,amount:number,name:string}[]
   enemyWardOwners?:readonly number[]
   damageGuard?:boolean,deltas?:readonly AppliedDelta[],copiedAttack?:number,copiedHealth?:number,burn?:number,growth?:number,attackBonus?:number,turnAttack?:number,silenced?:boolean,suppressed?:boolean,freeze?:boolean}>
@@ -114,7 +115,7 @@ export class CreatureStates {
   silence(id:number){
     const {armor,taunt,suppressed,aura,auras,growth,copiedHealth,deltas}=this.get(id)
     this.units.set(id,{silenced:true,armor,suppressed:!!(taunt||suppressed)})
-    if(aura||auras?.length||growth||copiedHealth||deltas?.length)this.onAuraChange?.()
+    this.onAuraChange?.()
   }
   revive(id:number){
     const {rattle}=this.get(id)

@@ -33,6 +33,12 @@ export class Equipment {
     return broken
   }
 
+  improve(seat:Seat){
+    const slot=this.slot(seat)
+    if(!slot)return
+    const w=slot.weapon
+    this.slots.set(seat,{...slot,remaining:slot.remaining+1,weapon:{...w,attack:w.attack+1,durability:w.durability+1}})
+  }
   sharpen(seat:Seat,amount:number){
     const old=this.slot(seat)
     if(old&&Number.isSafeInteger(amount)&&amount>0)

@@ -2,6 +2,7 @@ import type {Card} from '../domain/cards.ts'
 import {impact,smooth} from './summon.ts'
 
 const effects={
+  'VB-B2000245':'procession',
   'VB-B2000008':'cutlasses','VB-B2000016':'tusks','VB-B2000028':'winter','VB-B2000036':'inferno',
   'VB-B2000052':'genesis','VB-B2000060':'memory','VB-B2000091':'worlds','VB-B2000092':'beacon',
   'VB-B2000093':'souls','VB-B2000094':'fracture','VB-B2000108':'standards',

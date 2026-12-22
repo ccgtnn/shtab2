@@ -1,3 +1,4 @@
+import {reinforcementEdits} from './reinforcements.ts'
 import {second} from './second.ts'
 import {custom,type CardId} from '../domain/catalog.ts'
 import type {Edits} from '../domain/edits.ts'
@@ -9,7 +10,7 @@ for(const card of cards){
   const edit=prototypeFor(card)
   if(edit)originals[`VB-B2000${card.id.slice(-3)}`]=edit
 }
-Object.assign(originals,second.edits)
+Object.assign(originals,second.edits,reinforcementEdits)
 export const firstPrototype=(Object.keys(originals) as CardId[]).find(id=>originals[id]?.template==='blank')!
 export function library(saved:Edits):Edits{
   return {...originals,...saved}

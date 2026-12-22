@@ -1,3 +1,4 @@
+import {reinforcementEdits} from '../src/release/reinforcements.ts'
 import {second} from '../src/release/second.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -19,7 +20,7 @@ function setup(){
  return g
 }
 test('discovery includes only playable prototypes and saved creations once',()=>{
- assert.equal(pool.length,94+second.active.size)
+ assert.equal(pool.length,94+second.active.size+Object.keys(reinforcementEdits).length)
  assert.ok(pool.every(x=>!x.token))
  const edited=discoveryCatalog({'VB-00000001':{template:'blank',name:'Образец'},'VB-B2000091':{template:'blank',name:'Правка',releaseId:'VB2-091'}})
  assert.equal(edited.length,pool.length+1)

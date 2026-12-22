@@ -22,6 +22,12 @@ export function resolveCombined(g:Match,s:Combined,card:Extract<Card,{kind:'spel
   const draw=(amount:number)=>g.drawCards({action:'draw',target:'deck',amount},true,name)
   const rows=[a.row(0),a.row(1)]
   switch(s.action){
+    case 'ashDraw':return draw(s.amount+Number([...rows[1],a.enemyHero].some(id=>g.states.get(id).burn)))
+    case 'soldierDraw':{
+      const n=rows[0].filter(id=>a.card(id)?.tribe==='soldier').length
+      if(n)draw(Math.min(n,s.amount))
+      return
+    }
     case 'prey':mark(g,to);return draw(s.amount)
     case 'markVolley':
       for(const id of rows[1])mark(g,id)

@@ -105,6 +105,16 @@ export class Arena {
     return Math.max(1,(this.healthCopies.get(id)??this.baseHP[id])+(this.healthBonus.get(id)??0)+
       total(this.defense?.get(id).deltas,'health',-1))
   }
+  conditionalHealth?:(id:number)=>number
+  swapStats(id:number){
+    const states=this.defense
+    if(!states||this.hero(id)||!this.shown[id])return
+    const attack=this.power(id),health=this.shown[id]
+    states.grant(id,{attackOverride:undefined,copiedAttack:undefined,fixedPower:undefined})
+    states.modify([id],{action:'groupStats',target:'allUnits',attack:health-this.power(id),
+      health:attack-this.maxHealth(id),duration:'board'},this.ownHero)
+    this.hp[id]=this.shown[id]=this.maxHealth(id)
+  }
   private refreshAuras(){
     const states=this.defense
     if(!states)return
@@ -119,7 +129,7 @@ export class Arena {
       for(const id of row){
         const aura=this.card(id)?.tribe==='void'?effects.spawnHealth(id):0
         const state=states.get(id)
-        const bonus=aura+(bonuses(row,id,this.card(id),states).health??0)+(state.growth??0)+total(state.deltas,'health',1)
+        const bonus=(this.conditionalHealth?.(id)??0)+aura+(bonuses(row,id,this.card(id),states).health??0)+(state.growth??0)+total(state.deltas,'health',1)
         // Penalties cap HP without dealing damage. Removing a cap never triggers healing.
         const penalty=total(state.deltas,'health',-1)
         const prior=this.healthBonus.get(id)??0

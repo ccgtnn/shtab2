@@ -22,10 +22,10 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
   const {armor,heal,attack,growth}=reactionActions
   if(when==='selfDamaged')return {armor}
   if(persistent)return {armor,heal}
-  if(when==='secretTriggered')return {retaliate:'Урон случайному противнику',rearm:'Установить копию секрета'}
-  if(when==='heroDamaged')return {...reactionActions,reflect:'Повторить урон по герою противника'}
+  if(when==='secretTriggered')return {draw:reactionActions.draw,retaliate:'Урон случайному противнику',rearm:'Установить копию секрета'}
+  if(when==='heroDamaged')return {...reactionActions,create:'Создать существо',reflect:'Повторить урон по герою противника'}
   if(when==='killUnit')return {...reactionActions,healSelf:'Исцелить источник'}
-  if(when==='shieldLost')return {...reactionActions,restoreShield:'Вернуть потерянный щит'}
+  if(when==='shieldLost')return {...reactionActions,retaliate:'Урон случайному противнику',restoreShield:'Вернуть потерянный щит'}
   if(when==='turnEnd')return {...reactionActions,enemyWave:'Урон всем противникам',create:'Создать существо'}
   if(when==='allyHealed')return {healGrowth:'Увеличить здоровье исцелённого существа',armor,heal,attack,growth}
   if(when==='allyFull')return {armor,heal,attack,growth,copyCards:copyLabel,groupStats:groupLabel}
@@ -33,6 +33,7 @@ export function reactionOptions(when:Trigger,persistent=false):Record<string,str
 }
 
 export function reactionStep(s:Step,when:Trigger,persistent:boolean){
+  if('action' in s&&s.action==='reinforce')return !persistent&&(when==='spellCast'&&s.mode==='ignite'||when==='turnEnd'&&s.mode==='trophy')
   if(!('action' in s)||!Object.hasOwn(reactionOptions(when,persistent),s.action))return false
   return s.action!=='heal'||s.target==='ownHero'&&typeof s.amount==='number'
 }
@@ -46,6 +47,7 @@ export function validEvent(e:Record<string,unknown>,version:unknown){
   if(turnEvent(when)&&e.duration==='match')keys.push('duration')
   if(when==='shieldLost'&&(e.shieldOwner==='self'||e.shieldOwner==='other'))keys.push('shieldOwner')
   if(when==='freezeEnemy'&&e.first===true&&!('perTurn' in e))keys.push('first')
+  if(when==='allyDeath'&&typeof e.fallen==='string'&&Object.hasOwn(tribes,e.fallen))keys.push('fallen')
   if(when==='summoned'&&typeof e.summoned==='string'&&Object.hasOwn(tribes,e.summoned))keys.push('summoned')
   if(when==='cardPlayed'){if(!validPlayFilter(e.played))return false;keys.push('played')}
   if(when==='spellCast'&&typeof e.school==='string'&&Object.hasOwn(schools,e.school))keys.push('school')
@@ -69,7 +71,7 @@ export function eventText(e:Effect){
     spellCast:'При розыгрыше вами заклинания '+school,
     allyHealed:'После исцеления союзного существа',
     allyFull:'Когда другое союзное существо полностью исцелено',
-    allyDeath:'После гибели другого союзного существа',enemyDeath:'После гибели вражеского существа',
+    allyDeath:'После гибели другого союзного существа'+(e.fallen?' типа «'+tribes[e.fallen]+'»':''),enemyDeath:'После гибели вражеского существа',
     selfDamaged:'После получения урона этим существом'
   }
   const name=prefix[e.when as keyof typeof prefix]
