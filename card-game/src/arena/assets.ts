@@ -45,7 +45,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     heroImages.set(key,cropFace(image,key))
   }))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
-  const required=new Set<string>(['vb2-sun-23',coin.art])
+  const required=new Set<string>(['vb2-sun-23','vb2-mirage-23',coin.art])
   for(const card of [...deck,...library]){
     required.add(card.art)
     for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
@@ -157,6 +157,6 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     }
     return {hero,unit,venom,immunity,shield}
   }
-  return {heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

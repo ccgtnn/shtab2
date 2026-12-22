@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {board,read} from '../src/arena/layout.ts'
-import {heroFace,manaBox,rivalCards} from '../src/arena/heroHud.ts'
+import {heroFace,manaBox,rivalCards,heroSlot,deckPoint} from '../src/arena/heroHud.ts'
 import {releaseDecks} from '../src/release/duelDecks.ts'
 import {discoveryCatalog} from '../src/arena/discovery.ts'
 import {Match} from '../src/arena/match.ts'
@@ -45,6 +45,22 @@ test('rival backs fit above the hero including rotated corners',()=>{
         assert.ok(y-dy>=1&&y+dy<=b.sides[0].y-b.hero-1)
         assert.ok(x>width&&x<w-width)
       }
+    }
+  }
+})
+
+test('hero icons leave space for the portrait, deck and mana on both sides',()=>{
+  for(const [w,h] of [[320,640],[390,844],[1366,768],[1920,1080]]){
+    const b=board(w,h,read(null,w<h?'phone':'desktop'))
+    for(const s of b.sides){
+      const weapon=heroSlot(b,s,'weapon'),power=heroSlot(b,s,'power')
+      const mana=manaBox(b,s),deck=deckPoint(b,s)
+      assert.equal(weapon.r,power.r)
+      assert.ok(power.r>=b.hero*.59)
+      assert.ok(s.x-b.hero-weapon.x-weapon.r>=b.hero*.17)
+      assert.ok(power.x-power.r-s.x-b.hero>=b.hero*.17)
+      assert.ok(power.x+power.r+3<mana.x-mana.width/2)
+      if(b.phone)assert.ok(weapon.x-weapon.r>deck.x+deck.width*.6)
     }
   }
 })

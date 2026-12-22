@@ -1,3 +1,4 @@
+import {weaponCover} from '../scene/weaponCover.ts'
 import {heroPower,powerCost} from './heroPower.ts'
 import {deckPoint,manaBox,rivalCards,heroSlot} from './heroHud.ts'
 import type {Match} from './match.ts'
@@ -69,23 +70,17 @@ function drawMana(c:Pen,box:ReturnType<typeof manaBox>,mana:number,max:number,ph
   }
   c.restore()
 }
-function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageElement,empty=false){
+function token(c:Pen,x:number,y:number,r:number,weapon:boolean,image?:HTMLImageElement){
   c.save();c.translate(x,y);c.scale(r/32,r/32)
-  if(!empty)glow(c,0,0,44,weapon?'#86d7ff77':'#ffa74688')
+  if(image)glow(c,0,0,44,weapon?'#86d7ff77':'#ffa74688')
   c.fillStyle='#101932';c.beginPath();c.arc(0,0,32,0,Math.PI*2);c.fill()
-  if(weapon){
-    // A silver blade and a warm gilded crossguard.
-    if(empty)c.globalAlpha=.34
-    c.rotate(.74)
-    line(c,[0,-28,-7,-14,-5,9,5,9,7,-14,0,-28],'#c8ecff',1,true)
-    line(c,[0,-26,5,-12,3,9,0,9],'#4d89be',1,true)
-    line(c,[0,8,0,24],gold,5)
-    line(c,[-15,6,-11,12,0,9,11,12,15,6],gold,4)
-    c.rotate(-.74)
-    if(empty)c.globalAlpha=.65
-  }else{
-    c.save();c.clip();c.drawImage(fire,-35,-35,70,70);c.restore()
-  }
+  c.save()
+  c.clip()
+  if(image){
+    const d=Math.min(image.width,image.height)
+    if(d)c.drawImage(image,(image.width-d)/2,(image.height-d)/2,d,d,-32,-32,64,64)
+  }else weaponCover(c)
+  c.restore()
   ring(c,31,'#765439',4);ring(c,32,gold,1.5);ring(c,28,'#ffe7ad88')
   if(!weapon)label(c,0,26,'2',20,'white')
   c.restore()
@@ -131,9 +126,10 @@ export function weaponHud(c:Pen,b:Board,g:Match,art:Art){
     const player=side.side?g.duel?.rival:g.duel?.active
     if(player)powerIcon(c,heroSlot(b,side,'power'),player,!side.side,art,g.arena.room(0))
     const slot=g.gear.slot(g.gear.seat(g,!side.side))
-    if(!slot&&side.side&&!g.duel)continue
     const {x,y,r}=heroSlot(b,side,'weapon')
-    token(c,x,y,r,true,art.fire,!slot&&!!g.duel)
+    const weapon=slot?.weapon
+    const image=weapon&&art.thumbnail('art' in weapon&&typeof weapon.art==='string'?weapon.art:weapon.cardId)
+    token(c,x,y,r,true,image)
     if(slot){
       c.save()
       const size=Math.max(12,r*.82)
