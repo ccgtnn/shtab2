@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {damage} from '../src/arena/impactBadge.ts'
 import {impactFrame} from '../src/animation/impactFrame.ts'
 
 test('damage cues respect contact, zero loss, pause and the original tail',()=>{
@@ -26,4 +27,11 @@ test('a full block shows one shield without a fake damage number',()=>{
   const f=impactFrame(20,100,0,0,true)
   assert.deepEqual(f.marks,[{armor:true,value:0,y:0}])
   assert.equal(impactFrame(20,510,0,0,true),undefined)
+})
+test('divine shield absorbs hits without drawing a second badge',()=>{
+  const p={x:50,y:80,r:24}
+  const loss={block:'divine',armor:0,hp:0,left:0,poison:false}
+  const pen={save:()=>assert.fail('unexpected badge')}
+  for(const style of ['strike','spell','storm'])for(const age of [0,100,400])
+    damage(pen,p,5,age,style,loss)
 })

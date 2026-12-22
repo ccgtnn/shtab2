@@ -51,13 +51,13 @@ function seal(c:Pen,armor:boolean,cold:boolean,value:number){
 }
 
 export function damage(c:Pen,p:Circle,value:number,age:number,style:Style='spell',loss?:Damage){
+  if(loss?.block==='divine')return
   const frame=impactFrame(p.r,age,loss?.hp??value,loss?.armor??0,!!loss?.block)
   if(!frame)return
   const {size,y,alpha,flash,marks}=frame
   c.save()
   c.translate(p.x,p.y)
-  const divine=loss?.block==='divine'
-  if(flash&&!divine){
+  if(flash){
     const radius=p.r*(1.6-.5*flash)
     const glow=c.createRadialGradient(0,0,0,0,0,radius)
     glow.addColorStop(0,'#fffce4')
@@ -70,8 +70,7 @@ export function damage(c:Pen,p:Circle,value:number,age:number,style:Style='spell
   for(const mark of marks){
     c.save()
     c.translate(0,y+mark.y)
-    const radius=divine?size*.74:size
-    c.scale(radius,radius)
+    c.scale(size,size)
     seal(c,mark.armor,style==='storm',mark.value)
     c.restore()
   }
