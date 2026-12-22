@@ -1,3 +1,4 @@
+import type {ShieldMotion} from '../../animation/unitArmor.ts'
 import type {Contact} from '../../animation/shieldImpact.ts'
 import {iceMask,refract} from '../states/iceGlass.ts'
 import {rattleEnabled} from '../../animation/rattle.ts'
@@ -66,15 +67,17 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     density,c=>paintMarks(c,s,row),Math.max(188,...row.map(p=>Math.ceil(p.y+p.r)+14))):undefined
   const arrows=arrowLayer(s,cache,density)
   const turn=turnLayer(s,cache,density)
-  const front=cache.get(['stats',...frame,s.style,s.attack,s.enhanced,s.hp,s.baseHP,s.armor,
+  const statLayer=(armor:number)=>cache.get(['stats',...frame,s.style,s.attack,s.enhanced,s.hp,s.baseHP,armor,
     s.icons,s.digits,s.shield,s.x,s.y,s.tx,s.ty,s.hx,s.hy,s.ax,s.ay],density,c=>{
-    stats(c,s)
+    stats(c,{...s,armor})
   },Math.max(188,extent({...s,taunt:'none',divine:false})+14))
+  const front=statLayer(s.armor)
+  let withoutArmor:typeof front|undefined
   let positions:ReturnType<typeof layout>|undefined
   const origin=rattleEnabled(s)?row.find(p=>p.key==='rattle'):undefined
   const pulse=origin?rattleLayer(cache,s,origin,density):undefined
   const base=(c:Context)=>{face(c);tint?.(c,1);rim(c)}
-  const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void,block?:Contact)=>{
+  const paint=(c:Context,phase:number,slot=0,hit?:Frame,t=1,overlay?:(c:Context,t:number)=>void,block?:Contact,shield?:ShieldMotion)=>{
     if(hit?.running)recoil(c,hit,136,s.reactionShake)
     back?.(c)
     shine?.(c,phase*s.goldSpeed/100,s.glint/100)
@@ -104,7 +107,21 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
     }
     if(hit?.running)reactionLight(c,hit,0,0,136,s.reactionPower)
     overlay?.(c,t)
-    front(c)
+    if(shield){
+      withoutArmor??=statLayer(0)
+      withoutArmor(c)
+      const armor=layout({...s,armor:shield.value||1}).find(b=>b.kind==='armor')
+      if(armor&&shield.scale){
+        const k=s.reactionShake/100
+        c.save()
+        c.translate(armor.x+shield.shift*armor.w*k,armor.y)
+        c.rotate(shield.angle*k)
+        c.scale(shield.scale,shield.scale)
+        stats(c,s,[{...armor,x:0,y:0,value:shield.value}])
+        c.restore()
+      }
+      playing=true
+    }else front(c)
     if(hit?.running){
       positions??=layout({...s,armor:Math.max(hit.before.armor,hit.after.armor)})
       reactionBadges(c,hit,s,s.reactionPower,undefined,positions)

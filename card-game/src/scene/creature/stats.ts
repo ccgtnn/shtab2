@@ -26,8 +26,7 @@ function emblem(c:CanvasRenderingContext2D,{kind,w,h}:Badge){
   c.restore()
 }
 
-export function stats(c:CanvasRenderingContext2D,s:Geometry & Numbers){
-  const badges=layout(s)
+export function stats(c:CanvasRenderingContext2D,s:Geometry & Numbers,badges=layout(s)){
   if(s.style==='B')return paintStats(c,s,gold,.125,true,badges)
   for(const b of badges){
     const {kind,x,y,w,h,value}=b
