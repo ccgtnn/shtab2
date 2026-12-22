@@ -25,7 +25,8 @@ import {smallBoost} from '../scene/creature/flow.ts'
 import {faces} from '../creatures/settings.ts'
 import {frameRadius} from '../heroes/markers.ts'
 import {stateLayer} from '../scene/states/index.ts'
-import {drawHero} from '../heroes/render.ts'
+import {armorGain} from '../scene/armorGain.ts'
+import {drawHero,styles} from '../heroes/render.ts'
 import {surface} from '../scene/creature/render.ts'
 import {layerCache} from '../scene/creature/cache.ts'
 
@@ -83,16 +84,16 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     return ctx.canvas
   }
   function portraits(looks:readonly DeckLook[]=[],activeTop=false,ice?:(id:number,frozen:boolean,now:number)=>Demos['freeze']){
-    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,progress:number,required:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,progress=0,required=0){
+    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,progress:number,required:number,hp:number,baseHP:number,armor:number,movingArmor:boolean,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,progress=0,required=0,movingArmor=false){
       const old=heroes.get(side),face=heroFace(player,side)
       const frame=player?looks[player.seat]?.frame:undefined
-      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets&&old.progress===progress&&old.required===required)return old.canvas
+      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.movingArmor===movingArmor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets&&old.progress===progress&&old.required===required)return old.canvas
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=520
       const pen=canvas.getContext('2d')!
       pen.translate(260,260);pen.scale(1.35,1.35)
-      const look={...style.hero,...heroFrame(frame??'profile'),freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:required>0,progress,required:required||1,questCounter:true,questSize:146,mini:0,bleed:false}
+      const look={...style.hero,...heroFrame(frame??'profile'),movingArmor,freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:required>0,progress,required:required||1,questCounter:true,questSize:146,mini:0,bleed:false}
       const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
       overlay?.setTransform(pen.getTransform())
       drawHero(pen,heroImages.get(face)!,look,overlay)
@@ -101,7 +102,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
         pen.resetTransform()
         pen.drawImage(overlay.canvas,0,0)
       }
-      heroes.set(side,{frame,face,secrets,hp,baseHP,armor,attack,freeze,progress,required,canvas})
+      heroes.set(side,{movingArmor,frame,face,secrets,hp,baseHP,armor,attack,freeze,progress,required,canvas})
       return canvas
     }
     const cache=layerCache()
@@ -143,7 +144,18 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       return paint
     }
     const immunity=stateLayer({...style.hero,barrier:true}, {},0)
-    return {hero,unit,venom,immunity}
+    function shield(c:CanvasRenderingContext2D,side:number,x:number,y:number,r:number,gain:{amount:number,age:number}){
+      const entry=heroes.get(side)
+      if(!entry?.armor)return
+      const variant=heroFrame(entry.frame??'profile').variant??style.hero.variant
+      const scale=r*1.26*1.35/260
+      c.save()
+      c.translate(x,y)
+      c.scale(scale,scale)
+      armorGain(c,{...style.hero,armor:entry.armor},variant==='A'?.085:styles[variant].edge,gain)
+      c.restore()
+    }
+    return {hero,unit,venom,immunity,shield}
   }
   return {heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }

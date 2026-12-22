@@ -85,14 +85,13 @@ function drawMark(c:Pen,count:number){
   c.restore()
 }
 
-function gainFrame(match:Match,hero?:number):Frame|undefined{
-  const guard=hero===undefined?undefined:match.guards.get(hero)
-  const e=hero===undefined?match.cries.gain:guard&&{...guard,to:hero,kind:'guard' as const}
+function gainFrame(match:Match):Frame|undefined{
+  const e=match.cries.gain
   if(!e||!match.arena.shown[e.to])return
   const {arena,states}=match
   const plan=scenario({reaction:e.kind,amount:e.amount,hitStyle:'A',reactionSpeed:100,
     hp:arena.shown[e.to]-(e.kind==='heal'?e.amount:0),maxHP:arena.maxHealth(e.to),
-    attack:arena.power(e.to)-(e.kind==='buff'?e.amount:0),armor:Math.max(0,(states.get(e.to).armor??0)-(guard?.amount??0))})
+    attack:arena.power(e.to)-(e.kind==='buff'?e.amount:0),armor:states.get(e.to).armor??0})
   return {...plan,stats:plan.after,age:e.age,running:true,contact:false}
 }
 
@@ -144,7 +143,9 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
       const state=match.states.get(heroId)
       const player=enemy?match.duel?.rival:match.duel?.active
       const quest=match.quests.get(heroId)
-      const portrait=actors.hero(Number(side.top),arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId),quest?.progress,quest?.rule.amount)
+      const pose=enemy?scene?.enemy:scene?.ally
+      const guard=(!pose||pose.effect==='idle')&&state.armor?match.guards.get(heroId):undefined
+      const portrait=actors.hero(Number(side.top),arena.shown[heroId],arena.baseHP[heroId],state.armor??0,state.freeze,player,arena.power(heroId),match.secrets.count(heroId),quest?.progress,quest?.rule.amount,!!guard)
       if(!enemy&&match.canAttack(heroId)){
         c.save()
         c.strokeStyle=aim.selected===heroId?'#ffca57':'#69ffab'
@@ -152,13 +153,17 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
       }
       if(seal&&!enemy&&!hit)spellBehind(c,seal,x,y,r,side.top)
-      effects.hero(c,portrait,x,y,r,enemy?scene?.enemy:scene?.ally)
+      effects.hero(c,portrait,x,y,r,pose)
       if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r,side.top)
       if(state.barrier||state.damageGuard){
         actors.immunity?.(c,x,y-r*.05,r,t,barrierAt(heroId))
         active=true
       }
-      const badge=gainFrame(match,heroId)??(recipient===heroId?gain:undefined)
+      if(guard){
+        active=true
+        actors.shield(c,Number(side.top),x,y,r,guard)
+      }
+      const badge=recipient===heroId?gain:undefined
       if(badge){
         active=true
         const s=art.style.hero

@@ -14,7 +14,7 @@ import {gold,metal,paintStats,steel} from '../scene/statPaint.ts'
 import type {Settings} from './settings.ts'
 
 type Context=CanvasRenderingContext2D
-const styles={
+export const styles={
   B:{width:6,edge:.085,rim:steel},
   C:{width:20,edge:.17,rim:gold},
   D:{width:15,edge:.13,rim:['#58647b','#182134','#090d15','#394052','#101320']},
@@ -44,7 +44,7 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Settings,foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
+export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Settings&{movingArmor?:boolean},foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){
@@ -137,7 +137,7 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
   if(bare){c.restore();return []}
   c.translate(0,8)
   if(withMarkers)paintMarkers(c,s,slots)
-  paintStats(c,s,s.variant==='B'?steel:gold,style.edge)
+  paintStats(c,s.movingArmor?{...s,armor:0}:s,s.variant==='B'?steel:gold,style.edge)
   c.restore()
   return slots
 }
