@@ -73,7 +73,7 @@ export class BattleGear extends Equipment{
       }
       if(s.kind==='kill'&&result.kill){
         this.bonuses.push({seat,amount:s.amount,ends:2})
-        g.history.step('Атака героя +'+s.amount+' до конца следующего хода')
+        g.history.step((result.weapon?.name??'Оружие')+' · атака героя +'+s.amount+' до конца вашего следующего хода')
       }
       if(s.kind==='excess'&&result.excess)grantArmor(g,result.weapon?.name??'Оружие',true,result.excess*s.amount)
     }

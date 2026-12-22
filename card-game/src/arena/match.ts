@@ -29,6 +29,7 @@ import type {Snapshot} from '../animation/route.ts'
 import {BattleSpells,type CastState} from './spells.ts'
 import {Arena,type Hit} from '../animation/arena.ts'
 import {ArenaSummon} from '../animation/arenaSummon.ts'
+import {handPreview} from '../animation/handLayout.ts'
 import {HandMotion} from '../animation/hand.ts'
 import {BattleFormation} from './formation.ts'
 import {BattleHistory} from './history.ts'
@@ -47,7 +48,7 @@ export class Match {
   get casting(){return !!this.castState}
   get fire(){return this.spells.fire}
   get shot(){return this.fire.shots[0]}
-  readonly motion=new HandMotion()
+  readonly motion=new HandMotion(handPreview)
   private formation=new BattleFormation(this.arena)
   readonly field=this.formation.field
   readonly spells=new BattleSpells(this.arena,this.field)
