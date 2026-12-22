@@ -1,3 +1,4 @@
+import {raisedY} from '../animation/handShelf.ts'
 import {materialFrame} from '../animation/materialFrame.ts'
 import {materialPaint,sparks} from './materialPaint.ts'
 import {DrawFlights,drawFrame} from '../animation/drawFlights.ts'
@@ -137,6 +138,9 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
     canvas.addEventListener(event,()=>{if(motion.holding||motion.previews.size||motion.active)refresh() },true)
   }
+  const slots=new Map<number,Board['cards'][number]>()
+  const playable=new Set<number>()
+  let lastMana=-1
   const conditional=new Map<Card,number>()
   let previous:Match['hand']|undefined
   let concealed=false
@@ -150,7 +154,16 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     const same=previous===match.hand
     draws.layout(hide?[]:cards,!!match.duel||same)
     previous=match.hand
-    const boxes=hide?rivalCards(b,cards.length).map(p=>({...p,height:p.width*1.4})):b.cards
+    slots.clear()
+    const boxes=hide?rivalCards(b,cards.length).map(p=>({...p,height:p.width*1.4})):b.cards.map((slot,i)=>{
+      const id=cards[i].id
+      slots.set(id,slot)
+      const old=same?motion.views.get(id):undefined
+      // Keep the current height across a HUD refresh, then animate changed availability.
+      const y=old?.to.x===slot.x&&old.to.width===slot.width&&old.pose.y>=raisedY(slot)&&old.pose.y<=slot.y
+        ?old.pose.y:match.reason(id)?slot.y:raisedY(slot)
+      return {...slot,y}
+    })
     motion.place(cards,b.hand,boxes,same&&(draws.active||!!(play.arrival||match.casting)&&motion.views.size===cards.length))
     for(const card of surfaces.values())card.release()
     surfaces.clear()
@@ -181,11 +194,18 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
       const cost=match.hand.cost(card)
       if(cost!==prior){dirty=true;conditional.set(card,cost)}
     }
+    if(lastMana!==match.hand.mana){lastMana=match.hand.mana;dirty=true}
     const blocked=match.locked||play.active||match.enemyTurn
     if(blocked!==wasBlocked){dirty=true;wasBlocked=blocked}
     if(!dirty&&!draws.active&&!motion.active&&!play.active&&!canvas.classList.contains('carrying'))return left>0
     canvas.classList.toggle('carrying',!!play.floating)
     dirty=false
+    playable.clear()
+    for(const [id,slot] of slots){
+      if(!match.reason(id))playable.add(id)
+      if(id===floating||id===spell||id===play.floating?.id)continue
+      motion.moveSlot(id,playable.has(id)?raisedY(slot):slot.y)
+    }
     motion.advance(dt)
     focus.paint()
     const origin=draws.active?deckPoint(board,board.sides[1]):undefined
@@ -222,7 +242,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         }
         surface.hidden=!full&&id===play.floating?.id
         surface.className=full?'preview':flying?'drawing':drag?'drag':motion.inspected===id?'selected':
-          motion.hovered===id?'hover':!match.reason(id)?'playable':''
+          motion.hovered===id?'hover':playable.has(id)?'playable':'resting'
         const style=surface.style
         if(!full){
           const age=draws.age(item)

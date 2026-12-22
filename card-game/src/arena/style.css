@@ -66,7 +66,8 @@ main>canvas{touch-action:none;-webkit-touch-callout:none;user-select:none}
 #notice{position:absolute;z-index:3;top:8%;left:50%;transform:translateX(-50%);pointer-events:none;background:#0b1226f5;border:1px solid #b09357;border-radius:20px;padding:7px 13px;font:13px system-ui;white-space:nowrap;color:#ffe5b4}
 button[id$="Demo"]{width:100%;margin-bottom:10px;color:#c3e7ff;border-color:#54799b}
 #restart{display:block;width:100%;margin-top:10px;color:#afffeb;border-color:#408080}
-#handLayer .playable{filter:drop-shadow(0 0 2px #59ffab) drop-shadow(0 0 3px #36d594)}
+#handLayer .playable{filter:drop-shadow(0 5px 4px #000c) brightness(1.06)}
+#handLayer .resting{filter:brightness(.81) saturate(.82) drop-shadow(0 2px 3px #020710)}
 #controls .adjustment select{grid-column:2/-1;min-width:0;padding:6px;color:#ffdfac;background:#101929;border:1px solid #505769;border-radius:6px;font:13px system-ui}
 #controls canvas{position:static;display:block;width:100%;height:auto;margin:8px 0;border-radius:8px;background:#091223}
 #aimLayer{z-index:5;pointer-events:none}

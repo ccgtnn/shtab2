@@ -1,3 +1,4 @@
+import {handShelf} from '../scene/handShelf.ts'
 import {UnitArmor} from '../animation/unitArmor.ts'
 import {restoration} from '../scene/creature/restoration.ts'
 import {freezeHistory} from '../animation/iceCrust.ts'
@@ -89,6 +90,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     emblem(p,b)
     const upper=b.activeTop?match.duel?.active:match.duel?.rival
     rivalHand(p,b,upper?.hand.cards.length??s.back,upper&&looks[upper.seat]?.back)
+    if(!match.arena.finished)handShelf(p,b.cards,b.w)
     if(b.activeTop&&match.duel&&!match.arena.finished){
       const human=match.duel.rival.hand
       human.cards.forEach((item,i)=>{

@@ -1,3 +1,4 @@
+import {shelfRows} from '../animation/handShelf.ts'
 import {fit,type Board} from './layout.ts'
 export {crops,heroFace} from '../shared/heroFace.ts'
 
@@ -6,8 +7,8 @@ export function manaBox(b:Board,s:Board['sides'][number]){
   const size=(phone?fit(w*.228,72,100):fit(hero*2.4,110,148))*o.mana/100
   // A full hand may span the lower corner. In that case use the space
   // immediately inside the deck, clear of both the cards and the hero.
-  const last=b.cards.at(-1)
-  const free=!last||last.x+b.hand.width*.6+size+28<w
+  const last=shelfRows(b.cards,w).at(-1)
+  const free=!last||last.right+size+28<w
   const corner=!phone&&!s.top&&free
   const deck=Math.min(b.rail*.48,hero*.96)*o.deck/100
   const inset=phone?5:corner?14:Math.max(64,b.rail/2+deck*.6+12)

@@ -1,3 +1,4 @@
+import {shelfSlots} from '../animation/handShelf.ts'
 import {handArea,slots} from '../animation/handLayout.ts'
 import {positions,layoutDefaults} from '../scene/layout.ts'
 import {device,type Options} from './options.ts'
@@ -75,6 +76,6 @@ export function board(w:number,h:number,s:Options,activeTop=false){
     return {side:logical,top:!!side,x,y,row}
   })
   if(activeTop)sides.reverse()
-  return {activeTop,w,h,mid,hero,top,rail,phone,flank,compact,cards,hand,sides,settings:s}
+  return {activeTop,w,h,mid,hero,top,rail,phone,flank,compact,cards:shelfSlots(cards),hand,sides,settings:s}
 }
 export type Board=ReturnType<typeof board>
