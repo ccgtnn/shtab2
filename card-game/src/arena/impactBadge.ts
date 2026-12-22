@@ -51,6 +51,7 @@ function seal(c:Pen,armor:boolean,cold:boolean,value:number){
 }
 
 export function damage(c:Pen,p:Circle,value:number,age:number,style:Style='spell',loss?:Damage){
+  if(loss?.block==='divine')return
   const frame=impactFrame(p.r,age,loss?.hp??value,loss?.armor??0,!!loss?.block)
   if(!frame)return
   const {size,y,alpha,flash,marks}=frame

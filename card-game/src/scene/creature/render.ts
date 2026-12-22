@@ -31,7 +31,7 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const aura=stateLayer({...s,bleed:false},{...demos,bleed:undefined},now,{
     divine:{speed:s.divineSpeed/100,prepare(c,t,level){
       c.scale(s.divineSize/100,s.divineSize/100)
-      sphereMotion(c,s,t,level)
+      if(demos.divine?.angle===undefined)sphereMotion(c,s,t,level)
     }},
     freeze:{speed:s.freezeSpeed/100},barrier:{speed:s.barrierSpeed/100}
   })

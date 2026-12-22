@@ -6,7 +6,7 @@ export const powerKey=(name:State)=>`${name}Power` as const
 export type Style='A'|'B'|'C'
 export type Drop={dropX:number,dropY:number,dropSize:number,dropGlow:number,dropPulse:boolean}
 export type Appearance=Drop&{bleedStyle:Style,divineStyle:Style}&Record<State,boolean>&Record<`${State}Power`,number>
-export type Demo={start:number,action:'play'|'apply'|'remove'}
+export type Demo={start:number,angle?:number,action:'play'|'apply'|'remove'}
 export type Demos=Partial<Record<State,Demo>>
 
 // Seconds on the shared visual clock. A demonstration always returns to the toggle.
