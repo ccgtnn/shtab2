@@ -242,3 +242,25 @@ test('Shadow step uses amber only on the returned instance, even after the trail
   assert.equal(fx.amber(g.hand.cards.at(-2)),false)
   assert.equal(fx.amber({...item}),false)
 })
+
+test('Relics open and close on one clock, and circling blades stay opposite',async()=>{
+  const {orbit,unroll,grain}=await import('../src/animation/blades.ts')
+  assert.equal(unroll(0),0)
+  assert.equal(unroll(.5),1)
+  assert.equal(unroll(1),0)
+  for(const t of [.02,.27,.52,.94]){
+    const a=orbit(t,0),b=orbit(t,1)
+    assert.ok(Math.abs(a.x+b.x)+Math.abs(a.y+b.y)<1e-8)
+    assert.ok(a.scale!==b.scale)
+    assert.deepEqual(grain(11,t),grain(11,t))
+  }
+  assert.equal(grain(23,1).light,0)
+})
+
+test('Shadows spiral in without flipping orientation mid-flight',()=>{
+  const first=echoPose(.12,0,4)
+  const next=echoPose(.26,0,4)
+  assert.notEqual(first.x,next.x)
+  assert.equal(first.mirror,next.mirror)
+  assert.ok(first.alpha>echoPose(.12,3,4).alpha)
+})

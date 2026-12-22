@@ -1,66 +1,50 @@
+import {clamp,grain,unroll} from '../animation/blades.ts'
+
 export type Pen=CanvasRenderingContext2D
-export const clamp=(u:number)=>Math.min(1,Math.max(0,u))
-export function shine(c:Pen,x:number,y:number,r:number){
-  const g=c.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,'#ffeda8')
-  g.addColorStop(.17,'#ffb01ab3')
-  g.addColorStop(.48,'#ff65004a')
-  g.addColorStop(1,'#ff620000')
-  c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+export type Atlas={relics:HTMLImageElement,sand:HTMLImageElement}
+// Pixel bounds in the original 1254px sheets. The distributed WebPs are downsampled.
+const crops={
+  dagger:[9,5,611,607],knife:[637,615,617,639],ghost:[0,619,626,635],
+  cut:[0,140,625,336],vortex:[633,0,621,616],burst:[0,628,625,626],wake:[631,632,623,622]
+} as const
+type Sprite=keyof typeof crops
+function blit(c:Pen,img:HTMLImageElement,x:number,y:number,w:number,h:number,
+  dx:number,dy:number,dw:number,dh:number){
+  const k=img.naturalWidth/1254
+  c.drawImage(img,x*k,y*k,w*k,h*k,dx,dy,dw,dh)
 }
-function metal(c:Pen,w:number){
-  const g=c.createLinearGradient(-w,0,w,0)
-  ;['#572300','#fe9b14','#fff4b8','#b35a05','#5b2402','#ffcc5b'].forEach((s,i)=>g.addColorStop(i/5,s))
-  return g
+export function sprite(c:Pen,art:Atlas,key:Sprite,x:number,y:number,size:number,angle=0,opacity=1){
+  if(size<=0||opacity<=0)return
+  const [sx,sy,w,h]=crops[key],height=size*h/w
+  const solid=key==='dagger'||key==='knife'||key==='ghost'
+  c.save();c.translate(x,y);c.rotate(angle)
+  if(!solid)c.globalCompositeOperation='screen'
+  c.globalAlpha*=clamp(opacity)
+  blit(c,solid?art.relics:art.sand,sx,sy,w,h,-size/2,-height/2,size,height)
+  c.restore()
 }
-// Curved energy blade with a split bevel, hooked guard and wrapped grip. Tip at the origin.
-export function knife(c:Pen){
-  shine(c,0,.56,.81)
-  c.fillStyle='#291308';c.fillRect(-.073,1.04,.146,.58)
-  c.fillStyle=metal(c,.09)
-  for(let i=0;i<5;i++)c.fillRect(-.086,1.19+i*.09,.172,.037)
-  c.fillStyle=metal(c,.32)
-  c.fill(new Path2D('M-.34 .89 Q0 1.24 .34 .89 L.28 1.14 L.13 1.1 L0 1.29 L-.13 1.1 L-.28 1.14Z'))
-  c.fillStyle='#ff8400'
-  c.fill(new Path2D('M0 0 Q-.29 .52 -.14 1.02 L0 1.11 L.15 1 Q-.02 .61 0 0'))
-  c.fillStyle='#fff8c8'
-  c.fill(new Path2D('M0 0 Q-.24 .57 -.12 1 L-.025 .91 Q-.12 .52 0 0 M0 .25 Q.03 .85 .13 .98 L.06 .95Z'))
-  c.fillStyle='#753209'
-  c.fill(new Path2D('M0 .53 L.055 .96 L0 1.06 L-.032 .97Z'))
-  shine(c,0,1.1,.2)
-}
-export function parchment(c:Pen,t:number){
-  const h=.73*clamp(t*4)*clamp((1-t)*4)
-  c.translate(0,-.68-t*.42);c.rotate(-.17+.2*t)
-  shine(c,0,0,1.42)
-  const paper=c.createLinearGradient(0,-h,0,h)
-  ;['#924106','#ffc551','#fff0ba','#ffc766','#8c3901'].forEach((s,i)=>paper.addColorStop(i/4,s))
-  c.fillStyle=paper;c.fillRect(-.55,-h,1.1,h*2)
-  for(const y of [-h,h]){
-    c.save();c.translate(0,y);c.rotate(Math.PI/2)
-    c.fillStyle=metal(c,.105);c.fillRect(-.105,-.68,.21,1.36)
-    c.fillStyle='#602800'
-    for(const k of [-.63,.56])c.fillRect(-.122,k,.244,.07)
+export function impact(c:Pen,art:Atlas,t:number,scale=1){
+  if(t<0||t>=1)return
+  c.save();c.scale(scale,scale)
+  sprite(c,art,'burst',0,0,1.15+3.6*(1-Math.exp(-5*t)),t*.13,(1-t)**2)
+  c.globalCompositeOperation='lighter'
+  for(let i=0;i<38;i++){
+    const p=grain(i,t)
+    c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.globalAlpha*=p.light
+    const s=.032+(i%5)*.011
+    blit(c,art.sand,273,873,90,95,-s,-s*.4,s*2,s*.8)
     c.restore()
   }
-  c.scale(1,h/.73)
-  c.strokeStyle='#9a430d';c.lineWidth=.036
-  c.strokeRect(-.44,-.55,.88,1.1)
-  c.stroke(new Path2D('M0 -.44 L.27 0 L0 .44 L-.27 0Z M-.35 0 Q0 -.34 .35 0 Q0 .34 -.35 0 M0 -.2 V.2'))
-  shine(c,0,0,.16+t*.22)
-}
-export function slash(c:Pen,t:number,angle:number){
-  if(t<=0||t>=1)return
-  c.save();c.rotate(angle)
-  c.globalAlpha*=clamp((1-t)*1.6)
-  const end=-1.65+3.4*clamp(t*4),tail=-1.65+2.62*t*t
-  c.translate(tail,0);c.scale((end-tail)/3,t<.25?1:1-(t-.25)*1.2)
-  c.fillStyle='#351705'
-  c.fill(new Path2D('M0 0 Q1.4 -.54 3 0 Q1.4 -.07 0 0'))
-  c.fillStyle='#ff8400'
-  c.fill(new Path2D('M0 0 Q1.5 -.34 3 0 Q1.7 .25 0 0'))
-  c.fillStyle='#fff5cc'
-  c.fill(new Path2D('M0 0 Q1.5 -.2 3 0 Q1.4 .084 0 0'))
-  shine(c,3,0,.51)
   c.restore()
+}
+export function parchment(c:Pen,art:Atlas,t:number){
+  const u=unroll(t),h=.69*u
+  c.translate(0,-.5-.64*u-.13*t);c.rotate(-.21+.31*t)
+  sprite(c,art,'vortex',0,0,3.4*u,t*2,.72)
+  // Reveal the paper between the rollers without stretching the painted eye.
+  if(h>0)blit(c,art.relics,678,302-203*u,540,406*u,-.96,-h,1.92,2*h)
+  blit(c,art.relics,678,6,540,108,-.96,-h-.32,1.92,.38)
+  blit(c,art.relics,678,490,540,108,-.96,h-.06,1.92,.38)
+  sprite(c,art,'cut',0,-.05,2.8,0,Math.exp(-(((t-.44)*8)**2))*.88)
+  impact(c,art,(t-.38)*1.7,.52)
 }

@@ -1,74 +1,89 @@
-import {echoPose,flight,type Blade} from '../animation/blades.ts'
+import {echoPose,flight,orbit,ease,clamp,type Blade} from '../animation/blades.ts'
 import type {Circle} from './aim.ts'
-import {type Pen,knife,shine,parchment,slash,clamp} from './amber.ts'
+import {type Pen,type Atlas,sprite,impact,parchment} from './amber.ts'
 
-function portrait(c:Pen,image:CanvasImageSource,alpha:number){
-  c.save();c.globalAlpha*=alpha
-  c.beginPath();c.ellipse(0,0,.78,.95,0,0,Math.PI*2);c.clip()
-  c.drawImage(image,-.95,-.95,1.9,1.9)
-  c.fillStyle='#2b130778';c.fillRect(-1,-1,2,2)
-  c.lineWidth=.08;c.strokeStyle='#ffbc4f';c.stroke()
-  c.restore()
-}
-function dust(c:Pen,t:number){
-  for(let i=0;i<38;i++){
-    const angle=i*2.4,u=clamp(t*1.33-(i%5)*.067)
-    const d=(.55+(i%7)*.24)*Math.sqrt(u)
-    const s=(1-u)*(.035+.019*(i%4))
-    c.fillStyle=['#fff6be','#ff9d0a','#914011','#ffcd56'][i%4]
-    c.fillRect(d*Math.cos(angle),d*Math.sin(angle)+u*u*.63,s,s*1.6)
-  }
-}
-function sand(c:Pen,t:number,p:Circle,to:{x:number,y:number},face:CanvasImageSource){
+function sand(c:Pen,art:Atlas,t:number,p:Circle,to:{x:number,y:number},face:CanvasImageSource){
   const end={x:(to.x-p.x)/p.r,y:(to.y-p.y)/p.r}
   const zero={x:0,y:0}
-  portrait(c,face,clamp(1-3.7*t))
-  for(let i=0;i<460;i++){
-    const a=i*2.4,u=clamp(1.49*t-(i%37)*.013)
-    const w=Math.sin(Math.PI*u),r=(i%13)/13*((1-u)**3+.18*w)
-    const q=flight(u,zero,end,1.2+.32*Math.sin(i*.51)+.14*Math.cos(i))
-    const s=(.016+.009*(i%5))*(1-u**4)
-    c.fillStyle=['#180f09','#ffb519','#2b160e','#ffdf89','#ad5508'][i%5]
-    c.beginPath()
-    c.arc(q.x+r*Math.cos(a+u*6),q.y+r*Math.sin(a+u*6),s*.64,0,2*Math.PI)
-    c.fill()
+  if(t<.32){
+    c.save();c.rotate(-t*2.2)
+    const r=1-ease(t/.32)
+    c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.clip()
+    c.drawImage(face,-1,-1,2,2);c.restore()
   }
-  const core=flight(clamp(1.3*t),zero,end,1.2)
-  shine(c,core.x,core.y,.56)
+  sprite(c,art,'vortex',0,0,4.4*(1-ease(t/.63)),-t*4.6,1-t)
+  for(let i=15;i>=0;i--){
+    const u=t*1.53-i*.032
+    if(u<=0||u>=1)continue
+    const q=flight(u,zero,end,1.18)
+    sprite(c,art,'vortex',q.x,q.y,1.32-i*.048,6*u+i*.76,i?.13:.69)
+  }
+  c.save();c.globalCompositeOperation='lighter'
+  for(let i=0;i<260;i++){
+    const a=i*2.4,u=clamp(1.49*t-(i%37)*.013)
+    const r=(i%13)/13*((1-u)**3+.22*Math.sin(Math.PI*u))
+    const q=flight(u,zero,end,1.2+.38*Math.sin(i*.51)+.17*Math.cos(i))
+    const s=(.011+.006*(i%5))*(1-u**4)
+    c.fillStyle=i%3?'#ffad3c':'#ffe6a8'
+    c.beginPath();c.arc(q.x+r*Math.cos(a+u*6),q.y+r*Math.sin(a+u*6),s,0,2*Math.PI);c.fill()
+  }
+  c.restore()
+  sprite(c,art,'burst',end.x,end.y,2.8,t*.5,ease((t-.53)/.27))
 }
-export function drawBlades(c:Pen,kind:Blade,t:number,p:Circle,count:number,face?:CanvasImageSource,to?:{x:number,y:number}){
+function slash(c:Pen,art:Atlas,t:number,angle:number){
+  if(t<0||t>=1)return
+  c.save();c.rotate(angle)
+  const u=ease(t*4.7)
+  c.beginPath();c.rect(-2.4,-1.4,4.8*u,2.8);c.clip()
+  sprite(c,art,'cut',0,0,4.25+.36*t,0,1-t*t)
+  sprite(c,art,'burst',-1.92+3.84*u,0,1.3,0,(1-u)*.84)
+  c.restore()
+}
+function twins(c:Pen,art:Atlas,t:number){
+  c.save();c.globalAlpha*=ease(t*6)
+  for(const i of [0,1]){
+    const v=orbit(t,i)
+    sprite(c,art,'wake',0,0,4.35,v.angle+1.88,.8)
+    sprite(c,art,'knife',v.x,v.y,1.52*v.scale,v.angle+2.43)
+  }
+  c.restore()
+  impact(c,art,(t-.69)*3,.8)
+}
+function echoes(c:Pen,art:Atlas,t:number,count:number){
+  const size=2.4/Math.max(1,Math.sqrt(count/4))
+  sprite(c,art,'vortex',0,0,5.1-1.7*t,-2.8*t,.77*ease(t*6))
+  for(let i=0;i<count;i++){
+    const v=echoPose(t,i,count)
+    c.save();c.translate(v.x,v.y)
+    if(v.mirror)c.scale(-1,1)
+    sprite(c,art,'ghost',0,0,size*(.76+.21*ease(t*5)+v.y*.07),.08*Math.sin(i+t*6),v.alpha)
+    c.restore()
+  }
+  impact(c,art,(t-.65)*2.8)
+}
+export function drawBlades(c:Pen,kind:Blade,t:number,p:Circle,count:number,art:Atlas,face?:CanvasImageSource,to?:{x:number,y:number}){
   c.save();c.translate(p.x,p.y);c.scale(p.r,p.r)
   c.globalAlpha*=clamp((1-t)*5)
   switch(kind){
-    case 'shadow':if(face&&to)sand(c,t,p,to,face);break
-    case 'scroll':parchment(c,t);break
-    case 'stab':
-      c.save();c.rotate(.8);c.translate(0,-.85+1.16*clamp(t*5)-.75*t*t)
-      c.rotate(Math.PI);c.scale(1.25,1.25);knife(c);c.restore()
-      dust(c,t);break
-    case 'phase':
-      slash(c,t*1.24+.04,-.76)
-      if(count)slash(c,(t-.21)*1.27,.76)
-      dust(c,t);break
-    case 'dance':
-      for(const side of [0,Math.PI]){
-        c.save();c.rotate(side+4.7*t)
-        c.globalAlpha*=clamp(t*9)
-        for(let i=0;i<12;i++){
-          c.strokeStyle='rgba(255,159,16,'+(.02+i*.026)+')'
-          c.lineWidth=.11-i*.006
-          c.beginPath();c.arc(0,0,1.2,-1.65+i*.13,-1.5+i*.13);c.stroke()
-        }
-        c.translate(1.2,-.77);knife(c);c.restore()
-      }
+    case 'shadow':if(face&&to)sand(c,art,t,p,to,face);break
+    case 'scroll':parchment(c,art,t);break
+    case 'stab':{
+      const reach=1.94-1.01*ease(t*5)+.58*ease((t-.37)*2)
+      sprite(c,art,'wake',0,0,3.62,-1+t*2,.65*(1-t))
+      const side=p.x>p.r*3?1:-1
+      c.save();c.scale(-side,1)
+      sprite(c,art,'dagger',reach,-.68*reach,2.1,Math.PI+.32-.31*t,1-ease((t-.48)*2))
+      c.restore()
+      impact(c,art,t)
       break
-    case 'echo':
-      if(face)for(let i=0;i<count;i++){
-        const v=echoPose(t,i,count)
-        c.save();c.translate(v.x,v.y);c.scale(.76,.76)
-        c.globalAlpha*=v.alpha;shine(c,0,0,1.36);portrait(c,face,.93);c.restore()
-      }
-      if(t>.52){shine(c,0,0,1.3);dust(c,(t-.52)*2)}
+    }
+    case 'phase':
+      slash(c,art,t*1.17+.08,-.76)
+      if(count)slash(c,art,(t-.21)*1.27,.76)
+      impact(c,art,t,.86)
+      break
+    case 'dance':twins(c,art,t);break
+    case 'echo':echoes(c,art,t,count)
   }
   c.restore()
 }

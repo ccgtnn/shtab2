@@ -45,8 +45,8 @@ export function blades(g:Match,art:Art){
         const slot=item&&g.motion.views.get(item.id)
         if(item&&(!slot||slot.card!==item))return false
         const point=item?origin:g.field.points[e.id]??origin
-        const face=kind==='echo'||item?art.thumbnail((item?.card??e.card).art):undefined
-        drawBlades(c,kind,t,point,e.count,face,slot?.to)
+        const face=item?art.thumbnail(item.card.art):undefined
+        drawBlades(c,kind,t,point,e.count,art,face,slot?.to)
         return true
       })
       return active.length>0
