@@ -1,3 +1,4 @@
+import {portraitExtent} from './secretTarget.ts'
 import {MatchTrack,type Pose} from '../animation/heroMatch.ts'
 import {unlockImpact} from '../audio.ts'
 import {MatchSound} from '../heroes/matchSound.ts'
@@ -32,7 +33,7 @@ export function duelEffects(match:Match,settings:Art['style']['hero']){
   }
   function hero(c:CanvasRenderingContext2D,image:HTMLCanvasElement,x:number,y:number,r:number,pose?:Pose){
     if(!pose||pose.effect==='idle'){
-      c.drawImage(image,x-r*1.26,y-r*1.26,2.52*r,2.52*r)
+      c.drawImage(image,x-r*portraitExtent,y-r*portraitExtent,2*portraitExtent*r,2*portraitExtent*r)
       return
     }
     if(pose.effect==='gone')return
@@ -43,7 +44,7 @@ export function duelEffects(match:Match,settings:Art['style']['hero']){
     }
     c.save()
     c.translate(x,y)
-    c.scale(r*1.26/224,r*1.26/224)
+    c.scale(r*portraitExtent/224,r*portraitExtent/224)
     paintMoment(c,{live:image,base:image,crest,fragments},pose,settings)
     c.restore()
   }

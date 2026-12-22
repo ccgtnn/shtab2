@@ -13,7 +13,7 @@ import {assets} from './assets.ts'
 import {view} from './view.ts'
 import {selectionFilter,selectedStep} from '../domain/effects/filters.ts'
 import {board,device,presets,read,type Options,type Device} from './layout.ts'
-import {get,handoffText,showHistory,layoutHud} from './duelUi.ts'
+import {get,handoffText,layoutHud} from './duelUi.ts'
 const canvas=document.querySelector('canvas')!
 const panel=get<HTMLDialogElement>('panel'),info=get<HTMLDialogElement>('info')
 const key=(d:Device)=>'voidbreakers.arena.layout.1.'+d
@@ -113,9 +113,6 @@ function setup(){
   for(const d of [info,panel]){
     d.querySelector<HTMLButtonElement>('.close')!.onclick=()=>d.close()
     d.onclick=e=>{if(e.target===d&&!(e.clientX>=d.offsetLeft&&e.clientX<=d.offsetLeft+d.offsetWidth&&e.clientY>=d.offsetTop&&e.clientY<=d.offsetTop+d.offsetHeight))d.close()}
-  }
-  get('log').onclick=()=>{
-    showHistory(info,match)
   }
   get('turn').onclick=()=>{
     if(match.resolving)return

@@ -1,3 +1,5 @@
+import {playStrip} from './playStrip.ts'
+import {handShelf} from '../scene/handShelf.ts'
 import {UnitArmor} from '../animation/unitArmor.ts'
 import {restoration} from '../scene/creature/restoration.ts'
 import {freezeHistory} from '../animation/iceCrust.ts'
@@ -30,6 +32,7 @@ import type {Board,Options,Device} from './layout.ts'
 
 export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>void,looks:readonly DeckLook[]=[],bot?:ReturnType<typeof opponent>){
   const c=canvas.getContext('2d')!
+  const recent=playStrip(canvas.parentElement!,match,art,!!bot)
   const clock=frameClock()
   const cue=spellCue()
   const home=()=>match.factionFor(true)
@@ -64,6 +67,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   let previous:Device|undefined
   let actors:ReturnType<Art['portraits']>
   function redraw(b:Board,s:Options){
+    recent(b)
     const profile=b.phone?'phone':'desktop'
     if(session!==match.hand){
       audio.stop();summon.stop();stopFrost();heals.clear();cue.reset(match.played)
@@ -89,6 +93,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     emblem(p,b)
     const upper=b.activeTop?match.duel?.active:match.duel?.rival
     rivalHand(p,b,upper?.hand.cards.length??s.back,upper&&looks[upper.seat]?.back)
+    if(!match.arena.finished)handShelf(p,b.cards,b.w)
     if(b.activeTop&&match.duel&&!match.arena.finished){
       const human=match.duel.rival.hand
       human.cards.forEach((item,i)=>{
@@ -101,7 +106,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       const player=side.side?match.duel?.rival:match.duel?.active
       furniture(p,b,side,art,match.hand.mana,player,player&&looks[player.seat]?.back)
     }
-    inspect.layout(b)
+    inspect.layout(b,actors.bottom)
     hand.layout(b,bot?.active())
     aim.layout(b)
     const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit),unitArmor)

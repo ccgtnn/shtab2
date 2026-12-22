@@ -1,3 +1,4 @@
+import {heroScale,portraitHalf,portraitZoom,type SecretTarget} from './secretTarget.ts'
 import {loadGuardFrames} from '../scene/creature/guardFrame.ts'
 import type {Contact} from '../animation/shieldImpact.ts'
 import coinUrl from './coin.svg?inline'
@@ -33,7 +34,7 @@ import {layerCache} from '../scene/creature/cache.ts'
 import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
 
 export async function assets(deck:Card[],library:readonly Card[]=[]){
-  const [{surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}]=await Promise.all([cardArt(),loadGuardFrames()])
+  const [powerAtlas,{surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}]=await Promise.all([load('hero-powers.webp'),cardArt(),loadGuardFrames()])
   await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
   const coinImage=new Image()
   coinImage.src=coinUrl
@@ -45,7 +46,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     heroImages.set(key,cropFace(image,key))
   }))
   const flames=flameArt(new Map([['fire-trail',trail],['fire-burst',burst]]))
-  const required=new Set<string>(['vb2-sun-23',coin.art])
+  const required=new Set<string>(['vb2-sun-23','vb2-mirage-23',coin.art])
   for(const card of [...deck,...library]){
     required.add(card.art)
     for(const effect of card.recipe?.effects??[])for(const step of effect.steps){
@@ -84,26 +85,28 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
     return ctx.canvas
   }
   function portraits(looks:readonly DeckLook[]=[],activeTop=false,ice?:(id:number,frozen:boolean,now:number)=>Demos['freeze']){
-    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,progress:number,required:number,hp:number,baseHP:number,armor:number,movingArmor:boolean,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
-    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,progress=0,required=0,movingArmor=false){
+    const bottom:SecretTarget={x:0,y:0,r:0,slots:[]}
+    const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secretColors:readonly string[],progress:number,required:number,hp:number,baseHP:number,armor:number,movingArmor:boolean,attack:number,freeze:boolean,canvas:HTMLCanvasElement,slots:SecretTarget['slots']}>()
+    function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secretColors:readonly string[]=[],progress=0,required=0,movingArmor=false){
       const old=heroes.get(side),face=heroFace(player,side)
       const frame=player?looks[player.seat]?.frame:undefined
-      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.movingArmor===movingArmor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secrets===secrets&&old.progress===progress&&old.required===required)return old.canvas
+      if(old?.hp===hp&&old.frame===frame&&old.baseHP===baseHP&&old.armor===armor&&old.movingArmor===movingArmor&&old.freeze===freeze&&old.attack===attack&&old.face===face&&old.secretColors.length===secretColors.length&&secretColors.every((color,i)=>color===old.secretColors[i])&&old.progress===progress&&old.required===required)return old
       const canvas=document.createElement('canvas')
-      canvas.width=canvas.height=520
+      canvas.width=canvas.height=portraitHalf*2
       const pen=canvas.getContext('2d')!
-      pen.translate(260,260);pen.scale(1.35,1.35)
-      const look={...style.hero,...heroFrame(frame??'profile'),movingArmor,freeze,ally:!side,hp,baseHP,armor,attack,secrets,quest:required>0,progress,required:required||1,questCounter:true,questSize:146,mini:0,bleed:false}
+      pen.translate(portraitHalf,portraitHalf);pen.scale(portraitZoom,portraitZoom)
+      const look={...style.hero,...heroFrame(frame??'profile'),movingArmor,freeze,ally:!side,hp,baseHP,armor,attack,secrets:secretColors.length,secretColors,quest:required>0,progress,required:required||1,questCounter:true,questSize:146,mini:0,bleed:false}
       const overlay=freeze?(canvas.cloneNode() as HTMLCanvasElement).getContext('2d')!:undefined
       overlay?.setTransform(pen.getTransform())
-      drawHero(pen,heroImages.get(face)!,look,overlay)
+      const slots=drawHero(pen,heroImages.get(face)!,look,overlay)
       if(overlay){
         stateLayer(look,{},0)?.(pen,0,-8,frameRadius,0)
         pen.resetTransform()
         pen.drawImage(overlay.canvas,0,0)
       }
-      heroes.set(side,{movingArmor,frame,face,secrets,hp,baseHP,armor,attack,freeze,progress,required,canvas})
-      return canvas
+      const entry={slots,movingArmor,frame,face,secretColors,hp,baseHP,armor,attack,freeze,progress,required,canvas}
+      heroes.set(side,entry)
+      return entry
     }
     const cache=layerCache()
     const look=style.unit
@@ -148,15 +151,15 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       const entry=heroes.get(side)
       if(!entry?.armor)return
       const variant=heroFrame(entry.frame??'profile').variant??style.hero.variant
-      const scale=r*1.26*1.35/260
+      const scale=heroScale(r)
       c.save()
       c.translate(x,y)
       c.scale(scale,scale)
       armorGain(c,{...style.hero,armor:entry.armor},variant==='A'?.085:styles[variant].edge,gain)
       c.restore()
     }
-    return {hero,unit,venom,immunity,shield}
+    return {bottom,hero,unit,venom,immunity,shield}
   }
-  return {heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
+  return {powerAtlas,thumbnail,heroImages,cards,handSurface,choiceSurface:surfaceFor,portraits,unitCard,style,flames,fire,burst,trail,rock,orb,flash,ring,clouds,streak,faces:facesByCard,artwork}
 }
 export type Art=Awaited<ReturnType<typeof assets>>

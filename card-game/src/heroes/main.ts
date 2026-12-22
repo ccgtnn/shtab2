@@ -12,7 +12,7 @@ import type {Demos} from '../scene/states/model.ts'
 import {stateControls} from './stateControls.ts'
 import {frameClock,type Painter} from './timeline.ts'
 import {heroSurface} from './render.ts'
-import {defaults,desktop,limits,capacity,materials,spheres,factions,faces,fields,restore,variants,type Settings} from './settings.ts'
+import {phone,desktop,limits,capacity,materials,spheres,factions,faces,fields,restore,variants,type Settings} from './settings.ts'
 
 const stage=document.querySelector('section')!
 const panel=document.querySelector('details')!
@@ -37,7 +37,7 @@ const names=Object.keys(variants) as Settings['variant'][]
 const portraits=Object.keys(faces) as Settings['face'][]
 const key=(profile:string)=>'voidbreakers.sandbox.heroes.'+profile
 const profile=()=>innerWidth<=640&&innerHeight>=innerWidth?'phone':'desktop'
-const presets={phone:defaults,desktop}
+const presets={phone,desktop}
 function load(name:keyof typeof presets){
   try{return restore(JSON.parse(localStorage.getItem(key(name))??'null'),presets[name],()=>migrated.add(name))}
   catch{return {...presets[name]}}

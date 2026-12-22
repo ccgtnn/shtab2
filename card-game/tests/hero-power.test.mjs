@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../src/arena/match.ts'
-import {heroSlot,manaBox} from '../src/arena/heroHud.ts'
+import {heroSlot,manaBox,deckPoint} from '../src/arena/heroHud.ts'
 import {board,read,device} from '../src/arena/layout.ts'
 import {powerTargets} from '../src/arena/heroPower.ts'
 import {actions,execute,layout,observe,settle} from '../src/ai/simulator.ts'
@@ -122,7 +122,7 @@ test('mana clears powers and decks with a full hand in all three profiles',()=>{
       for(const s of b.sides){
         const m=manaBox(b,s),p=heroSlot(b,s,'power')
         const deck=Math.min(b.phone?w*.089:b.rail*.48,b.hero*.96)*b.settings.deck/100
-        const x=b.phone?w*(b.flank ? .918 : .082):w-b.rail*.5
+        const x=deckPoint(b,s).x
         assert.ok(Math.abs(m.x-x)>m.width/2+deck*.52||Math.abs(m.y-s.y)>m.height/2+deck*.75+6)
         assert.ok(Math.abs(m.x-p.x)>m.width/2+p.r||Math.abs(m.y-p.y)>m.height/2+p.r)
       }

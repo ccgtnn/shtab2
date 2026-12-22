@@ -4,15 +4,15 @@ import type {Settings,Faction} from './settings.ts'
 
 // One high-resolution stamp per finish and faction, independent of slot and size.
 const cache=new Map<string,HTMLCanvasElement>()
-export function sphere(style:Settings['sphere'],faction:Faction){
-  const key=style+faction
+export function sphere(style:Settings['sphere'],faction:Faction,ink?:string){
+  const key=style+(ink??faction)
   const cached=cache.get(key)
   if(cached)return cached
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=208
   const c=canvas.getContext('2d')!
   c.setTransform(4,0,0,4,104,104)
-  const color=colors[faction]
+  const color=ink??colors[faction]
   function disc(r:number,fill:string|CanvasGradient){
     c.beginPath()
     c.arc(0,0,r,0,2*Math.PI)
@@ -29,7 +29,7 @@ export function sphere(style:Settings['sphere'],faction:Faction){
       'Бирюзовый':['#36b9bc','#105255','#092333'],
       'Багровый':['#db4262','#841634','#340e22'],
     }
-    disc(22,metal(c,26,tones[faction]))
+    disc(22,metal(c,26,ink?[ink,'#111A2D',ink]:tones[faction]))
     c.setLineDash([5,4])
     c.strokeStyle='#b3dfff'
     c.beginPath()

@@ -98,6 +98,11 @@ export class HandMotion {
     v.pose={...v.to,x,y}
     v.age=v.duration
   }
+  moveSlot(id:number,y:number){
+    const v=this.views.get(id)
+    if(!v||v.to.y===y)return
+    this.views.set(id,flight(v.card,v.pose,{...v.to,y},160))
+  }
   returnToSlot(id:number){
     const v=this.views.get(id)
     if(v)this.views.set(id,flight(v.card,v.pose,v.to,180))

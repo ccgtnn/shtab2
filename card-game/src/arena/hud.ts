@@ -1,3 +1,5 @@
+import {paintPower,paintTile,weaponInset} from '../scene/heroIcons.ts'
+import {weaponCover} from '../scene/weaponCover.ts'
 import {heroPower,powerCost} from './heroPower.ts'
 import {deckPoint,manaBox,rivalCards,heroSlot} from './heroHud.ts'
 import type {Match} from './match.ts'
@@ -69,23 +71,19 @@ function drawMana(c:Pen,box:ReturnType<typeof manaBox>,mana:number,max:number,ph
   }
   c.restore()
 }
-function token(c:Pen,x:number,y:number,r:number,weapon:boolean,fire:HTMLImageElement,empty=false){
+function token(c:Pen,x:number,y:number,r:number,weapon:boolean,image?:HTMLImageElement){
   c.save();c.translate(x,y);c.scale(r/32,r/32)
-  if(!empty)glow(c,0,0,44,weapon?'#86d7ff77':'#ffa74688')
+  if(image)glow(c,0,0,44,weapon?'#86d7ff77':'#ffa74688')
   c.fillStyle='#101932';c.beginPath();c.arc(0,0,32,0,Math.PI*2);c.fill()
-  if(weapon){
-    // A silver blade and a warm gilded crossguard.
-    if(empty)c.globalAlpha=.34
-    c.rotate(.74)
-    line(c,[0,-28,-7,-14,-5,9,5,9,7,-14,0,-28],'#c8ecff',1,true)
-    line(c,[0,-26,5,-12,3,9,0,9],'#4d89be',1,true)
-    line(c,[0,8,0,24],gold,5)
-    line(c,[-15,6,-11,12,0,9,11,12,15,6],gold,4)
-    c.rotate(-.74)
-    if(empty)c.globalAlpha=.65
-  }else{
-    c.save();c.clip();c.drawImage(fire,-35,-35,70,70);c.restore()
-  }
+  c.save()
+  c.clip()
+  if(!weapon&&image)paintTile(c,image,'damage')
+  else if(image){
+    const d=Math.min(image.width,image.height)
+    if(d)c.drawImage(image,(image.width-d)/2,(image.height-d)/2,d,d,-32,-32,64,64)
+    weaponInset(c)
+  }else weaponCover(c)
+  c.restore()
   ring(c,31,'#765439',4);ring(c,32,gold,1.5);ring(c,28,'#ffe7ad88')
   if(!weapon)label(c,0,26,'2',20,'white')
   c.restore()
@@ -94,7 +92,7 @@ export function furniture(c:Pen,b:Board,s:Board['sides'][number],art:Art,remaini
   const {side}=s,{phone}=b
   if(!player){
     const p=heroSlot(b,s,'power')
-    token(c,p.x,p.y,p.r,false,art.fire)
+    token(c,p.x,p.y,p.r,false,art.powerAtlas)
   }
   const mana=player?.hand.mana??(side?3:remaining),max=player?.maximum??Math.max(8,mana)
   drawMana(c,manaBox(b,s),mana,max,phone)
@@ -131,9 +129,10 @@ export function weaponHud(c:Pen,b:Board,g:Match,art:Art){
     const player=side.side?g.duel?.rival:g.duel?.active
     if(player)powerIcon(c,heroSlot(b,side,'power'),player,!side.side,art,g.arena.room(0))
     const slot=g.gear.slot(g.gear.seat(g,!side.side))
-    if(!slot&&side.side&&!g.duel)continue
     const {x,y,r}=heroSlot(b,side,'weapon')
-    token(c,x,y,r,true,art.fire,!slot&&!!g.duel)
+    const weapon=slot?.weapon
+    const image=weapon&&art.thumbnail('art' in weapon&&typeof weapon.art==='string'?weapon.art:weapon.cardId)
+    token(c,x,y,r,true,image)
     if(slot){
       c.save()
       const size=Math.max(12,r*.82)
@@ -157,20 +156,8 @@ function powerIcon(c:Pen,p:ReturnType<typeof heroSlot>,player:Player,active:bool
   c.save()
   c.clip()
   if(!ready)c.globalAlpha=player.powerUsed ? .28 : .65
-  if(power?.kind==='damage')c.drawImage(art.fire,-34,-34,68,68)
-  else if(power&&'art' in power)c.drawImage(art.heroImages.get(power.art)!,-32,-32,64,64)
-  else if(power?.kind==='armor'){
-    const outline=[0,-22,19,-15,16,4,10,13,0,20,-10,13,-16,4,-19,-15,0,-22]
-    line(c,outline,'#325485',1,true)
-    line(c,[0,-21,18,-14,14,5,0,19],'#81bef6',1,true)
-    line(c,outline,gold,3)
-    line(c,[0,-12,6,-3,0,9,-6,-3],'#fff3cc',1,true)
-  }else if(power?.kind==='heal'){
-    glow(c,0,0,32,'#00eaa8')
-    ring(c,18,tint,1.5)
-    line(c,[0,-16,0,14],'#dcfff1',9)
-    line(c,[-15,-1,15,-1],'#dcfff1',9)
-  }else compass(c,20,'#98a3b2')
+  if(power)paintPower(c,art.powerAtlas,power,art.heroImages)
+  else compass(c,20,'#98a3b2')
   c.restore()
   ring(c,31,'#7a5335',4);ring(c,32,ready?'#ffe196':'#b19470',2)
   ring(c,28,ready?tint:'#ffe7ad55')

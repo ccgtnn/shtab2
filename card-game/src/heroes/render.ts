@@ -44,7 +44,7 @@ function jewel(c:Context,x:number,y:number,r:number,color:string){
 }
 
 // Draw on demand in the same coordinate system as the 320px Pixi texture.
-export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Settings&{movingArmor?:boolean},foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
+export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Settings&{movingArmor?:boolean,secretColors?:readonly string[]},foreground?:Context,demo?:Preview,bare=false,withMarkers=true){
   c.save()
   c.translate(-160,-160)
   if(s.variant==='A'){
@@ -62,6 +62,11 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
       paintStats(c,s,steel,.085,false)
       c.restore()
     }
+    const slots=withMarkers?markers(s):[]
+    c.save()
+    c.translate(160,160)
+    paintMarkers(c,s,slots)
+    c.restore()
     const k=layoutDefaults.health/100
     const {x,y}=badgeOffset(k)
     c.translate(160+x,160+y)
@@ -69,7 +74,7 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
     c.translate(-56,-56)
     arenaDisc(c,s.hp,'#a8263b',94,healthColor(s.hp,s.baseHP))
     c.restore()
-    return []
+    return slots
   }
   paintFace(c,image)
   c.translate(160,152)
@@ -142,10 +147,11 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
   return slots
 }
 
-export function paintMarkers(c:Context,s:Settings&{questCounter?:boolean},slots:ReturnType<typeof markers>){
+export function paintMarkers(c:Context,s:Settings&{questCounter?:boolean,secretColors?:readonly string[]},slots:ReturnType<typeof markers>){
+  let secret=0
   for(const {kind,x,y,r:radius,faction} of slots){
     if(kind==='secret'){
-      c.drawImage(sphere(s.sphere,faction),x-radius,y-radius,radius*2,radius*2)
+      c.drawImage(sphere(s.sphere,faction,s.secretColors?.[secret++]),x-radius,y-radius,radius*2,radius*2)
       continue
     }
     const quest=kind==='quest'
