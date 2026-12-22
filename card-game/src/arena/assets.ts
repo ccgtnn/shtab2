@@ -1,3 +1,4 @@
+import {loadGuardFrames} from '../scene/creature/guardFrame.ts'
 import type {Contact} from '../animation/shieldImpact.ts'
 import coinUrl from './coin.svg?inline'
 import {coin} from '../release/coin.ts'
@@ -31,7 +32,7 @@ import {layerCache} from '../scene/creature/cache.ts'
 import {cardArt,load,cardColor} from '../workshop/cardArt.ts'
 
 export async function assets(deck:Card[],library:readonly Card[]=[]){
-  const {surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}=await cardArt()
+  const [{surfaceFor,thumbnail,pictures,textures,style,fire,burst,trail,rock,orb,flash,ring,clouds,streak}]=await Promise.all([cardArt(),loadGuardFrames()])
   await Promise.all(['serafina','irga'].map(async name=>pictures.set(name,await load(name+'.webp'))))
   const coinImage=new Image()
   coinImage.src=coinUrl

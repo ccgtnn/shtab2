@@ -1,3 +1,4 @@
+import {drawGuardFrame} from './guardFrame.ts'
 import {forge} from './guardMetal.ts'
 import {texture,type SurfaceFinish} from './texture.ts'
 import {guardScale,type Geometry,type Guard} from './geometry.ts'
@@ -5,7 +6,7 @@ import {guardScale,type Geometry,type Guard} from './geometry.ts'
 type Pen=CanvasRenderingContext2D
 const cuts:Record<Guard['tauntStyle'],string>={
   A:'M0 -186 Q104 -186 177 -135 L174 -10 Q172 125 0 198 Q-172 125 -174 -10 L-177 -135 Q-104 -186 0 -186Z',
-  B:'M0 -212 L184 -135 L170 34 Q157 115 0 214 Q-157 115 -170 34 L-184 -135Z',
+  B:'M0 -214 Q35 -143 125 -162 Q137 -134 173 -125 C167 -75 182 -53 182 0 C182 94 120 143 58 164 Q14 179 0 208 Q-14 179 -58 164 C-120 143 -182 94 -182 0 C-182 -53 -167 -75 -173 -125 Q-137 -134 -125 -162 Q-35 -143 0 -214Z',
   C:'M0 -168 Q106 -168 188 -199 L182 -30 Q177 165 0 186 Q-177 165 -182 -30 L-188 -199 Q-106 -168 0 -168Z',
   D:'M0 -211 C48 -151 118 -139 188 -171 Q160 -94 173 -3 C184 101 59 143 0 210 C-59 143 -184 101 -173 -3 Q-160 -94 -188 -171 C-118 -139 -48 -151 0 -211Z',
   E:'M0 -178 C116 -178 174 -122 174 -32 C174 87 81 136 0 216 C-81 136 -174 87 -174 -32 C-174 -122 -116 -178 0 -178Z',
@@ -37,13 +38,15 @@ export function guard(c:Pen,s:Geometry & Guard & SurfaceFinish & {legend:boolean
   c.save()
   c.scale(x,y)
   c.lineJoin='round'
-  if(metal){
+  if(metal&&s.tauntStyle==='B'&&drawGuardFrame(c,metal)){
+    texture(c,outer,s)
+  }else if(metal){
     c.fillStyle=finish(gold?
       ['#ffc459','#814215','#301509','#64310f','#ce8836']:
       ['#96c5ed','#37516f','#0a1426','#233b57','#659dc3'])
     c.fill(outer)
     texture(c,outer,s)
-    forge(c,outer,metal,s.tauntStyle==='B')
+    forge(c,outer,metal)
   }else{
     c.fillStyle='#6b7280'
     c.fill(outer)
@@ -83,9 +86,9 @@ export function guardGlint(s:Geometry & Guard){
     c.lineWidth=30
     c.stroke(path)
     c.restore()
-    const flash=Math.max(0,1-Math.abs(pos+46)/58)
+    const flash=Math.max(0,1-Math.abs(pos-82)/48)
     if(s.tauntStyle==='B'&&flash){
-      c.translate(0,-181)
+      c.translate(122,-158)
       c.globalCompositeOperation='lighter'
       c.globalAlpha=intensity*flash
       const light=c.createRadialGradient(0,0,0,0,0,38)
