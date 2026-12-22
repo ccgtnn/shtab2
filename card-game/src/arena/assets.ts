@@ -81,7 +81,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       cost:original?.cost??'—',attack:arena.power(id),health:arena.shown[id]},pictures.get(art)!,textures,undefined)
     return ctx.canvas
   }
-  function portraits(looks:readonly DeckLook[]=[],activeTop=false){
+  function portraits(looks:readonly DeckLook[]=[],activeTop=false,ice?:(id:number,frozen:boolean,now:number)=>Demos['freeze']){
     const heroes=new Map<number,{frame?:DeckLook['frame'],face:string,secrets:number,progress:number,required:number,hp:number,baseHP:number,armor:number,attack:number,freeze:boolean,canvas:HTMLCanvasElement}>()
     function hero(side:number,hp:number,baseHP:number,armor:number,freeze=false,player?:Player,attack=0,secrets=0,progress=0,required=0){
       const old=heroes.get(side),face=heroFace(player,side)
@@ -121,8 +121,7 @@ export async function assets(deck:Card[],library:readonly Card[]=[]){
       const old=rendered.get(id)
       if(old?.key===key)return old.paint
       const demos:Demos={...old?.demos}
-      if(!freeze)delete demos.freeze
-      else if(old&&!old.effects.freeze)demos.freeze={start:now,action:'apply'}
+      demos.freeze=ice?.(id,freeze,now)
       for(const effect of ['divine','barrier'] as const){
         if(effects[effect])delete demos[effect]
         else if(effect==='divine'&&contact&&old?.effects.divine)

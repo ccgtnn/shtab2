@@ -1,3 +1,4 @@
+import {iceMask,refract} from '../states/iceGlass.ts'
 import {rattleEnabled} from '../../animation/rattle.ts'
 import {rattleLayer} from './rattle.ts'
 import type {Frame} from '../../animation/reaction.ts'
@@ -33,7 +34,10 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
       c.scale(s.divineSize/100,s.divineSize/100)
       if(demos.divine?.angle===undefined)sphereMotion(c,s,t,level)
     }},
-    freeze:{speed:s.freezeSpeed/100},barrier:{speed:s.barrierSpeed/100}
+    freeze:{speed:s.freezeSpeed/100,prepare(c,_t,level){
+      if(!glass||!level)return
+      c.save();iceMask(c,level);c.globalAlpha*=level*.72;glass(c);c.restore()
+    }},barrier:{speed:s.barrierSpeed/100}
   })
   const drop=blood(s,demos.bleed,ratio)
   const taunt=shieldState(s)
@@ -48,6 +52,8 @@ export function surface(cache:ReturnType<typeof layerCache>,image:HTMLImageEleme
   const face=cache.get(['face',...shape,s.face,s.zoom,s.panX,s.panY],
     density,c=>portrait(c,image,s),136)
   const veil=maskedFace(s,face,demos.cloak)
+  const glass=!veil&&(s.freeze||demos.freeze)&&s.freezePower?cache.get(
+    ['ice',...shape,s.face,s.zoom,s.panX,s.panY],density,c=>refract(c,face.source,ratio),100):undefined
   const rim=cache.get(['rim',...frame,s.side,s.glow,s.legend&&[s.legendStyle,s.goldWidth,s.goldGlow]],
     density,c=>{
       material(c,s)

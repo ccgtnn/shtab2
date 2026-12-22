@@ -1,3 +1,4 @@
+import {freezeHistory} from '../animation/iceCrust.ts'
 import {landingFrame} from '../animation/landing.ts'
 import {progress} from '../animation/summon.ts'
 import {spellCue} from '../animation/spellCue.ts'
@@ -54,6 +55,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   const stopFrost=frostAudio(match.cries.frost,match.cries.ice,()=>true,()=>1)
   match.spells.magic.onCue=cue=>mixer.cue(cue)
   match.fire.onCue=(shot,event)=>fireAudio.cue(shot,event,1)
+  const frost=freezeHistory()
   let last=''
   let session:Match['hand']|undefined
   let previous:Device|undefined
@@ -61,7 +63,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
   function redraw(b:Board,s:Options){
     const profile=b.phone?'phone':'desktop'
     if(session!==match.hand){audio.stop();summon.stop();stopFrost();heals.clear();cue.reset(match.played)}
-    if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop);previous=profile}
+    if(previous!==profile||session!==match.hand){session=match.hand;actors=art.portraits(looks,b.activeTop,(id,frozen,now)=>frost(match.duel??match.hand,id,frozen,now));previous=profile}
     const dpr=Math.min(2,devicePixelRatio)
     const key=[b.w,b.h,dpr,b.mid].join('/')
     if(key!==last){
