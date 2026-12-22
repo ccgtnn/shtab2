@@ -171,5 +171,9 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
     paint(clock.seconds())
     if(!paused)resume()
   }
-  return Object.assign(redraw,{pause,connect:effects.connect})
+  function connect(){
+    effects.connect()
+    if(art.style.hero.armorVolume)audio.prepareGain()
+  }
+  return Object.assign(redraw,{pause,connect})
 }

@@ -17,6 +17,10 @@ function strength(loss?:Damage){
 export function impactAudio(arena:Arena){
   const armor=new ArmorAudio(bank)
   const guard=new ArmorAudio(bank)
+  function prepareGain(){
+    const output=unlockImpact()
+    if(output)void guard.prepare(output).catch(()=>{})
+  }
   function gain(settings:Pick<Settings,'armorVolume'|'guardVoice'|'breakVoice'>){
     if(!settings.armorVolume)return
     const output=unlockImpact()
@@ -58,5 +62,5 @@ export function impactAudio(arena:Arena){
   function sync(){
     for(const id of played)if(arena.shown[id])played.delete(id)
   }
-  return {sound,rattle,flush,gain,death,sync,stop(){cue=0;guard.stop();armor.stop();played.clear()}}
+  return {sound,rattle,flush,prepareGain,gain,death,sync,stop(){cue=0;guard.stop();armor.stop();played.clear()}}
 }
