@@ -1,3 +1,5 @@
+import {heroSlot} from './heroHud.ts'
+import {secretIndex,type SecretTarget} from './secretTarget.ts'
 import type {CardInstance} from '../domain/cards.ts'
 import {total} from "../domain/effects/groupStats.ts"
 import {abilities} from "../workshop/cardText.ts"
@@ -41,12 +43,16 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
   let owner:number|undefined
   const stage=canvas.parentElement!
   let held:CardInstance|undefined
+  let bottom:SecretTarget
+  let secret:{pointer:number,hero:number,card:CardInstance['card'],index:number}|undefined
+  const humanHero=()=>board.activeTop?match.arena.enemyHero:match.arena.ownHero
   let menu=false
   function close(){
     preview?.remove()
     preview=undefined
     owner=undefined
     held=undefined
+    secret=undefined
   }
   function at(e:MouseEvent){
     const r=canvas.getBoundingClientRect()
@@ -57,6 +63,35 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
       if(p&&Math.hypot(p.x-x,p.y-y)<=p.r)return id
     }
   }
+  // Only the lower portrait belongs to the viewer, including during an AI turn.
+  stage.addEventListener('pointerdown',e=>{
+    if(!board||!bottom?.slots.length||!e.isPrimary||match.choosing||match.arena.finished)return
+    if(e.target!==canvas&&!(board.activeTop&&e.target===stage))return
+    const touch=e.pointerType==='touch'
+    if(!touch&&e.button!==2)return
+    const rect=canvas.getBoundingClientRect()
+    const index=secretIndex(bottom,e.clientX-rect.left,e.clientY-rect.top,touch?7:3)
+    if(index===undefined)return
+    const hero=humanHero(),card=match.secrets.at(hero,index)
+    if(!card)return
+    e.preventDefault()
+    e.stopPropagation()
+    close()
+    menu=true
+    secret={pointer:e.pointerId,hero,card,index}
+    const side=board.sides.find(s=>!s.top)!
+    const left=heroSlot(board,side,'weapon'),right=heroSlot(board,side,'power')
+    const radius=board.phone?bottom.r*1.2:Math.max(bottom.r,
+      bottom.x-left.x+left.r,right.x+right.r-bottom.x)
+    const {x,y,width,height}=unitBox(board,{...bottom,r:radius})
+    preview=art.choiceSurface(card).preview()
+    preview.className='unitPreview'
+    Object.assign(preview.style,{width:width+'px',height:height+'px',
+      transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%)'})
+    stage.append(preview)
+    stage.setPointerCapture(e.pointerId)
+  },true)
+  window.addEventListener('pointerup',e=>{if(e.pointerId===secret?.pointer)close()},true)
   stage.addEventListener('pointerdown',e=>{
     if(!board||(!board.activeTop&&e.target!==canvas))return
     menu=false
@@ -109,11 +144,18 @@ export function inspection(canvas:HTMLCanvasElement,match:Match,art:Art){
   window.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
   document.addEventListener('visibilitychange',close)
   return {
-    layout(b:Board){
+    layout(b:Board,target:SecretTarget){
+      bottom=target
+      if(secret&&b.activeTop===board.activeTop&&b.w===board.w&&b.h===board.h&&
+        humanHero()===secret.hero&&!match.arena.finished){board=b;return}
       if(!held||!b.activeTop||match.arena.finished||!match.duel?.rival.hand.cards.includes(held)||
          b.w!==board.w||b.h!==board.h)close()
       board=b
     },
-    sync(){if(owner!==undefined&&!match.arena.shown[owner])close()}
+    sync(){
+      if(owner!==undefined&&!match.arena.shown[owner])close()
+      if(secret&&(match.arena.finished||humanHero()!==secret.hero||
+        match.secrets.at(secret.hero,secret.index)!==secret.card))close()
+    }
   }
 }

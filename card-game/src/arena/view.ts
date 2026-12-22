@@ -106,7 +106,7 @@ export function view(canvas:HTMLCanvasElement,art:Art,match:Match,update:()=>voi
       const player=side.side?match.duel?.rival:match.duel?.active
       furniture(p,b,side,art,match.hand.mana,player,player&&looks[player.seat]?.back)
     }
-    inspect.layout(b)
+    inspect.layout(b,actors.bottom)
     hand.layout(b,bot?.active())
     aim.layout(b)
     const fight=combat(b,match,actors,aim,art,effects,id=>audio.death(id,art.style.unit),unitArmor)

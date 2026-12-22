@@ -62,6 +62,11 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
       paintStats(c,s,steel,.085,false)
       c.restore()
     }
+    const slots=withMarkers?markers(s):[]
+    c.save()
+    c.translate(160,160)
+    paintMarkers(c,s,slots)
+    c.restore()
     const k=layoutDefaults.health/100
     const {x,y}=badgeOffset(k)
     c.translate(160+x,160+y)
@@ -69,7 +74,7 @@ export function drawHero(c:Context,image:HTMLImageElement|HTMLCanvasElement,s:Se
     c.translate(-56,-56)
     arenaDisc(c,s.hp,'#a8263b',94,healthColor(s.hp,s.baseHP))
     c.restore()
-    return []
+    return slots
   }
   paintFace(c,image)
   c.translate(160,152)

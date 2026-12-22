@@ -154,7 +154,12 @@ export function combat(b:Board,match:Match,actors:ReturnType<Art['portraits']>,a
         c.beginPath();c.arc(x,y,r*1.02,0,Math.PI*2);c.stroke();c.restore()
       }
       if(seal&&!enemy&&!hit)spellBehind(c,seal,x,y,r,side.top)
-      effects.hero(c,portrait,x,y,r,pose)
+      if(!side.top){
+        const bottom=actors.bottom
+        bottom.x=x;bottom.y=y;bottom.r=r
+        bottom.slots=pose&&pose.effect!=='idle'?[]:portrait.slots
+      }
+      effects.hero(c,portrait.canvas,x,y,r,pose)
       if(seal&&!enemy&&!hit)paintSigil(c,seal,x,y,r,side.top)
       if(state.barrier||state.damageGuard){
         actors.immunity?.(c,x,y-r*.05,r,t,barrierAt(heroId))
