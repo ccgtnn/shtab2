@@ -4,7 +4,7 @@ import {choiceText,type CardChoice} from '../domain/effects/cardChoice.ts'
 import {copyPool,giveCopies,resolvedCopy} from './cardCopy.ts'
 import type {Match} from './match.ts'
 
-export type Offer=Readonly<{cards:readonly Card[],pickTop?:true,confirmation?:{title:string,detail:string},action:string,skip?:string,preferSkip?:boolean,description:string}>
+export type Offer=Readonly<{cards:readonly Card[],pickTop?:true,bottom?:true,confirmation?:{title:string,detail:string},action:string,skip?:string,preferSkip?:boolean,description:string}>
 
 // The UI receives a stable snapshot. A stale click must never settle another decision.
 export class Decisions{
@@ -54,7 +54,7 @@ export function offerCards(g:Match,s:CardChoice,unit?:number){
   if(!player?.remaining)return
   if(s.mode==='bottom'){
     const [top]=player.deckSnapshot()
-    g.decisions.open({description,cards:[top],action:'Отправить вниз',skip:s.optional?'Оставить сверху':undefined},()=>{
+    g.decisions.open({description,bottom:true,cards:[top],action:'Отправить вниз',skip:s.optional?'Оставить сверху':undefined},()=>{
       player.moveTopToBottom()
       g.history.step('Верхняя карта перемещена вниз колоды')
     })

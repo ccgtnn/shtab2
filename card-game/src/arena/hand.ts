@@ -1,3 +1,5 @@
+import {DrawFlights,drawFrame} from '../animation/drawFlights.ts'
+import {deckPoint} from './heroHud.ts'
 import {rivalCards} from './heroHud.ts'
 import {landingSound} from '../animation/landing.ts'
 import {summonPlan} from '../animation/cardSummon.ts'
@@ -30,6 +32,7 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     return {x:e.clientX-r.left,y:e.clientY-r.top}
   }
   const surfaces=new Map<number,Art['cards'][number]>()
+  const draws=new DrawFlights()
   let board:Board
   let spell:number|undefined
   let floating:number|undefined
@@ -68,6 +71,8 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
   const cancel=handInput(canvas,motion,()=>board.hand.field,{
     carry,
     select(id){
+      const entry=motion.views.get(id)
+      if(entry)draws.cancel(entry.card)
       const kind=match.hand.spell(id)
       const card=surfaces.get(id)?.instance.card
       const creature=match.hand.creature(id)
@@ -137,11 +142,11 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     board=b
     message('')
     const cards=match.visibleHand
-    const deal=match.duel&&previous!==match.hand
-      ?match.duel.turn<=2?0:cards.length-Number(match.duel.draw==='card'):cards.length
+    const same=previous===match.hand
+    draws.layout(hide?[]:cards,!!match.duel||same)
     previous=match.hand
     const boxes=hide?rivalCards(b,cards.length).map(p=>({...p,height:p.width*1.4})):b.cards
-    motion.place(cards,b.hand,boxes,!!(play.arrival||match.casting)&&motion.views.size===cards.length,deal)
+    motion.place(cards,b.hand,boxes,same&&(draws.active||!!(play.arrival||match.casting)&&motion.views.size===cards.length))
     for(const card of surfaces.values())card.release()
     surfaces.clear()
     conditional.clear()
@@ -173,10 +178,19 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
     }
     const blocked=match.locked||play.active||match.enemyTurn
     if(blocked!==wasBlocked){dirty=true;wasBlocked=blocked}
-    if(!dirty&&!motion.active&&!play.active&&!canvas.classList.contains('carrying'))return left>0
+    if(!dirty&&!draws.active&&!motion.active&&!play.active&&!canvas.classList.contains('carrying'))return left>0
     canvas.classList.toggle('carrying',!!play.floating)
     dirty=false
     motion.advance(dt)
+    const origin=draws.active?deckPoint(board,board.sides[1]):undefined
+    if(origin){
+      for(const v of motion.views.values()){
+        const age=draws.age(v.card)
+        if(age===undefined)continue
+        v.pose=drawFrame(origin,v.to,age+dt)??v.to
+      }
+      draws.advance(dt)
+    }
     if(floating!==undefined&&motion.inspected!==undefined){
       motion.returnToSlot(floating)
       floating=undefined
@@ -189,23 +203,25 @@ export function arenaHand(canvas:HTMLCanvasElement,art:Art,wake:()=>void,match:M
         const surface=full?card.preview(bonus,cost):card.pricedMini(cost)
         if(full&&!surface.isConnected)root.append(surface)
         const drag=!full&&(floating===id||spell===id)
+        const flying=!full&&'angle' in pose&&'tilt' in pose
         const {x,y,width,height,alpha}=pose
         if(!full&&spell===id&&!notice.hidden){
           notice.style.left=x+'px'
           notice.style.top=(y+height*.29)+'px'
         }
         surface.hidden=!full&&id===play.floating?.id
-        surface.className=full?'preview':drag?'drag':motion.hovered===id?'hover':!match.reason(id)?'playable':''
+        surface.className=full?'preview':flying?'drawing':drag?'drag':motion.hovered===id?'hover':!match.reason(id)?'playable':''
         const style=surface.style
-        style.zIndex=String(full?4+to.alpha:drag?3:1)
+        style.zIndex=String(full?4+to.alpha:drag?3:flying?2:1)
         style.opacity=String(alpha)
         style.width=(full?width:width*1.07)+'px'
         style.height=(full?height:height*1.12)+'px'
-        style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+        style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'+
+          (flying?' perspective(650px) rotateY('+pose.tilt+'deg) rotate('+pose.angle+'rad)':'')
       }
     }
     for(const [id,card] of surfaces)if(!motion.previews.has(id)&&play.floating?.id!==id)card.release()
-    return motion.active||left>0
+    return draws.active||motion.active||left>0
   }
   return {layout,paint,get dirty(){return dirty}}
 }

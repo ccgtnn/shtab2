@@ -18,16 +18,18 @@ export function choiceDialog(g:Match,art:Art,update:()=>void){
     dialog.close()
     dialog.replaceChildren()
     if(!q)return
-    dialog.innerHTML=`<strong id="choiceTitle"></strong><p></p><div class="offers"></div>
+    dialog.innerHTML=`<strong id="choiceTitle" tabindex="-1" autofocus></strong><p></p><div class="offers"></div>
       <div class="detail" aria-live="polite"></div>
       <div class="answers"><button class="skip"></button><button class="confirm"></button></div>`
     const list=dialog.querySelector('.offers')!
     const detail=dialog.querySelector('.detail')!
     const confirm=dialog.querySelector<HTMLButtonElement>('.confirm')!
     const skip=dialog.querySelector<HTMLButtonElement>('.skip')!
-    dialog.querySelector('strong')!.textContent=q.confirmation?.title??(q.cards.length===1?'Подтвердите действие':'Выберите карту')
+    const top=q.bottom
+    dialog.querySelector('strong')!.textContent=q.confirmation?.title??(top?'Верхняя карта колоды':q.cards.length===1?q.cards[0].name:'Выберите карту')
     dialog.querySelector('p')!.textContent=q.description[0].toUpperCase()+q.description.slice(1)+(/[.!?]$/.test(q.description)?'':'.')
-    dialog.style.width=Math.min(970,Math.max(420,196*q.cards.length))+'px'
+    if(top)dialog.querySelector('p')!.textContent=q.skip?'Оставить карту сверху или отправить вниз?':'Отправьте карту вниз колоды.'
+    dialog.style.width=Math.min(1100,Math.max(560,212*q.cards.length))+'px'
     dialog.style.setProperty('--columns',String(Math.min(5,q.cards.length)))
     function answer(index:number|null){
       if(g.decisions.answer(q!,index))update()
@@ -60,7 +62,15 @@ export function choiceDialog(g:Match,art:Art,update:()=>void){
         confirm.disabled=false
       }
       list.append(button)
-      if(q.cards.length===1)button.click()
+      if(q.cards.length===1){
+        button.click()
+        button.disabled=true
+        if(top){
+          button.setAttribute('aria-label',detail.textContent??card.name)
+          detail.remove()
+        }
+        button.onclick=null
+      }
     })
     dialog.showModal()
   }
